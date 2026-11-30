@@ -79,6 +79,11 @@ jobs:
           IMAGE_OWNER: ${{ secrets.DOCKERHUB_USERNAME }}
           IMAGE_PROJECT: tripsense
           IMAGE_TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-placeholder
+          MONGO_INITDB_ROOT_USERNAME: tripsense
+          MONGO_INITDB_ROOT_PASSWORD: ci-placeholder
+          REDIS_PASSWORD: ci-placeholder
           USER_DATASOURCE_URL: jdbc:postgresql://localhost:5432/tripsense_user
           USER_DB_USER: postgres
           USER_DB_PASS: ci-placeholder
@@ -177,11 +182,12 @@ jobs:
 
       - name: Prepare deployment directory
         run: |
-          mkdir -p /opt/tripsense/deploy/nginx
+          mkdir -p /opt/tripsense/deploy/nginx /opt/tripsense/deploy/postgres
 
           cp deploy/docker-compose.prod.yml /opt/tripsense/deploy/docker-compose.yml
           cp scripts/deploy.sh /opt/tripsense/deploy/deploy.sh
           cp -r deploy/nginx/. /opt/tripsense/deploy/nginx/
+          cp -r deploy/postgres/. /opt/tripsense/deploy/postgres/
 
           chmod +x /opt/tripsense/deploy/deploy.sh
 

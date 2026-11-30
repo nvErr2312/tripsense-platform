@@ -99,7 +99,86 @@ AI_ALLOWED_ORIGINS=https://your-domain.example.com
 ALLOWED_ORIGINS=https://your-domain.example.com
 ```
 
-The production Compose file expects the primary PostgreSQL, MongoDB, and Redis connections to be externally reachable. Only the disposable Context Redis cache runs locally in the production stack.
+The production Compose stack runs PostgreSQL, MongoDB, Redis, and the disposable `context-cache` Redis locally inside Docker Compose on the VPS, while Qdrant (`QDRANT_URL` / `QDRANT_API_KEY`) continues connecting to the external Qdrant Cloud provider.
+
+Required local database container variables in `/opt/tripsense/.env`:
+
+```dotenv
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=replace-with-strong-postgres-password
+MONGO_INITDB_ROOT_USERNAME=tripsense
+MONGO_INITDB_ROOT_PASSWORD=replace-with-strong-mongo-password
+REDIS_PASSWORD=replace-with-strong-redis-password
+
+USER_DATASOURCE_URL=jdbc:postgresql://postgres:5432/tripsense_user
+USER_DB_USER=postgres
+USER_DB_PASS=replace-with-strong-postgres-password
+TRIP_DATASOURCE_URL=jdbc:postgresql://postgres:5432/tripsense_trip
+TRIP_DB_USER=postgres
+TRIP_DB_PASS=replace-with-strong-postgres-password
+SOCIAL_DATASOURCE_URL=jdbc:postgresql://postgres:5432/tripsense_social
+SOCIAL_DB_USER=postgres
+SOCIAL_DB_PASS=replace-with-strong-postgres-password
+CONTEXT_DATASOURCE_URL=jdbc:postgresql://postgres:5432/tripsense_context
+CONTEXT_DB_USER=postgres
+CONTEXT_DB_PASS=replace-with-strong-postgres-password
+RECOMMENDATION_DATASOURCE_URL=jdbc:postgresql://postgres:5432/tripsense_recommendation
+RECOMMENDATION_DB_USER=postgres
+RECOMMENDATION_DB_PASS=replace-with-strong-postgres-password
+AI_DATABASE_URL=postgresql://postgres:replace-with-strong-postgres-password@postgres:5432/tripsense_ai_v2
+
+# Note: place-service runs with SPRING_PROFILES_ACTIVE=production and rejects localhost/127.0.0.1 in MONGODB_URI.
+MONGODB_URI=mongodb://tripsense:replace-with-strong-mongo-password@mongodb:27017/tripsense_places?authSource=admin
+MONGODB_DATABASE=tripsense_places
+REDIS_URL=redis://:replace-with-strong-redis-password@redis:6379
+
+RECOMMENDATION_SEMANTIC_ENABLED=true
+PLACE_RECOMMENDATION_INDEXING_ENABLED=true
+EMBEDDING_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+EMBEDDING_API_KEY=replace-with-embedding-api-key
+EMBEDDING_MODEL=gemini-embedding-001
+EMBEDDING_DIMENSIONS=1536
+QDRANT_URL=https://your-new-qdrant-cluster.cloud.qdrant.io:6333
+QDRANT_API_KEY=replace-with-new-qdrant-api-key
+QDRANT_PLACE_COLLECTION=tripsense_places
+```
+
+## Migrating Local DBs & Qdrant Vectors (Option A)
+
+1. Dump local PostgreSQL databases and local MongoDB `tripsense_places`:
+
+```bash
+for db in tripsense_user tripsense_trip tripsense_social tripsense_context tripsense_recommendation tripsense_ai_v2; do
+  pg_dump -h localhost -U postgres -Fc "$db" -f "${db}.dump"
+done
+mongodump --host localhost --port 27017 --db tripsense_places --out ./mongo_dump
+```
+
+2. Migrate clean canonical place vectors from the source Qdrant collection to the new Qdrant Cloud cluster (dry-run first, then execute):
+
+```bash
+TARGET_QDRANT_URL="https://your-new-qdrant-cluster.cloud.qdrant.io:6333" \
+TARGET_QDRANT_API_KEY="<new-qdrant-api-key>" \
+python3 scripts/migrate-qdrant-places.py \
+  --source-env env/.env \
+  --places-bson ./mongo_dump/tripsense_places/places.bson
+
+TARGET_QDRANT_URL="https://your-new-qdrant-cluster.cloud.qdrant.io:6333" \
+TARGET_QDRANT_API_KEY="<new-qdrant-api-key>" \
+python3 scripts/migrate-qdrant-places.py \
+  --source-env env/.env \
+  --places-bson ./mongo_dump/tripsense_places/places.bson \
+  --execute
+```
+
+3. Copy dumps to the VPS, start only the database containers first, and restore:
+
+```bash
+cd /opt/tripsense/deploy
+docker compose -p tripsense --env-file /opt/tripsense/.env up -d --no-deps postgres mongodb redis
+```
+
+Restore PostgreSQL dumps and `mongorestore` `tripsense_places` into the running `postgres` and `mongodb` containers before running the full deployment script. After deployment starts `place-service` and `recommendation-service`, index any remaining unindexed places and verify zero orphans using `scripts/audit-qdrant-places.py`.
 
 ## GitHub Repository Secrets
 

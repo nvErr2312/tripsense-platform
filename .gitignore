@@ -52,6 +52,8 @@ scripts/*
 !scripts/test_audit_qdrant_places.py
 !scripts/cleanup-qdrant-places.py
 !scripts/test_cleanup_qdrant_places.py
+!scripts/migrate-qdrant-places.py
+!scripts/test_migrate_qdrant_places.py
 
 # SSH / deployment private keys
 deploy/tripsense-dev-vm-key.pem
