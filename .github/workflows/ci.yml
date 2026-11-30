@@ -289,6 +289,11 @@ jobs:
           IMAGE_PROJECT: tripsense
           IMAGE_TAG: ci-${{ github.sha }}
 
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-placeholder
+          MONGO_INITDB_ROOT_USERNAME: tripsense
+          MONGO_INITDB_ROOT_PASSWORD: ci-placeholder
+          REDIS_PASSWORD: ci-placeholder
           USER_DATASOURCE_URL: jdbc:postgresql://localhost:5432/tripsense_user
           USER_DB_USER: postgres
           USER_DB_PASS: ci-placeholder
