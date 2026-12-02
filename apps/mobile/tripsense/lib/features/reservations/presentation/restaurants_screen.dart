@@ -1,0 +1,358 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/design/app_tokens.dart';
+import '../../../app/routes.dart';
+import '../../../core/format/formatters.dart';
+import '../../../core/network/uuid.dart';
+import '../../../core/ui/snack.dart';
+import '../../../core/ui/state_views.dart';
+import '../../../l10n/gen/app_localizations.dart';
+import '../data/reservations_repository_impl.dart';
+import '../domain/reservations.dart';
+import 'reservations_controllers.dart';
+import 'widgets/reservation_widgets.dart';
+
+class RestaurantsScreen extends ConsumerStatefulWidget {
+  const RestaurantsScreen({super.key});
+
+  @override
+  ConsumerState<RestaurantsScreen> createState() => _RestaurantsScreenState();
+}
+
+class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
+  final _search = TextEditingController();
+  Timer? _debounce;
+  String _query = '';
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) setState(() => _query = value.trim());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final async = ref.watch(restaurantsProvider(_query));
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          l10n.restaurantsTitle,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.page),
+            child: TextField(
+              key: const Key('restaurant-search'),
+              controller: _search,
+              onChanged: _onChanged,
+              decoration: InputDecoration(
+                hintText: l10n.restaurantsSearch,
+                prefixIcon: const Icon(Icons.search),
+              ),
+            ),
+          ),
+          Expanded(
+            child: async.when(
+              loading: () => const LoadingView(),
+              error: (e, _) => ErrorView(
+                error: e,
+                onRetry: () => ref.invalidate(restaurantsProvider(_query)),
+              ),
+              data: (items) => items.isEmpty
+                  ? EmptyView(
+                      message: l10n.restaurantsNone,
+                      icon: Icons.restaurant_outlined,
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.page,
+                        0,
+                        AppSpacing.page,
+                        AppSpacing.page,
+                      ),
+                      children: [
+                        for (final r in items)
+                          ReservationCard(
+                            key: Key('restaurant-${r.id}'),
+                            onTap: () => context.push(Routes.restaurant(r.id)),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  r.name,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                if (r.address != null) Text(r.address!),
+                                if (r.cuisine.isNotEmpty)
+                                  Text(
+                                    r.cuisine.join(' · '),
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: context.colors.mutedForeground,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class RestaurantDetailScreen extends ConsumerStatefulWidget {
+  const RestaurantDetailScreen({super.key, required this.restaurantId});
+
+  final String restaurantId;
+
+  @override
+  ConsumerState<RestaurantDetailScreen> createState() =>
+      _RestaurantDetailScreenState();
+}
+
+class _RestaurantDetailScreenState
+    extends ConsumerState<RestaurantDetailScreen> {
+  DateTime _date = dateOnly(DateTime.now()).add(const Duration(days: 1));
+  int _adults = 2;
+  int _children = 0;
+  DateTime? _slot;
+  final _notes = TextEditingController();
+  AsyncValue<List<RestaurantSlot>>? _slots;
+  bool _sending = false;
+  final _key = newUuid();
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_loadSlots);
+  }
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadSlots() async {
+    setState(() {
+      _slots = const AsyncLoading();
+      _slot = null;
+    });
+    final result = await AsyncValue.guard(
+      () => ref
+          .read(reservationsRepositoryProvider)
+          .restaurantSlots(widget.restaurantId, _date, _adults + _children),
+    );
+    if (mounted) setState(() => _slots = result);
+  }
+
+  Future<void> _pickDate() async {
+    final now = dateOnly(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 90)),
+    );
+    if (picked != null) {
+      setState(() => _date = picked);
+      await _loadSlots();
+    }
+  }
+
+  Future<void> _send() async {
+    final l10n = AppLocalizations.of(context);
+    final slot = _slot;
+    if (slot == null) return;
+    setState(() => _sending = true);
+    try {
+      await ref
+          .read(reservationsRepositoryProvider)
+          .requestTable(
+            businessId: widget.restaurantId,
+            startAt: slot,
+            adults: _adults,
+            children: _children,
+            notes: _notes.text,
+            idempotencyKey: _key,
+          );
+      ref.invalidate(myRestaurantRequestsProvider);
+      if (!mounted) return;
+      showTextSnack(context, l10n.restaurantSent);
+      context.pop();
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() => _sending = false);
+        showFailureSnack(context, e);
+      }
+    }
+  }
+
+  Widget _stepper(
+    String label,
+    int value,
+    ValueChanged<int> onChanged, {
+    int min = 0,
+    int max = 20,
+  }) => Row(
+    children: [
+      Expanded(child: Text(label)),
+      IconButton(
+        icon: const Icon(Icons.remove_circle_outline),
+        onPressed: value > min ? () => onChanged(value - 1) : null,
+      ),
+      SizedBox(width: 24, child: Center(child: Text('$value'))),
+      IconButton(
+        icon: const Icon(Icons.add_circle_outline),
+        onPressed: value < max ? () => onChanged(value + 1) : null,
+      ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = context.colors;
+    final async = ref.watch(restaurantProvider(widget.restaurantId));
+    final slots = _slots;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(async.value?.name ?? '')),
+      body: async.when(
+        loading: () => const LoadingView(),
+        error: (e, _) => ErrorView(
+          error: e,
+          onRetry: () =>
+              ref.invalidate(restaurantProvider(widget.restaurantId)),
+        ),
+        data: (r) => ListView(
+          padding: const EdgeInsets.all(AppSpacing.page),
+          children: [
+            if (r.address != null) Text(r.address!),
+            if (r.openingHours != null)
+              Text('${l10n.restaurantHours}: ${r.openingHours}'),
+            if (r.cuisine.isNotEmpty) Text(r.cuisine.join(' · ')),
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              l10n.restaurantReserve,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton.icon(
+              key: const Key('restaurant-date'),
+              onPressed: _pickDate,
+              icon: const Icon(Icons.event_outlined),
+              label: Text(
+                '${l10n.restaurantDate}: ${formatDate(context, _date)}',
+              ),
+            ),
+            _stepper(l10n.inquiryAdults, _adults, (v) {
+              setState(() => _adults = v);
+              _loadSlots();
+            }, min: 1),
+            _stepper(l10n.inquiryChildren, _children, (v) {
+              setState(() => _children = v);
+              _loadSlots();
+            }),
+            Text(l10n.restaurantPickSlot, style: theme.textTheme.labelLarge),
+            const SizedBox(height: AppSpacing.sm),
+            switch (slots) {
+              null || AsyncLoading() => const Padding(
+                padding: EdgeInsets.all(AppSpacing.md),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              AsyncError(:final error) => ErrorView(
+                error: error,
+                onRetry: _loadSlots,
+              ),
+              AsyncData(:final value) when !value.any((s) => s.available) =>
+                Text(l10n.restaurantNoSlots),
+              AsyncData(:final value) => Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final s in value)
+                    ChoiceChip(
+                      key: Key('slot-${s.startsAt.toIso8601String()}'),
+                      label: Text(
+                        TimeOfDay.fromDateTime(
+                          s.startsAt.toLocal(),
+                        ).format(context),
+                      ),
+                      selected: _slot == s.startsAt,
+                      onSelected: s.available
+                          ? (_) => setState(() => _slot = s.startsAt)
+                          : null,
+                    ),
+                ],
+              ),
+            },
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              key: const Key('restaurant-notes'),
+              controller: _notes,
+              maxLength: 500,
+              decoration: InputDecoration(labelText: l10n.restaurantNotes),
+            ),
+            FilledButton(
+              key: const Key('restaurant-send'),
+              onPressed: _slot == null || _sending ? null : _send,
+              child: Text(l10n.restaurantSend),
+            ),
+            if (r.menu.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.xl),
+              Text(
+                l10n.restaurantMenu,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              for (final item in r.menu)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(item.name),
+                  subtitle: item.description == null
+                      ? null
+                      : Text(item.description!),
+                  trailing: Text(
+                    formatVnd(context, item.price),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: colors.foreground,
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

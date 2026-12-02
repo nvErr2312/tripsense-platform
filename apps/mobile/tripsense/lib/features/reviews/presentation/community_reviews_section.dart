@@ -1,0 +1,282 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/design/app_tokens.dart';
+import '../../../core/format/formatters.dart';
+import '../../../core/ui/snack.dart';
+import '../../../l10n/gen/app_localizations.dart';
+import '../data/reviews_repository_impl.dart';
+import '../domain/community_review.dart';
+
+final communityReviewsProvider = FutureProvider.autoDispose
+    .family<ReviewsPage, String>(
+      (ref, placeRef) => ref.read(reviewsRepositoryProvider).list(placeRef),
+      retry: (_, _) => null,
+    );
+
+/// Reviews written by TripSense travelers, with write / edit / delete.
+class CommunityReviewsSection extends ConsumerWidget {
+  const CommunityReviewsSection({super.key, required this.placeRef});
+
+  final String placeRef;
+
+  Future<void> _write(
+    BuildContext context,
+    WidgetRef ref, [
+    CommunityReview? existing,
+  ]) async {
+    final result = await showModalBottomSheet<(int, String)>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => _ReviewEditor(existing: existing),
+    );
+    if (result == null || !context.mounted) return;
+    final repo = ref.read(reviewsRepositoryProvider);
+    try {
+      if (existing == null) {
+        await repo.create(placeRef, result.$1, result.$2);
+      } else {
+        await repo.update(existing, result.$1, result.$2);
+      }
+      ref.invalidate(communityReviewsProvider(placeRef));
+    } on Object catch (e) {
+      if (context.mounted) showFailureSnack(context, e);
+    }
+  }
+
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    CommunityReview review,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final ok = await confirmDialog(
+      context,
+      title: l10n.reviewDeleteTitle,
+      confirmLabel: l10n.reviewDelete,
+    );
+    if (!ok) return;
+    try {
+      await ref.read(reviewsRepositoryProvider).delete(review.id);
+      ref.invalidate(communityReviewsProvider(placeRef));
+    } on Object catch (e) {
+      if (context.mounted) showFailureSnack(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = context.colors;
+    final async = ref.watch(communityReviewsProvider(placeRef));
+
+    return async.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.all(AppSpacing.lg),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (_, _) => Row(
+        children: [
+          Expanded(child: Text(l10n.reviewUnavailable)),
+          TextButton(
+            onPressed: () => ref.invalidate(communityReviewsProvider(placeRef)),
+            child: Text(l10n.commonRetry),
+          ),
+        ],
+      ),
+      data: (page) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.star_rounded, color: colors.amber),
+              const SizedBox(width: 4),
+              Text(
+                page.reviewCount == 0
+                    ? l10n.reviewNone
+                    : '${page.averageRating.toStringAsFixed(1)} · '
+                          '${l10n.reviewCount(page.reviewCount)}',
+                style: theme.textTheme.titleSmall,
+              ),
+              const Spacer(),
+              if (page.mine == null)
+                TextButton.icon(
+                  key: const Key('review-write'),
+                  onPressed: () => _write(context, ref),
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: Text(l10n.reviewWrite),
+                ),
+            ],
+          ),
+          for (final review in page.items)
+            _ReviewCard(
+              review: review,
+              onEdit: () => _write(context, ref, review),
+              onDelete: () => _delete(context, ref, review),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewCard extends StatelessWidget {
+  const _ReviewCard({
+    required this.review,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final CommunityReview review;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.colors;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        boxShadow: AppShadows.soft,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  review.authorName,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Icon(Icons.star_rounded, size: 16, color: colors.amber),
+              Text('${review.rating}'),
+              if (review.isMine)
+                PopupMenuButton<bool>(
+                  key: const Key('review-menu'),
+                  onSelected: (edit) => edit ? onEdit() : onDelete(),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: true,
+                      child: Text(AppLocalizations.of(context).reviewEdit),
+                    ),
+                    PopupMenuItem(
+                      value: false,
+                      child: Text(AppLocalizations.of(context).reviewDelete),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          Text(
+            formatRelative(context, review.createdAt),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.mutedForeground,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(review.content, style: theme.textTheme.bodyMedium),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewEditor extends StatefulWidget {
+  const _ReviewEditor({this.existing});
+
+  final CommunityReview? existing;
+
+  @override
+  State<_ReviewEditor> createState() => _ReviewEditorState();
+}
+
+class _ReviewEditorState extends State<_ReviewEditor> {
+  late int _rating = widget.existing?.rating ?? 5;
+  late final _content = TextEditingController(
+    text: widget.existing?.content ?? '',
+  );
+  bool _invalid = false;
+
+  @override
+  void dispose() {
+    _content.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(context).bottom,
+        left: AppSpacing.page,
+        right: AppSpacing.page,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            widget.existing == null ? l10n.reviewWrite : l10n.reviewEdit,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var star = 1; star <= 5; star++)
+                IconButton(
+                  key: Key('review-star-$star'),
+                  iconSize: 36,
+                  onPressed: () => setState(() => _rating = star),
+                  icon: Icon(
+                    star <= _rating
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    color: colors.amber,
+                  ),
+                ),
+            ],
+          ),
+          TextField(
+            key: const Key('review-content'),
+            controller: _content,
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 1000,
+            decoration: InputDecoration(
+              hintText: l10n.reviewHint,
+              errorText: _invalid ? l10n.reviewTooShort : null,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          FilledButton(
+            key: const Key('review-submit'),
+            onPressed: () {
+              if (_content.text.trim().length < 10) {
+                setState(() => _invalid = true);
+                return;
+              }
+              Navigator.pop(context, (_rating, _content.text));
+            },
+            child: Text(l10n.reviewSubmit),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
+      ),
+    );
+  }
+}

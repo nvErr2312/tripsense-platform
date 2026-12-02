@@ -55,11 +55,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
                 validator: validators.otp,
               ),
               const SizedBox(height: 8),
-              TextFormField(
+              PasswordField(
                 controller: _password,
-                obscureText: true,
                 autofillHints: const [AutofillHints.newPassword],
-                decoration: InputDecoration(labelText: l10n.authNewPassword),
+                labelText: l10n.authNewPassword,
                 validator: validators.newPassword,
                 onFieldSubmitted: (_) => _submit(l10n),
               ),

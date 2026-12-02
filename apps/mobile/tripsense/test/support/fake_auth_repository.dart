@@ -51,6 +51,16 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> logout() async => logoutCalls++;
 
+  int logoutAllCalls = 0;
+  Object? logoutAllError;
+
+  @override
+  Future<void> logoutAll() async {
+    final error = logoutAllError;
+    if (error != null) throw error;
+    logoutAllCalls++;
+  }
+
   @override
   Future<void> register({
     required String email,
@@ -73,6 +83,19 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> resendCode({required String email}) async => resent.add(email);
+
+  Object? changePasswordError;
+  final passwordChanges = <String>[];
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final error = changePasswordError;
+    if (error != null) throw error;
+    passwordChanges.add('$currentPassword>$newPassword');
+  }
 
   @override
   Future<void> forgotPassword({required String email}) async {

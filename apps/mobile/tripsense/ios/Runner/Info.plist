@@ -2,12 +2,29 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>TripSense uses your location to show distance and directions to places.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>TripSense needs access to your photos to set your avatar and cover.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>TripSense can take a photo for your avatar and cover.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.tripsense.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>tripsense</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleDisplayName</key>
-	<string>Trip</string>
+	<string>TripSense</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

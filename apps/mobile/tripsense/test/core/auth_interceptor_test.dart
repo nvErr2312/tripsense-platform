@@ -110,6 +110,14 @@ void main() {
     expect(expired, 1);
   });
 
+  test('an unreachable server is not treated as signed out', () {
+    final error = DioException(
+      requestOptions: RequestOptions(path: refreshPath),
+      type: DioExceptionType.connectionTimeout,
+    );
+    expect(isUnreachable(error), isTrue);
+  });
+
   test('auth endpoints never trigger refresh', () async {
     await expectLater(
       dio.post<void>('/api/auth/login'),

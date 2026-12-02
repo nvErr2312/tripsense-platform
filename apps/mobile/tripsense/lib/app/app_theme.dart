@@ -70,16 +70,18 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
       margin: EdgeInsets.zero,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.xxl),
-        side: BorderSide(color: c.border),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        side: BorderSide(color: c.border.withValues(alpha: 0.6)),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: c.background,
+      // Soft filled field instead of a hairline outline.
+      fillColor: c.muted,
       contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 17),
-      border: inputBorder(c.input),
-      enabledBorder: inputBorder(c.input),
+      border: inputBorder(Colors.transparent),
+      enabledBorder: inputBorder(Colors.transparent),
+      disabledBorder: inputBorder(Colors.transparent),
       focusedBorder: inputBorder(c.foreground, 1.5),
       errorBorder: inputBorder(c.destructive),
       focusedErrorBorder: inputBorder(c.destructive, 1.5),
@@ -92,6 +94,16 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
       suffixStyle: textTheme.bodyMedium?.copyWith(
         color: c.mutedForeground,
         fontWeight: FontWeight.w600,
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        backgroundColor: c.background,
+        foregroundColor: c.foreground,
+        selectedBackgroundColor: c.primary,
+        selectedForegroundColor: c.primaryForeground,
+        side: pillBorder,
+        textStyle: textTheme.labelLarge,
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -128,18 +140,26 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
       backgroundColor: c.background,
       selectedColor: c.primary,
       labelStyle: textTheme.labelMedium,
-      side: pillBorder,
+      secondaryLabelStyle: textTheme.labelMedium?.copyWith(
+        color: c.primaryForeground,
+      ),
+      checkmarkColor: c.primaryForeground,
+      side: BorderSide(color: c.border.withValues(alpha: 0.8)),
       shape: pill,
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: c.background,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      height: 64,
+      height: 68,
+      // No pill behind the active tab (it read like a stuck hover state):
+      // the active tab is shown by a filled brand-colour icon and label.
       indicatorColor: Colors.transparent,
+      overlayColor: WidgetStateProperty.all(Colors.transparent),
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
-          size: 22,
+          size: states.contains(WidgetState.selected) ? 26 : 24,
           color: states.contains(WidgetState.selected)
               ? c.primary
               : c.mutedForeground,

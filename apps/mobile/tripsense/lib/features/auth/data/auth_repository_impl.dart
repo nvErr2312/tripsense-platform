@@ -55,6 +55,17 @@ class AuthRepositoryImpl implements AuthRepository {
       _post('/api/auth/resend-code', {'email': email});
 
   @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) => guardApi(
+    () => _dio.put<void>(
+      '/api/auth/password',
+      data: {'currentPassword': currentPassword, 'newPassword': newPassword},
+    ),
+  );
+
+  @override
   Future<void> forgotPassword({required String email}) =>
       _post('/api/auth/forgot-password', {'email': email});
 
@@ -84,7 +95,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<AppUser?> restoreSession() async {
-    final token = await _refresher.refresh();
+    final token = await guardApi(_refresher.refresh);
     if (token == null) return null;
     return guardApi(() async {
       final response = await _dio.get<Map<String, dynamic>>('/api/users/me');
@@ -106,6 +117,13 @@ class AuthRepositoryImpl implements AuthRepository {
       await _cookieJar.deleteAll();
     }
   }
+
+  @override
+  Future<void> logoutAll() => guardApi(() async {
+    await _dio.post<void>('/api/auth/logout-all');
+    _store.clear();
+    await _cookieJar.deleteAll();
+  });
 
   /// Adds display name / avatar / onboarding flag; profile failure is non-fatal.
   Future<AppUser> _withProfile(AppUser user) async {

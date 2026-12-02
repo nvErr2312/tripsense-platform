@@ -51,6 +51,7 @@ class _Wizard extends StatelessWidget {
       // Stretch so narrow steps stay left-aligned instead of being centered.
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _TopBar(state: state, controller: controller),
         Expanded(
           child: SingleChildScrollView(
             key: ValueKey(state.step),
@@ -65,7 +66,7 @@ class _Wizard extends StatelessWidget {
               children: [
                 const BrandMark(
                   size: 48,
-                  icon: Icons.auto_awesome,
+                  icon: Icons.explore_outlined,
                   round: true,
                 ),
                 const SizedBox(height: AppSpacing.xl),
@@ -73,7 +74,7 @@ class _Wizard extends StatelessWidget {
                   copy.title,
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontSize: 26,
-                    letterSpacing: -0.6,
+                    letterSpacing: -0.2,
                   ),
                 ),
                 if (copy.subtitle.isNotEmpty) ...[
@@ -120,7 +121,80 @@ class _StepBody extends StatelessWidget {
   };
 }
 
-/// Progress + navigation, pinned to the bottom (web footer).
+/// Back arrow at the top-left with the progress bar (platform convention for
+/// wizards); the bottom bar keeps only the primary action.
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.state, required this.controller});
+
+  final OnboardingState state;
+  final OnboardingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    final progress = (state.stepIndex + 1) / state.totalSteps;
+    final labelStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: colors.mutedForeground,
+      fontWeight: FontWeight.w600,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sm,
+        AppSpacing.xs,
+        AppSpacing.page,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              // Fixed slot so the bar does not jump between steps.
+              SizedBox(
+                width: 48,
+                height: 48,
+                child: state.stepIndex > 0
+                    ? IconButton(
+                        key: const Key('onboarding-back'),
+                        tooltip: l10n.commonBack,
+                        onPressed: state.saving ? null : controller.back,
+                        icon: const Icon(Icons.arrow_back_rounded),
+                      )
+                    : null,
+              ),
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 6,
+                    color: colors.primary,
+                    backgroundColor: colors.muted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            // Lines up with the page content below.
+            padding: const EdgeInsets.only(
+              left: AppSpacing.page - AppSpacing.sm,
+              top: AppSpacing.xs,
+            ),
+            child: Text(
+              l10n.onbProgress(state.stepIndex + 1, state.totalSteps),
+              key: const Key('onboarding-progress'),
+              style: labelStyle,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Primary action pinned to the bottom.
 class _BottomBar extends StatelessWidget {
   const _BottomBar({required this.state, required this.controller});
 
@@ -138,14 +212,8 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final colors = context.colors;
     final message = _message(l10n);
-    final progress = (state.stepIndex + 1) / state.totalSteps;
-    final labelStyle = theme.textTheme.bodySmall?.copyWith(
-      color: colors.mutedForeground,
-      fontWeight: FontWeight.w600,
-    );
 
     return Container(
       padding: const EdgeInsets.fromLTRB(
@@ -170,72 +238,18 @@ class _BottomBar extends StatelessWidget {
                 child: InlineAlert(message),
               ),
             ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                l10n.onbProgress(state.stepIndex + 1, state.totalSteps),
-                key: const Key('onboarding-progress'),
-                style: labelStyle,
-              ),
-              Text(
-                l10n.onbProgressPercent((progress * 100).round()),
-                style: labelStyle,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 6,
-              color: colors.foreground,
-              backgroundColor: colors.muted,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: [
-              if (state.stepIndex > 0) ...[
-                OutlinedButton.icon(
-                  key: const Key('onboarding-back'),
-                  onPressed: state.saving ? null : controller.back,
-                  icon: const Icon(Icons.chevron_left, size: 20),
-                  label: Text(l10n.commonBack),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(110, 48),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-              ],
-              Expanded(
-                child: FilledButton(
-                  key: const Key('onboarding-continue'),
-                  onPressed: state.canContinue ? controller.next : null,
-                  child: state.saving
-                      ? SizedBox.square(
-                          dimension: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: colors.primaryForeground,
-                          ),
-                        )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              state.isLastStep
-                                  ? l10n.onbFinish
-                                  : l10n.commonContinue,
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(Icons.chevron_right, size: 20),
-                          ],
-                        ),
-                ),
-              ),
-            ],
+          FilledButton(
+            key: const Key('onboarding-continue'),
+            onPressed: state.canContinue ? controller.next : null,
+            child: state.saving
+                ? SizedBox.square(
+                    dimension: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: colors.primaryForeground,
+                    ),
+                  )
+                : Text(state.isLastStep ? l10n.onbFinish : l10n.commonContinue),
           ),
           if (state.step.isOptional && !state.saving)
             Padding(

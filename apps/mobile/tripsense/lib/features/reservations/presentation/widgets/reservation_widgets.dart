@@ -1,0 +1,220 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../app/design/app_tokens.dart';
+import '../../../../core/ui/snack.dart';
+import '../../../../l10n/gen/app_localizations.dart';
+import '../../data/reservations_repository_impl.dart';
+import '../reservations_controllers.dart';
+
+/// Rounded white card used by every reservation list.
+class ReservationCard extends StatelessWidget {
+  const ReservationCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(AppSpacing.lg),
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        boxShadow: AppShadows.soft,
+      ),
+      child: Material(
+        color: context.colors.card,
+        clipBehavior: Clip.antiAlias,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Small pill showing a server status code ("CONFIRMED", "PENDING"...).
+class StatusPill extends StatelessWidget {
+  const StatusPill(this.status, {super.key});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final good = const {
+      'CONFIRMED',
+      'ACCEPTED',
+      'PAID',
+      'CHECKED_OUT',
+      'COMPLETED',
+    }.contains(status);
+    final bad = const {
+      'CANCELLED',
+      'EXPIRED',
+      'DECLINED',
+      'REJECTED',
+      'NO_SHOW',
+      'WITHDRAWN',
+    }.contains(status);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: good
+            ? colors.emeraldSoft
+            : bad
+            ? colors.secondary
+            : colors.amberSoft,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Text(
+        status.replaceAll('_', ' ').toLowerCase(),
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: good
+              ? colors.emerald
+              : bad
+              ? colors.mutedForeground
+              : colors.amber,
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom sheet to describe a problem; creates a support case on submit.
+Future<void> showSupportCaseSheet(
+  BuildContext context, {
+  required String resourceType,
+  required String resourceId,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  builder: (_) =>
+      _SupportCaseSheet(resourceType: resourceType, resourceId: resourceId),
+);
+
+class _SupportCaseSheet extends ConsumerStatefulWidget {
+  const _SupportCaseSheet({
+    required this.resourceType,
+    required this.resourceId,
+  });
+
+  final String resourceType;
+  final String resourceId;
+
+  @override
+  ConsumerState<_SupportCaseSheet> createState() => _SupportCaseSheetState();
+}
+
+class _SupportCaseSheetState extends ConsumerState<_SupportCaseSheet> {
+  final _text = TextEditingController();
+  String _category = 'PAYMENT_OR_REFUND';
+  bool _invalid = false;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final l10n = AppLocalizations.of(context);
+    if (_text.text.trim().isEmpty) {
+      setState(() => _invalid = true);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(reservationsRepositoryProvider)
+          .createSupportCase(
+            resourceType: widget.resourceType,
+            resourceId: widget.resourceId,
+            category: _category,
+            reason: _text.text,
+          );
+      ref.invalidate(supportCasesProvider);
+      if (!mounted) return;
+      Navigator.pop(context);
+      showTextSnack(context, l10n.supportCaseSent);
+    } on Object catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        showFailureSnack(context, e);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final categories = {
+      'PAYMENT_OR_REFUND': l10n.supportCaseCatPayment,
+      'DATES_OR_GUESTS': l10n.supportCaseCatDates,
+      'CHECK_IN_ISSUE': l10n.supportCaseCatCheckIn,
+      'OTHER': l10n.supportCaseCatOther,
+    };
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(context).bottom,
+        left: AppSpacing.page,
+        right: AppSpacing.page,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.supportCaseNew,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final entry in categories.entries)
+                  ChoiceChip(
+                    key: Key('case-${entry.key}'),
+                    label: Text(entry.value),
+                    selected: _category == entry.key,
+                    onSelected: (_) => setState(() => _category = entry.key),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              key: const Key('case-text'),
+              controller: _text,
+              minLines: 3,
+              maxLines: 6,
+              maxLength: 2000,
+              decoration: InputDecoration(
+                errorText: _invalid ? l10n.supportCaseRequired : null,
+              ),
+            ),
+            FilledButton(
+              key: const Key('case-send'),
+              onPressed: _busy ? null : _send,
+              child: Text(l10n.supportCaseSend),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+        ),
+      ),
+    );
+  }
+}

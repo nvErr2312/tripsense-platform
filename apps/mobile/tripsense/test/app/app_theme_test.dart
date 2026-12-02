@@ -51,16 +51,10 @@ void main() {
     }
   });
 
-  test('Inter is bundled (works offline) and used by every text role', () {
-    for (final file in [
-      'Inter-Regular.ttf',
-      'Inter-Medium.ttf',
-      'Inter-SemiBold.ttf',
-      'Inter-Bold.ttf',
-    ]) {
-      expect(File('assets/fonts/$file').existsSync(), isTrue, reason: file);
-    }
-    expect(File('assets/fonts/OFL.txt').existsSync(), isTrue);
+  test('Nunito is bundled (works offline) and used by every text role', () {
+    expect(File('assets/fonts/Nunito.ttf').existsSync(), isTrue);
+    expect(File('assets/fonts/OFL-Nunito.txt').existsSync(), isTrue);
+    expect(appFontFamily, 'Nunito');
 
     final text = buildTripSenseTheme().textTheme;
     for (final style in [
@@ -73,6 +67,6 @@ void main() {
     ]) {
       expect(style?.fontFamily, appFontFamily);
     }
-    expect(text.headlineSmall?.fontWeight, FontWeight.w700);
+    expect(text.headlineSmall?.fontWeight, FontWeight.w800);
   });
 }

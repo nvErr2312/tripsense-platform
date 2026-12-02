@@ -7,7 +7,8 @@ abstract final class AppRadius {
   static const double md = 8; // radius - 2px
   static const double lg = 10; // --radius (0.625rem)
   static const double xl = 14; // radius + 4px
-  static const double xxl = 24; // rounded-3xl (cards, modals)
+  static const double xxl = 24; // rounded-3xl (modals, sheets)
+  static const double card = 20; // content cards (places, trips)
   static const double hero = 32; // hero banners
   static const double pill = 999;
 }
@@ -129,6 +130,12 @@ extension AppColorsContext on BuildContext {
 
 /// Shadows: --shadow-card / --shadow-float.
 abstract final class AppShadows {
+  /// Soft lift for content cards: replaces heavy outlines on photo cards.
+  static const soft = [
+    BoxShadow(color: Color(0x14000000), blurRadius: 16, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x0A000000), blurRadius: 3, offset: Offset(0, 1)),
+  ];
+
   static const card = [
     BoxShadow(color: Color(0x0D000000), blurRadius: 3, offset: Offset(0, 1)),
   ];

@@ -177,9 +177,6 @@
   "optCulture": "Culture & History",
   "optBeach": "Scenic beach walks",
   "optNightlife": "Nightlife",
-  "authHeroBadge": "Next-Gen AI Travel Companion",
-  "authHeroTitle": "Travel differently.",
-  "authHeroSubtitle": "Plan trips, get personalized recommendations, and book all in one place with intelligent AI assistance.",
   "navChat": "Chat",
   "navSaved": "Saved",
   "onbProgressPercent": "{percent}%",
@@ -231,5 +228,1126 @@
   "placeReviews": "Reviews",
   "placeAddress": "Address",
   "placeNoPhoto": "No photo yet",
-  "placeBack": "Back"
+  "placeBack": "Back",
+  "commonSave": "Save",
+  "commonCreate": "Create",
+  "commonDelete": "Delete",
+  "commonEdit": "Edit",
+  "savedTitle": "Saved places",
+  "savedDescription": "All the places you saved for later.",
+  "savedEmptyTitle": "No saved places yet",
+  "savedEmptyHint": "Save places from Explore to find them here.",
+  "savedAll": "All",
+  "savedManageCollections": "Manage collections",
+  "savedLoadMoreFailed": "Could not load more places.",
+  "saveButtonSave": "Save place",
+  "saveButtonSaved": "Saved. Edit collections",
+  "saveToCollection": "Save to collection",
+  "collectionsTitle": "Collections",
+  "collectionsDescription": "Organize saved places into collections.",
+  "collectionCreate": "Create collection",
+  "collectionRename": "Rename collection",
+  "collectionDelete": "Delete collection",
+  "collectionDeleteHint": "The collection will be deleted. Saved places remain available in other collections.",
+  "collectionNameHint": "New collection name",
+  "collectionsEmptyTitle": "No collections yet",
+  "collectionsEmptyHint": "Create a collection to organize places you want to remember.",
+  "collectionPlacesCount": "{count, plural, =1{1 place} other{{count} places}}",
+  "@collectionPlacesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreShowMap": "Map",
+  "exploreShowList": "List",
+  "placeLocation": "Location",
+  "tripsTitle": "Your trips",
+  "tripsDescription": "Plan, share and follow every journey.",
+  "tripsEmptyTitle": "No trips yet",
+  "tripsEmptyHint": "Create your first trip to start planning.",
+  "tripsLoadMoreFailed": "Could not load more trips.",
+  "tripCreate": "Plan a trip",
+  "tripCreateTitle": "New trip",
+  "tripCreateSubmit": "Create trip",
+  "tripFieldName": "Trip name",
+  "tripFieldDestination": "Destination",
+  "tripFieldStart": "Start date",
+  "tripFieldEnd": "End date",
+  "tripFieldTravelers": "Travelers",
+  "tripFieldBudget": "Budget (VND)",
+  "tripFieldNotes": "Notes",
+  "tripPickDate": "Pick a date",
+  "tripDatesInvalid": "The end date must be on or after the start date.",
+  "tripNumberInvalid": "Enter a valid number.",
+  "tripDaysCount": "{count, plural, =1{1 day} other{{count} days}}",
+  "@tripDaysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripStatusDraft": "Draft",
+  "tripStatusUpcoming": "Upcoming",
+  "tripStatusOngoing": "Ongoing",
+  "tripStatusCompleted": "Completed",
+  "tripStatusCancelled": "Cancelled",
+  "tripStatusArchived": "Archived",
+  "tripItinerary": "Itinerary",
+  "tripDayLabel": "Day {number}",
+  "@tripDayLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "tripDayEmpty": "Nothing planned for this day.",
+  "tripAddItem": "Add to this day",
+  "tripItemTitle": "What are you doing?",
+  "tripItemStart": "Start time",
+  "tripItemEnd": "End time",
+  "tripItemNotes": "Notes",
+  "tripItemTypePlace": "Place",
+  "tripItemTypeMeal": "Meal",
+  "tripItemTypeHotel": "Hotel",
+  "tripItemTypeFlight": "Flight",
+  "tripItemTypeTransfer": "Transfer",
+  "tripItemTypeActivity": "Activity",
+  "tripItemTypeNote": "Note",
+  "tripItemMarkDone": "Mark as done",
+  "tripItemMarkPlanned": "Mark as planned",
+  "tripItemSkip": "Skip",
+  "tripItemDelete": "Remove from itinerary",
+  "tripItemDeleteHint": "This item will be removed from the day.",
+  "tripReadOnly": "You can view this trip but not edit it.",
+  "tripCancelTrip": "Cancel trip",
+  "tripConfirmTrip": "Confirm trip",
+  "tripDelete": "Delete trip",
+  "tripDeleteHint": "The trip and its itinerary will be deleted for everyone.",
+  "tripMembers": "Travelers & invitations",
+  "tripInvite": "Invite",
+  "tripInviteEmail": "Email address",
+  "tripInviteSent": "Invitation sent.",
+  "tripRoleOwner": "Owner",
+  "tripRoleEditor": "Editor",
+  "tripRoleViewer": "Viewer",
+  "tripMemberRemove": "Remove from trip",
+  "tripLeave": "Leave trip",
+  "tripLeaveHint": "You will lose access to this trip.",
+  "tripPendingInvites": "Pending invitations",
+  "tripInvitationsBanner": "{count, plural, =1{1 trip invitation} other{{count} trip invitations}}",
+  "@tripInvitationsBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripInvitationFrom": "{trip} · as {role}",
+  "@tripInvitationFrom": {
+    "placeholders": {
+      "trip": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "tripInvitationAccept": "Accept",
+  "tripInvitationDecline": "Decline",
+  "tripJoinTitle": "Join a trip",
+  "tripJoinInvalid": "This invitation link is invalid or has expired.",
+  "navSettings": "Settings",
+  "profileEdit": "Edit profile",
+  "profileName": "Display name",
+  "profileBio": "Bio",
+  "profileLocation": "Location",
+  "profileSaved": "Profile saved",
+  "profileEmptyBio": "Add a short bio so other travelers can get to know you.",
+  "settingsLanguage": "Language",
+  "settingsLanguageVi": "Tiếng Việt",
+  "settingsLanguageEn": "English",
+  "settingsAccount": "Account",
+  "settingsChangePassword": "Change password",
+  "settingsCurrentPassword": "Current password",
+  "settingsNewPassword": "New password",
+  "settingsPasswordChanged": "Password updated",
+  "settingsPasswordWrong": "Current password is incorrect",
+  "settingsNoPassword": "This account has no password yet. Use “Forgot password” on the login screen to set one.",
+  "tripReorderHint": "Hold and drag to reorder",
+  "tripReorderConflict": "This day was changed elsewhere. The latest order has been loaded.",
+  "placeAddToTrip": "Add to trip",
+  "placeChooseTrip": "Choose a trip",
+  "placeNewTrip": "Create a new trip",
+  "placeNoTrips": "You have no trips yet.",
+  "placeInTrip": "Already in this trip",
+  "placeAddedToTrip": "Added to {trip}",
+  "@placeAddedToTrip": {
+    "placeholders": {
+      "trip": {
+        "type": "String"
+      }
+    }
+  },
+  "placeRemovedFromTrip": "Removed from {trip}",
+  "@placeRemovedFromTrip": {
+    "placeholders": {
+      "trip": {
+        "type": "String"
+      }
+    }
+  },
+  "placeGallery": "Photos",
+  "placeClose": "Close",
+  "placeDirections": "Directions",
+  "placeDirectionsFailed": "Could not open the maps app.",
+  "placeDistanceAway": "{distance} away",
+  "@placeDistanceAway": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "placeLocationOff": "Turn on location to see distances.",
+  "exploreLoadMore": "Load more",
+  "savedSearchHint": "Search saved places",
+  "savedSearchEmpty": "No saved place matches your search.",
+  "profileChangeAvatar": "Change avatar",
+  "profileChangeCover": "Change cover",
+  "profileUploadFailed": "Could not upload the image. Please try again.",
+  "profileSocialLinks": "Social links",
+  "profileFacebook": "Facebook link",
+  "profileInstagram": "Instagram link",
+  "profileSocialInvalid": "Enter a valid https link.",
+  "settingsLogoutAll": "Sign out of all devices",
+  "settingsLogoutAllHint": "You will be signed out everywhere, including this device.",
+  "settingsSupport": "Help & support",
+  "supportTitle": "Help & support",
+  "supportFaqTitle": "Frequently asked questions",
+  "supportFaq1Q": "How do I plan a trip?",
+  "supportFaq1A": "Open the Trips tab, tap +, choose a destination and dates, then add places to each day.",
+  "supportFaq2Q": "How do I invite friends?",
+  "supportFaq2A": "Open a trip, tap the people icon and send an invitation by email. You choose whether they can edit or only view.",
+  "supportFaq3Q": "Why can’t I see distances?",
+  "supportFaq3A": "Distances need location permission. Enable it in your phone settings and reopen the place.",
+  "supportContactTitle": "Contact us",
+  "supportContactBody": "Email support@tripsense.vn and we will reply within one business day.",
+  "calendarTitle": "Calendar",
+  "calendarToday": "Today",
+  "calendarPrevMonth": "Previous month",
+  "calendarNextMonth": "Next month",
+  "calendarTripsOnDay": "Trips on this day",
+  "calendarPlansOnDay": "Plans",
+  "calendarNothingToday": "Nothing planned for this day.",
+  "calendarOpenCalendar": "Calendar",
+  "calendarAllDay": "All day",
+  "chatTitle": "Messages",
+  "chatDescription": "Talk to other travelers about trips and plans.",
+  "chatNew": "New message",
+  "chatEmptyTitle": "No conversations yet",
+  "chatEmptyHint": "Start one with the button above.",
+  "chatRequests": "Message requests",
+  "chatRequestFrom": "{name} wants to message you",
+  "@chatRequestFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatAccept": "Accept",
+  "chatDecline": "Decline",
+  "chatWaitingFor": "Waiting for {name} to accept your message.",
+  "@chatWaitingFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDeclinedNotice": "This conversation was declined.",
+  "chatComposerHint": "Write a message",
+  "chatSend": "Send",
+  "chatSending": "Sending",
+  "chatFailed": "Not sent. Tap to retry.",
+  "chatRead": "Seen",
+  "chatDelivered": "Delivered",
+  "chatOnline": "Online",
+  "chatMute": "Mute notifications",
+  "chatUnmute": "Unmute notifications",
+  "chatBlock": "Block",
+  "chatBlockTitle": "Block this person?",
+  "chatBlockBody": "{name} will no longer be able to message you.",
+  "@chatBlockBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReport": "Report",
+  "chatReportTitle": "Report this conversation",
+  "chatReportHint": "What happened?",
+  "chatReportSent": "Report sent. Thank you.",
+  "chatBlockedUsers": "Blocked people",
+  "chatNoBlocked": "You have not blocked anyone.",
+  "chatUnblock": "Unblock",
+  "chatSearchHint": "Search people by name",
+  "chatSearchMin": "Type at least 2 characters.",
+  "chatNoResults": "No one found.",
+  "chatSharedTrip": "Shared a trip",
+  "chatTripUnavailable": "This trip is no longer available.",
+  "chatOffer": "Reservation offer",
+  "chatYesterday": "Yesterday",
+  "chatMessageDeleted": "Message",
+  "chatPermissionHint": "Messages stay private between you and the other person.",
+  "chatMenu": "Conversation options",
+  "chatOpenFailed": "Could not open the conversation. Try again.",
+  "chatActionFailed": "Something went wrong. Try again.",
+  "notifTitle": "Notifications",
+  "notifBell": "Notifications",
+  "notifAll": "All",
+  "notifFilterTrips": "Trips",
+  "notifFilterHotels": "Hotels",
+  "notifFilterChat": "Messages",
+  "notifEmpty": "You are all caught up.",
+  "notifMarkAllRead": "Mark all as read",
+  "notifTripInvitationTitle": "Trip invitation",
+  "notifTripInvitationBody": "{inviter} invited you to collaborate on \"{trip}\".",
+  "@notifTripInvitationBody": {
+    "placeholders": {
+      "inviter": {
+        "type": "String"
+      },
+      "trip": {
+        "type": "String"
+      }
+    }
+  },
+  "notifSomeone": "A member",
+  "notifNewTrip": "a new trip",
+  "notifInvitationAccepted": "You joined the trip.",
+  "notifInvitationDeclined": "Invitation declined.",
+  "notifChatTitle": "Unread messages",
+  "notifChatBody": "{conversations, plural, =1{1 conversation} other{{conversations} conversations}} with {messages, plural, =1{1 unread message} other{{messages} unread messages}}.",
+  "@notifChatBody": {
+    "placeholders": {
+      "conversations": {
+        "type": "int"
+      },
+      "messages": {
+        "type": "int"
+      }
+    }
+  },
+  "notifHotelDefault": "Hotel booking update",
+  "notifHotelConfirmed": "Booking confirmed",
+  "notifHotelCancelled": "Booking cancelled",
+  "notifHotelExpired": "Room hold expired",
+  "notifHotelCheckedIn": "Checked in",
+  "notifHotelCheckedOut": "Checked out",
+  "notifHotelDetails": "Check your bookings for details.",
+  "notifOpenFailed": "Could not update this notification. Try again.",
+  "plannerWelcomeTitle": "Where to next?",
+  "plannerWelcomeHint": "Tell me where, when and your budget. I will draft a day-by-day plan you can save as a trip.",
+  "plannerSuggestion1": "3 days in Da Nang for two, mid budget",
+  "plannerSuggestion2": "Weekend food trip in Hanoi",
+  "plannerSuggestion3": "Family week in Phu Quoc",
+  "plannerInputHint": "Describe your trip",
+  "plannerSend": "Send",
+  "plannerStop": "Stop",
+  "plannerHistory": "Past plans",
+  "plannerNewChat": "New plan",
+  "plannerHistoryEmpty": "No plans yet. Ask for one and it will show up here.",
+  "plannerDeleteTitle": "Delete this plan?",
+  "plannerDeleteBody": "The conversation is removed. Trips you already created stay.",
+  "plannerDelete": "Delete",
+  "plannerModel": "Model",
+  "plannerThinking": "Thinking",
+  "plannerToolSearch": "Searching places",
+  "plannerToolBrief": "Noting your trip details",
+  "plannerToolProposal": "Drafting your itinerary",
+  "plannerToolWeather": "Checking the weather",
+  "plannerToolGeneric": "Working on it",
+  "plannerReplyFailed": "The reply was interrupted.",
+  "plannerRetry": "Try again",
+  "plannerLoadFailed": "Could not load this conversation.",
+  "plannerProposalMeta": "{days} days · {stops} stops",
+  "@plannerProposalMeta": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "stops": {
+        "type": "int"
+      }
+    }
+  },
+  "plannerDayTitle": "Day {day}: {theme}",
+  "@plannerDayTitle": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "plannerProposalCreate": "Create trip",
+  "plannerProposalAdd": "Add to trip",
+  "plannerProposalApplied": "Saved to your trip",
+  "plannerOpenTrip": "Open trip",
+  "plannerPickStart": "Pick the first day of the trip",
+  "plannerCreated": "Trip created.",
+  "plannerAdded": "Added to your trip.",
+  "plannerLinkedTrip": "Linked to a trip",
+  "authHeroBadge": "Next-Gen AI Travel Companion",
+  "authHeroTitle": "Travel differently.",
+  "authHeroSubtitle": "Plan trips, get personalized recommendations, and book all in one place with intelligent AI assistance.",
+  "collectionDefaultName": "Favorites",
+  "saveQuickDone": "Saved to {name}",
+  "@saveQuickDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "saveQuickChange": "Change",
+  "tripsSubtitle": "Plan, share and relive your journeys.",
+  "tripsNew": "New trip",
+  "tripsFilterAll": "All",
+  "tripsFilterOngoing": "Ongoing",
+  "tripsFilterUpcoming": "Upcoming",
+  "tripsFilterPast": "Past",
+  "tripsEmptyBody": "Create your first trip and start adding places.",
+  "tripsEmptyFilter": "No trips in this section.",
+  "tripsDays": "{count} days",
+  "@tripsDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripsTravelers": "{count} travelers",
+  "@tripsTravelers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripFormCreateTitle": "New trip",
+  "tripFormEditTitle": "Edit trip",
+  "tripFormName": "Trip name",
+  "tripFormDestination": "Destination",
+  "tripFormDates": "Dates",
+  "tripFormPickDates": "Choose dates",
+  "tripFormTravelers": "Travelers",
+  "tripFormBudget": "Budget (VND)",
+  "tripFormNotes": "Notes",
+  "tripFormSave": "Save trip",
+  "tripFormNameRequired": "Enter a trip name.",
+  "tripFormDestinationRequired": "Enter a destination.",
+  "tripFormDatesRequired": "Choose the trip dates.",
+  "tripFormTooLong": "A trip can last at most 30 days.",
+  "tripDetailEdit": "Edit trip",
+  "tripDetailMembers": "Members",
+  "tripDetailBudget": "Budget",
+  "tripDetailShare": "Share itinerary",
+  "tripDetailShareCommunity": "Share to community",
+  "tripDetailExport": "Export itinerary",
+  "tripDetailDelete": "Delete trip",
+  "tripDetailLeave": "Leave trip",
+  "tripDetailDeleteTitle": "Delete this trip?",
+  "tripDetailDeleteBody": "The trip and its itinerary will be removed.",
+  "tripDetailLeaveTitle": "Leave this trip?",
+  "tripDetailLeaveBody": "You will lose access to this itinerary.",
+  "tripDetailDeleted": "Trip deleted.",
+  "tripDetailDay": "Day {number}",
+  "@tripDetailDay": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "tripDetailNoItems": "Nothing planned for this day.",
+  "tripDetailAddItem": "Add to this day",
+  "tripDetailReadOnly": "You can view this trip but not edit it.",
+  "tripDetailItems": "{count} items",
+  "@tripDetailItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripDetailMoveUp": "Move up",
+  "tripDetailMoveDown": "Move down",
+  "tripDetailOpenMap": "Open in maps",
+  "itemTypePlace": "Place",
+  "itemTypeMeal": "Meal",
+  "itemTypeHotel": "Stay",
+  "itemTypeFlight": "Flight",
+  "itemTypeTransfer": "Transfer",
+  "itemTypeActivity": "Activity",
+  "itemTypeNote": "Note",
+  "itemStatusPlanned": "Planned",
+  "itemStatusDone": "Done",
+  "itemStatusSkipped": "Skipped",
+  "itemStatusCancelled": "Cancelled",
+  "itemFormAddTitle": "Add to itinerary",
+  "itemFormEditTitle": "Edit item",
+  "itemFormType": "Type",
+  "itemFormTitle": "Title",
+  "itemFormTitleRequired": "Enter a title.",
+  "itemFormStart": "Start",
+  "itemFormEnd": "End",
+  "itemFormNotes": "Notes",
+  "itemFormStatus": "Status",
+  "itemFormPickPlace": "Search a place (optional)",
+  "itemFormTimeOrder": "End time must be after start time.",
+  "itemFormSave": "Save",
+  "itemFormDelete": "Delete item",
+  "itemFormNoTime": "Not set",
+  "placePickerHint": "Search places in Da Nang, Hue, Hoi An",
+  "placePickerEmpty": "No places found.",
+  "tripConflict": "Someone else changed this trip. Refreshed with the latest version.",
+  "membersTitle": "Members",
+  "membersInvite": "Invite by email",
+  "membersInviteEmail": "Email address",
+  "membersInviteMessage": "Message (optional)",
+  "membersInviteSend": "Send invitation",
+  "membersInviteSent": "Invitation sent.",
+  "membersPending": "Pending invitations",
+  "membersRoleOwner": "Owner",
+  "membersRoleEditor": "Editor",
+  "membersRoleViewer": "Viewer",
+  "membersRemove": "Remove",
+  "membersRemoveTitle": "Remove this member?",
+  "membersYou": "You",
+  "membersInvalidEmail": "Enter a valid email address.",
+  "invitesBannerTitle": "You have trip invitations",
+  "invitesFrom": "{name} invited you as {role}",
+  "@invitesFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "invitesAccept": "Accept",
+  "invitesDecline": "Decline",
+  "invitesAccepted": "You joined the trip.",
+  "invitesDeclined": "Invitation declined.",
+  "joinTitle": "Join a trip",
+  "joinInvitedTo": "You are invited to",
+  "joinAsRole": "as {role}",
+  "@joinAsRole": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "joinNotPending": "This invitation is no longer valid.",
+  "joinMissingToken": "The invitation link is incomplete.",
+  "budgetTitle": "Trip budget",
+  "budgetTotal": "Total budget",
+  "budgetPerDay": "Per day",
+  "budgetPerPerson": "Per person",
+  "budgetNotSet": "No budget set yet. Edit the trip to add one.",
+  "budgetEdit": "Set budget",
+  "calendarNoTrips": "No trips on this day.",
+  "exportHeader": "{name} — {destination}",
+  "@exportHeader": {
+    "placeholders": {
+      "destination": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportDay": "Day {number} ({date})",
+  "@exportDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "exportEmpty": "Nothing planned",
+  "reviewNone": "No traveler reviews yet",
+  "reviewCount": "{count} reviews",
+  "@reviewCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewWrite": "Write a review",
+  "reviewEdit": "Edit review",
+  "reviewDelete": "Delete review",
+  "reviewDeleteTitle": "Delete your review?",
+  "reviewHint": "Share your experience (at least 10 characters)",
+  "reviewTooShort": "Please write at least 10 characters.",
+  "reviewSubmit": "Submit review",
+  "reviewUnavailable": "Traveler reviews are unavailable right now.",
+  "placeCommunityReviews": "Traveler reviews",
+  "placeNearby": "Nearby places",
+  "placeShare": "Share",
+  "placeCall": "Call",
+  "placeWebsite": "Website",
+  "placePhotoCount": "{current} / {total}",
+  "@placePhotoCount": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "addToTripTitle": "Add to a trip",
+  "addToTripPickDay": "Choose a day",
+  "addToTripNoTrips": "Create a trip first, then add places to it.",
+  "addToTripDone": "Added to your itinerary.",
+  "addToTripConfirm": "Add to {day}",
+  "@addToTripConfirm": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "locationDenied": "Location permission is needed to show nearby places.",
+  "locationUnavailable": "Could not get your location.",
+  "exploreNearMe": "Near me",
+  "exploreRecent": "Recent searches",
+  "exploreClearRecent": "Clear",
+  "exploreMoreInSection": "More places",
+  "savedNoMatch": "No saved places match your search.",
+  "aiTitle": "AI Planner",
+  "aiSubtitle": "Ask TripSense to plan your next trip.",
+  "aiNewChat": "New chat",
+  "aiChatDefaultTitle": "New conversation",
+  "aiEmptyHistory": "No conversations yet. Start one below.",
+  "aiRecent": "Recent conversations",
+  "aiQuickPrompts": "Try asking",
+  "aiPromptDanang": "Plan a 3 day trip in Da Nang",
+  "aiPromptHoian": "Best street food in Hoi An",
+  "aiPromptHue": "A relaxed weekend in Hue",
+  "aiPromptBudget": "Budget trip for 2 people",
+  "aiInputHint": "Ask about places, plans, budget…",
+  "aiSend": "Send",
+  "aiStop": "Stop",
+  "aiThinking": "Thinking…",
+  "aiRename": "Rename",
+  "aiRenameTitle": "Rename conversation",
+  "aiDelete": "Delete",
+  "aiDeleteTitle": "Delete this conversation?",
+  "aiProposalTitle": "Itinerary draft",
+  "aiProposalCreate": "Save as a trip",
+  "aiProposalAdd": "Add to linked trip",
+  "aiProposalApplied": "Saved to your trips",
+  "aiProposalOpenTrip": "Open trip",
+  "aiProposalCreated": "Trip created: {name}",
+  "@aiProposalCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiLinkedTrip": "Linked to a trip",
+  "aiPlacesAdd": "View",
+  "aiLinkTrip": "Link to a trip",
+  "communityTitle": "Community",
+  "communitySubtitle": "Stories and itineraries from fellow travelers.",
+  "communityFilterAll": "All",
+  "communityFilterPosts": "Posts",
+  "communityFilterTrips": "Shared trips",
+  "communityEmpty": "No posts yet. Be the first to share!",
+  "communityNewPost": "New post",
+  "communitySaved": "Saved posts",
+  "communityTrending": "Trending destinations",
+  "communityCreators": "Suggested creators",
+  "communityShares": "{count} shares",
+  "@communityShares": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityFollowers": "{count} followers",
+  "@communityFollowers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityFollow": "Follow",
+  "communityFollowing": "Following",
+  "postLike": "Like",
+  "postComment": "Comment",
+  "postSave": "Save",
+  "postDelete": "Delete post",
+  "postDeleteTitle": "Delete this post?",
+  "postReport": "Report",
+  "postReportTitle": "Why are you reporting this?",
+  "postReportSent": "Thanks, we will review it.",
+  "reportSpam": "Spam",
+  "reportHarassment": "Harassment",
+  "reportDangerous": "Dangerous content",
+  "reportPrivacy": "Privacy",
+  "reportMisinformation": "Misinformation",
+  "reportOther": "Other",
+  "postDetailTitle": "Post",
+  "postSharedTrip": "Shared trip",
+  "postSharedTripMeta": "{days} days · {items} places",
+  "@postSharedTripMeta": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "postImportTrip": "Import into my trips",
+  "postImportTitle": "Import this trip",
+  "postImportDone": "Trip imported: {name}",
+  "@postImportDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commentsTitle": "Comments",
+  "commentsEmpty": "No comments yet.",
+  "commentsHint": "Write a comment…",
+  "commentsReplyTo": "Replying to {name}",
+  "@commentsReplyTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commentsReply": "Reply",
+  "commentsSend": "Post",
+  "composeTitle": "Create post",
+  "composeHint": "Share your trip story…",
+  "composeAddPhotos": "Add photos",
+  "composeMaxPhotos": "You can add up to {count} photos.",
+  "@composeMaxPhotos": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composePublish": "Publish",
+  "composeEmpty": "Write something or add a photo.",
+  "composeShareTripTitle": "Share trip",
+  "composeCaption": "Caption (optional)",
+  "composeVisibility": "Who can see this",
+  "composeVisPublic": "Public",
+  "composeVisUnlisted": "Link only",
+  "composeVisPrivate": "Only me",
+  "composeConsent": "I agree to publish this itinerary snapshot.",
+  "composeSharePublish": "Share trip",
+  "composePublished": "Published.",
+  "userPostsTitle": "Traveler",
+  "userPostsEmpty": "No posts from this traveler yet.",
+  "chatTabAll": "All",
+  "chatTabRequests": "Requests",
+  "chatEmpty": "No conversations yet. Search for a traveler to say hi.",
+  "chatMessageHint": "Type a message…",
+  "chatSeen": "Seen",
+  "chatRequestBanner": "{name} wants to chat with you.",
+  "@chatRequestBanner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRequestPending": "Waiting for {name} to accept your message.",
+  "@chatRequestPending": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDeclined": "This conversation was declined.",
+  "chatReported": "Report sent.",
+  "chatOfferAccept": "Accept offer",
+  "chatOfferDecline": "Decline",
+  "chatOfferStatus": "Status: {status}",
+  "@chatOfferStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "chatOfferAccepted": "Offer accepted.",
+  "notificationsTitle": "Notifications",
+  "notificationsEmpty": "You are all caught up.",
+  "notificationsMarkAll": "Mark all as read",
+  "notificationsTripInvite": "Trip invitation",
+  "notificationsChat": "New messages",
+  "notificationsChatBody": "{count} unread messages",
+  "@notificationsChatBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsBooking": "Booking update",
+  "profileTitle": "Profile",
+  "profileNoBio": "No bio yet.",
+  "profileTrips": "My trips",
+  "profilePosts": "My posts",
+  "profileNoTrips": "No trips yet.",
+  "profileNoPosts": "No posts yet.",
+  "profileSeeAll": "See all",
+  "editProfileName": "Display name",
+  "editProfileBio": "Bio",
+  "editProfileLocation": "Location",
+  "editProfileChangeAvatar": "Change photo",
+  "editProfileChangeCover": "Change cover",
+  "editProfileSave": "Save changes",
+  "editProfileSaved": "Profile updated.",
+  "editProfileNameRequired": "Enter a display name.",
+  "settingsTitle": "Settings",
+  "settingsLanguageSystem": "Device language",
+  "settingsTheme": "Appearance",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsPreferences": "Travel preferences",
+  "settingsLogoutAllTitle": "Sign out everywhere?",
+  "settingsLogoutAllBody": "You will need to sign in again on every device.",
+  "settingsAbout": "About",
+  "settingsVersion": "Version {version}",
+  "@settingsVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "passwordCurrent": "Current password",
+  "passwordNew": "New password",
+  "passwordConfirm": "Confirm new password",
+  "passwordMismatch": "Passwords do not match.",
+  "passwordTooShort": "Use at least 8 characters.",
+  "passwordRequired": "Enter your current password.",
+  "passwordUpdated": "Password updated.",
+  "passwordGoogleOnly": "This account signs in with Google and has no password.",
+  "prefsTitle": "Travel preferences",
+  "prefsIntro": "These choices tune your recommendations.",
+  "prefsSave": "Save preferences",
+  "prefsSaved": "Preferences saved.",
+  "prefsTravelParty": "Who do you travel with?",
+  "prefsBudget": "Budget",
+  "prefsStay": "Stay style",
+  "prefsFood": "Food",
+  "prefsActivity": "Activities",
+  "supportFaq": "Frequently asked questions",
+  "supportFaq4Q": "How do I change my language or theme?",
+  "supportFaq4A": "Open Settings from the avatar menu.",
+  "supportContact": "Contact us",
+  "supportEmail": "Email support",
+  "supportTerms": "Terms & privacy",
+  "supportCases": "My support requests",
+  "reservationsTitle": "Reservations",
+  "reservationsDiscover": "Book services",
+  "reservationsTabHotels": "Stays",
+  "reservationsTabRestaurants": "Dining",
+  "reservationsTabGuides": "Guides",
+  "reservationsTabRentals": "Rentals",
+  "reservationsEmpty": "Nothing booked yet.",
+  "reservationsCancel": "Cancel",
+  "reservationsCancelTitle": "Cancel this booking?",
+  "reservationsCancelled": "Cancelled.",
+  "reservationsStatus": "Status: {status}",
+  "@reservationsStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "reservationsGetHelp": "Get help",
+  "hotelsTitle": "Find a stay",
+  "hotelsDestination": "Destination",
+  "hotelsDates": "Check-in / check-out",
+  "hotelsGuests": "Guests",
+  "hotelsRooms": "Rooms",
+  "hotelsSearch": "Search stays",
+  "hotelsNone": "No rooms available for these dates.",
+  "hotelsNights": "{count} nights",
+  "@hotelsNights": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hotelsRoomsLeft": "{count} left",
+  "@hotelsRoomsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hotelsBook": "Book",
+  "hotelsConfirmTitle": "Reserve this room?",
+  "hotelsConfirmBody": "Your request goes to the hotel. After the hotel confirms, you pay at the property.",
+  "hotelsHoldCreated": "Request sent to the hotel.",
+  "hotelBookingTitle": "Booking",
+  "hotelBookingHoldUntil": "Waiting for the hotel until {time}",
+  "@hotelBookingHoldUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hotelBookingFreeCancel": "Free cancellation until {time}",
+  "@hotelBookingFreeCancel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hotelBookingTotal": "Total",
+  "restaurantsTitle": "Restaurants",
+  "restaurantsSearch": "Search restaurants",
+  "restaurantsNone": "No restaurants found.",
+  "restaurantMenu": "Menu",
+  "restaurantReserve": "Request a table",
+  "restaurantDate": "Date",
+  "restaurantParty": "Party size",
+  "restaurantNotes": "Notes for the restaurant",
+  "restaurantPickSlot": "Choose a time",
+  "restaurantNoSlots": "No tables available on this day.",
+  "restaurantSend": "Send request",
+  "restaurantSent": "Request sent. The restaurant will confirm soon.",
+  "restaurantHours": "Opening hours",
+  "restaurantParties": "{adults} adults, {children} children",
+  "@restaurantParties": {
+    "placeholders": {
+      "adults": {
+        "type": "int"
+      },
+      "children": {
+        "type": "int"
+      }
+    }
+  },
+  "guidesTitle": "Local guides",
+  "guidesNone": "No guides available yet.",
+  "guidesExperience": "{years} years of experience",
+  "@guidesExperience": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "guidesPackages": "Packages",
+  "guidesRequest": "Request this package",
+  "guidesPaused": "Not accepting requests",
+  "guidesLanguages": "Languages",
+  "inquiryTitle": "Request a consultation",
+  "inquiryGoals": "What would you like to experience?",
+  "inquiryGoalsRequired": "Tell the guide what you need.",
+  "inquiryDates": "Dates",
+  "inquiryAdults": "Adults",
+  "inquiryChildren": "Children",
+  "inquiryDuration": "Duration (hours)",
+  "inquiryBudget": "Budget (VND)",
+  "inquirySupport": "Special requests",
+  "inquirySend": "Send request",
+  "inquirySent": "Request sent to the guide.",
+  "inquiryWithdraw": "Withdraw request",
+  "inquiryDetailTitle": "Consultation",
+  "inquiryMyTitle": "My guide requests",
+  "rentalsTitle": "Rentals",
+  "rentalsNone": "No rental items available.",
+  "rentalsPerDay": "{price} / day",
+  "@rentalsPerDay": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "rentalsDeposit": "Deposit {price}",
+  "@rentalsDeposit": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "rentalsBook": "Rent",
+  "rentalsPickup": "Pickup",
+  "rentalsReturn": "Return",
+  "rentalsQuantity": "Quantity",
+  "rentalsName": "Your name",
+  "rentalsPhone": "Phone number",
+  "rentalsNote": "Note (optional)",
+  "rentalsSend": "Confirm rental",
+  "rentalsBooked": "Rental requested.",
+  "rentalsInvalid": "Check the pickup and return times.",
+  "supportCasesTitle": "Support requests",
+  "supportCasesNone": "You have no support requests.",
+  "supportCaseNew": "Describe the problem",
+  "supportCaseSend": "Send to support",
+  "supportCaseSent": "Support request sent.",
+  "supportCaseCatPayment": "Payment or refund",
+  "supportCaseCatDates": "Change dates or guests",
+  "supportCaseCatCheckIn": "Check-in issue",
+  "supportCaseCatOther": "Other",
+  "supportCaseRequired": "Describe what happened.",
+  "inquiryBudgetMin": "From (VND)",
+  "inquiryBudgetMax": "To (VND)",
+  "aiGreeting": "Where to next?",
+  "postEdit": "Edit post",
+  "voucherAdd": "Add a voucher",
+  "voucherRemove": "Remove",
+  "voucherTitle": "Available vouchers",
+  "voucherNone": "No vouchers available right now.",
+  "voucherApplied": "Voucher applied.",
+  "chatLoadEarlier": "Load earlier messages",
+  "toolsTitle": "Trip tools",
+  "toolsChecklist": "Checklist",
+  "toolsIdeas": "Ideas",
+  "toolsReminders": "Reminders",
+  "toolsSafety": "Safety",
+  "toolsOpen": "Checklist, ideas & safety",
+  "checklistAdd": "Add an item",
+  "checklistProgress": "{done} of {total} done",
+  "@checklistProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "checklistDocuments": "Documents",
+  "checklistClothing": "Clothing",
+  "checklistMedical": "Health",
+  "checklistTodo": "To do",
+  "checklistPreset1": "ID / passport",
+  "checklistPreset2": "Tickets and hotel confirmations",
+  "checklistPreset3": "Travel insurance",
+  "checklistPreset4": "Weather-appropriate clothes and swimwear",
+  "checklistPreset5": "Rain jacket or umbrella",
+  "checklistPreset6": "Sunscreen and insect repellent",
+  "checklistPreset7": "Basic medicine and first-aid kit",
+  "checklistPreset8": "Power bank and charger",
+  "checklistPreset9": "Switch off appliances at home",
+  "checklistPreset10": "Cash or QR payment ready",
+  "ideasAdd": "Suggest an activity",
+  "ideasEmpty": "No ideas yet. Suggest the first one.",
+  "ideasPin": "Add to a day",
+  "ideasPinned": "Added to your itinerary.",
+  "ideasDelete": "Remove",
+  "remindersIntro": "Reminder preferences are kept on this device.",
+  "reminders1Day": "1 day before the trip",
+  "reminders3Days": "3 days before the trip",
+  "remindersActivity": "1 hour before each activity",
+  "safetyHotlines": "Emergency numbers",
+  "safetyPolice": "Police",
+  "safetyAmbulance": "Ambulance",
+  "safetyFire": "Fire and rescue",
+  "safetyTips": "Safety tips",
+  "safetyTip1Title": "Keep documents safe",
+  "safetyTip1Body": "Leave originals in the hotel safe and carry copies or photos.",
+  "safetyTip2Title": "Getting around",
+  "safetyTip2Body": "Prefer ride apps that show the plate number and the fare.",
+  "safetyTip3Title": "Weather and sea",
+  "safetyTip3Body": "Watch beach warning flags (red means no swimming) and storm forecasts.",
+  "tripDetailClone": "Duplicate trip",
+  "tripCloneNote": "Copy of \"{name}\"",
+  "@tripCloneNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tripCloneDone": "Trip duplicated.",
+  "aiModel": "AI model",
+  "briefTitle": "Trip details",
+  "briefWhere": "Where",
+  "briefWhen": "When",
+  "briefWho": "Who",
+  "briefBudget": "Budget",
+  "briefBudgetFlexible": "Flexible budget",
+  "briefEdit": "Edit",
+  "rentalsStorePickup": "Pick up at store",
+  "rentalsDelivery": "Delivery",
+  "rentalsAddress": "Delivery address",
+  "rentalsDeliveryFee": "Delivery fee {fee}",
+  "@rentalsDeliveryFee": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "postVisibilityUpdated": "Visibility updated.",
+  "guidesArea": "Area",
+  "guidesTopic": "Topic",
+  "exploreGreeting": "Hello, {name}",
+  "@exploreGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exploreGreetingGuest": "Welcome to TripSense",
+  "exploreHeadline": "Where will you wander today?",
+  "commonBackHome": "Back to Explore",
+  "hotelBookingAwaiting": "Request sent. Waiting for the hotel to confirm.",
+  "hotelBookingConfirmed": "The hotel confirmed your stay. You pay at the property.",
+  "hotelBookingPayAtHotel": "Pay at the hotel",
+  "startupSignInInstead": "Go to sign in"
 }

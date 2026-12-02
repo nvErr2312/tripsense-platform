@@ -59,7 +59,12 @@ class AuthInterceptor extends Interceptor {
         request.extra[_retriedKey] != true;
     if (!isRetryable) return handler.next(err);
 
-    final token = await _refresher.refresh();
+    final String? token;
+    try {
+      token = await _refresher.refresh();
+    } on DioException catch (unreachable) {
+      return handler.next(unreachable); // offline, not signed out
+    }
     if (token == null) {
       _onSessionExpired();
       return handler.next(err);

@@ -53,9 +53,9 @@ class BrandHeader extends StatelessWidget {
         Text(
           AppLocalizations.of(context).appName,
           style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
             fontSize: 22,
-            letterSpacing: -0.4,
+            letterSpacing: -0.2,
           ),
         ),
       ],
@@ -63,83 +63,163 @@ class BrandHeader extends StatelessWidget {
   }
 }
 
-/// Amber/orange hero banner with a badge, headline and subtitle
-/// (web landing hero), used on the sign-in and sign-up screens.
-class BrandHero extends StatelessWidget {
-  const BrandHero({
-    super.key,
-    required this.badge,
-    required this.title,
-    required this.subtitle,
-  });
+/// Three real destination photos scattered like prints on a table. They
+/// land one after another once on entry (a plain fade when animations are
+/// reduced). Vietnamese destinations, same sources as the web app.
+class PhotoCollage extends StatefulWidget {
+  const PhotoCollage({super.key});
 
-  final String badge;
-  final String title;
-  final String subtitle;
+  @override
+  State<PhotoCollage> createState() => _PhotoCollageState();
+}
+
+class _Print {
+  const _Print(
+    this.name,
+    this.asset,
+    this.x,
+    this.y,
+    this.w,
+    this.h,
+    this.turns,
+  );
+  final String name;
+  final String asset;
+  final double x; // left edge, fraction of width
+  final double y; // top edge, fraction of height
+  final double w;
+  final double h;
+  final double turns; // radians
+}
+
+class _PhotoCollageState extends State<PhotoCollage>
+    with SingleTickerProviderStateMixin {
+  static const _prints = [
+    _Print(
+      'Hà Nội',
+      'assets/images/auth-hanoi.jpg',
+      0.02,
+      0.1,
+      0.36,
+      0.82,
+      -0.1,
+    ),
+    _Print('Hội An', 'assets/images/auth-hoian.jpg', 0.3, 0.0, 0.4, 0.62, 0.07),
+    _Print(
+      'Đà Nẵng',
+      'assets/images/auth-danang.jpg',
+      0.62,
+      0.28,
+      0.36,
+      0.7,
+      -0.05,
+    ),
+  ];
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_controller.isAnimating || _controller.isCompleted) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    const onHero = Colors.white;
+    final colors = context.colors;
+    final caption = Theme.of(
+      context,
+    ).textTheme.labelMedium?.copyWith(color: colors.mutedForeground);
+    return Semantics(
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 168,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth;
+            const h = 168.0;
+            return AnimatedBuilder(
+              animation: _controller,
+              builder: (context, _) => Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (var i = 0; i < _prints.length; i++)
+                    _positioned(_prints[i], i, w, h, colors, caption),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.hero),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(gradient: AppGradients.hero),
-        child: DecoratedBox(
-          decoration: const BoxDecoration(gradient: AppGradients.heroOverlay),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: onHero.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    border: Border.all(color: onHero.withValues(alpha: 0.35)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.auto_awesome, size: 16, color: onHero),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          badge,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: onHero,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+  Widget _positioned(
+    _Print p,
+    int i,
+    double w,
+    double h,
+    AppColors colors,
+    TextStyle? caption,
+  ) {
+    final t = Curves.easeOutCubic.transform(
+      ((_controller.value - i * 0.22) / 0.56).clamp(0.0, 1.0),
+    );
+    return Positioned(
+      left: p.x * w,
+      top: p.y * h + (1 - t) * 14,
+      width: p.w * w,
+      height: p.h * h,
+      child: Opacity(
+        opacity: t,
+        child: Transform.rotate(
+          angle: p.turns * t,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.card,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              boxShadow: AppShadows.float,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(5),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.md - 4),
+                      child: Image.asset(
+                        p.asset,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        cacheWidth: 400,
                       ),
-                    ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  title,
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: onHero,
-                    fontSize: 34,
-                    height: 1.1,
-                    letterSpacing: -1,
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(
+                      p.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: caption,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: onHero.withValues(alpha: 0.92),
-                    height: 1.45,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

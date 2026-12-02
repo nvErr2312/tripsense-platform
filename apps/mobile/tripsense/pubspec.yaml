@@ -45,6 +45,11 @@ dependencies:
   intl: ^0.20.2
   flutter_localizations:
     sdk: flutter
+  maplibre_gl: ^0.28.0
+  geolocator: ^14.1.2
+  url_launcher: ^6.3.3
+  image_picker: ^1.2.4
+  share_plus: ^13.3.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -67,17 +72,23 @@ flutter:
   uses-material-design: true
   generate: true # gen-l10n (see l10n.yaml)
 
+  assets:
+    - assets/images/
+
   fonts:
-    - family: Inter
+    # Nunito variable font (wght 200-1000); one file serves every weight.
+    - family: Nunito
       fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Nunito.ttf
           weight: 400
-        - asset: assets/fonts/Inter-Medium.ttf
+        - asset: assets/fonts/Nunito.ttf
           weight: 500
-        - asset: assets/fonts/Inter-SemiBold.ttf
+        - asset: assets/fonts/Nunito.ttf
           weight: 600
-        - asset: assets/fonts/Inter-Bold.ttf
+        - asset: assets/fonts/Nunito.ttf
           weight: 700
+        - asset: assets/fonts/Nunito.ttf
+          weight: 800
 
   # To add assets to your application, add an assets section, like this:
   # assets:

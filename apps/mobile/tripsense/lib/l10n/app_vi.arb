@@ -122,9 +122,6 @@
   "optCulture": "Văn hóa & Lịch sử",
   "optBeach": "Đi biển ngắm cảnh",
   "optNightlife": "Cuộc sống về đêm",
-  "authHeroBadge": "Trợ lý du lịch AI thế hệ mới",
-  "authHeroTitle": "Du lịch khác biệt.",
-  "authHeroSubtitle": "Lên kế hoạch, nhận gợi ý cá nhân hóa và đặt chỗ ngay tại một nơi với trợ lý AI thông minh.",
   "navChat": "Trò chuyện",
   "navSaved": "Đã lưu",
   "onbProgressPercent": "{percent}%",
@@ -169,5 +166,1065 @@
   "placeReviews": "Đánh giá",
   "placeAddress": "Địa chỉ",
   "placeNoPhoto": "Chưa có ảnh",
-  "placeBack": "Quay lại"
+  "placeBack": "Quay lại",
+  "commonSave": "Lưu",
+  "commonCreate": "Tạo",
+  "commonDelete": "Xóa",
+  "commonEdit": "Sửa",
+  "savedTitle": "Địa điểm đã lưu",
+  "savedDescription": "Tất cả địa điểm bạn đã lưu để xem sau.",
+  "savedEmptyTitle": "Chưa có địa điểm đã lưu",
+  "savedEmptyHint": "Lưu địa điểm từ trang Khám phá để xem lại tại đây.",
+  "savedAll": "Tất cả",
+  "savedManageCollections": "Quản lý bộ sưu tập",
+  "savedLoadMoreFailed": "Không tải thêm được địa điểm.",
+  "saveButtonSave": "Lưu địa điểm",
+  "saveButtonSaved": "Đã lưu. Sửa bộ sưu tập",
+  "saveToCollection": "Lưu vào bộ sưu tập",
+  "collectionsTitle": "Bộ sưu tập",
+  "collectionsDescription": "Sắp xếp các địa điểm đã lưu theo bộ sưu tập.",
+  "collectionCreate": "Tạo bộ sưu tập",
+  "collectionRename": "Đổi tên bộ sưu tập",
+  "collectionDelete": "Xóa bộ sưu tập",
+  "collectionDeleteHint": "Bộ sưu tập sẽ bị xóa. Địa điểm vẫn còn trong các bộ sưu tập khác.",
+  "collectionNameHint": "Tên bộ sưu tập mới",
+  "collectionsEmptyTitle": "Chưa có bộ sưu tập",
+  "collectionsEmptyHint": "Tạo bộ sưu tập để sắp xếp những địa điểm bạn muốn ghi nhớ.",
+  "collectionPlacesCount": "{count} địa điểm",
+  "@collectionPlacesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreShowMap": "Bản đồ",
+  "exploreShowList": "Danh sách",
+  "placeLocation": "Vị trí",
+  "tripsTitle": "Chuyến đi của bạn",
+  "tripsDescription": "Lên kế hoạch, chia sẻ và theo dõi mọi hành trình.",
+  "tripsEmptyTitle": "Chưa có chuyến đi nào",
+  "tripsEmptyHint": "Tạo chuyến đi đầu tiên để bắt đầu lên kế hoạch.",
+  "tripsLoadMoreFailed": "Không tải thêm được chuyến đi.",
+  "tripCreate": "Lên kế hoạch",
+  "tripCreateTitle": "Chuyến đi mới",
+  "tripCreateSubmit": "Tạo chuyến đi",
+  "tripFieldName": "Tên chuyến đi",
+  "tripFieldDestination": "Điểm đến",
+  "tripFieldStart": "Ngày bắt đầu",
+  "tripFieldEnd": "Ngày kết thúc",
+  "tripFieldTravelers": "Số người đi",
+  "tripFieldBudget": "Ngân sách (VND)",
+  "tripFieldNotes": "Ghi chú",
+  "tripPickDate": "Chọn ngày",
+  "tripDatesInvalid": "Ngày kết thúc phải từ ngày bắt đầu trở đi.",
+  "tripNumberInvalid": "Nhập một số hợp lệ.",
+  "tripDaysCount": "{count} ngày",
+  "@tripDaysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripStatusDraft": "Bản nháp",
+  "tripStatusUpcoming": "Sắp tới",
+  "tripStatusOngoing": "Đang diễn ra",
+  "tripStatusCompleted": "Đã hoàn thành",
+  "tripStatusCancelled": "Đã hủy",
+  "tripStatusArchived": "Đã lưu trữ",
+  "tripItinerary": "Lịch trình",
+  "tripDayLabel": "Ngày {number}",
+  "@tripDayLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "tripDayEmpty": "Chưa có kế hoạch cho ngày này.",
+  "tripAddItem": "Thêm vào ngày này",
+  "tripItemTitle": "Bạn sẽ làm gì?",
+  "tripItemStart": "Giờ bắt đầu",
+  "tripItemEnd": "Giờ kết thúc",
+  "tripItemNotes": "Ghi chú",
+  "tripItemTypePlace": "Địa điểm",
+  "tripItemTypeMeal": "Bữa ăn",
+  "tripItemTypeHotel": "Khách sạn",
+  "tripItemTypeFlight": "Chuyến bay",
+  "tripItemTypeTransfer": "Di chuyển",
+  "tripItemTypeActivity": "Hoạt động",
+  "tripItemTypeNote": "Ghi chú",
+  "tripItemMarkDone": "Đánh dấu đã xong",
+  "tripItemMarkPlanned": "Đánh dấu đã lên kế hoạch",
+  "tripItemSkip": "Bỏ qua",
+  "tripItemDelete": "Xóa khỏi lịch trình",
+  "tripItemDeleteHint": "Mục này sẽ bị xóa khỏi ngày.",
+  "tripReadOnly": "Bạn chỉ có thể xem chuyến đi này, không thể chỉnh sửa.",
+  "tripCancelTrip": "Hủy chuyến đi",
+  "tripConfirmTrip": "Xác nhận chuyến đi",
+  "tripDelete": "Xóa chuyến đi",
+  "tripDeleteHint": "Chuyến đi và lịch trình sẽ bị xóa với tất cả mọi người.",
+  "tripMembers": "Thành viên & lời mời",
+  "tripInvite": "Mời",
+  "tripInviteEmail": "Địa chỉ email",
+  "tripInviteSent": "Đã gửi lời mời.",
+  "tripRoleOwner": "Chủ chuyến đi",
+  "tripRoleEditor": "Người chỉnh sửa",
+  "tripRoleViewer": "Người xem",
+  "tripMemberRemove": "Xóa khỏi chuyến đi",
+  "tripLeave": "Rời chuyến đi",
+  "tripLeaveHint": "Bạn sẽ không còn truy cập được chuyến đi này.",
+  "tripPendingInvites": "Lời mời đang chờ",
+  "tripInvitationsBanner": "{count} lời mời tham gia chuyến đi",
+  "@tripInvitationsBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripInvitationFrom": "{trip} · vai trò {role}",
+  "@tripInvitationFrom": {
+    "placeholders": {
+      "trip": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "tripInvitationAccept": "Chấp nhận",
+  "tripInvitationDecline": "Từ chối",
+  "tripJoinTitle": "Tham gia chuyến đi",
+  "tripJoinInvalid": "Liên kết mời không hợp lệ hoặc đã hết hạn.",
+  "navSettings": "Cài đặt",
+  "profileEdit": "Chỉnh sửa hồ sơ",
+  "profileName": "Tên hiển thị",
+  "profileBio": "Giới thiệu",
+  "profileLocation": "Nơi ở",
+  "profileSaved": "Đã lưu hồ sơ",
+  "profileEmptyBio": "Thêm vài dòng giới thiệu để mọi người biết bạn hơn.",
+  "settingsLanguage": "Ngôn ngữ",
+  "settingsLanguageVi": "Tiếng Việt",
+  "settingsLanguageEn": "English",
+  "settingsAccount": "Tài khoản",
+  "settingsChangePassword": "Đổi mật khẩu",
+  "settingsCurrentPassword": "Mật khẩu hiện tại",
+  "settingsNewPassword": "Mật khẩu mới",
+  "settingsPasswordChanged": "Đã cập nhật mật khẩu",
+  "settingsPasswordWrong": "Mật khẩu hiện tại không đúng",
+  "settingsNoPassword": "Tài khoản này chưa có mật khẩu. Hãy dùng “Quên mật khẩu” ở màn đăng nhập để đặt mật khẩu.",
+  "tripReorderHint": "Nhấn giữ và kéo để sắp xếp lại",
+  "tripReorderConflict": "Ngày này vừa được thay đổi ở nơi khác. Đã tải lại thứ tự mới nhất.",
+  "placeAddToTrip": "Thêm vào chuyến đi",
+  "placeChooseTrip": "Chọn chuyến đi",
+  "placeNewTrip": "Tạo chuyến đi mới",
+  "placeNoTrips": "Bạn chưa có chuyến đi nào.",
+  "placeInTrip": "Đã có trong chuyến đi này",
+  "placeAddedToTrip": "Đã thêm vào {trip}",
+  "@placeAddedToTrip": {
+    "placeholders": {
+      "trip": {
+        "type": "String"
+      }
+    }
+  },
+  "placeRemovedFromTrip": "Đã xóa khỏi {trip}",
+  "@placeRemovedFromTrip": {
+    "placeholders": {
+      "trip": {
+        "type": "String"
+      }
+    }
+  },
+  "placeGallery": "Ảnh",
+  "placeClose": "Đóng",
+  "placeDirections": "Chỉ đường",
+  "placeDirectionsFailed": "Không mở được ứng dụng bản đồ.",
+  "placeDistanceAway": "Cách bạn {distance}",
+  "@placeDistanceAway": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "placeLocationOff": "Bật vị trí để xem khoảng cách.",
+  "exploreLoadMore": "Tải thêm",
+  "savedSearchHint": "Tìm trong địa điểm đã lưu",
+  "savedSearchEmpty": "Không có địa điểm đã lưu nào khớp với tìm kiếm.",
+  "profileChangeAvatar": "Đổi ảnh đại diện",
+  "profileChangeCover": "Đổi ảnh bìa",
+  "profileUploadFailed": "Không tải được ảnh lên. Vui lòng thử lại.",
+  "profileSocialLinks": "Liên kết mạng xã hội",
+  "profileFacebook": "Liên kết Facebook",
+  "profileInstagram": "Liên kết Instagram",
+  "profileSocialInvalid": "Nhập liên kết https hợp lệ.",
+  "settingsLogoutAll": "Đăng xuất khỏi mọi thiết bị",
+  "settingsLogoutAllHint": "Bạn sẽ bị đăng xuất ở mọi nơi, kể cả thiết bị này.",
+  "settingsSupport": "Hỗ trợ",
+  "supportTitle": "Hỗ trợ",
+  "supportFaqTitle": "Câu hỏi thường gặp",
+  "supportFaq1Q": "Làm sao để lên kế hoạch chuyến đi?",
+  "supportFaq1A": "Mở tab Chuyến đi, nhấn +, chọn điểm đến và ngày đi, rồi thêm địa điểm vào từng ngày.",
+  "supportFaq2Q": "Làm sao để mời bạn bè?",
+  "supportFaq2A": "Mở một chuyến đi, nhấn biểu tượng người dùng và gửi lời mời qua email. Bạn chọn quyền chỉnh sửa hoặc chỉ xem.",
+  "supportFaq3Q": "Vì sao tôi không thấy khoảng cách?",
+  "supportFaq3A": "Khoảng cách cần quyền vị trí. Hãy bật trong cài đặt điện thoại rồi mở lại địa điểm.",
+  "supportContactTitle": "Liên hệ",
+  "supportContactBody": "Gửi email tới support@tripsense.vn, chúng tôi sẽ phản hồi trong vòng một ngày làm việc.",
+  "calendarTitle": "Lịch",
+  "calendarToday": "Hôm nay",
+  "calendarPrevMonth": "Tháng trước",
+  "calendarNextMonth": "Tháng sau",
+  "calendarTripsOnDay": "Chuyến đi trong ngày",
+  "calendarPlansOnDay": "Kế hoạch",
+  "calendarNothingToday": "Chưa có kế hoạch cho ngày này.",
+  "calendarOpenCalendar": "Xem lịch",
+  "calendarAllDay": "Cả ngày",
+  "chatTitle": "Tin nhắn",
+  "chatDescription": "Trò chuyện với các du khách khác về chuyến đi và kế hoạch.",
+  "chatNew": "Tin nhắn mới",
+  "chatEmptyTitle": "Chưa có cuộc trò chuyện nào",
+  "chatEmptyHint": "Bắt đầu bằng nút phía trên.",
+  "chatRequests": "Tin nhắn chờ",
+  "chatRequestFrom": "{name} muốn nhắn tin cho bạn",
+  "chatAccept": "Chấp nhận",
+  "chatDecline": "Từ chối",
+  "chatWaitingFor": "Đang chờ {name} chấp nhận tin nhắn của bạn.",
+  "chatDeclinedNotice": "Cuộc trò chuyện này đã bị từ chối.",
+  "chatComposerHint": "Nhập tin nhắn",
+  "chatSend": "Gửi",
+  "chatSending": "Đang gửi",
+  "chatFailed": "Chưa gửi được. Chạm để thử lại.",
+  "chatRead": "Đã xem",
+  "chatDelivered": "Đã nhận",
+  "chatOnline": "Đang hoạt động",
+  "chatMute": "Tắt thông báo",
+  "chatUnmute": "Bật thông báo",
+  "chatBlock": "Chặn",
+  "chatBlockTitle": "Chặn người này?",
+  "chatBlockBody": "{name} sẽ không thể nhắn tin cho bạn nữa.",
+  "chatReport": "Báo cáo",
+  "chatReportTitle": "Báo cáo cuộc trò chuyện",
+  "chatReportHint": "Điều gì đã xảy ra?",
+  "chatReportSent": "Đã gửi báo cáo. Cảm ơn bạn.",
+  "chatBlockedUsers": "Người đã chặn",
+  "chatNoBlocked": "Bạn chưa chặn ai.",
+  "chatUnblock": "Bỏ chặn",
+  "chatSearchHint": "Tìm người theo tên",
+  "chatSearchMin": "Nhập ít nhất 2 ký tự.",
+  "chatNoResults": "Không tìm thấy ai.",
+  "chatSharedTrip": "Đã chia sẻ một chuyến đi",
+  "chatTripUnavailable": "Chuyến đi này không còn khả dụng.",
+  "chatOffer": "Phiếu đặt chỗ",
+  "chatYesterday": "Hôm qua",
+  "chatMessageDeleted": "Tin nhắn",
+  "chatPermissionHint": "Tin nhắn chỉ hiển thị giữa bạn và người kia.",
+  "chatMenu": "Tùy chọn cuộc trò chuyện",
+  "chatOpenFailed": "Không mở được cuộc trò chuyện. Hãy thử lại.",
+  "chatActionFailed": "Có lỗi xảy ra. Hãy thử lại.",
+  "notifTitle": "Thông báo",
+  "notifBell": "Thông báo",
+  "notifAll": "Tất cả",
+  "notifFilterTrips": "Chuyến đi",
+  "notifFilterHotels": "Khách sạn",
+  "notifFilterChat": "Tin nhắn",
+  "notifEmpty": "Bạn đã xem hết thông báo.",
+  "notifMarkAllRead": "Đánh dấu đã đọc tất cả",
+  "notifTripInvitationTitle": "Lời mời tham gia chuyến đi",
+  "notifTripInvitationBody": "{inviter} mời bạn cộng tác chuyến đi \"{trip}\".",
+  "notifSomeone": "Một thành viên",
+  "notifNewTrip": "một chuyến đi mới",
+  "notifInvitationAccepted": "Bạn đã tham gia chuyến đi.",
+  "notifInvitationDeclined": "Đã từ chối lời mời.",
+  "notifChatTitle": "Tin nhắn chưa đọc",
+  "notifChatBody": "{conversations} cuộc trò chuyện có {messages} tin nhắn chưa đọc.",
+  "notifHotelDefault": "Cập nhật đặt phòng khách sạn",
+  "notifHotelConfirmed": "Đặt phòng đã được xác nhận",
+  "notifHotelCancelled": "Đặt phòng đã được hủy",
+  "notifHotelExpired": "Thời gian giữ phòng đã hết hạn",
+  "notifHotelCheckedIn": "Đã nhận phòng",
+  "notifHotelCheckedOut": "Đã trả phòng",
+  "notifHotelDetails": "Xem chi tiết trong mục đặt phòng của bạn.",
+  "notifOpenFailed": "Không cập nhật được thông báo. Hãy thử lại.",
+  "plannerWelcomeTitle": "Bạn muốn đi đâu?",
+  "plannerWelcomeHint": "Cho mình biết điểm đến, thời gian và ngân sách. Mình sẽ soạn lịch trình từng ngày để bạn lưu thành chuyến đi.",
+  "plannerSuggestion1": "3 ngày ở Đà Nẵng cho 2 người, tầm trung",
+  "plannerSuggestion2": "Cuối tuần ăn uống ở Hà Nội",
+  "plannerSuggestion3": "Một tuần cùng gia đình ở Phú Quốc",
+  "plannerInputHint": "Mô tả chuyến đi của bạn",
+  "plannerSend": "Gửi",
+  "plannerStop": "Dừng",
+  "plannerHistory": "Kế hoạch đã lưu",
+  "plannerNewChat": "Kế hoạch mới",
+  "plannerHistoryEmpty": "Chưa có kế hoạch nào. Hãy nhờ AI lên lịch trình và nó sẽ hiện ở đây.",
+  "plannerDeleteTitle": "Xóa kế hoạch này?",
+  "plannerDeleteBody": "Cuộc trò chuyện sẽ bị xóa. Các chuyến đi đã tạo vẫn được giữ.",
+  "plannerDelete": "Xóa",
+  "plannerModel": "Mô hình",
+  "plannerThinking": "Đang suy nghĩ",
+  "plannerToolSearch": "Đang tìm địa điểm",
+  "plannerToolBrief": "Đang ghi nhận thông tin chuyến đi",
+  "plannerToolProposal": "Đang soạn lịch trình",
+  "plannerToolWeather": "Đang xem thời tiết",
+  "plannerToolGeneric": "Đang xử lý",
+  "plannerReplyFailed": "Phản hồi bị gián đoạn.",
+  "plannerRetry": "Thử lại",
+  "plannerLoadFailed": "Không tải được cuộc trò chuyện này.",
+  "plannerProposalMeta": "{days} ngày · {stops} điểm",
+  "plannerDayTitle": "Ngày {day}: {theme}",
+  "plannerProposalCreate": "Tạo chuyến đi",
+  "plannerProposalAdd": "Thêm vào chuyến đi",
+  "plannerProposalApplied": "Đã lưu vào chuyến đi",
+  "plannerOpenTrip": "Mở chuyến đi",
+  "plannerPickStart": "Chọn ngày bắt đầu chuyến đi",
+  "plannerCreated": "Đã tạo chuyến đi.",
+  "plannerAdded": "Đã thêm vào chuyến đi.",
+  "plannerLinkedTrip": "Đã liên kết với chuyến đi",
+  "authHeroBadge": "Trợ lý du lịch AI thế hệ mới",
+  "authHeroTitle": "Du lịch khác biệt.",
+  "authHeroSubtitle": "Lên kế hoạch, nhận gợi ý cá nhân hóa và đặt chỗ ngay tại một nơi với trợ lý AI thông minh.",
+  "collectionDefaultName": "Yêu thích",
+  "saveQuickDone": "Đã lưu vào {name}",
+  "@saveQuickDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "saveQuickChange": "Đổi",
+  "tripsSubtitle": "Lên kế hoạch, chia sẻ và lưu giữ hành trình của bạn.",
+  "tripsNew": "Tạo chuyến đi",
+  "tripsFilterAll": "Tất cả",
+  "tripsFilterOngoing": "Đang diễn ra",
+  "tripsFilterUpcoming": "Sắp tới",
+  "tripsFilterPast": "Đã qua",
+  "tripsEmptyBody": "Tạo chuyến đi đầu tiên và bắt đầu thêm địa điểm.",
+  "tripsEmptyFilter": "Không có chuyến đi nào trong mục này.",
+  "tripsDays": "{count} ngày",
+  "@tripsDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripsTravelers": "{count} người",
+  "@tripsTravelers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripFormCreateTitle": "Chuyến đi mới",
+  "tripFormEditTitle": "Sửa chuyến đi",
+  "tripFormName": "Tên chuyến đi",
+  "tripFormDestination": "Điểm đến",
+  "tripFormDates": "Ngày đi",
+  "tripFormPickDates": "Chọn ngày",
+  "tripFormTravelers": "Số người",
+  "tripFormBudget": "Ngân sách (VND)",
+  "tripFormNotes": "Ghi chú",
+  "tripFormSave": "Lưu chuyến đi",
+  "tripFormNameRequired": "Hãy nhập tên chuyến đi.",
+  "tripFormDestinationRequired": "Hãy nhập điểm đến.",
+  "tripFormDatesRequired": "Hãy chọn ngày đi.",
+  "tripFormTooLong": "Chuyến đi tối đa 30 ngày.",
+  "tripDetailEdit": "Sửa chuyến đi",
+  "tripDetailMembers": "Thành viên",
+  "tripDetailBudget": "Ngân sách",
+  "tripDetailShare": "Chia sẻ lịch trình",
+  "tripDetailShareCommunity": "Chia sẻ lên cộng đồng",
+  "tripDetailExport": "Xuất lịch trình",
+  "tripDetailDelete": "Xóa chuyến đi",
+  "tripDetailLeave": "Rời chuyến đi",
+  "tripDetailDeleteTitle": "Xóa chuyến đi này?",
+  "tripDetailDeleteBody": "Chuyến đi và lịch trình sẽ bị xóa.",
+  "tripDetailLeaveTitle": "Rời chuyến đi này?",
+  "tripDetailLeaveBody": "Bạn sẽ không còn truy cập được lịch trình này.",
+  "tripDetailDeleted": "Đã xóa chuyến đi.",
+  "tripDetailDay": "Ngày {number}",
+  "@tripDetailDay": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "tripDetailNoItems": "Chưa có kế hoạch cho ngày này.",
+  "tripDetailAddItem": "Thêm vào ngày này",
+  "tripDetailReadOnly": "Bạn chỉ có thể xem chuyến đi này.",
+  "tripDetailItems": "{count} mục",
+  "@tripDetailItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripDetailMoveUp": "Chuyển lên",
+  "tripDetailMoveDown": "Chuyển xuống",
+  "tripDetailOpenMap": "Mở bản đồ",
+  "itemTypePlace": "Địa điểm",
+  "itemTypeMeal": "Bữa ăn",
+  "itemTypeHotel": "Lưu trú",
+  "itemTypeFlight": "Chuyến bay",
+  "itemTypeTransfer": "Di chuyển",
+  "itemTypeActivity": "Hoạt động",
+  "itemTypeNote": "Ghi chú",
+  "itemStatusPlanned": "Dự kiến",
+  "itemStatusDone": "Đã xong",
+  "itemStatusSkipped": "Bỏ qua",
+  "itemStatusCancelled": "Đã hủy",
+  "itemFormAddTitle": "Thêm vào lịch trình",
+  "itemFormEditTitle": "Sửa mục",
+  "itemFormType": "Loại",
+  "itemFormTitle": "Tiêu đề",
+  "itemFormTitleRequired": "Hãy nhập tiêu đề.",
+  "itemFormStart": "Bắt đầu",
+  "itemFormEnd": "Kết thúc",
+  "itemFormNotes": "Ghi chú",
+  "itemFormStatus": "Trạng thái",
+  "itemFormPickPlace": "Tìm địa điểm (không bắt buộc)",
+  "itemFormTimeOrder": "Giờ kết thúc phải sau giờ bắt đầu.",
+  "itemFormSave": "Lưu",
+  "itemFormDelete": "Xóa mục",
+  "itemFormNoTime": "Chưa đặt",
+  "placePickerHint": "Tìm địa điểm ở Đà Nẵng, Huế, Hội An",
+  "placePickerEmpty": "Không tìm thấy địa điểm.",
+  "tripConflict": "Có người khác vừa thay đổi chuyến đi. Đã tải lại bản mới nhất.",
+  "membersTitle": "Thành viên",
+  "membersInvite": "Mời qua email",
+  "membersInviteEmail": "Địa chỉ email",
+  "membersInviteMessage": "Lời nhắn (không bắt buộc)",
+  "membersInviteSend": "Gửi lời mời",
+  "membersInviteSent": "Đã gửi lời mời.",
+  "membersPending": "Lời mời đang chờ",
+  "membersRoleOwner": "Chủ chuyến đi",
+  "membersRoleEditor": "Có thể sửa",
+  "membersRoleViewer": "Chỉ xem",
+  "membersRemove": "Xóa khỏi chuyến đi",
+  "membersRemoveTitle": "Xóa thành viên này?",
+  "membersYou": "Bạn",
+  "membersInvalidEmail": "Hãy nhập email hợp lệ.",
+  "invitesBannerTitle": "Bạn có lời mời chuyến đi",
+  "invitesFrom": "{name} mời bạn với vai trò {role}",
+  "@invitesFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "invitesAccept": "Chấp nhận",
+  "invitesDecline": "Từ chối",
+  "invitesAccepted": "Bạn đã tham gia chuyến đi.",
+  "invitesDeclined": "Đã từ chối lời mời.",
+  "joinTitle": "Tham gia chuyến đi",
+  "joinInvitedTo": "Bạn được mời tham gia",
+  "joinAsRole": "với vai trò {role}",
+  "@joinAsRole": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "joinNotPending": "Lời mời này không còn hiệu lực.",
+  "joinMissingToken": "Liên kết lời mời không đầy đủ.",
+  "budgetTitle": "Ngân sách chuyến đi",
+  "budgetTotal": "Tổng ngân sách",
+  "budgetPerDay": "Mỗi ngày",
+  "budgetPerPerson": "Mỗi người",
+  "budgetNotSet": "Chưa đặt ngân sách. Hãy sửa chuyến đi để thêm.",
+  "budgetEdit": "Đặt ngân sách",
+  "calendarNoTrips": "Không có chuyến đi trong ngày này.",
+  "exportHeader": "{name} — {destination}",
+  "@exportHeader": {
+    "placeholders": {
+      "destination": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exportDay": "Ngày {number} ({date})",
+  "@exportDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "exportEmpty": "Chưa có kế hoạch",
+  "reviewNone": "Chưa có đánh giá từ du khách",
+  "reviewCount": "{count} đánh giá",
+  "@reviewCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewWrite": "Viết đánh giá",
+  "reviewEdit": "Sửa đánh giá",
+  "reviewDelete": "Xóa đánh giá",
+  "reviewDeleteTitle": "Xóa đánh giá của bạn?",
+  "reviewHint": "Chia sẻ trải nghiệm của bạn (ít nhất 10 ký tự)",
+  "reviewTooShort": "Hãy viết ít nhất 10 ký tự.",
+  "reviewSubmit": "Gửi đánh giá",
+  "reviewUnavailable": "Hiện chưa tải được đánh giá của du khách.",
+  "placeCommunityReviews": "Đánh giá từ du khách",
+  "placeNearby": "Địa điểm gần đây",
+  "placeShare": "Chia sẻ",
+  "placeCall": "Gọi điện",
+  "placeWebsite": "Trang web",
+  "placePhotoCount": "{current} / {total}",
+  "@placePhotoCount": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "addToTripTitle": "Thêm vào chuyến đi",
+  "addToTripPickDay": "Chọn ngày",
+  "addToTripNoTrips": "Hãy tạo chuyến đi trước rồi thêm địa điểm vào.",
+  "addToTripDone": "Đã thêm vào lịch trình.",
+  "addToTripConfirm": "Thêm vào {day}",
+  "@addToTripConfirm": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "locationDenied": "Cần quyền vị trí để hiển thị địa điểm gần bạn.",
+  "locationUnavailable": "Không lấy được vị trí của bạn.",
+  "exploreNearMe": "Gần tôi",
+  "exploreRecent": "Tìm kiếm gần đây",
+  "exploreClearRecent": "Xóa",
+  "exploreMoreInSection": "Thêm địa điểm",
+  "savedNoMatch": "Không có địa điểm đã lưu phù hợp.",
+  "aiTitle": "Trợ lý AI",
+  "aiSubtitle": "Nhờ TripSense lên kế hoạch cho chuyến đi tiếp theo.",
+  "aiNewChat": "Cuộc trò chuyện mới",
+  "aiChatDefaultTitle": "Cuộc trò chuyện mới",
+  "aiEmptyHistory": "Chưa có cuộc trò chuyện nào. Hãy bắt đầu bên dưới.",
+  "aiRecent": "Cuộc trò chuyện gần đây",
+  "aiQuickPrompts": "Thử hỏi",
+  "aiPromptDanang": "Lên lịch trình 3 ngày ở Đà Nẵng",
+  "aiPromptHoian": "Quán ăn đường phố ngon ở Hội An",
+  "aiPromptHue": "Cuối tuần thư giãn ở Huế",
+  "aiPromptBudget": "Chuyến đi tiết kiệm cho 2 người",
+  "aiInputHint": "Hỏi về địa điểm, lịch trình, ngân sách…",
+  "aiSend": "Gửi",
+  "aiStop": "Dừng",
+  "aiThinking": "Đang suy nghĩ…",
+  "aiRename": "Đổi tên",
+  "aiRenameTitle": "Đổi tên cuộc trò chuyện",
+  "aiDelete": "Xóa",
+  "aiDeleteTitle": "Xóa cuộc trò chuyện này?",
+  "aiProposalTitle": "Lịch trình đề xuất",
+  "aiProposalCreate": "Lưu thành chuyến đi",
+  "aiProposalAdd": "Thêm vào chuyến đi đã liên kết",
+  "aiProposalApplied": "Đã lưu vào chuyến đi",
+  "aiProposalOpenTrip": "Mở chuyến đi",
+  "aiProposalCreated": "Đã tạo chuyến đi: {name}",
+  "@aiProposalCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiLinkedTrip": "Đã liên kết chuyến đi",
+  "aiPlacesAdd": "Xem",
+  "aiLinkTrip": "Liên kết chuyến đi",
+  "communityTitle": "Cộng đồng",
+  "communitySubtitle": "Câu chuyện và lịch trình từ những người cùng đam mê du lịch.",
+  "communityFilterAll": "Tất cả",
+  "communityFilterPosts": "Bài viết",
+  "communityFilterTrips": "Chuyến đi chia sẻ",
+  "communityEmpty": "Chưa có bài viết. Hãy là người đầu tiên chia sẻ!",
+  "communityNewPost": "Bài viết mới",
+  "communitySaved": "Bài viết đã lưu",
+  "communityTrending": "Điểm đến thịnh hành",
+  "communityCreators": "Người sáng tạo nổi bật",
+  "communityShares": "{count} lượt chia sẻ",
+  "@communityShares": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityFollowers": "{count} người theo dõi",
+  "@communityFollowers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "communityFollow": "Theo dõi",
+  "communityFollowing": "Đang theo dõi",
+  "postLike": "Thích",
+  "postComment": "Bình luận",
+  "postSave": "Lưu",
+  "postDelete": "Xóa bài viết",
+  "postDeleteTitle": "Xóa bài viết này?",
+  "postReport": "Báo cáo",
+  "postReportTitle": "Lý do báo cáo?",
+  "postReportSent": "Cảm ơn, chúng tôi sẽ xem xét.",
+  "reportSpam": "Spam",
+  "reportHarassment": "Quấy rối",
+  "reportDangerous": "Nội dung nguy hiểm",
+  "reportPrivacy": "Quyền riêng tư",
+  "reportMisinformation": "Thông tin sai lệch",
+  "reportOther": "Khác",
+  "postDetailTitle": "Bài viết",
+  "postSharedTrip": "Chuyến đi được chia sẻ",
+  "postSharedTripMeta": "{days} ngày · {items} địa điểm",
+  "@postSharedTripMeta": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "postImportTrip": "Nhập vào chuyến đi của tôi",
+  "postImportTitle": "Nhập chuyến đi này",
+  "postImportDone": "Đã nhập chuyến đi: {name}",
+  "@postImportDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commentsTitle": "Bình luận",
+  "commentsEmpty": "Chưa có bình luận nào.",
+  "commentsHint": "Viết bình luận…",
+  "commentsReplyTo": "Đang trả lời {name}",
+  "@commentsReplyTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commentsReply": "Trả lời",
+  "commentsSend": "Đăng",
+  "composeTitle": "Tạo bài viết",
+  "composeHint": "Chia sẻ câu chuyện chuyến đi của bạn…",
+  "composeAddPhotos": "Thêm ảnh",
+  "composeMaxPhotos": "Bạn có thể thêm tối đa {count} ảnh.",
+  "@composeMaxPhotos": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composePublish": "Đăng bài",
+  "composeEmpty": "Hãy viết gì đó hoặc thêm ảnh.",
+  "composeShareTripTitle": "Chia sẻ chuyến đi",
+  "composeCaption": "Chú thích (không bắt buộc)",
+  "composeVisibility": "Ai có thể xem",
+  "composeVisPublic": "Công khai",
+  "composeVisUnlisted": "Chỉ ai có liên kết",
+  "composeVisPrivate": "Chỉ mình tôi",
+  "composeConsent": "Tôi đồng ý đăng bản sao lịch trình này.",
+  "composeSharePublish": "Chia sẻ chuyến đi",
+  "composePublished": "Đã đăng.",
+  "userPostsTitle": "Du khách",
+  "userPostsEmpty": "Người này chưa có bài viết.",
+  "chatTabAll": "Tất cả",
+  "chatTabRequests": "Tin nhắn chờ",
+  "chatEmpty": "Chưa có cuộc trò chuyện. Hãy tìm một du khách để chào.",
+  "chatMessageHint": "Nhập tin nhắn…",
+  "chatSeen": "Đã xem",
+  "chatRequestBanner": "{name} muốn nhắn tin với bạn.",
+  "@chatRequestBanner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRequestPending": "Đang chờ {name} chấp nhận tin nhắn.",
+  "@chatRequestPending": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDeclined": "Cuộc trò chuyện đã bị từ chối.",
+  "chatReported": "Đã gửi báo cáo.",
+  "chatOfferAccept": "Chấp nhận",
+  "chatOfferDecline": "Từ chối",
+  "chatOfferStatus": "Trạng thái: {status}",
+  "@chatOfferStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "chatOfferAccepted": "Đã chấp nhận đề nghị.",
+  "notificationsTitle": "Thông báo",
+  "notificationsEmpty": "Bạn đã xem hết thông báo.",
+  "notificationsMarkAll": "Đánh dấu đã đọc tất cả",
+  "notificationsTripInvite": "Lời mời chuyến đi",
+  "notificationsChat": "Tin nhắn mới",
+  "notificationsChatBody": "{count} tin nhắn chưa đọc",
+  "@notificationsChatBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsBooking": "Cập nhật đặt chỗ",
+  "profileTitle": "Hồ sơ",
+  "profileNoBio": "Chưa có giới thiệu.",
+  "profileTrips": "Chuyến đi của tôi",
+  "profilePosts": "Bài viết của tôi",
+  "profileNoTrips": "Chưa có chuyến đi.",
+  "profileNoPosts": "Chưa có bài viết.",
+  "profileSeeAll": "Xem tất cả",
+  "editProfileName": "Tên hiển thị",
+  "editProfileBio": "Giới thiệu",
+  "editProfileLocation": "Nơi ở",
+  "editProfileChangeAvatar": "Đổi ảnh đại diện",
+  "editProfileChangeCover": "Đổi ảnh bìa",
+  "editProfileSave": "Lưu thay đổi",
+  "editProfileSaved": "Đã cập nhật hồ sơ.",
+  "editProfileNameRequired": "Hãy nhập tên hiển thị.",
+  "settingsTitle": "Cài đặt",
+  "settingsLanguageSystem": "Theo thiết bị",
+  "settingsTheme": "Giao diện",
+  "settingsThemeSystem": "Theo hệ thống",
+  "settingsThemeLight": "Sáng",
+  "settingsThemeDark": "Tối",
+  "settingsPreferences": "Sở thích du lịch",
+  "settingsLogoutAllTitle": "Đăng xuất khỏi mọi thiết bị?",
+  "settingsLogoutAllBody": "Bạn sẽ phải đăng nhập lại trên mọi thiết bị.",
+  "settingsAbout": "Giới thiệu",
+  "settingsVersion": "Phiên bản {version}",
+  "@settingsVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "passwordCurrent": "Mật khẩu hiện tại",
+  "passwordNew": "Mật khẩu mới",
+  "passwordConfirm": "Nhập lại mật khẩu mới",
+  "passwordMismatch": "Mật khẩu nhập lại không khớp.",
+  "passwordTooShort": "Dùng ít nhất 8 ký tự.",
+  "passwordRequired": "Hãy nhập mật khẩu hiện tại.",
+  "passwordUpdated": "Đã đổi mật khẩu.",
+  "passwordGoogleOnly": "Tài khoản này đăng nhập bằng Google nên không có mật khẩu.",
+  "prefsTitle": "Sở thích du lịch",
+  "prefsIntro": "Những lựa chọn này giúp gợi ý phù hợp hơn với bạn.",
+  "prefsSave": "Lưu sở thích",
+  "prefsSaved": "Đã lưu sở thích.",
+  "prefsTravelParty": "Bạn thường đi cùng ai?",
+  "prefsBudget": "Ngân sách",
+  "prefsStay": "Kiểu lưu trú",
+  "prefsFood": "Ẩm thực",
+  "prefsActivity": "Hoạt động",
+  "supportFaq": "Câu hỏi thường gặp",
+  "supportFaq4Q": "Làm sao đổi ngôn ngữ hoặc giao diện?",
+  "supportFaq4A": "Mở Cài đặt từ menu ảnh đại diện.",
+  "supportContact": "Liên hệ",
+  "supportEmail": "Gửi email hỗ trợ",
+  "supportTerms": "Điều khoản & quyền riêng tư",
+  "supportCases": "Yêu cầu hỗ trợ của tôi",
+  "reservationsTitle": "Đặt chỗ",
+  "reservationsDiscover": "Đặt dịch vụ",
+  "reservationsTabHotels": "Lưu trú",
+  "reservationsTabRestaurants": "Nhà hàng",
+  "reservationsTabGuides": "Hướng dẫn viên",
+  "reservationsTabRentals": "Thuê đồ",
+  "reservationsEmpty": "Bạn chưa đặt gì.",
+  "reservationsCancel": "Hủy",
+  "reservationsCancelTitle": "Hủy đặt chỗ này?",
+  "reservationsCancelled": "Đã hủy.",
+  "reservationsStatus": "Trạng thái: {status}",
+  "@reservationsStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "reservationsGetHelp": "Nhờ hỗ trợ",
+  "hotelsTitle": "Tìm nơi lưu trú",
+  "hotelsDestination": "Điểm đến",
+  "hotelsDates": "Nhận / trả phòng",
+  "hotelsGuests": "Số khách",
+  "hotelsRooms": "Số phòng",
+  "hotelsSearch": "Tìm phòng",
+  "hotelsNone": "Không còn phòng cho ngày đã chọn.",
+  "hotelsNights": "{count} đêm",
+  "@hotelsNights": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hotelsRoomsLeft": "Còn {count} phòng",
+  "@hotelsRoomsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hotelsBook": "Đặt phòng",
+  "hotelsConfirmTitle": "Giữ phòng này?",
+  "hotelsConfirmBody": "Yêu cầu của bạn được gửi tới khách sạn. Sau khi khách sạn xác nhận, bạn thanh toán tại khách sạn.",
+  "hotelsHoldCreated": "Đã gửi yêu cầu tới khách sạn.",
+  "hotelBookingTitle": "Đơn đặt phòng",
+  "hotelBookingHoldUntil": "Chờ khách sạn xác nhận đến {time}",
+  "@hotelBookingHoldUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hotelBookingFreeCancel": "Hủy miễn phí đến {time}",
+  "@hotelBookingFreeCancel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "hotelBookingTotal": "Tổng cộng",
+  "restaurantsTitle": "Nhà hàng",
+  "restaurantsSearch": "Tìm nhà hàng",
+  "restaurantsNone": "Không tìm thấy nhà hàng.",
+  "restaurantMenu": "Thực đơn",
+  "restaurantReserve": "Đặt bàn",
+  "restaurantDate": "Ngày",
+  "restaurantParty": "Số người",
+  "restaurantNotes": "Ghi chú cho nhà hàng",
+  "restaurantPickSlot": "Chọn giờ",
+  "restaurantNoSlots": "Không còn bàn trong ngày này.",
+  "restaurantSend": "Gửi yêu cầu",
+  "restaurantSent": "Đã gửi yêu cầu. Nhà hàng sẽ xác nhận sớm.",
+  "restaurantHours": "Giờ mở cửa",
+  "restaurantParties": "{adults} người lớn, {children} trẻ em",
+  "@restaurantParties": {
+    "placeholders": {
+      "adults": {
+        "type": "int"
+      },
+      "children": {
+        "type": "int"
+      }
+    }
+  },
+  "guidesTitle": "Hướng dẫn viên",
+  "guidesNone": "Chưa có hướng dẫn viên.",
+  "guidesExperience": "{years} năm kinh nghiệm",
+  "@guidesExperience": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "guidesPackages": "Gói dịch vụ",
+  "guidesRequest": "Yêu cầu gói này",
+  "guidesPaused": "Tạm ngưng tiếp nhận",
+  "guidesLanguages": "Ngôn ngữ",
+  "inquiryTitle": "Gửi yêu cầu tư vấn",
+  "inquiryGoals": "Bạn muốn trải nghiệm điều gì?",
+  "inquiryGoalsRequired": "Hãy nêu nhu cầu của bạn.",
+  "inquiryDates": "Ngày",
+  "inquiryAdults": "Người lớn",
+  "inquiryChildren": "Trẻ em",
+  "inquiryDuration": "Thời lượng (giờ)",
+  "inquiryBudget": "Ngân sách (VND)",
+  "inquirySupport": "Yêu cầu đặc biệt",
+  "inquirySend": "Gửi yêu cầu",
+  "inquirySent": "Đã gửi yêu cầu tới hướng dẫn viên.",
+  "inquiryWithdraw": "Rút yêu cầu",
+  "inquiryDetailTitle": "Yêu cầu tư vấn",
+  "inquiryMyTitle": "Yêu cầu hướng dẫn viên của tôi",
+  "rentalsTitle": "Thuê đồ",
+  "rentalsNone": "Chưa có đồ cho thuê.",
+  "rentalsPerDay": "{price} / ngày",
+  "@rentalsPerDay": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "rentalsDeposit": "Đặt cọc {price}",
+  "@rentalsDeposit": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "rentalsBook": "Thuê",
+  "rentalsPickup": "Nhận đồ",
+  "rentalsReturn": "Trả đồ",
+  "rentalsQuantity": "Số lượng",
+  "rentalsName": "Tên của bạn",
+  "rentalsPhone": "Số điện thoại",
+  "rentalsNote": "Ghi chú (không bắt buộc)",
+  "rentalsSend": "Xác nhận thuê",
+  "rentalsBooked": "Đã gửi yêu cầu thuê.",
+  "rentalsInvalid": "Hãy kiểm tra giờ nhận và trả.",
+  "supportCasesTitle": "Yêu cầu hỗ trợ",
+  "supportCasesNone": "Bạn chưa có yêu cầu hỗ trợ.",
+  "supportCaseNew": "Mô tả vấn đề",
+  "supportCaseSend": "Gửi hỗ trợ",
+  "supportCaseSent": "Đã gửi yêu cầu hỗ trợ.",
+  "supportCaseCatPayment": "Thanh toán / hoàn tiền",
+  "supportCaseCatDates": "Đổi ngày hoặc số khách",
+  "supportCaseCatCheckIn": "Sự cố nhận phòng",
+  "supportCaseCatOther": "Khác",
+  "supportCaseRequired": "Hãy mô tả vấn đề.",
+  "inquiryBudgetMin": "Từ (VND)",
+  "inquiryBudgetMax": "Đến (VND)",
+  "aiGreeting": "Bạn muốn đi đâu tiếp theo?",
+  "postEdit": "Sửa bài viết",
+  "voucherAdd": "Thêm mã giảm giá",
+  "voucherRemove": "Bỏ mã",
+  "voucherTitle": "Mã giảm giá hiện có",
+  "voucherNone": "Hiện chưa có mã giảm giá.",
+  "voucherApplied": "Đã áp dụng mã giảm giá.",
+  "chatLoadEarlier": "Tải tin nhắn cũ hơn",
+  "toolsTitle": "Công cụ chuyến đi",
+  "toolsChecklist": "Danh sách chuẩn bị",
+  "toolsIdeas": "Ý tưởng",
+  "toolsReminders": "Nhắc việc",
+  "toolsSafety": "An toàn",
+  "toolsOpen": "Checklist, ý tưởng & an toàn",
+  "checklistAdd": "Thêm mục",
+  "checklistProgress": "Đã xong {done}/{total}",
+  "@checklistProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "checklistDocuments": "Giấy tờ",
+  "checklistClothing": "Quần áo",
+  "checklistMedical": "Sức khỏe",
+  "checklistTodo": "Việc cần làm",
+  "checklistPreset1": "Hộ chiếu / CCCD / giấy tờ tùy thân",
+  "checklistPreset2": "Vé và xác nhận đặt phòng",
+  "checklistPreset3": "Bảo hiểm du lịch",
+  "checklistPreset4": "Quần áo hợp thời tiết và đồ bơi",
+  "checklistPreset5": "Áo khoác gió và ô/dù",
+  "checklistPreset6": "Kem chống nắng và thuốc xịt côn trùng",
+  "checklistPreset7": "Thuốc cơ bản và đồ sơ cứu",
+  "checklistPreset8": "Sạc dự phòng và củ sạc",
+  "checklistPreset9": "Tắt thiết bị điện ở nhà",
+  "checklistPreset10": "Chuẩn bị tiền mặt hoặc thanh toán QR",
+  "ideasAdd": "Gợi ý hoạt động",
+  "ideasEmpty": "Chưa có ý tưởng. Hãy gợi ý ý tưởng đầu tiên.",
+  "ideasPin": "Thêm vào ngày",
+  "ideasPinned": "Đã thêm vào lịch trình.",
+  "ideasDelete": "Xóa",
+  "remindersIntro": "Tùy chọn nhắc việc được lưu trên thiết bị này.",
+  "reminders1Day": "Trước chuyến đi 1 ngày",
+  "reminders3Days": "Trước chuyến đi 3 ngày",
+  "remindersActivity": "Trước mỗi hoạt động 1 giờ",
+  "safetyHotlines": "Số điện thoại khẩn cấp",
+  "safetyPolice": "Cảnh sát",
+  "safetyAmbulance": "Cấp cứu y tế",
+  "safetyFire": "Cứu hỏa và cứu nạn",
+  "safetyTips": "Lưu ý an toàn",
+  "safetyTip1Title": "Bảo quản giấy tờ",
+  "safetyTip1Body": "Để bản gốc trong két khách sạn, mang theo bản sao hoặc ảnh chụp.",
+  "safetyTip2Title": "Di chuyển",
+  "safetyTip2Body": "Ưu tiên ứng dụng gọi xe có biển số và giá cước rõ ràng.",
+  "safetyTip3Title": "Thời tiết và biển",
+  "safetyTip3Body": "Chú ý cờ cảnh báo ở bãi biển (cờ đỏ: cấm tắm) và dự báo bão.",
+  "tripDetailClone": "Nhân bản chuyến đi",
+  "tripCloneNote": "Bản sao từ \"{name}\"",
+  "@tripCloneNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tripCloneDone": "Đã nhân bản chuyến đi.",
+  "aiModel": "Mô hình AI",
+  "briefTitle": "Thông tin chuyến đi",
+  "briefWhere": "Đi đâu",
+  "briefWhen": "Khi nào",
+  "briefWho": "Đi cùng ai",
+  "briefBudget": "Ngân sách",
+  "briefBudgetFlexible": "Ngân sách linh hoạt",
+  "briefEdit": "Chỉnh sửa",
+  "rentalsStorePickup": "Nhận tại cửa hàng",
+  "rentalsDelivery": "Giao tận nơi",
+  "rentalsAddress": "Địa chỉ giao",
+  "rentalsDeliveryFee": "Phí giao {fee}",
+  "@rentalsDeliveryFee": {
+    "placeholders": {
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "postVisibilityUpdated": "Đã đổi quyền hiển thị.",
+  "guidesArea": "Khu vực",
+  "guidesTopic": "Chủ đề",
+  "exploreGreeting": "Xin chào, {name}",
+  "@exploreGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exploreGreetingGuest": "Chào mừng đến TripSense",
+  "exploreHeadline": "Hôm nay bạn muốn khám phá gì?",
+  "commonBackHome": "Về trang Khám phá",
+  "hotelBookingAwaiting": "Đã gửi yêu cầu. Đang chờ khách sạn xác nhận.",
+  "hotelBookingConfirmed": "Khách sạn đã xác nhận. Bạn thanh toán tại khách sạn.",
+  "hotelBookingPayAtHotel": "Thanh toán tại khách sạn",
+  "startupSignInInstead": "Đến màn đăng nhập"
 }

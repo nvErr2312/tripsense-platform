@@ -3,9 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../collections/presentation/widgets/save_button.dart';
+import '../../map/presentation/places_map.dart';
+import '../../reviews/presentation/community_reviews_section.dart';
 import '../data/places_repository_impl.dart';
 import '../domain/opening_hours.dart';
 import '../domain/place.dart';
+import 'widgets/nearby_places.dart';
+import 'widgets/place_actions.dart';
 import 'widgets/place_card.dart';
 
 /// Loads richer details; the list item stays visible as the fallback.
@@ -52,8 +57,35 @@ class PlaceDetailScreen extends ConsumerWidget {
                 ),
               ),
             ),
+            actions: [
+              Padding(
+                padding: const EdgeInsets.all(6),
+                child: SaveButton(place: shown),
+              ),
+            ],
             flexibleSpace: FlexibleSpaceBar(
-              background: PlaceImage(place: shown, aspectRatio: 1),
+              background: Stack(
+                fit: StackFit.expand,
+                children: [
+                  PlaceGallery(
+                    photos: shown.photoUrls,
+                    fallback: PlaceImage(place: shown, aspectRatio: 1),
+                  ),
+                  // Top scrim keeps the status bar and round buttons legible
+                  // on any photo.
+                  const IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.center,
+                          colors: [Color(0x66000000), Color(0x00000000)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           SliverToBoxAdapter(child: _Body(place: shown)),
@@ -63,13 +95,13 @@ class PlaceDetailScreen extends ConsumerWidget {
   }
 }
 
-class _Body extends StatelessWidget {
+class _Body extends ConsumerWidget {
   const _Body({required this.place});
 
   final Place place;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
@@ -81,18 +113,59 @@ class _Body extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            place.name,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          Text(place.name, style: theme.textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.sm),
           RatingRow(place: place),
           if (place.address != null) ...[
             const SizedBox(height: AppSpacing.sm),
             _InfoLine(icon: Icons.place_outlined, text: place.address!),
           ],
+          PlaceDistance(place: place),
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('place-directions'),
+                  icon: const Icon(Icons.directions_outlined),
+                  label: Text(l10n.placeDirections),
+                  onPressed: () => openDirections(context, ref, place),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: FilledButton.icon(
+                  key: const Key('place-add-to-trip'),
+                  icon: const Icon(Icons.luggage_outlined),
+                  label: Text(l10n.placeAddToTrip),
+                  onPressed: () => showAddToTripSheet(context, place),
+                ),
+              ),
+            ],
+          ),
+          if (place.location != null)
+            _Section(
+              title: l10n.placeLocation,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+                child: SizedBox(
+                  key: const Key('place-map'),
+                  height: 200,
+                  child: ref.watch(placesMapBuilderProvider)(
+                    context,
+                    PlacesMapData(
+                      markers: [
+                        MapMarker(id: place.id, point: place.location!),
+                      ],
+                      center: place.location!,
+                      selectedId: place.id,
+                      interactive: false,
+                      zoom: 15,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           if (place.description != null)
             _Section(
               title: l10n.placeAbout,
@@ -143,6 +216,15 @@ class _Body extends StatelessWidget {
                 ],
               ),
             ),
+          _Section(
+            title: l10n.placeCommunityReviews,
+            child: CommunityReviewsSection(placeRef: place.id),
+          ),
+          if (place.location != null)
+            _Section(
+              title: l10n.placeNearby,
+              child: NearbyPlaces(place: place),
+            ),
           if (place.reviews.isNotEmpty)
             _Section(
               title: l10n.placeReviews,
@@ -170,12 +252,7 @@ class _Section extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
+        Text(title, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: AppSpacing.md),
         child,
       ],
@@ -218,7 +295,7 @@ class _ReviewTile extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
-          border: Border.all(color: colors.border),
+          color: colors.muted,
           borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
         child: Column(

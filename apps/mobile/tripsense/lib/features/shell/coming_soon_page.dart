@@ -25,15 +25,15 @@ class ComingSoonPage extends StatelessWidget {
         child: Text(
           title,
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            fontSize: 28,
-            letterSpacing: -0.6,
+            fontSize: 26,
+            letterSpacing: -0.2,
           ),
         ),
       ),
       Expanded(
         child: EmptyView(
           message: AppLocalizations.of(context).comingSoon,
-          icon: Icons.construction_outlined,
+          icon: Icons.hourglass_empty_rounded,
         ),
       ),
     ],
@@ -51,7 +51,7 @@ class ComingSoonScreen extends StatelessWidget {
     appBar: AppBar(title: Text(title)),
     body: EmptyView(
       message: AppLocalizations.of(context).comingSoon,
-      icon: Icons.construction_outlined,
+      icon: Icons.hourglass_empty_rounded,
     ),
   );
 }

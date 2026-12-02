@@ -1,21 +1,53 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/ui/state_views.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/reset_password_screen.dart';
 import '../features/auth/presentation/session_controller.dart';
 import '../features/auth/presentation/verify_email_screen.dart';
+import '../features/calendar/presentation/calendar_screen.dart';
+import '../features/chat/presentation/chat_people_screens.dart';
+import '../features/chat/presentation/chat_thread_screen.dart';
+import '../features/chat/presentation/conversations_screen.dart';
+import '../features/collections/domain/collections.dart';
+import '../features/collections/presentation/collections_screen.dart';
+import '../features/collections/presentation/saved_screen.dart';
+import '../features/community/domain/community.dart';
+import '../features/community/presentation/community_screen.dart';
+import '../features/community/presentation/community_user_screen.dart';
+import '../features/community/presentation/compose_post_screen.dart';
+import '../features/community/presentation/post_detail_screen.dart';
+import '../features/community/presentation/saved_posts_screen.dart';
+import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/places/domain/place.dart';
 import '../features/places/presentation/explore_screen.dart';
 import '../features/places/presentation/place_detail_screen.dart';
+import '../features/planner/presentation/planner_screen.dart';
+import '../features/profile/presentation/edit_profile_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
-import '../features/shell/coming_soon_page.dart';
+import '../features/reservations/presentation/guides_screen.dart';
+import '../features/reservations/presentation/hotel_booking_screen.dart';
+import '../features/reservations/presentation/hotels_screen.dart';
+import '../features/reservations/presentation/rentals_screen.dart';
+import '../features/reservations/presentation/reservations_hub_screen.dart';
+import '../features/reservations/presentation/restaurants_screen.dart';
+import '../features/reservations/presentation/support_cases_screen.dart';
+import '../features/settings/presentation/settings_screen.dart';
+import '../features/settings/presentation/support_screen.dart';
 import '../features/shell/main_shell.dart';
 import '../features/startup/presentation/splash_screen.dart';
+import '../features/trips/domain/trips.dart';
+import '../features/trips/presentation/create_trip_screen.dart';
+import '../features/trips/presentation/join_trip_screen.dart';
+import '../features/trips/presentation/trip_budget_screen.dart';
+import '../features/trips/presentation/trip_detail_screen.dart';
+import '../features/trips/presentation/trip_tools_screen.dart';
+import '../features/trips/presentation/trips_screen.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'routes.dart';
 
@@ -23,7 +55,8 @@ import 'routes.dart';
 String? resolveRedirect(SessionState session, String path) {
   final isAuthPath = Routes.publicPaths.contains(path) && path != Routes.splash;
   return switch (session) {
-    SessionChecking() => path == Routes.splash ? null : Routes.splash,
+    SessionChecking() ||
+    SessionOffline() => path == Routes.splash ? null : Routes.splash,
     SessionUnauthenticated() => isAuthPath ? null : Routes.login,
     // New users must finish onboarding before reaching the app.
     SessionAuthenticated(:final user) when user.onboardingRequired =>
@@ -35,15 +68,74 @@ String? resolveRedirect(SessionState session, String path) {
   };
 }
 
+/// `tripsense://trips/join?token=x` arrives with `trips` as the host; map it
+/// onto the in-app path `/trips/join?token=x`.
+String? normalizeDeepLink(Uri uri) {
+  if (uri.scheme != 'tripsense' || uri.host.isEmpty) return null;
+  return Uri(
+    path: '/${uri.host}${uri.path}',
+    query: uri.hasQuery ? uri.query : null,
+  ).toString();
+}
+
+class NotFoundScreen extends StatelessWidget {
+  const NotFoundScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            EmptyView(
+              message: l10n.errNotFound,
+              icon: Icons.search_off_outlined,
+            ),
+            TextButton(
+              onPressed: () => context.go(Routes.explore),
+              child: Text(l10n.commonBackHome),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   final sessionChanged = ValueNotifier<int>(0);
   ref.listen(sessionControllerProvider, (_, _) => sessionChanged.value++);
+  String? pendingLocation;
 
   final router = GoRouter(
     initialLocation: Routes.splash,
     refreshListenable: sessionChanged,
-    redirect: (context, state) =>
-        resolveRedirect(ref.read(sessionControllerProvider), state.uri.path),
+    // Never show the router exception for a bad or outdated link.
+    errorBuilder: (_, _) => const NotFoundScreen(),
+    redirect: (context, state) {
+      final deepLink = normalizeDeepLink(state.uri);
+      if (deepLink != null) return deepLink;
+      final session = ref.read(sessionControllerProvider);
+      final path = state.uri.path;
+      final target = resolveRedirect(session, path);
+      // Remember where a link pointed while the session is still restoring
+      // or the user has to sign in first.
+      if (target != null &&
+          session is! SessionAuthenticated &&
+          !Routes.publicPaths.contains(path)) {
+        pendingLocation = state.uri.toString();
+      }
+      if (session is SessionAuthenticated &&
+          target == Routes.explore &&
+          pendingLocation != null) {
+        final resume = pendingLocation;
+        pendingLocation = null;
+        return resume;
+      }
+      return target;
+    },
     routes: [
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
@@ -80,19 +172,184 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _tab(Routes.chat, (l10n) => l10n.navChat),
-          _tab(Routes.trips, (l10n) => l10n.navTrips),
-          _tab(Routes.aiPlanner, (l10n) => l10n.navAiPlanner),
-          _tab(Routes.saved, (l10n) => l10n.navSaved),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.chat,
+                builder: (_, _) => const ConversationsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.trips,
+                builder: (_, _) => const TripsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.aiPlanner,
+                builder: (_, _) => const PlannerScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.saved,
+                builder: (_, _) => const SavedScreen(),
+              ),
+            ],
+          ),
         ],
       ),
       // Opened from the avatar menu (web header user menu).
       GoRoute(
         path: Routes.community,
-        builder: (context, _) =>
-            ComingSoonScreen(title: AppLocalizations.of(context).navCommunity),
+        builder: (_, _) => const CommunityScreen(),
       ),
-      GoRoute(path: Routes.profile, builder: (_, _) => const ProfileScreen()),
+      GoRoute(
+        path: Routes.communityCompose,
+        builder: (_, state) => ComposePostScreen(
+          trip: state.extra is Trip ? state.extra as Trip : null,
+        ),
+      ),
+      GoRoute(
+        path: Routes.communitySaved,
+        builder: (_, _) => const SavedPostsScreen(),
+      ),
+      GoRoute(
+        path: Routes.communityPostPattern,
+        builder: (_, state) => PostDetailScreen(
+          postId: state.pathParameters['id'] ?? '',
+          initial: state.extra is SocialPost ? state.extra as SocialPost : null,
+        ),
+      ),
+      GoRoute(
+        path: Routes.communityUserPattern,
+        builder: (_, state) => CommunityUserScreen(
+          userId: state.pathParameters['id'] ?? '',
+          author: state.extra is PostAuthor ? state.extra as PostAuthor : null,
+        ),
+      ),
+      GoRoute(
+        path: Routes.reservations,
+        builder: (_, _) => const ReservationsHubScreen(),
+      ),
+      GoRoute(path: Routes.hotels, builder: (_, _) => const HotelsScreen()),
+      GoRoute(
+        path: Routes.hotelBookingPattern,
+        builder: (_, state) =>
+            HotelBookingScreen(bookingId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: Routes.restaurants,
+        builder: (_, _) => const RestaurantsScreen(),
+      ),
+      GoRoute(
+        path: Routes.restaurantPattern,
+        builder: (_, state) => RestaurantDetailScreen(
+          restaurantId: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(path: Routes.guides, builder: (_, _) => const GuidesScreen()),
+      GoRoute(
+        path: Routes.guidePattern,
+        builder: (_, state) =>
+            GuideDetailScreen(guideId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: Routes.guideInquiries,
+        builder: (_, _) => const GuideInquiriesScreen(),
+      ),
+      GoRoute(
+        path: Routes.guideInquiryPattern,
+        builder: (_, state) => GuideInquiryDetailScreen(
+          inquiryId: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(path: Routes.rentals, builder: (_, _) => const RentalsScreen()),
+      GoRoute(
+        path: Routes.tripBudgetPattern,
+        builder: (_, state) => TripBudgetScreen(
+          tripId: state.pathParameters['id'] ?? '',
+          initial: state.extra is Trip ? state.extra as Trip : null,
+        ),
+      ),
+      GoRoute(
+        path: Routes.tripToolsPattern,
+        builder: (_, state) =>
+            TripToolsScreen(tripId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: Routes.supportCases,
+        builder: (_, _) => const SupportCasesScreen(),
+      ),
+      GoRoute(
+        path: Routes.profile,
+        builder: (_, _) => const ProfileScreen(),
+        routes: [
+          GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
+        ],
+      ),
+      GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen()),
+      GoRoute(path: Routes.support, builder: (_, _) => const SupportScreen()),
+      GoRoute(
+        path: Routes.collections,
+        builder: (_, _) => const CollectionsScreen(),
+      ),
+      GoRoute(
+        path: Routes.collectionDetailPattern,
+        builder: (_, state) {
+          final extra = state.extra;
+          return CollectionDetailScreen(
+            collection: extra is PlaceCollection
+                ? extra
+                : PlaceCollection(
+                    id: state.pathParameters['id'] ?? '',
+                    name: '',
+                  ),
+          );
+        },
+      ),
+      GoRoute(path: Routes.calendar, builder: (_, _) => const CalendarScreen()),
+      GoRoute(path: Routes.chatNew, builder: (_, _) => const NewChatScreen()),
+      GoRoute(
+        path: Routes.notifications,
+        builder: (_, _) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: Routes.chatBlocked,
+        builder: (_, _) => const BlockedUsersScreen(),
+      ),
+      GoRoute(
+        path: Routes.chatThreadPattern,
+        builder: (_, state) =>
+            ChatThreadScreen(conversationId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: Routes.tripNew,
+        builder: (_, _) => const CreateTripScreen(),
+      ),
+      GoRoute(
+        path: Routes.tripJoin,
+        builder: (_, state) => JoinTripScreen(
+          token: state.uri.queryParameters[Routes.tokenParam] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: Routes.tripPattern,
+        builder: (_, state) {
+          final extra = state.extra;
+          return TripDetailScreen(
+            tripId: state.pathParameters['id'] ?? '',
+            initial: extra is Trip ? extra : null,
+          );
+        },
+      ),
       GoRoute(
         path: Routes.placePattern,
         builder: (_, state) {
@@ -113,16 +370,3 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   });
   return router;
 });
-
-StatefulShellBranch _tab(
-  String path,
-  String Function(AppLocalizations) title,
-) => StatefulShellBranch(
-  routes: [
-    GoRoute(
-      path: path,
-      builder: (context, _) =>
-          ComingSoonPage(title: title(AppLocalizations.of(context))),
-    ),
-  ],
-);
