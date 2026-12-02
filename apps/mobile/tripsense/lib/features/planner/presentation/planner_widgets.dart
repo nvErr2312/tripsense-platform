@@ -10,14 +10,17 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../domain/planner.dart';
 import 'planner_controller.dart';
 
-/// Renders the light markdown the assistant uses: `**bold**`, `#` headings
-/// and `-`/`*` bullets. Anything else shows as plain text.
+/// Renders the light markdown the assistant uses: `**bold**`, `*italic*`, `#`
+/// headings and `-`/`*` bullets. Anything else shows as plain text.
 class AssistantText extends StatelessWidget {
   const AssistantText(this.text, {super.key});
 
   final String text;
 
-  static final _bold = RegExp(r'\*\*(.+?)\*\*');
+  /// Group 1 is bold, group 2 italic. A lone `*` (as in `2 * 3`) stays text.
+  static final _emphasis = RegExp(
+    r'\*\*(.+?)\*\*|(?<![*\w])\*(?![*\s])([^*]+?)(?<!\s)\*(?![*\w])',
+  );
   static final _link = RegExp(r'\[([^\]]+)\]\(([^)]*)\)');
 
   /// Markdown links are not tappable here: keep the label only, so the AI's
@@ -29,14 +32,17 @@ class AssistantText extends StatelessWidget {
     final line = _stripLinks(raw);
     final spans = <InlineSpan>[];
     var last = 0;
-    for (final m in _bold.allMatches(line)) {
+    for (final m in _emphasis.allMatches(line)) {
       if (m.start > last) {
         spans.add(TextSpan(text: line.substring(last, m.start)));
       }
+      final bold = m.group(1);
       spans.add(
         TextSpan(
-          text: m.group(1),
-          style: const TextStyle(fontWeight: FontWeight.w700),
+          text: bold ?? m.group(2),
+          style: bold != null
+              ? const TextStyle(fontWeight: FontWeight.w700)
+              : const TextStyle(fontStyle: FontStyle.italic),
         ),
       );
       last = m.end;
