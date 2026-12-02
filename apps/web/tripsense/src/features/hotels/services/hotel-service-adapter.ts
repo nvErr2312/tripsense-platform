@@ -1,4 +1,5 @@
 import { hotelApi } from "./hotels-api";
+import { apiClient } from "@/services/api-client";
 import { searchPlaces } from "@/features/places/services/places-api";
 import type { Place } from "@/features/places/types";
 import type {
@@ -117,6 +118,7 @@ export function isSameHotel(
 export function placeToMindtripHotel(place: Place): MindtripHotel {
   return {
     id: place.id,
+    placeId: place.id,
     name: place.name,
     rating: place.rating,
     reviewCount: place.userRatingCount,
@@ -129,6 +131,9 @@ export function placeToMindtripHotel(place: Place): MindtripHotel {
     website: place.website,
     description: place.description,
     photos: place.photos || [],
+    primaryPhoto: place.primaryPhoto,
+    photoGallery: place.photoGallery,
+    location: place.location,
     hasDirectBooking: false,
     reviews: place.reviews?.map((r) => ({
       authorName: r.authorName,
@@ -139,26 +144,19 @@ export function placeToMindtripHotel(place: Place): MindtripHotel {
   };
 }
 
-/**
- * Fallback hotel images to guarantee no card ever renders a blank or broken frame.
- */
-const FALLBACK_HOTEL_PHOTOS = [
-  "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1200&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&auto=format&fit=crop&q=80",
-  "https://images.unsplash.com/photo-1582719508461-905c673771fd?w=1200&auto=format&fit=crop&q=80",
-];
-
 export function offersToHotel(offers: HotelOffer[], nights: number, quantity = 1): MindtripHotel {
   const first = offers[0];
   return {
     id: first.property_id,
     propertyId: first.property_id,
+    businessId: first.business_id,
+    ownerUserId: first.owner_user_id,
     name: first.name,
     address: first.address,
     city: first.destination,
     destination: first.destination,
     category: "Hotel",
-    photos: FALLBACK_HOTEL_PHOTOS,
+    photos: [],
     hasDirectBooking: true,
     currency: first.currency,
     pricePerNight: Math.min(...offers.map((o) => o.total)) / nights / quantity,
@@ -191,7 +189,8 @@ export async function searchRealHotels(
   checkIn?: string,
   checkOut?: string,
   guests: number = 2,
-  quantity: number = 1
+  quantity: number = 1,
+  searchTerm: string = "",
 ): Promise<MindtripHotel[]> {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -206,7 +205,7 @@ export async function searchRealHotels(
   const nights = Math.max(
     Math.round(
       (new Date(effectiveCheckOut).getTime() - new Date(effectiveCheckIn).getTime()) /
-        (1000 * 60 * 60 * 24)
+      (1000 * 60 * 60 * 24)
     ),
     1
   );
@@ -249,7 +248,7 @@ export async function searchRealHotels(
   let placeHotels: MindtripHotel[] = [];
   try {
     const placesRes = await searchPlaces({
-      q: destination && destination !== "all" ? `khách sạn ở ${destination}` : "khách sạn",
+      q: searchTerm.trim() || (destination && destination !== "all" ? `khách sạn ở ${destination}` : "khách sạn"),
       category: "STAY",
       limit: 24,
     });
@@ -329,9 +328,11 @@ export async function searchRealHotels(
           )
         ) {
           const placeConverted = placeToMindtripHotel(foundPlace);
-          if (placeConverted.photos && placeConverted.photos.length > 0) {
-            propHotel.photos = placeConverted.photos;
-          }
+          propHotel.placeId = placeConverted.placeId;
+          propHotel.photos = placeConverted.photos;
+          propHotel.primaryPhoto = placeConverted.primaryPhoto;
+          propHotel.photoGallery = placeConverted.photoGallery;
+          propHotel.location = placeConverted.location;
           if (typeof placeConverted.rating === "number" && placeConverted.rating > 0) {
             propHotel.rating = placeConverted.rating;
             propHotel.reviewCount = placeConverted.reviewCount;
@@ -379,7 +380,11 @@ export async function searchRealHotels(
     return 0;
   });
 
-  return deduplicatedHotels;
+  const normalizedSearch = normalizeHotelString(searchTerm);
+  if (!normalizedSearch) return deduplicatedHotels;
+  return deduplicatedHotels.filter((hotel) =>
+    [hotel.name, hotel.district, hotel.city, hotel.address]
+      .some((value) => normalizeHotelString(value || "").includes(normalizedSearch)));
 }
 
 export type DirectBookingCriteria = {
@@ -422,7 +427,7 @@ export async function fetchDirectOffersForPlace(
   checkOut: string,
   guests = 2,
   quantity = 1
-): Promise<{ hasDirectBooking: true; propertyId: string; rooms: MindtripHotel["rooms"]; pricePerNight: number; currency: string } | null> {
+): Promise<{ hasDirectBooking: true; propertyId: string; businessId?: string; ownerUserId?: string; rooms: MindtripHotel["rooms"]; pricePerNight: number; currency: string } | null> {
   try {
     const destination = place.city || place.district || "all";
     const tomorrow = new Date();
@@ -438,7 +443,7 @@ export async function fetchDirectOffersForPlace(
     const nights = Math.max(
       Math.round(
         (new Date(effectiveCheckOut).getTime() - new Date(effectiveCheckIn).getTime()) /
-          (1000 * 60 * 60 * 24)
+        (1000 * 60 * 60 * 24)
       ),
       1
     );
@@ -471,7 +476,10 @@ export async function fetchDirectOffersForPlace(
     let bestMatch: HotelOffer[] | null = null;
     for (const [, propOffers] of grouped) {
       const first = propOffers[0];
+      const isDirectIdMatch =
+        place.id && (place.id === first.property_id || place.id === first.business_id);
       if (
+        isDirectIdMatch ||
         isSameHotel(
           { name: first.name, destination: first.destination, address: first.address },
           { name: place.name, destination: place.city, city: place.city, address: place.address }
@@ -482,7 +490,64 @@ export async function fetchDirectOffersForPlace(
       }
     }
 
-    if (!bestMatch) return null;
+    if (!bestMatch) {
+      if (place.id) {
+        try {
+          const publicRoomsRes = await apiClient<{ data?: Array<{
+            id: string;
+            propertyId: string;
+            name: string;
+            capacity: number;
+            pricePerNight: number;
+            availableRooms: number;
+            currency?: string;
+            cancellationPolicy?: string;
+          }> }>(`/api/public/hotels/${place.id}/rooms`).catch(() => ({ data: [] }));
+          const publicRooms = Array.isArray(publicRoomsRes?.data)
+            ? publicRoomsRes.data
+            : Array.isArray(publicRoomsRes)
+            ? (publicRoomsRes as unknown as Array<{
+                id: string;
+                propertyId: string;
+                name: string;
+                capacity: number;
+                pricePerNight: number;
+                availableRooms: number;
+                currency?: string;
+                cancellationPolicy?: string;
+              }>)
+            : [];
+
+          if (publicRooms && publicRooms.length > 0) {
+            const rooms = publicRooms.map((r) => ({
+              id: r.id,
+              name: r.name,
+              sleeps: r.capacity,
+              roomsLeft: r.availableRooms,
+              refundable: r.cancellationPolicy === "FREE_BEFORE_CHECK_IN",
+              refundPolicyText: "Miễn phí hủy phòng trước giờ nhận phòng",
+              pricePerNight: r.pricePerNight,
+              totalForStay: r.pricePerNight * nights * quantity,
+              totalWithTax: r.pricePerNight * nights * quantity,
+              currency: r.currency || "VND",
+              photos: [] as string[],
+              amenities: [] as string[],
+            }));
+            return {
+              hasDirectBooking: true,
+              propertyId: publicRooms[0].propertyId,
+              businessId: place.id,
+              rooms,
+              pricePerNight: Math.min(...publicRooms.map((r) => r.pricePerNight)),
+              currency: publicRooms[0].currency || "VND",
+            };
+          }
+        } catch {
+          // Continue
+        }
+      }
+      return null;
+    }
 
     const propertyId = bestMatch[0].property_id;
     const rooms = bestMatch.map((o) => ({
@@ -502,7 +567,7 @@ export async function fetchDirectOffersForPlace(
     const pricePerNight = Math.min(...bestMatch.map((o) => o.total)) / nights / quantity;
     const currency = bestMatch[0].currency;
 
-    return { hasDirectBooking: true, propertyId, rooms, pricePerNight, currency };
+    return { hasDirectBooking: true, propertyId, businessId: bestMatch[0].business_id, ownerUserId: bestMatch[0].owner_user_id, rooms, pricePerNight, currency };
   } catch {
     return null;
   }

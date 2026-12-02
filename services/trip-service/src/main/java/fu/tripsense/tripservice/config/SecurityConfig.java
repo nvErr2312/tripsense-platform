@@ -1,6 +1,7 @@
 package fu.tripsense.tripservice.config;
 
 import fu.tripsense.tripservice.security.JwtAuthenticationFilter;
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -50,7 +51,9 @@ public class SecurityConfig implements WebMvcConfigurer {
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
             auth ->
-                auth.requestMatchers("/actuator/**")
+                auth.dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
+                    .permitAll()
+                    .requestMatchers("/actuator/**")
                     .permitAll()
                     .requestMatchers("/internal/**")
                     .permitAll()
@@ -66,10 +69,18 @@ public class SecurityConfig implements WebMvcConfigurer {
                         "/api/guide-promotions",
                         "/api/guide-promotions/**",
                         "/api/public/restaurants/**",
+                        "/api/public/hotels/**",
+                        "/api/public/rentals/**",
                         "/api/partner-listings/**",
-                        "/api/hotels/search")
+                        "/api/hotels/search",
+                        "/api/subscription-plans",
+                        "/api/subscription-plans/**",
+                        "/api/rental-items",
+                        "/api/rental-items/**")
                     .permitAll()
-                    .requestMatchers(HttpMethod.POST, "/api/hotels/payments/payos/webhook")
+                    .requestMatchers(
+                        HttpMethod.POST,
+                        "/api/partners/subscriptions/payos/webhook")
                     .permitAll()
                     .requestMatchers("/api/admin/**")
                     .hasRole("ADMIN")

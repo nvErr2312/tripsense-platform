@@ -1,14 +1,10 @@
 import { Hono } from "hono";
 import {
-  createUIMessageStream,
-  createUIMessageStreamResponse,
-  toUIMessageStream,
   isStepCount,
   streamText,
-  smoothStream,
   generateText,
 } from "ai";
-import { eq, desc, asc, and, inArray } from "drizzle-orm";
+import { eq, desc, asc, and, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import crypto from "node:crypto";
 import { db } from "../db/index.js";
@@ -17,17 +13,48 @@ import { getLanguageModel, resolveLanguageModel } from "../ai/providers.js";
 import { geminiKeyManager } from "../ai/gemini-key-manager.js";
 import { DEFAULT_MODEL_ID, SUPPORTED_MODELS } from "../ai/models.js";
 import { getSystemPrompt } from "../ai/prompts.js";
-import { getWeather } from "../ai/tools/get-weather.js";
-import { searchPlaces } from "../ai/tools/search-places.js";
-import { getCreateTripProposalTool } from "../ai/tools/create-trip-proposal.js";
 import {
+  briefFromClientPreferences,
+  briefFromTripRecord,
+  buildConversationHistory,
+  evaluateSpeculativePrefetchPlan,
+  formatBudgetTierHint,
+  formatClientPreferencesSummary,
+  formatPrefetchedCandidatesSummary,
+  formatTripSummary,
+  mergeEffectiveBrief,
+  postChatTripPreferencesSchema,
+} from "../ai/trip-context.js";
+import { createChatLatencyTracker } from "../ai/latency-diagnostics.js";
+import { getWeather } from "../ai/tools/get-weather.js";
+import { getSearchPlacesTool } from "../ai/tools/search-places.js";
+import { getPrepareTripCandidatesTool } from "../ai/tools/prepare-trip-candidates.js";
+import { getRecommendPlacesTool } from "../ai/tools/recommend-places.js";
+import {
+  normalizePlaceKey,
+  PlaceGroundingStore,
+  prepareTripCandidates,
+  type PrepareTripCandidatesGroup,
+} from "../ai/place-grounding.js";
+import { getCreateTripProposalTool } from "../ai/tools/create-trip-proposal.js";
+import { getItineraryManagementTools } from "../ai/tools/itinerary-management.js";
+import {
+  extractLatestTripBriefFromMessages,
   getUpdateTripPlanningBriefTool,
+  hasCancellationIntent,
+  hasExplicitPlanningIntent,
   loadLatestTripBrief,
   shouldStopAfterBriefStep,
   type PlanningRuntimeState,
 } from "../ai/tools/update-trip-planning-brief.js";
 import { config } from "../config.js";
 import { subjectFromAuthorization } from "../security/access-token.js";
+import { fetchUserContext } from "../personalization/context-preferences.js";
+import {
+  isGenericChatTitle,
+  generateSmartTitle,
+  capitalizeWords,
+} from "../ai/chat-title.js";
 
 export const chatRouter = new Hono();
 
@@ -46,6 +73,8 @@ const postChatSchema = z.object({
   messages: z.array(z.any()).optional(),
   selectedModel: z.string().optional(),
   selectedChatModel: z.string().optional(),
+  tripId: z.string().uuid().optional(),
+  tripPreferences: postChatTripPreferencesSchema.optional(),
 });
 
 const linkChatTripSchema = z.object({
@@ -79,7 +108,13 @@ const planningBriefPatchSchema = z.object({
       })
       .optional(),
     when: z
-      .object({ startDate: z.string().date(), endDate: z.string().date() })
+      .object({
+        type: z.enum(["dates", "flexible"]).optional(),
+        durationDays: z.number().int().min(1).max(60).optional(),
+        flexibleMonths: z.array(z.string()).max(12).optional(),
+        startDate: z.string().date().optional(),
+        endDate: z.string().date().optional(),
+      })
       .optional(),
     who: z
       .object({
@@ -115,18 +150,84 @@ function safeError(c: any, status: 400 | 401 | 403 | 404 | 409 | 410 | 502 | 503
 }
 
 async function ownedChat(chatId: string, userId: string) {
-  const [chat] = await db
+  let [chat] = await db
     .select()
     .from(chats)
     .where(and(eq(chats.id, chatId), eq(chats.userId, userId)))
     .limit(1);
+
+  // If chat exists under 'guest' and current user is authenticated, claim/adopt the guest chat
+  if (!chat && userId !== "guest") {
+    const [guestChat] = await db
+      .select()
+      .from(chats)
+      .where(and(eq(chats.id, chatId), eq(chats.userId, "guest")))
+      .limit(1);
+
+    if (guestChat) {
+      await db
+        .update(chats)
+        .set({ userId, updatedAt: new Date() })
+        .where(and(eq(chats.id, chatId), eq(chats.userId, "guest")));
+      chat = { ...guestChat, userId };
+    }
+  }
+
   return chat;
 }
 
-async function fetchTripResource(path: string, authorization?: string) {
+async function fetchTripResource(path: string, authorization?: string, timeoutMs = 2000) {
   return fetch(`${config.tripServiceUrl}${path}`, {
     headers: authorization ? { Authorization: authorization } : {},
+    signal: AbortSignal.timeout(timeoutMs),
   });
+}
+
+async function fetchTripSummary(
+  tripId?: string,
+  authorization?: string,
+  clientBudgetTierHint?: string,
+): Promise<{ summary?: string; trip?: any; days?: any[]; revision?: number } | undefined> {
+  if (!tripId || !authorization) return undefined;
+  try {
+    const [tripRes, itinRes] = await Promise.allSettled([
+      fetchTripResource(`/api/trips/${tripId}`, authorization),
+      fetchTripResource(`/api/trips/${tripId}/itinerary`, authorization),
+    ]);
+
+    if (tripRes.status !== "fulfilled") {
+      console.warn(`[ai-service] fetchTripSummary failed for trip ${tripId}:`, tripRes.reason);
+      return undefined;
+    }
+    if (!tripRes.value.ok) {
+      console.warn(`[ai-service] fetchTripSummary returned HTTP ${tripRes.value.status} for trip ${tripId}`);
+      return undefined;
+    }
+    const tripPayload: any = await tripRes.value.json();
+    const trip = tripPayload?.data;
+    if (!trip) return undefined;
+
+    let days: any[] | undefined;
+    let revision: number | undefined;
+    if (itinRes.status === "fulfilled" && itinRes.value.ok) {
+      const itinPayload: any = await itinRes.value.json();
+      if (Array.isArray(itinPayload?.data?.days)) {
+        days = itinPayload.data.days;
+      }
+      if (typeof itinPayload?.data?.revision === "number") {
+        revision = itinPayload.data.revision;
+      }
+    }
+
+    return {
+      summary: formatTripSummary(trip, days, clientBudgetTierHint),
+      trip,
+      days,
+      revision,
+    };
+  } catch {
+    return undefined;
+  }
 }
 
 function sha256(value: string): string {
@@ -158,10 +259,26 @@ chatRouter.get("/models", (c) => {
 
 /**
  * GET /api/chats
- * Returns list of chats for the current user
+ * Returns list of chats for the current user, optionally filtered by ?tripId=<uuid>
  */
 chatRouter.get("/chats", async (c) => {
   const userId = userIdFrom(c);
+  const rawTripId = c.req.query("tripId")?.trim();
+
+  if (rawTripId) {
+    const parsedTripId = z.string().uuid().safeParse(rawTripId);
+    if (!parsedTripId.success) {
+      return c.json({ chats: [] });
+    }
+    const tripChats = await db
+      .select()
+      .from(chats)
+      .where(and(eq(chats.userId, userId), eq(chats.tripId, parsedTripId.data)))
+      .orderBy(desc(chats.updatedAt))
+      .limit(50);
+
+    return c.json({ chats: tripChats });
+  }
 
   const userChats = await db
     .select()
@@ -204,7 +321,15 @@ chatRouter.get("/chats/:id/context", async (c) => {
   const chatId = c.req.param("id");
   const userId = userIdFrom(c);
   const chat = await ownedChat(chatId, userId);
-  if (!chat) return safeError(c, 404, "CHAT_NOT_FOUND", "Conversation not found");
+  if (!chat) {
+    const [foreignChat] = await db
+      .select({ id: chats.id })
+      .from(chats)
+      .where(eq(chats.id, chatId))
+      .limit(1);
+    if (foreignChat) return safeError(c, 404, "CHAT_NOT_FOUND", "Conversation not found");
+    return c.json({ chatId, trip: null, committedSourceRefs: [] });
+  }
   if (!chat.tripId) {
     return c.json({ chatId, trip: null, committedSourceRefs: [] });
   }
@@ -415,26 +540,91 @@ chatRouter.put("/chats/:id/trip", async (c) => {
     return safeError(c, 400, "INVALID_CHAT_TRIP_LINK", "Trip link payload is invalid");
   }
   const chat = await ownedChat(chatId, userId);
-  if (!chat) return safeError(c, 404, "CHAT_NOT_FOUND", "Conversation not found");
+  if (!chat) {
+    const [foreignChat] = await db
+      .select({ id: chats.id })
+      .from(chats)
+      .where(eq(chats.id, chatId))
+      .limit(1);
+    if (foreignChat) return safeError(c, 404, "CHAT_NOT_FOUND", "Conversation not found");
+
+    const [tripAccessRes, tripDetailRes] = await Promise.all([
+      fetchTripResource(`/api/trips/${parsed.data.tripId}/edit-access`, authorization),
+      fetchTripResource(`/api/trips/${parsed.data.tripId}`, authorization),
+    ]);
+
+    if (tripAccessRes.status === 403) {
+      return safeError(c, 403, "TRIP_ACCESS_DENIED", "You cannot edit this trip");
+    }
+    if (!tripAccessRes.ok) {
+      return safeError(c, 404, "TRIP_NOT_FOUND", "Trip not found");
+    }
+
+    let tripTitle = "Lịch trình chuyến đi";
+    if (tripDetailRes.ok) {
+      const tripPayload: any = await tripDetailRes.json();
+      const tripData = tripPayload?.data;
+      if (tripData?.destinationName) {
+        tripTitle = `Lịch trình ${capitalizeWords(tripData.destinationName)}`;
+      } else if (tripData?.name) {
+        tripTitle = tripData.name;
+      }
+    }
+
+    await db.insert(chats).values({
+      id: chatId,
+      userId,
+      tripId: parsed.data.tripId,
+      title: tripTitle,
+      tripLinkedAt: new Date(),
+    });
+    return c.json({ chatId, tripId: parsed.data.tripId, title: tripTitle, linked: true });
+  }
   const expectedTripId = parsed.data.expectedTripId ?? null;
   if ((chat.tripId ?? null) !== expectedTripId) {
     return safeError(c, 409, "CHAT_TRIP_LINK_CONFLICT", "Conversation trip link changed");
   }
-  const tripResponse = await fetchTripResource(
-    `/api/trips/${parsed.data.tripId}/edit-access`,
-    authorization,
-  );
-  if (tripResponse.status === 403) {
+  const [tripAccessRes, tripDetailRes] = await Promise.all([
+    fetchTripResource(`/api/trips/${parsed.data.tripId}/edit-access`, authorization),
+    fetchTripResource(`/api/trips/${parsed.data.tripId}`, authorization),
+  ]);
+
+  if (tripAccessRes.status === 403) {
     return safeError(c, 403, "TRIP_ACCESS_DENIED", "You cannot edit this trip");
   }
-  if (!tripResponse.ok) {
+  if (!tripAccessRes.ok) {
     return safeError(c, 404, "TRIP_NOT_FOUND", "Trip not found");
   }
+
+  const updateFields: any = {
+    tripId: parsed.data.tripId,
+    tripLinkedAt: new Date(),
+    updatedAt: new Date(),
+  };
+
+  // If chat currently has a generic title, upgrade it to the trip title
+  if (isGenericChatTitle(chat.title)) {
+    if (tripDetailRes.ok) {
+      const tripPayload: any = await tripDetailRes.json();
+      const tripData = tripPayload?.data;
+      if (tripData?.destinationName) {
+        updateFields.title = `Lịch trình ${capitalizeWords(tripData.destinationName)}`;
+      } else if (tripData?.name) {
+        updateFields.title = tripData.name;
+      }
+    }
+  }
+
   await db
     .update(chats)
-    .set({ tripId: parsed.data.tripId, tripLinkedAt: new Date(), updatedAt: new Date() })
+    .set(updateFields)
     .where(and(eq(chats.id, chatId), eq(chats.userId, userId)));
-  return c.json({ chatId, tripId: parsed.data.tripId, linked: true });
+  return c.json({
+    chatId,
+    tripId: parsed.data.tripId,
+    title: updateFields.title || chat.title,
+    linked: true,
+  });
 });
 
 chatRouter.delete("/chats/:id/trip", async (c) => {
@@ -660,7 +850,7 @@ chatRouter.post("/proposals/:id/apply", async (c) => {
   const itemType = (category?: string) => {
     if (category === "FOOD" || category === "CAFE") return "MEAL";
     if (category === "STAY") return "HOTEL";
-    if (category === "ATTRACTION") return "PLACE";
+    if (category === "ATTRACTION" || category === "BEACH") return "PLACE";
     return "ACTIVITY";
   };
   const items = (itinerary.days || []).flatMap((day: any) =>
@@ -700,7 +890,7 @@ chatRouter.post("/proposals/:id/apply", async (c) => {
             destinationName: itinerary.destination || "Unknown destination",
             startDate,
             endDate,
-            travelerCount: parsed.data.tripDraft?.travelerCount || 1,
+            travelerCount: parsed.data.tripDraft?.travelerCount ?? null,
             budgetAmount: parsed.data.tripDraft?.budgetAmount ?? null,
             budgetCurrency: parsed.data.tripDraft?.budgetCurrency || "VND",
             notes: itinerary.summary || null,
@@ -766,6 +956,82 @@ chatRouter.post("/proposals/:id/apply", async (c) => {
   return c.json({ ...result, chatId: chat.id });
 });
 
+interface BoundedPrefetchResult {
+  ran: boolean;
+  durationMs: number;
+  timedOut: boolean;
+  destination: string;
+  groups: PrepareTripCandidatesGroup[];
+  total: number;
+  recommendationCount: number;
+  fallbackTriggered: boolean;
+}
+
+async function runBoundedCandidatePrefetch(params: {
+  destination: string;
+  tripId?: string;
+  authorization?: string;
+  userPreferences?: Awaited<ReturnType<typeof fetchUserContext>>["preferences"];
+  store: PlaceGroundingStore;
+  timeoutMs: number;
+}): Promise<BoundedPrefetchResult> {
+  const started = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutSentinel = Symbol("prefetch-timeout");
+
+  try {
+    const task = prepareTripCandidates({
+      destination: params.destination,
+      userPreferences: params.userPreferences,
+      tripId: params.tripId,
+      authorization: params.authorization,
+      store: params.store,
+    });
+    const timeoutPromise = new Promise<typeof timeoutSentinel>((resolve) => {
+      timer = setTimeout(() => resolve(timeoutSentinel), params.timeoutMs);
+    });
+
+    const outcome = await Promise.race([task, timeoutPromise]);
+    const durationMs = Date.now() - started;
+    if (outcome === timeoutSentinel) {
+      return {
+        ran: true,
+        durationMs,
+        timedOut: true,
+        destination: params.destination,
+        groups: [],
+        total: 0,
+        recommendationCount: 0,
+        fallbackTriggered: false,
+      };
+    }
+
+    return {
+      ran: true,
+      durationMs,
+      timedOut: false,
+      destination: outcome.destination,
+      groups: outcome.groups,
+      total: outcome.places.length,
+      recommendationCount: outcome.recommendationCount,
+      fallbackTriggered: outcome.fallbackTriggered,
+    };
+  } catch {
+    return {
+      ran: true,
+      durationMs: Date.now() - started,
+      timedOut: false,
+      destination: params.destination,
+      groups: [],
+      total: 0,
+      recommendationCount: 0,
+      fallbackTriggered: false,
+    };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /**
  * POST /api/chat
  * Core chat endpoint with Vercel AI SDK v7 createUIMessageStreamResponse (SSE protocol)
@@ -783,6 +1049,10 @@ chatRouter.post("/chat", async (c) => {
     typeof str === "string" &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(str);
 
+  const authorization = authorizationFrom(c);
+  if (authorization?.startsWith("Bearer ") && !subjectFromAuthorization(authorization)) {
+    return safeError(c, 401, "AUTH_REQUIRED", "Authentication token expired or invalid");
+  }
   const userId = userIdFrom(c);
   let activeChatId = isUUID(body.id) ? body.id : (isUUID(body.chatId) ? body.chatId : undefined);
 
@@ -807,37 +1077,33 @@ chatRouter.post("/chat", async (c) => {
     }
   }
 
-  const titleSnippet =
-    userText.length > 40
-      ? `${userText.substring(0, 40).trim()}...`
-      : userText.trim();
-
-function generateSmartTitle(userPrompt: string): string {
-  const text = userPrompt.trim();
-  // Fast local heuristic extraction to avoid consuming Gemini rate limits
-  const planMatch = text.match(
-    /(?:lên\s+lịch\s+trình|lịch\s+trình|kế\s+hoạch|du\s+lịch|khám\s+phá)\s+(?:đi\s+|đến\s+|tại\s+|ở\s+)?([A-ZÀ-Ỹa-zà-ỹ0-9\s]+?)(?:\s+(?:khoảng\s+)?\d+\s*(?:ngày|đêm|n\d+đ|\b)|$)/i
-  );
-  if (planMatch && planMatch[1]?.trim()) {
-    const dest = planMatch[1].trim();
-    const capDest = dest.replace(/\b\w/g, (c) => c.toUpperCase());
-    return `Lịch trình ${capDest}`;
-  }
-
-  // Fallback to concise snippet
-  if (text.length <= 32) return text;
-  return `${text.substring(0, 30).trim()}...`;
-}
-
   let shouldGenerateTitle = false;
+  let currentChatTitle: string | undefined;
+  let isNewChat = false;
+  let existingChatTripId: string | undefined;
 
   // 1. Resolve or create chat
   if (activeChatId) {
-    const existing = await db
+    let existing = await db
       .select()
       .from(chats)
       .where(and(eq(chats.id, activeChatId), eq(chats.userId, userId)))
       .limit(1);
+
+    if (existing.length === 0 && userId !== "guest") {
+      const [guestChat] = await db
+        .select()
+        .from(chats)
+        .where(and(eq(chats.id, activeChatId), eq(chats.userId, "guest")))
+        .limit(1);
+      if (guestChat) {
+        await db
+          .update(chats)
+          .set({ userId, updatedAt: new Date() })
+          .where(and(eq(chats.id, activeChatId), eq(chats.userId, "guest")));
+        existing = [{ ...guestChat, userId }];
+      }
+    }
 
     if (existing.length === 0) {
       const [foreignChat] = await db
@@ -848,25 +1114,22 @@ function generateSmartTitle(userPrompt: string): string {
       if (foreignChat) {
         return safeError(c, 404, "CHAT_NOT_FOUND", "Conversation not found");
       }
-      const initialTitle = generateSmartTitle(userText) || titleSnippet || "Kế hoạch chuyến đi của bạn";
+      const initialTitle = generateSmartTitle(userText);
       await db.insert(chats).values({
         id: activeChatId,
         userId,
         title: initialTitle,
       });
-    } else if (
-      existing[0].title === "Cuộc trò chuyện mới" ||
-      existing[0].title === "New chat"
-    ) {
-      const smartTitle = generateSmartTitle(userText);
-      void db
-        .update(chats)
-        .set({ title: smartTitle })
-        .where(and(eq(chats.id, activeChatId), eq(chats.userId, userId)))
-        .catch((err) => console.error("Failed to update AI chat title:", err));
+      isNewChat = true;
+      currentChatTitle = initialTitle;
+      shouldGenerateTitle = isGenericChatTitle(initialTitle);
+    } else {
+      currentChatTitle = existing[0].title;
+      existingChatTripId = existing[0].tripId ?? undefined;
+      shouldGenerateTitle = isGenericChatTitle(existing[0].title);
     }
   } else {
-    const initialTitle = generateSmartTitle(userText) || titleSnippet || "Kế hoạch chuyến đi của bạn";
+    const initialTitle = generateSmartTitle(userText);
     const [newChat] = await db
       .insert(chats)
       .values({
@@ -876,6 +1139,9 @@ function generateSmartTitle(userPrompt: string): string {
       .returning();
 
     activeChatId = newChat.id;
+    isNewChat = true;
+    currentChatTitle = initialTitle;
+    shouldGenerateTitle = isGenericChatTitle(initialTitle);
   }
 
   // 2. Persist user message
@@ -888,178 +1154,482 @@ function generateSmartTitle(userPrompt: string): string {
       parts: [{ type: "text", text: userText }],
     });
 
-    await db
-      .update(chats)
-      .set({ updatedAt: new Date() })
-      .where(and(eq(chats.id, activeChatId), eq(chats.userId, userId)));
+    if (!isNewChat) {
+      await db
+        .update(chats)
+        .set({ updatedAt: new Date() })
+        .where(and(eq(chats.id, activeChatId), eq(chats.userId, userId)));
+    }
   }
 
-  // 3. Assemble message history from DB for AI context
-  const dbHistory = await db
-    .select()
-    .from(messages)
-    .where(
-      and(
-        eq(messages.chatId, activeChatId),
-        inArray(messages.role, ["user", "assistant"]),
-      ),
-    )
-    .orderBy(asc(messages.createdAt))
-    .limit(20);
+  // 3. Assemble recent history & persisted planning state without duplicate DB queries
+  let modelMessages: Array<{ role: "user" | "assistant"; content: string }>;
+  let priorPlanningState: Awaited<ReturnType<typeof loadLatestTripBrief>> = null;
+  let hasExistingProposal = false;
 
-  const modelMessages = dbHistory.map((m) => {
-    let textContent = "";
-    if (Array.isArray(m.parts)) {
-      textContent = m.parts
-        .filter((p: any) => p && p.type === "text" && typeof p.text === "string")
-        .map((p: any) => p.text)
-        .join("\n");
-    }
-    return {
-      role: m.role as "user" | "assistant",
-      content: textContent || "",
-    };
-  });
+  if (isNewChat) {
+    modelMessages = userText ? [{ role: "user", content: userText }] : [];
+  } else {
+    const [dbHistoryDesc, planningStateRows] = await Promise.all([
+      db
+        .select()
+        .from(messages)
+        .where(
+          and(
+            eq(messages.chatId, activeChatId),
+            inArray(messages.role, ["user", "assistant"]),
+          ),
+        )
+        .orderBy(desc(messages.createdAt), desc(messages.id))
+        .limit(20),
+      db
+        .select({
+          id: messages.id,
+          createdAt: messages.createdAt,
+          parts: messages.parts,
+        })
+        .from(messages)
+        .where(
+          and(
+            eq(messages.chatId, activeChatId),
+            eq(messages.role, "planning_state"),
+          ),
+        )
+        .orderBy(desc(messages.createdAt), desc(messages.id))
+        .limit(1),
+    ]);
+
+    modelMessages = buildConversationHistory([...dbHistoryDesc].reverse());
+    hasExistingProposal = dbHistoryDesc.some(
+      (row) =>
+        row.role === "assistant" &&
+        Array.isArray(row.parts) &&
+        row.parts.some(
+          (p: any) =>
+            p &&
+            typeof p === "object" &&
+            (p.type === "tool-createTripProposal" ||
+              p.toolInvocation?.toolName === "createTripProposal"),
+        ),
+    );
+    const briefCandidateRows = [
+      ...dbHistoryDesc
+        .filter((row) => row.role === "assistant")
+        .map((row) => ({ id: row.id, createdAt: row.createdAt, parts: row.parts })),
+      ...planningStateRows,
+    ].sort(
+      (a, b) =>
+        b.createdAt.getTime() - a.createdAt.getTime() ||
+        String(b.id).localeCompare(String(a.id)),
+    );
+    priorPlanningState = extractLatestTripBriefFromMessages(briefCandidateRows);
+  }
 
   const selectedModelId =
     body.selectedChatModel || body.selectedModel || DEFAULT_MODEL_ID;
+  const latency = createChatLatencyTracker({
+    chatId: activeChatId,
+    modelId: selectedModelId,
+    enabled: config.aiLatencyDiagnosticsEnabled,
+  });
 
-  const priorPlanningState = await loadLatestTripBrief(activeChatId);
-  const [chatRecord] = await db
-    .select({ tripId: chats.tripId })
-    .from(chats)
-    .where(and(eq(chats.id, activeChatId), eq(chats.userId, userId)))
-    .limit(1);
+  const persistedTripId = priorPlanningState?.tripId ?? existingChatTripId ?? undefined;
+  const candidateTripId = persistedTripId ?? body.tripId ?? undefined;
+  const clientBudgetTierHint = formatBudgetTierHint(body.tripPreferences?.budget);
+  const shouldCheckEditAccess = Boolean(
+    !persistedTripId && body.tripId && userId !== "guest" && authorization,
+  );
+  const placeStore = new PlaceGroundingStore();
+  const clientBrief = briefFromClientPreferences(body.tripPreferences);
+  const explicitPlanIntent = hasExplicitPlanningIntent(userText);
+  const cancelIntent = hasCancellationIntent(userText);
 
-  const resolvedTripId = priorPlanningState?.tripId ?? chatRecord?.tripId ?? undefined;
+  const earlyPrefetchPlan = evaluateSpeculativePrefetchPlan({
+    destinationHint:
+      priorPlanningState?.brief?.where?.destinationText || clientBrief?.where?.destinationText,
+    hasWhen: Boolean(priorPlanningState?.brief?.when || clientBrief?.when),
+    isTripLinked: Boolean(persistedTripId),
+    hasExistingProposal,
+    hasExplicitIntent: explicitPlanIntent,
+    hasCancelIntent: cancelIntent,
+  });
+
+  const userProfilePromise = fetchUserContext(config, authorization);
+  const earlyPrefetchPromise =
+    earlyPrefetchPlan.shouldPrefetch && earlyPrefetchPlan.destination
+      ? userProfilePromise.then((profile) =>
+          runBoundedCandidatePrefetch({
+            destination: earlyPrefetchPlan.destination!,
+            tripId: candidateTripId,
+            authorization,
+            userPreferences: profile.preferences,
+            store: placeStore,
+            timeoutMs: config.aiPrefetchTimeoutMs,
+          }),
+        )
+      : undefined;
+
+  // Fetch user personalization, trip summary, edit-access, active AI model key, and optional early candidate prefetch concurrently
+  const [userProfile, tripData, editAccessRes, modelResolution, earlyPrefetchResult] =
+    await Promise.all([
+      userProfilePromise,
+      fetchTripSummary(candidateTripId, authorization, clientBudgetTierHint),
+      shouldCheckEditAccess
+        ? fetchTripResource(`/api/trips/${body.tripId}/edit-access`, authorization).catch((err) => {
+            console.warn(`[ai-service] Could not verify edit access for trip ${body.tripId}:`, err);
+            return undefined;
+          })
+        : Promise.resolve(undefined),
+      resolveLanguageModel(selectedModelId)
+        .then((value) => ({ ok: true as const, value }))
+        .catch((error: unknown) => ({ ok: false as const, error })),
+      earlyPrefetchPromise ?? Promise.resolve(undefined),
+    ]);
+
+  if (!modelResolution.ok) {
+    console.error("Failed to resolve AI language model:", modelResolution.error);
+    latency.markError();
+    latency.emit();
+    return c.json({ error: "AI model invocation failed" }, 500);
+  }
+
+  let resolvedTripId = persistedTripId;
+  let linkedFromClientHint = false;
+  if (shouldCheckEditAccess && body.tripId && tripData?.trip && editAccessRes?.ok) {
+    try {
+      const linkedRows = await db
+        .update(chats)
+        .set({
+          tripId: body.tripId,
+          tripLinkedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(chats.id, activeChatId),
+            eq(chats.userId, userId),
+            isNull(chats.tripId),
+          ),
+        )
+        .returning({ tripId: chats.tripId });
+      if (linkedRows.length > 0) {
+        resolvedTripId = body.tripId;
+        linkedFromClientHint = true;
+      }
+    } catch (err) {
+      console.warn(`[ai-service] Could not link chat to trip ${body.tripId}:`, err);
+    }
+  }
+
+  const tripRecordBrief = briefFromTripRecord(tripData?.trip);
+  const effectiveBrief = mergeEffectiveBrief({
+    tripRecordBrief,
+    persistedBrief: priorPlanningState?.brief,
+    clientBrief,
+  });
+
+  const currentTripSummary = tripData?.summary;
+  const clientPreferencesSummary = !currentTripSummary
+    ? formatClientPreferencesSummary(effectiveBrief, body.tripPreferences?.budget)
+    : undefined;
+
   const isTripLinked =
     Boolean(resolvedTripId) &&
-    (priorPlanningState?.status === "TRIP_LINKED" || priorPlanningState?.status === "COMPLETED");
+    (priorPlanningState?.status === "TRIP_LINKED" ||
+      priorPlanningState?.status === "COMPLETED" ||
+      Boolean(existingChatTripId) ||
+      linkedFromClientHint);
+
+  const destinationHint = tripData?.trip?.destinationName || effectiveBrief?.where?.destinationText;
+  const hasTripItems = Boolean(
+    Array.isArray(tripData?.days) &&
+      tripData.days.some((d: any) => Array.isArray(d?.items) && d.items.length > 0),
+  );
+  const latePrefetchPlan = evaluateSpeculativePrefetchPlan({
+    destinationHint,
+    hasWhen: Boolean(effectiveBrief?.when),
+    isTripLinked,
+    hasExistingProposal: hasExistingProposal || hasTripItems,
+    hasExplicitIntent: explicitPlanIntent,
+    hasCancelIntent: cancelIntent,
+  });
+
+  const destinationMatchesEarly =
+    Boolean(
+      earlyPrefetchResult &&
+        destinationHint &&
+        normalizePlaceKey(earlyPrefetchResult.destination) === normalizePlaceKey(destinationHint),
+    );
+
+  let prefetchResult = earlyPrefetchResult;
+  if (
+    latePrefetchPlan.shouldPrefetch &&
+    latePrefetchPlan.destination &&
+    (!earlyPrefetchResult || !destinationMatchesEarly)
+  ) {
+    prefetchResult = await runBoundedCandidatePrefetch({
+      destination: latePrefetchPlan.destination,
+      tripId: resolvedTripId,
+      authorization,
+      userPreferences: userProfile.preferences,
+      store: placeStore,
+      timeoutMs: config.aiPrefetchTimeoutMs,
+    });
+  }
+
+  if (prefetchResult?.ran) {
+    latency.recordPrefetch({
+      ran: true,
+      durationMs: prefetchResult.durationMs,
+      timedOut: prefetchResult.timedOut,
+      count: prefetchResult.total,
+      recommendationCount: prefetchResult.recommendationCount,
+      fallbackTriggered: prefetchResult.fallbackTriggered,
+    });
+  }
+  latency.markPreflightComplete();
+
+  const prefetchedCandidatesSummary =
+    prefetchResult &&
+    prefetchResult.groups.length > 0 &&
+    !hasTripItems &&
+    (!destinationHint ||
+      normalizePlaceKey(prefetchResult.destination) === normalizePlaceKey(destinationHint))
+      ? formatPrefetchedCandidatesSummary(prefetchResult.destination, prefetchResult.groups)
+      : undefined;
 
   const planningRuntime: PlanningRuntimeState = {
     runId: priorPlanningState?.runId ?? crypto.randomUUID(),
     tripId: resolvedTripId,
-    brief: priorPlanningState?.brief,
-    // Auto-commit is authorized if the trip was already linked during the intake phase,
+    tripRevision: typeof tripData?.revision === "number" ? tripData.revision : undefined,
+    hasTripItems,
+    tripDaysCount: Array.isArray(tripData?.days) ? tripData.days.length : undefined,
+    brief: effectiveBrief,
+    // Auto-commit is authorized if the trip was already linked during the intake phase or via trip creation,
     // or when updateTripPlanningBrief transitions to TRIP_LINKED in this turn.
     autoCommitAuthorized: isTripLinked,
     state: priorPlanningState ?? undefined,
     stateMessageId: priorPlanningState?.intentMessageId,
     userText,
+    destinationHint,
+    placeStore,
   };
-  const authorization = authorizationFrom(c);
 
-  // 4. Stream response using Vercel AI SDK v7 createUIMessageStream + createUIMessageStreamResponse
+  if (shouldGenerateTitle && userText) {
+    const smartTitle = generateSmartTitle(userText, destinationHint);
+    if (!isGenericChatTitle(smartTitle) && smartTitle !== currentChatTitle) {
+      currentChatTitle = smartTitle;
+      void db
+        .update(chats)
+        .set({ title: smartTitle, updatedAt: new Date() })
+        .where(and(eq(chats.id, activeChatId!), eq(chats.userId, userId)))
+        .catch((err) => console.error("Failed to update AI chat title:", err));
+    }
+  }
+
+  const currentDate = new Date().toLocaleDateString("vi-VN", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
+  // 4. Stream response using Vercel AI SDK streamText.toUIMessageStreamResponse
   try {
-    const stream = createUIMessageStream({
-      execute: async ({ writer: dataStream }) => {
-        const { model, activeKey } = await resolveLanguageModel(selectedModelId);
+    const { model, activeKey } = modelResolution.value;
 
-        const result = streamText({
-          model,
-          system: getSystemPrompt({
-            userId,
-            planningBrief: priorPlanningState?.brief,
-            planningStatus: priorPlanningState?.status,
-          }),
-          messages: modelMessages,
-          experimental_transform: smoothStream({ chunking: "word" }),
-          tools: {
-            getWeather,
-            searchPlaces,
-            updateTripPlanningBrief: getUpdateTripPlanningBriefTool({
-              chatId: activeChatId!,
-              userId,
-              userMessageId,
-              userText,
-              authorization,
-              runtime: planningRuntime,
-              isDirectPatch: false,
-            }),
-            createTripProposal: getCreateTripProposalTool({
-              chatId: activeChatId!,
-              userId,
-              authorization,
-              runtime: planningRuntime,
-            }),
-          },
-          stopWhen: [
-            isStepCount(5),
-            ({ steps }: { steps: any[] }) =>
-              shouldStopAfterBriefStep(steps, planningRuntime.state?.status),
-          ],
-          onError: async ({ error }) => {
-            console.error(">>> streamText ERROR:", error);
-            if (activeKey) {
-              const errStr = String((error as any)?.message || error);
-              const statusCode =
-                (error as any)?.status ||
-                (error as any)?.statusCode ||
-                (error as any)?.response?.status;
-              await geminiKeyManager.reportFailure(activeKey, statusCode, errStr);
-            }
-          },
-          onFinish: async ({ text, steps }) => {
-            if (activeKey) {
-              geminiKeyManager.reportSuccess(activeKey);
-            }
-            try {
-              const parts: any[] = [];
-              if (steps && steps.length > 0) {
-                for (const step of steps) {
-                  if (step.toolCalls && step.toolCalls.length > 0) {
-                    for (const tc of step.toolCalls) {
-                      const resultObj = step.toolResults?.find(
-                        (tr: any) => tr.toolCallId === tc.toolCallId
-                      );
-                      parts.push({
-                        type: `tool-${tc.toolName}`,
-                        toolCallId: tc.toolCallId,
-                        state: "output-available",
-                        input: (tc as any).args || (tc as any).input,
-                        output:
-                          (resultObj as any)?.result ||
-                          (resultObj as any)?.output,
-                      });
-                    }
-                  }
-                }
-              }
-              if (text) {
-                parts.push({ type: "text", text });
-              }
-
-              await db.insert(messages).values({
-                chatId: activeChatId!,
-                role: "assistant",
-                parts:
-                  parts.length > 0
-                    ? parts
-                    : [{ type: "text", text: text || "" }],
-              });
-            } catch (dbErr) {
-              console.error("Failed to persist assistant message to DB:", dbErr);
-            }
-          },
-        });
-
-        dataStream.merge(
-          toUIMessageStream({
-            stream: result.stream,
-          })
-        );
-      },
-      generateId: () => crypto.randomUUID(),
+    const itineraryTools = getItineraryManagementTools({
+      chatId: activeChatId!,
+      userId,
+      authorization,
+      runtime: planningRuntime,
     });
 
-    return createUIMessageStreamResponse({
-      stream,
+    const result = streamText({
+      model,
+      system: getSystemPrompt({
+        userId,
+        userName: userProfile.displayName,
+        userPreferences: userProfile.preferences,
+        currentTripSummary,
+        clientPreferencesSummary,
+        prefetchedCandidatesSummary,
+        currentDate,
+        planningBrief: effectiveBrief,
+        planningStatus: isTripLinked ? "TRIP_LINKED" : priorPlanningState?.status,
+      }),
+      messages: modelMessages,
+      tools: {
+        getWeather,
+        prepareTripCandidates: getPrepareTripCandidatesTool({
+          destinationHint: () =>
+            planningRuntime.brief?.where?.destinationText || destinationHint,
+          tripId: () => planningRuntime.tripId,
+          authorization,
+          userPreferences: userProfile.preferences,
+          store: placeStore,
+        }),
+        searchPlaces: getSearchPlacesTool({
+          destinationHint: () =>
+            planningRuntime.brief?.where?.destinationText || destinationHint,
+          tripId: () => planningRuntime.tripId,
+          authorization,
+          userPreferences: userProfile.preferences,
+          store: placeStore,
+        }),
+        recommendPlaces: getRecommendPlacesTool({
+          destinationHint: () =>
+            planningRuntime.brief?.where?.destinationText || destinationHint,
+          tripId: () => planningRuntime.tripId,
+          authorization,
+          store: placeStore,
+        }),
+        updateTripPlanningBrief: getUpdateTripPlanningBriefTool({
+          chatId: activeChatId!,
+          userId,
+          userMessageId,
+          userText,
+          authorization,
+          runtime: planningRuntime,
+          isDirectPatch: false,
+        }),
+        createTripProposal: getCreateTripProposalTool({
+          chatId: activeChatId!,
+          userId,
+          authorization,
+          runtime: planningRuntime,
+        }),
+        ...itineraryTools,
+      },
+      stopWhen: [
+        isStepCount(12),
+        ({ steps }: { steps: any[] }) =>
+          shouldStopAfterBriefStep(steps, planningRuntime.state?.status),
+      ],
+      onChunk: ({ chunk }) => {
+        latency.onChunk(chunk.type);
+      },
+      onStepStart: ({ stepNumber }) => {
+        latency.onStepStart(stepNumber);
+      },
+      onStepEnd: ({ stepNumber, toolCalls, usage }) => {
+        latency.onStepEnd({
+          stepNumber,
+          toolNames: (toolCalls ?? []).map((tc) => tc.toolName),
+          inputTokens: usage?.inputTokens,
+          outputTokens: usage?.outputTokens,
+        });
+      },
+      onToolExecutionEnd: ({ toolCall, toolExecutionMs, toolOutput }) => {
+        latency.onToolExecutionEnd({
+          toolName: toolCall.toolName,
+          durationMs: toolExecutionMs,
+          ok: toolOutput.type === "tool-result",
+        });
+      },
+      onError: async ({ error }) => {
+        latency.markError();
+        latency.emit();
+        console.error(">>> streamText ERROR:", error);
+        if (activeKey) {
+          const errStr = String((error as any)?.message || error);
+          const statusCode =
+            (error as any)?.status ||
+            (error as any)?.statusCode ||
+            (error as any)?.response?.status;
+          await geminiKeyManager.reportFailure(activeKey, statusCode, errStr);
+        }
+      },
+      onFinish: async ({ text, steps }) => {
+        latency.emit();
+        if (activeKey) {
+          geminiKeyManager.reportSuccess(activeKey);
+        }
+        try {
+          const toolParts: any[] = [];
+          const stepTexts: string[] = [];
+          let proposalOutput: any = null;
+          let addedItemsOutput: any = null;
+
+          if (steps && steps.length > 0) {
+            for (const step of steps) {
+              if (typeof (step as any).text === "string" && (step as any).text.trim()) {
+                stepTexts.push((step as any).text.trim());
+              }
+              if (step.toolCalls && step.toolCalls.length > 0) {
+                for (const tc of step.toolCalls) {
+                  const resultObj = step.toolResults?.find(
+                    (tr: any) => tr.toolCallId === tc.toolCallId
+                  );
+                  const output =
+                    (resultObj as any)?.result ||
+                    (resultObj as any)?.output;
+                  if (tc.toolName === "createTripProposal" && output?.proposalId) {
+                    proposalOutput = output;
+                  } else if (tc.toolName === "addItineraryItems" && output?.success) {
+                    addedItemsOutput = output;
+                  }
+                  toolParts.push({
+                    type: `tool-${tc.toolName}`,
+                    toolCallId: tc.toolCallId,
+                    state: "output-available",
+                    input: (tc as any).args || (tc as any).input,
+                    output,
+                  });
+                }
+              }
+            }
+          }
+
+          let resolvedText = text?.trim() || stepTexts.join("\n\n").trim();
+          if (!resolvedText) {
+            if (proposalOutput) {
+              const title = proposalOutput.title || proposalOutput.destination || "chuyến đi";
+              resolvedText = `Dưới đây là kế hoạch **${title}** được thiết kế theo yêu cầu của bạn và đã tự động đồng bộ vào bảng lịch trình bên phải.`;
+            } else if (addedItemsOutput) {
+              resolvedText = "Mình đã thêm các hoạt động mới vào lịch trình chuyến đi của bạn!";
+            }
+          }
+
+          const parts: any[] = [];
+          if (resolvedText) {
+            parts.push({ type: "text", text: resolvedText });
+          }
+          parts.push(...toolParts);
+
+          await db.insert(messages).values({
+            chatId: activeChatId!,
+            role: "assistant",
+            parts:
+              parts.length > 0
+                ? parts
+                : [{ type: "text", text: "" }],
+          });
+        } catch (dbErr) {
+          console.error("Failed to persist assistant message to DB:", dbErr);
+        }
+      },
+    });
+
+    return result.toUIMessageStreamResponse({
       headers: {
+        "Cache-Control": "no-cache, no-transform",
+        "Content-Encoding": "identity",
+        "X-Accel-Buffering": "no",
         "X-Chat-Id": activeChatId,
-        "Access-Control-Expose-Headers": "X-Chat-Id",
+        ...(currentChatTitle ? { "X-Chat-Title": encodeURIComponent(currentChatTitle) } : {}),
+        "Access-Control-Expose-Headers": "X-Chat-Id, X-Chat-Title",
+      },
+      onError: (err) => {
+        latency.markError();
+        latency.emit();
+        console.error(">>> toUIMessageStream ERROR:", err);
+        return String((err as any)?.message || err || "AI stream error");
       },
     });
   } catch (err: any) {
+    latency.markError();
+    latency.emit();
     console.error("streamText execution error:", err);
     return c.json({ error: "AI model invocation failed" }, 500);
   }

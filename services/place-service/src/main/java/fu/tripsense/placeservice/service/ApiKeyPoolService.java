@@ -34,7 +34,7 @@ public class ApiKeyPoolService {
   private final ApiKeyCryptoService apiKeyCryptoService;
   private final MongoTemplate mongoTemplate;
 
-  @Value("${EMBEDDING_API_KEY:${embedding.api-key:}}")
+  @Value("${GOOGLE_GENERATIVE_AI_API_KEY:${gemini.api-key:}}")
   private String defaultGeminiKey;
 
   /** In-memory cache for decrypted active raw keys to avoid repeated AES decryption on every request. */
@@ -220,14 +220,18 @@ public class ApiKeyPoolService {
       throw new IllegalArgumentException(
           "API Key này đang bị vô hiệu hóa (DISABLED). Vui lòng chuyển sang INACTIVE trước khi kích hoạt.");
     }
-    if (target.getStatus() == ApiKeyStatus.INVALID) {
-      throw new IllegalArgumentException("API Key này không hợp lệ (INVALID), không thể kích hoạt.");
-    }
-
     String rawKey = resolveRawKey(target);
     if (rawKey == null || rawKey.isBlank()) {
       throw new IllegalArgumentException(
           "Không thể giải mã API Key này để kích hoạt. Vui lòng kiểm tra lại cấu hình mã hóa.");
+    }
+    if (target.getStatus() == ApiKeyStatus.INVALID) {
+      // Re-validate against provider before refusing activation
+      KeyValidationResult validation = validateKeyWithDetails(provider, rawKey);
+      if (!validation.isValid()) {
+        throw new IllegalArgumentException(
+            "API Key này không hợp lệ (" + validation.failureReason() + "), không thể kích hoạt.");
+      }
     }
 
     // 1. Demote any currently ACTIVE keys of this provider to INACTIVE
@@ -376,6 +380,7 @@ public class ApiKeyPoolService {
   }
 
   private Optional<ApiKeyPoolItem> promoteNextStandbyKey(ApiKeyProvider provider) {
+    // 1. Try to find the next INACTIVE / AVAILABLE standby key (1 -> 2 -> 3 ...)
     Optional<ApiKeyPoolItem> nextStandby =
         repository.findFirstByProviderAndStatusInOrderByCreatedAtAsc(
             provider, List.of(ApiKeyStatus.INACTIVE, ApiKeyStatus.AVAILABLE));
@@ -383,6 +388,26 @@ public class ApiKeyPoolService {
     if (nextStandby.isPresent()) {
       ApiKeyPoolItem next = nextStandby.get();
       return Optional.of(setActiveKey(next.getId()));
+    }
+
+    // 2. Circular Round-Robin Ring: If all standby keys are exhausted, cycle back to the oldest exhausted key (Last -> 1)
+    Optional<ApiKeyPoolItem> oldestExhausted =
+        repository.findFirstByProviderAndStatusOrderByExhaustedAtAsc(
+            provider, ApiKeyStatus.EXHAUSTED);
+
+    if (oldestExhausted.isEmpty()) {
+      oldestExhausted =
+          repository.findFirstByProviderAndStatusOrderByCreatedAtAsc(
+              provider, ApiKeyStatus.EXHAUSTED);
+    }
+
+    if (oldestExhausted.isPresent()) {
+      ApiKeyPoolItem recycled = oldestExhausted.get();
+      log.info(
+          "[ApiKeyPool] All standby keys exhausted for provider {}. Circular ring recycling oldest key back to ACTIVE: {}",
+          provider,
+          recycled.getMaskedKey());
+      return Optional.of(setActiveKey(recycled.getId()));
     }
 
     log.error("[ApiKeyPool] All keys in pool are exhausted/unavailable for provider={}!", provider);
@@ -487,6 +512,17 @@ public class ApiKeyPoolService {
           false, "429: Hết hạn mức truy vấn nhà cung cấp (Quota Exceeded)", ApiKeyStatus.EXHAUSTED);
     } catch (org.springframework.web.client.HttpClientErrorException.Unauthorized
         | org.springframework.web.client.HttpClientErrorException.Forbidden e) {
+      String providerResponse = e.getResponseBodyAsString();
+      if (containsQuotaSignal(providerResponse) || containsQuotaSignal(e.getMessage())) {
+        log.warn(
+            "[ApiKeyPool] Validation quota exhausted for provider {}: {}",
+            provider,
+            e.getMessage());
+        return new KeyValidationResult(
+            false,
+            "Hết hạn mức truy vấn nhà cung cấp (Quota Exceeded)",
+            ApiKeyStatus.EXHAUSTED);
+      }
       log.warn("[ApiKeyPool] Validation 401/403 for provider {}: {}", provider, e.getMessage());
       return new KeyValidationResult(
           false, "401/403: API Key không hợp lệ hoặc IP bị chặn bởi nhà cung cấp", ApiKeyStatus.INVALID);
@@ -499,6 +535,16 @@ public class ApiKeyPoolService {
       return new KeyValidationResult(false, "Lỗi kiểm tra kết nối: " + e.getMessage(), ApiKeyStatus.EXHAUSTED);
     }
     return new KeyValidationResult(false, "Phản hồi không xác định từ nhà cung cấp", ApiKeyStatus.EXHAUSTED);
+  }
+
+  private boolean containsQuotaSignal(String value) {
+    if (value == null) return false;
+    String lower = value.toLowerCase(java.util.Locale.ROOT);
+    return lower.contains("quota")
+        || lower.contains("credit")
+        || lower.contains("rate limit")
+        || lower.contains("too many requests")
+        || lower.contains("usage limit");
   }
 
   public Map<String, Object> testKeyById(String id) {
@@ -558,8 +604,7 @@ public class ApiKeyPoolService {
   }
 
   /**
-   * Resets ONLY EXHAUSTED keys for a provider back to INACTIVE standby.
-   * Never modifies DISABLED or INVALID keys.
+   * Resets EXHAUSTED keys (and any keys misclassified as INVALID with quota errors) back to INACTIVE standby.
    */
   public synchronized int resetQuotaAll(ApiKeyProvider provider) {
     List<ApiKeyPoolItem> exhausted =
@@ -573,11 +618,25 @@ public class ApiKeyPoolService {
       count++;
     }
 
+    // Also heal any keys previously misclassified as INVALID with quota/rate-limit reasons
+    List<ApiKeyPoolItem> invalidList =
+        repository.findByProviderAndStatus(provider, ApiKeyStatus.INVALID);
+    for (ApiKeyPoolItem item : invalidList) {
+      String reason = item.getFailureReason();
+      if (containsQuotaSignal(reason)) {
+        item.setStatus(ApiKeyStatus.INACTIVE);
+        item.setFailureReason(null);
+        item.setExhaustedAt(null);
+        repository.save(item);
+        count++;
+      }
+    }
+
     if (repository.countByProviderAndStatus(provider, ApiKeyStatus.ACTIVE) == 0) {
       getActiveKeyItem(provider);
     }
     invalidateCache(provider);
-    log.info("[ApiKeyPool] Reset quota for {} EXHAUSTED keys of provider {}", count, provider);
+    log.info("[ApiKeyPool] Reset quota for {} keys of provider {}", count, provider);
     return count;
   }
 

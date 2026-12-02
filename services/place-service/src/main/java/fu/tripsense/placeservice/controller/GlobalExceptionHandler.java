@@ -13,10 +13,26 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+  @ExceptionHandler({
+    org.springframework.web.bind.MethodArgumentNotValidException.class,
+    org.springframework.http.converter.HttpMessageNotReadableException.class
+  })
+  public ResponseEntity<ApiResponse<Void>> handleInvalidBody(Exception ex) {
+    return ResponseEntity.badRequest()
+        .body(ApiResponse.error("INVALID_REQUEST", "The place request is invalid"));
+  }
 
   @ExceptionHandler(PlaceActionException.class)
   public ResponseEntity<ApiResponse<Void>> handlePlaceAction(PlaceActionException ex) {
     return ResponseEntity.status(ex.status()).body(ApiResponse.error(ex.code(), ex.getMessage()));
+  }
+
+  @ExceptionHandler(org.springframework.dao.DataAccessException.class)
+  public ResponseEntity<ApiResponse<Void>> handlePlaceStoreUnavailable(
+      org.springframework.dao.DataAccessException ex) {
+    log.warn("Place store unavailable: errorType={}", ex.getClass().getSimpleName());
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+        .body(ApiResponse.error("PLACE_STORE_UNAVAILABLE", "Place storage is temporarily unavailable"));
   }
 
   @ExceptionHandler(MissingServletRequestParameterException.class)

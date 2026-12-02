@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import java.time.Duration;
 import java.util.EnumMap;
@@ -97,6 +98,16 @@ public class RecommendationProperties {
     private int candidateMultiplier = 3;
 
     private Duration maximumPlaceAge = Duration.ofDays(30);
+    private Duration parallelTimeout = Duration.ofSeconds(3);
+    private boolean mediaReadyOnly = false;
+
+    @Min(1)
+    @Max(50)
+    private int mediaMinimumReadyCandidates = 20;
+
+    @DecimalMin("0.0")
+    @DecimalMax("1.0")
+    private double mediaMinimumCoverage = 0.95;
   }
 
   @Data
@@ -128,6 +139,9 @@ public class RecommendationProperties {
     private double historyWeight = 0.05;
     private double dislikeConflictPenalty = 0.50;
     private double negativeFeedbackPenalty = 0.40;
+    @DecimalMin("0.0")
+    @DecimalMax("1.0")
+    private double budgetMaximumPenalty = 0.15;
   }
 
   @Data
@@ -141,6 +155,20 @@ public class RecommendationProperties {
 
   @Data
   public static class Profile {
+    private boolean observedHistoryEnabled = true;
+    private boolean observedSignalPolicyV2Enabled = true;
+    private double observedConfidencePrior = 3.0;
+    private double observedMaxInfluence = 0.50;
+
+    @jakarta.validation.constraints.AssertTrue(message = "Invalid observed signal settings")
+    public boolean isObservedSignalSettingsValid() {
+      return Double.isFinite(observedConfidencePrior)
+          && observedConfidencePrior > 0
+          && Double.isFinite(observedMaxInfluence)
+          && observedMaxInfluence >= 0
+          && observedMaxInfluence <= 1;
+    }
+
     @DecimalMin("0.0")
     private double temporalDecayLambda = 0.01;
 
@@ -179,7 +207,6 @@ public class RecommendationProperties {
     @NotBlank private String placeUrl = "http://place-service:8082";
     @NotBlank private String contextUrl = "http://context-service:8087";
     @NotBlank private String tripUrl = "http://trip-service:8084";
-    @NotBlank private String userUrl = "http://user-service:8081";
     private Duration timeout = Duration.ofSeconds(12);
   }
 
@@ -189,6 +216,9 @@ public class RecommendationProperties {
     private String embeddingBaseUrl = "";
     private String embeddingApiKey = "";
     private String embeddingModel = "text-embedding-3-small";
+    @Min(1)
+    @Max(10000)
+    private int embeddingDimensions = 1536;
     private String qdrantUrl = "http://qdrant:6333";
     private String qdrantApiKey = "";
     private String collection = "tripsense_places";
@@ -200,6 +230,13 @@ public class RecommendationProperties {
     private Duration maxClockSkew = Duration.ofMinutes(10);
 
     @Min(1)
+    @Max(50)
+    private int maxBatchSize = 50;
+
+    @Min(1)
+    private int eventsPerMinute = 120;
+
+    @Min(1)
     private int maxHistoryEvents = 5000;
   }
 
@@ -209,7 +246,7 @@ public class RecommendationProperties {
     private String fusion = "rrf-v1";
     private String embedding = "none";
     private String feature = "features-v2-availability-aware";
-    private String ranking = "heuristic-v2-evidence-aware";
+    private String ranking = "heuristic-v3-daily-budget";
     private String diversity = "mmr-v1";
   }
 }

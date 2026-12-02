@@ -2,6 +2,7 @@ export interface PlaceStats {
   totalPlaces: number;
   enrichedPlaces: number;
   pendingPlaces: number;
+  stalePhotoPlaces?: number;
   zioMapKeyConfigured: boolean;
   zioMapKeyMasked: string;
   isJobRunning: boolean;
@@ -17,6 +18,35 @@ export interface BatchEnrichmentRequest {
   concurrency?: number;
   limit?: number;
   forceAll?: boolean;
+  stalePhotosOnly?: boolean;
+  syncEmbedding?: boolean;
+}
+
+export interface CloudinaryRelinkSummary {
+  configured: boolean;
+  dryRun: boolean;
+  cloudinaryFoldersFound: number;
+  placesScanned: number;
+  placesRelinked: number;
+  alreadyLinked: number;
+  unmatchedCloudinaryFolders: number;
+}
+
+export interface MetadataNormalizeSyncSummary {
+  dryRun: boolean;
+  syncQdrant: boolean;
+  placesScanned: number;
+  placesUpdated: number;
+  cityNormalized: number;
+  districtFilled: number;
+  primaryTypeDerived: number;
+  skippedArchived: number;
+  skippedManualOverrides: number;
+  qdrantCandidates: number;
+  qdrantBatchesSucceeded: number;
+  qdrantBatchesFailed: number;
+  qdrantSynced: boolean;
+  qdrantStatus: string;
 }
 
 export interface BatchEnrichmentProgress {
@@ -46,4 +76,34 @@ export interface ApiKeyPoolItem {
   lastUsedAt?: string | null;
   exhaustedAt?: string | null;
   createdAt: string;
+}
+
+export type PlaceMediaState =
+  | "PENDING"
+  | "READY"
+  | "DEGRADED"
+  | "UNAVAILABLE"
+  | "RIGHTS_BLOCKED"
+  | "REVIEW_REQUIRED";
+
+export interface PlaceMediaCoverage {
+  counts: Record<PlaceMediaState, number>;
+  items: Array<{
+    placeId: string;
+    name: string;
+    state: PlaceMediaState;
+    reasonCode?: string | null;
+  }>;
+  nextCursor?: string | null;
+}
+
+export interface PlaceMediaBackfillJob {
+  id: string;
+  status: "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
+  dryRun: boolean;
+  total: number;
+  processed: number;
+  succeeded: number;
+  failed: number;
+  lastReasonCode?: string | null;
 }

@@ -19,7 +19,6 @@ public final class HotelDtos {
       this(name,destination,address,timeZone,checkInTime,checkOutTime,null);
     }
   }
-  public record DemoPaymentInput(@NotBlank @Pattern(regexp="SUCCESS|FAILURE|EXPIRED") String outcome) {}
   public record RoomInput(
       @NotBlank @Size(max=160) String name,
       @Min(1) @Max(20) int capacity,
@@ -37,4 +36,5 @@ public final class HotelDtos {
       @NotNull LocalDate checkOut, @Min(1) @Max(10) int quantity, @Min(1) @Max(200) int guests) {}
   public record StatusInput(@NotBlank @Pattern(regexp="ACTIVE|REJECTED|SUSPENDED") String status) {}
   public record HotelTransitionInput(Long expectedVersion, String reason) {}
+  public record ApplyVoucherInput(@NotBlank @Size(max=32) String code) {}
 }

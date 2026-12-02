@@ -10,9 +10,34 @@ export type ChatSession = {
   id: string;
   userId: string;
   title: string;
+  tripId?: string | null;
   createdAt: string;
   updatedAt: string;
 };
+
+const GENERIC_CHAT_TITLES = new Set([
+  "",
+  "new chat",
+  "cuộc trò chuyện mới",
+  "kế hoạch chuyến đi của bạn",
+  "your trip plan",
+  "untitled",
+  "chuyến đi chưa đặt tên",
+  "cuộc trò chuyện du lịch",
+  "travel conversation",
+  "kế hoạch du lịch",
+  "trip plan",
+]);
+
+export function isGenericChatTitle(title: string | null | undefined): boolean {
+  if (!title) return true;
+  const normalized = title.trim().toLowerCase();
+  if (GENERIC_CHAT_TITLES.has(normalized)) return true;
+  if (normalized.startsWith("cuộc trò chuyện mới")) return true;
+  if (normalized.startsWith("new chat")) return true;
+  if (normalized.startsWith("kế hoạch chuyến đi")) return true;
+  return false;
+}
 
 /**
  * Fetch list of all chat sessions for current user.
@@ -25,6 +50,30 @@ export async function fetchAiChatsQueryFn(): Promise<ChatSession[]> {
     }
     const data = await res.json();
     return (data.chats as ChatSession[]) || [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Fetch chat sessions strictly linked to a specific tripId.
+ * Always filters client-side by `c.tripId === tripId` as defense-in-depth so unrelated
+ * trips sharing the same destination title are never merged.
+ */
+export async function fetchTripAiChatsQueryFn(
+  tripId: string,
+): Promise<ChatSession[]> {
+  if (!tripId) return [];
+  try {
+    const res = await authenticatedFetch(
+      aiApiUrl(`/chats?tripId=${encodeURIComponent(tripId)}`),
+    );
+    if (!res.ok) {
+      return [];
+    }
+    const data = await res.json();
+    const list = (data.chats as ChatSession[]) || [];
+    return list.filter((chat) => chat.tripId === tripId);
   } catch {
     return [];
   }
@@ -85,6 +134,22 @@ export function useAiChatSessions() {
   return useQuery({
     queryKey: aiChatQueryKeys.all,
     queryFn: fetchAiChatsQueryFn,
+    staleTime: 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+}
+
+/**
+ * React hook to retrieve chat sessions strictly linked to a specific tripId.
+ */
+export function useTripAiChatSessions(tripId: string | null | undefined) {
+  return useQuery({
+    queryKey: tripId
+      ? aiChatQueryKeys.byTrip(tripId)
+      : ["ai-v2", "chats", "trip", "empty"],
+    queryFn: () =>
+      tripId ? fetchTripAiChatsQueryFn(tripId) : Promise.resolve([]),
+    enabled: Boolean(tripId),
     staleTime: 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });

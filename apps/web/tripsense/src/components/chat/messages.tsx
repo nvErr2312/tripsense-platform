@@ -6,28 +6,45 @@ import { useCallback, useEffect, useRef } from "react";
 import { useMessages } from "@/hooks/use-messages";
 import type { ChatMessage } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/i18n";
 import { Greeting } from "./greeting";
 import { PreviewMessage, ThinkingMessage } from "./message";
+import type {
+  OpenPlaceDetailTarget,
+  PlaceMentionTarget,
+} from "./chat-place-resolver";
+import { PlaceDetailActionProvider } from "./place-detail-action-context";
 
 type MessagesProps = {
   chatId?: string;
+  activeTrip?: { id: string; name: string } | null;
   status: UseChatHelpers<ChatMessage>["status"];
   messages: ChatMessage[];
   setMessages?: (messages: ChatMessage[] | ((messages: ChatMessage[]) => ChatMessage[])) => void;
   regenerate?: (options?: { messageId?: string } & Record<string, unknown>) => Promise<void>;
   isLoading?: boolean;
   onEditMessage?: (message: ChatMessage) => void;
+  onQuickReply?: (prompt: string) => void;
+  onOpenPlaceDetail?: (target: OpenPlaceDetailTarget) => void;
+  placeMentionTargets?: ReadonlyArray<PlaceMentionTarget>;
+  excludedPlaceNames?: ReadonlyArray<string>;
 };
 
 export function Messages({
   chatId,
+  activeTrip,
   status,
   messages,
   setMessages,
   regenerate,
   isLoading,
   onEditMessage,
+  onQuickReply,
+  onOpenPlaceDetail,
+  placeMentionTargets,
+  excludedPlaceNames,
 }: MessagesProps) {
+  const { t } = useTranslation();
   const {
     containerRef: messagesContainerRef,
     endRef: messagesEndRef,
@@ -51,7 +68,12 @@ export function Messages({
   }, [scrollToBottom]);
 
   return (
-    <div className="relative flex-1 bg-background overflow-hidden">
+    <PlaceDetailActionProvider
+      openPlaceDetail={onOpenPlaceDetail}
+      placeMentionTargets={placeMentionTargets}
+      excludedPlaceNames={excludedPlaceNames}
+    >
+      <div className="relative flex-1 bg-background overflow-hidden">
       {messages.length === 0 && !isLoading && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
           <Greeting />
@@ -62,7 +84,7 @@ export function Messages({
           <div className="flex flex-col items-center gap-3">
             <div className="size-7 rounded-full border-2 border-primary border-t-transparent animate-spin" />
             <span className="text-xs text-muted-foreground animate-pulse font-medium">
-              Đang tải lịch sử cuộc trò chuyện...
+              {t("aiPlanner.loadingHistory")}
             </span>
           </div>
         </div>
@@ -77,6 +99,7 @@ export function Messages({
         <div className="mx-auto flex min-h-full min-w-0 max-w-4xl flex-col gap-5 px-2 py-6 md:gap-7 md:px-4">
           {messages.map((message, index) => (
             <PreviewMessage
+              activeTrip={activeTrip}
               chatId={chatId}
               isLoading={
                 (status === "streaming" || status === "submitted") &&
@@ -85,8 +108,12 @@ export function Messages({
               key={message.id}
               message={message}
               onEdit={onEditMessage}
+              onQuickReply={onQuickReply}
               regenerate={regenerate}
               setMessages={setMessages}
+              showRefinementChips={
+                status === "ready" && !isLoading && index === messages.length - 1
+              }
             />
           ))}
 
@@ -112,6 +139,7 @@ export function Messages({
       >
         <ArrowDownIcon className="size-3 text-muted-foreground" />
       </button>
-    </div>
+      </div>
+    </PlaceDetailActionProvider>
   );
 }

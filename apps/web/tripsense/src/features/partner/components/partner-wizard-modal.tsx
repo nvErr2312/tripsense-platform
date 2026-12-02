@@ -5,6 +5,7 @@ import {
   Building2,
   Utensils,
   Compass,
+  Car,
   Check,
   ArrowRight,
   ArrowLeft,
@@ -33,13 +34,17 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { getAutocomplete, getPlaceDetails } from "@/features/places/services/places-api";
 import type { AutocompleteSuggestion, Place } from "@/features/places/types";
+import { POPULAR_DESTINATIONS } from "@/features/onboarding/constants";
 import { useTranslation } from "@/i18n";
 import { getSafeErrorMessage } from "@/services/error-sanitizer";
 import {
   createBusinessDraft,
+  declareBusinessMaterialChange,
+  getBusinessApplications,
   submitBusinessApplication,
   createManagementClaim,
   searchBusinessCandidates,
+  updateBusinessDraft,
 } from "../services/partner-api";
 import type {
   BusinessDetailDto,
@@ -52,24 +57,27 @@ interface PartnerWizardModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess?: (business: BusinessDetailDto) => void;
+  editBusiness?: BusinessDetailDto;
 }
 
 export function PartnerWizardModal({
   open,
   onOpenChange,
   onSuccess,
+  editBusiness,
 }: PartnerWizardModalProps) {
   const [step, setStep] = React.useState<1 | 2 | 3>(1);
-  const [kind, setKind] = React.useState<BusinessKind>("TOUR_GUIDE");
+  const [kind, setKind] = React.useState<BusinessKind>("HOTEL");
   const [displayName, setDisplayName] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [selectedCapabilities, setSelectedCapabilities] = React.useState<PartnerCapability[]>([
-    "GUIDE_LISTING",
-    "GUIDE_PROMOTION",
-    "GUIDE_INQUIRY",
+    "HOTEL_LISTING",
+    "HOTEL_INVENTORY",
+    "HOTEL_BOOKING",
   ]);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const errorAlertRef = React.useRef<HTMLDivElement>(null);
 
   // --- Place / Location Search state ---
   const [placeQuery, setPlaceQuery] = React.useState("");
@@ -85,6 +93,8 @@ export function PartnerWizardModal({
   const [isSearchingPlaces, setIsSearchingPlaces] = React.useState(false);
   const [selectedPlace, setSelectedPlace] = React.useState<Place | null>(null);
   const [customAddress, setCustomAddress] = React.useState("");
+  const [selectedCity, setSelectedCity] = React.useState("");
+  const [customCity, setCustomCity] = React.useState("");
   const [conflictCandidate, setConflictCandidate] = React.useState<PartnerCandidateDto | null>(null);
   const [isCheckingConflict, setIsCheckingConflict] = React.useState(false);
 
@@ -111,6 +121,8 @@ export function PartnerWizardModal({
       setSelectedCapabilities(["HOTEL_LISTING", "HOTEL_INVENTORY", "HOTEL_BOOKING"]);
     } else if (kind === "RESTAURANT") {
       setSelectedCapabilities(["RESTAURANT_LISTING", "RESTAURANT_MENU"]);
+    } else if (kind === "RENTAL_SERVICE") {
+      setSelectedCapabilities(["RENTAL_LISTING", "RENTAL_INVENTORY", "RENTAL_BOOKING"]);
     } else {
       setSelectedCapabilities(["GUIDE_LISTING", "GUIDE_PROMOTION", "GUIDE_INQUIRY"]);
     }
@@ -122,10 +134,41 @@ export function PartnerWizardModal({
   }, [open, kind, step, isClaimMode]);
 
   React.useEffect(() => {
+    if (editBusiness) return;
     setSelectedPlace(null);
     setPlaceQuery("");
     setCustomAddress("");
-  }, [kind]);
+  }, [kind, editBusiness]);
+
+  React.useEffect(() => {
+    if (!open || !editBusiness) return;
+    const profile = editBusiness.draftProfile ?? {};
+    setStep(2);
+    setKind(editBusiness.kind);
+    setDisplayName(editBusiness.displayName);
+    setDescription(String(profile.bio ?? profile.description ?? ""));
+    setCustomAddress(String(profile.address ?? ""));
+    const existingDestination = String(profile.destination ?? "").trim();
+    const knownDestination = POPULAR_DESTINATIONS.find(
+      (destination) => destination.name.toLocaleLowerCase() === existingDestination.toLocaleLowerCase(),
+    );
+    setSelectedCity(knownDestination?.name ?? "");
+    setCustomCity("");
+    setTaxCode(String(profile.taxCode ?? ""));
+    setLicenseNumber(String(profile.licenseNumber ?? ""));
+    setLegalRepresentative(String(profile.legalRepresentative ?? ""));
+    setContactPhone(String(profile.contactPhone ?? ""));
+    setProofDocumentUrl(String(profile.proofDocumentUrl ?? ""));
+    setSelectedCapabilities(editBusiness.capabilities ?? []);
+    setError(null);
+  }, [open, editBusiness]);
+
+  React.useEffect(() => {
+    const alert = errorAlertRef.current;
+    if (error && typeof alert?.scrollIntoView === "function") {
+      alert.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [error]);
 
   // Debounced autocomplete; abort guards also protect against stale responses.
   React.useEffect(() => {
@@ -165,7 +208,8 @@ export function PartnerWizardModal({
     const name = selectedPlace?.name || displayName.trim();
     setConflictCandidate(null);
     setIsCheckingConflict(false);
-    if (!open || isClaimMode || isResolvingPlace || name.length < 3) return;
+    // Editing an existing business must never be treated as a duplicate claim.
+    if (!open || editBusiness || isClaimMode || isResolvingPlace || name.length < 3) return;
 
     const timer = setTimeout(async () => {
       setIsCheckingConflict(true);
@@ -184,7 +228,7 @@ export function PartnerWizardModal({
     }, 500);
 
     return () => { active = false; clearTimeout(timer); };
-  }, [displayName, kind, selectedPlace, open, isClaimMode, isResolvingPlace]);
+  }, [displayName, kind, selectedPlace, open, editBusiness, isClaimMode, isResolvingPlace]);
 
   // Debounced Business Candidate Search (for Claim / Appeal)
   React.useEffect(() => {
@@ -225,6 +269,8 @@ export function PartnerWizardModal({
     setConflictCandidate(null);
     setIsCheckingConflict(false);
     setCustomAddress("");
+    setSelectedCity("");
+    setCustomCity("");
     setTaxCode("");
     setLicenseNumber("");
     setLegalRepresentative("");
@@ -296,8 +342,21 @@ export function PartnerWizardModal({
         throw new Error();
       }
       setSelectedPlace(place);
-      setDisplayName(place.name);
+      if (!editBusiness) setDisplayName(place.name);
       setCustomAddress(place.address || suggestion.subtitle || "");
+      const matchedCity = (place.city || "").trim();
+      if (matchedCity) {
+        const knownDestination = POPULAR_DESTINATIONS.find(
+          (dest) => dest.name.toLocaleLowerCase() === matchedCity.toLocaleLowerCase(),
+        );
+        if (knownDestination) {
+          setSelectedCity(knownDestination.name);
+          setCustomCity("");
+        } else {
+          setSelectedCity("__custom__");
+          setCustomCity(matchedCity);
+        }
+      }
       setPlaceQuery("");
       setPlaceResults([]);
     } catch (err) {
@@ -316,8 +375,16 @@ export function PartnerWizardModal({
       return;
     }
 
-    if ((kind === "HOTEL" || kind === "RESTAURANT") && !selectedPlace && !customAddress.trim()) {
-      setError("Vui lòng tìm kiếm chọn địa điểm hoặc nhập địa chỉ cơ sở.");
+    const destination = (selectedCity === "__custom__" ? customCity.trim() : selectedCity.trim())
+      || selectedPlace?.city?.trim()
+      || "";
+    const isPlaceBusiness = kind === "HOTEL" || kind === "RESTAURANT" || kind === "RENTAL_SERVICE";
+    if (isPlaceBusiness && (!destination || !customAddress.trim())) {
+      setError(t("partner.profileUpdate.citySelectionRequired"));
+      return;
+    }
+    if (isPlaceBusiness && (!editBusiness || placeQuery.trim()) && !selectedPlace) {
+      setError(t("partner.profileUpdate.locationSelectionRequired"));
       return;
     }
 
@@ -325,21 +392,88 @@ export function PartnerWizardModal({
       setLoading(true);
       setError(null);
 
+      const originalProfile = editBusiness?.draftProfile ?? {};
+      const nextDestination = destination;
+      const nextAddress = customAddress.trim();
+      const locationChanged = isPlaceBusiness && (
+        String(originalProfile.destination ?? "") !== nextDestination ||
+        String(originalProfile.address ?? "") !== nextAddress
+      );
       const draftProfile: Record<string, unknown> = {
+        ...originalProfile,
         bio: description.trim(),
         description: description.trim(),
-        destination: selectedPlace?.city || customAddress.trim(),
-        address: customAddress.trim() || selectedPlace?.address,
-        placeId: selectedPlace?.id || selectedPlace?.providerPlaceId,
-        placeName: selectedPlace?.name || displayName.trim(),
-        lat: selectedPlace?.location?.lat,
-        lng: selectedPlace?.location?.lng,
+        ...(isPlaceBusiness ? {
+          destination: nextDestination,
+          address: nextAddress,
+          ...(selectedPlace ? {
+            placeId: selectedPlace.id || selectedPlace.providerPlaceId,
+            placeName: selectedPlace.name,
+            lat: selectedPlace.location?.lat,
+            lng: selectedPlace.location?.lng,
+          } : locationChanged ? { placeId: null, placeName: null, lat: null, lng: null } : {}),
+        } : {}),
         taxCode: taxCode.trim(),
         licenseNumber: licenseNumber.trim(),
         legalRepresentative: legalRepresentative.trim(),
         contactPhone: contactPhone.trim(),
         proofDocumentUrl: proofDocumentUrl.trim(),
       };
+
+      if (editBusiness) {
+        const hasChanges =
+          displayName.trim() !== editBusiness.displayName ||
+          Object.entries(draftProfile).some(([key, value]) => {
+            const current = editBusiness.draftProfile?.[key];
+            const normalize = (entry: unknown) => entry == null || entry === "" ? null : entry;
+            return JSON.stringify(normalize(value)) !== JSON.stringify(normalize(current));
+          });
+        if (!hasChanges) {
+          setError(t("partner.profileUpdate.noChanges"));
+          return;
+        }
+        const updatedDraft = await updateBusinessDraft(editBusiness.id, {
+          expectedVersion: editBusiness.version,
+          displayName: displayName.trim(),
+          draftProfile,
+        });
+
+        let currentBusiness = updatedDraft;
+        if (!editBusiness.requiresReverification) {
+          currentBusiness = await declareBusinessMaterialChange(editBusiness.id, {
+            expectedVersion: updatedDraft.version,
+            kind: locationChanged ? "LOCATION" : "REPRESENTATION",
+            reason: locationChanged
+              ? t("partner.profileUpdate.locationChangeReason")
+              : t("partner.profileUpdate.profileChangeReason"),
+          });
+        }
+
+        const applications = await getBusinessApplications(editBusiness.id);
+        const approvedApplication = applications.find((application) => application.id === editBusiness.approvedRevisionId);
+        const requestedCapabilities = editBusiness.capabilities?.length
+          ? editBusiness.capabilities
+          : kind === "HOTEL"
+            ? ["HOTEL_LISTING", "HOTEL_INVENTORY", "HOTEL_BOOKING"] as PartnerCapability[]
+            : kind === "RESTAURANT"
+              ? ["RESTAURANT_LISTING", "RESTAURANT_MENU"] as PartnerCapability[]
+              : kind === "RENTAL_SERVICE"
+                ? ["RENTAL_LISTING", "RENTAL_INVENTORY", "RENTAL_BOOKING"] as PartnerCapability[]
+                : ["GUIDE_LISTING", "GUIDE_PROMOTION", "GUIDE_INQUIRY"] as PartnerCapability[];
+
+        await submitBusinessApplication(editBusiness.id, {
+          expectedVersion: currentBusiness.version,
+          requestedCapabilities,
+          checklistId: `CHK-${kind === "TOUR_GUIDE" ? "GUIDE" : kind === "RENTAL_SERVICE" ? "RENTAL" : kind}-V1`,
+          checklistVersion: "1.0",
+          profileSnapshot: { ...draftProfile, displayName: displayName.trim() },
+          ...(approvedApplication?.documentIds?.length ? { documentIds: approvedApplication.documentIds } : {}),
+        });
+        onSuccess?.(currentBusiness);
+        onOpenChange(false);
+        resetForm();
+        return;
+      }
 
       // 1. Create Business Draft
       const draft = await createBusinessDraft({
@@ -352,7 +486,7 @@ export function PartnerWizardModal({
       await submitBusinessApplication(draft.id, {
         expectedVersion: draft.version,
         requestedCapabilities: selectedCapabilities,
-        checklistId: `CHK-${kind === "TOUR_GUIDE" ? "GUIDE" : kind}-V1`,
+        checklistId: `CHK-${kind === "TOUR_GUIDE" ? "GUIDE" : kind === "RENTAL_SERVICE" ? "RENTAL" : kind}-V1`,
         checklistVersion: "1.0",
         profileSnapshot: {
           ...draftProfile,
@@ -364,7 +498,7 @@ export function PartnerWizardModal({
       onOpenChange(false);
       resetForm();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Đã có lỗi xảy ra khi tạo hồ sơ");
+      setError(getSafeErrorMessage(err, t("partner.profileUpdate.submitFailed")));
     } finally {
       setLoading(false);
     }
@@ -425,7 +559,7 @@ export function PartnerWizardModal({
                 : step === 1
                   ? "Bước 1: Chọn loại hình đối tác"
                   : step === 2
-                    ? "Bước 2: Thông tin cơ sở & minh chứng địa điểm"
+                    ? editBusiness ? t("partner.profileUpdate.title") : "Bước 2: Thông tin cơ sở & minh chứng địa điểm"
                     : "Bước 3: Nhu cầu năng lực vận hành"}
             </DialogTitle>
           </div>
@@ -435,13 +569,13 @@ export function PartnerWizardModal({
               : step === 1
                 ? "Bạn muốn cung cấp dịch vụ gì trên nền tảng TripSense?"
                 : step === 2
-                  ? "Tìm kiếm địa điểm, khai báo thông tin pháp lý và minh chứng chủ sở hữu."
+                    ? editBusiness ? t("partner.profileUpdate.description") : "Tìm kiếm địa điểm, khai báo thông tin pháp lý và minh chứng chủ sở hữu."
                   : "Chọn các chức năng nghiệp vụ bạn muốn xin cấp phép."}
           </DialogDescription>
         </DialogHeader>
 
         {error && (
-          <div className="flex items-start gap-2 rounded-md bg-destructive/10 p-3 text-xs text-destructive">
+          <div ref={errorAlertRef} role="alert" className="flex items-start gap-2 rounded-md bg-destructive/10 p-3 text-xs text-destructive">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <span className="flex-1">{error}</span>
           </div>
@@ -538,9 +672,11 @@ export function PartnerWizardModal({
                         <span className="font-semibold text-foreground block">
                           {selectedCandidate.displayName}
                         </span>
-                        <span className="text-[11px] text-muted-foreground">
-                          ID: {selectedCandidate.id}
-                        </span>
+                        {(selectedCandidate.address || selectedCandidate.destination) && (
+                          <span className="text-[11px] text-muted-foreground block truncate">
+                            {selectedCandidate.address || selectedCandidate.destination}
+                          </span>
+                        )}
                       </div>
                       <Button
                         type="button"
@@ -660,29 +796,8 @@ export function PartnerWizardModal({
           /* ------------------------------------------------------------- */
           <>
             {/* Step 1: Select Kind */}
-            {step === 1 && (
+            {!editBusiness && step === 1 && (
               <div className="grid grid-cols-1 gap-3 py-3">
-                <button
-                  type="button"
-                  onClick={() => setKind("TOUR_GUIDE")}
-                  className={`flex items-start gap-4 rounded-xl border p-4 text-left transition-all ${
-                    kind === "TOUR_GUIDE"
-                      ? "border-primary bg-primary/5 ring-2 ring-primary/20"
-                      : "border-border hover:border-primary/40 bg-card"
-                  }`}
-                >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                    <Compass className="h-6 w-6" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-semibold text-foreground text-sm">Hướng dẫn viên du lịch</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Quảng bá bài viết chuyên môn trên Community và nhận yêu cầu tư vấn độc lập từ du khách.
-                    </p>
-                  </div>
-                  {kind === "TOUR_GUIDE" && <Check className="h-5 w-5 text-primary" />}
-                </button>
-
                 <button
                   type="button"
                   onClick={() => setKind("HOTEL")}
@@ -725,14 +840,34 @@ export function PartnerWizardModal({
                   {kind === "RESTAURANT" && <Check className="h-5 w-5 text-primary" />}
                 </button>
 
+                <button
+                  type="button"
+                  onClick={() => setKind("RENTAL_SERVICE")}
+                  className={`flex items-start gap-4 rounded-xl border p-4 text-left transition-all ${
+                    kind === "RENTAL_SERVICE"
+                      ? "border-primary bg-primary/5 ring-2 ring-primary/20"
+                      : "border-border hover:border-primary/40 bg-card"
+                  }`}
+                >
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                    <Car className="h-6 w-6" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-semibold text-foreground text-sm">Thuê xe & Dịch vụ trải nghiệm</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Cho thuê xe máy, ô tô tự lái, lều dã ngoại, thuyền SUP & thiết bị thể thao ngoài trời.
+                    </p>
+                  </div>
+                  {kind === "RENTAL_SERVICE" && <Check className="h-5 w-5 text-primary" />}
+                </button>
               </div>
             )}
 
             {/* Step 2: Information & Location Verification */}
             {step === 2 && (
               <div className="space-y-4 py-3">
-                {/* Location Search for HOTEL / RESTAURANT */}
-                {(kind === "HOTEL" || kind === "RESTAURANT") && (
+                {/* Location Search for HOTEL / RESTAURANT / RENTAL_SERVICE */}
+                {(kind === "HOTEL" || kind === "RESTAURANT" || kind === "RENTAL_SERVICE") && (
                   <div className="space-y-2.5 p-3.5 rounded-xl border border-border/80 bg-muted/20">
                     <div className="flex items-center justify-between">
                       <label htmlFor={placeInputId} className="text-xs font-semibold text-foreground flex items-center gap-1.5">
@@ -752,7 +887,13 @@ export function PartnerWizardModal({
                           id={placeInputId}
                           maxLength={200}
                           autoComplete="off"
-                          placeholder={t(kind === "HOTEL" ? "partner.location.hotelPlaceholder" : "partner.location.restaurantPlaceholder")}
+                          placeholder={
+                            kind === "HOTEL"
+                              ? t("partner.location.hotelPlaceholder")
+                              : kind === "RESTAURANT"
+                              ? t("partner.location.restaurantPlaceholder")
+                              : "Tìm kiếm cửa hàng / điểm giao nhận xe / đồ cho thuê..."
+                          }
                           value={placeQuery}
                           onChange={(e) => changePlaceQuery(e.target.value)}
                           onKeyDown={handleKeyDown}
@@ -863,7 +1004,7 @@ export function PartnerWizardModal({
                     )}
 
                     {/* Conflict / Appeal Notice: ONLY when another partner already claimed this place */}
-                    {conflictCandidate && (
+                    {!editBusiness && conflictCandidate && (
                       <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs space-y-2 animate-in fade-in-50">
                         <div className="flex items-start gap-2.5">
                           <ShieldAlert className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
@@ -906,9 +1047,13 @@ export function PartnerWizardModal({
                   </label>
                   <Input
                     placeholder={
-                      kind === "TOUR_GUIDE"
-                        ? "VD: Lê Tuấn Anh - Hướng dẫn viên Di sản Hội An"
-                        : "VD: Khách sạn Riverside Heritage"
+                      kind === "RENTAL_SERVICE"
+                        ? "VD: Cửa hàng Cho thuê xe máy & Thiết bị dã ngoại Tripper"
+                        : kind === "HOTEL"
+                        ? "VD: Khách sạn Riverside Heritage"
+                        : kind === "RESTAURANT"
+                        ? "VD: Nhà hàng Bánh Xèo Làng"
+                        : "VD: Lê Tuấn Anh - Hướng dẫn viên"
                     }
                     value={displayName}
                     disabled={isResolvingPlace}
@@ -917,9 +1062,41 @@ export function PartnerWizardModal({
                   />
                 </div>
 
-                {/* Custom Address (if hotel/restaurant) */}
-                {(kind === "HOTEL" || kind === "RESTAURANT") && (
+                {/* Custom Address (if hotel/restaurant/rental) */}
+                {(kind === "HOTEL" || kind === "RESTAURANT" || kind === "RENTAL_SERVICE") && (
+                  <>
                   <div>
+                    <label className="text-xs font-medium text-foreground mb-1 block">
+                      {t("partner.profileUpdate.destination")}
+                    </label>
+                    <select
+                      value={selectedCity}
+                      onChange={(event) => setSelectedCity(event.target.value)}
+                      required
+                      aria-label={t("partner.profileUpdate.destination")}
+                      className="flex h-10 w-full rounded-xl border border-input bg-background px-3.5 py-2 text-control shadow-2xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                    >
+                      <option value="">{t("partner.profileUpdate.selectCity")}</option>
+                      {POPULAR_DESTINATIONS.map((destination) => (
+                        <option key={destination.id} value={destination.name}>
+                          {destination.name}
+                        </option>
+                      ))}
+                      <option value="__custom__">{t("partner.profileUpdate.customCity")}</option>
+                    </select>
+                    {selectedCity === "__custom__" && (
+                      <Input
+                        value={customCity}
+                        onChange={(event) => setCustomCity(event.target.value)}
+                        maxLength={120}
+                        placeholder={t("partner.profileUpdate.customCityPlaceholder")}
+                        className="mt-2 text-xs"
+                        required
+                      />
+                    )}
+                    <p className="mt-1 text-[11px] text-muted-foreground">{t("partner.profileUpdate.selectCityHint")}</p>
+                  </div>
+                  <div className="mt-3">
                     <label className="text-xs font-medium text-foreground mb-1 block">
                       Địa chỉ chi tiết cơ sở
                     </label>
@@ -931,78 +1108,92 @@ export function PartnerWizardModal({
                       className="text-xs"
                     />
                   </div>
+                  </>
                 )}
 
-                {/* Legal & Ownership Proof (HOTEL / RESTAURANT) */}
-                {(kind === "HOTEL" || kind === "RESTAURANT") && (
-                  <div className="space-y-3 pt-2 border-t border-border/60">
-                    <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                      <FileText className="h-3.5 w-3.5 text-primary" /> Minh chứng pháp lý & quyền sở hữu
-                    </span>
+                {/* Legal & Ownership Proof / Professional Verification */}
+                <div className="space-y-3 pt-2 border-t border-border/60">
+                  <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <FileText className="h-3.5 w-3.5 text-primary" />
+                    {kind === "TOUR_GUIDE"
+                      ? "Minh chứng nghiệp vụ & Thẻ hành nghề Hướng dẫn viên"
+                      : kind === "RENTAL_SERVICE"
+                      ? "Minh chứng pháp lý & Đăng ký phương tiện kinh doanh"
+                      : "Minh chứng pháp lý & quyền sở hữu cơ sở"}
+                  </span>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                          Mã số thuế doanh nghiệp / Hộ kinh doanh
-                        </label>
-                        <Input
-                          placeholder="VD: 0401234567"
-                          value={taxCode}
-                          onChange={(e) => setTaxCode(e.target.value)}
-                          className="text-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                          Số Giấy phép kinh doanh / ĐKKD
-                        </label>
-                        <Input
-                          placeholder="VD: GP-2023-HA-012"
-                          value={licenseNumber}
-                          onChange={(e) => setLicenseNumber(e.target.value)}
-                          className="text-xs"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                          Người đại diện pháp luật
-                        </label>
-                        <Input
-                          placeholder="Họ và tên chủ sở hữu"
-                          value={legalRepresentative}
-                          onChange={(e) => setLegalRepresentative(e.target.value)}
-                          className="text-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                          Số điện thoại liên hệ xác minh
-                        </label>
-                        <Input
-                          placeholder="VD: 0912345678"
-                          value={contactPhone}
-                          onChange={(e) => setContactPhone(e.target.value)}
-                          className="text-xs"
-                        />
-                      </div>
-                    </div>
-
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                        Liên kết tài liệu minh chứng (Giấy phép kinh doanh, Giấy chứng nhận quyền sở hữu)
+                        {kind === "TOUR_GUIDE"
+                          ? "Mã số thuế cá nhân (nếu có)"
+                          : "Mã số thuế doanh nghiệp / Hộ kinh doanh"}
                       </label>
                       <Input
-                        placeholder="https://drive.google.com/file/d/..."
-                        value={proofDocumentUrl}
-                        onChange={(e) => setProofDocumentUrl(e.target.value)}
+                        placeholder="VD: 0401234567"
+                        value={taxCode}
+                        onChange={(e) => setTaxCode(e.target.value)}
+                        className="text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-muted-foreground block mb-1">
+                        {kind === "TOUR_GUIDE"
+                          ? "Số thẻ Hướng dẫn viên du lịch (Quốc tế / Nội địa)"
+                          : "Số Giấy phép kinh doanh / ĐKKD"}
+                      </label>
+                      <Input
+                        placeholder={kind === "TOUR_GUIDE" ? "VD: 148192384" : "VD: GP-2023-HA-012"}
+                        value={licenseNumber}
+                        onChange={(e) => setLicenseNumber(e.target.value)}
                         className="text-xs"
                       />
                     </div>
                   </div>
-                )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-medium text-muted-foreground block mb-1">
+                        {kind === "TOUR_GUIDE"
+                          ? "Họ và tên Hướng dẫn viên (theo CCCD / Thẻ HDV)"
+                          : "Người đại diện pháp luật"}
+                      </label>
+                      <Input
+                        placeholder={kind === "TOUR_GUIDE" ? "Họ và tên đầy đủ" : "Họ và tên chủ sở hữu"}
+                        value={legalRepresentative}
+                        onChange={(e) => setLegalRepresentative(e.target.value)}
+                        className="text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-medium text-muted-foreground block mb-1">
+                        Số điện thoại liên hệ xác minh
+                      </label>
+                      <Input
+                        placeholder="VD: 0912345678"
+                        value={contactPhone}
+                        onChange={(e) => setContactPhone(e.target.value)}
+                        className="text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-medium text-muted-foreground block mb-1">
+                      {kind === "TOUR_GUIDE"
+                        ? "Liên kết ảnh chụp Thẻ Hướng dẫn viên du lịch / Chứng chỉ hành nghề"
+                        : kind === "RENTAL_SERVICE"
+                        ? "Liên kết tài liệu minh chứng (Giấy phép kinh doanh, Cavet xe/Đăng ký phương tiện cho thuê)"
+                        : "Liên kết tài liệu minh chứng (Giấy phép kinh doanh, Giấy chứng nhận quyền sở hữu)"}
+                    </label>
+                    <Input
+                      placeholder="https://drive.google.com/file/d/..."
+                      value={proofDocumentUrl}
+                      onChange={(e) => setProofDocumentUrl(e.target.value)}
+                      className="text-xs"
+                    />
+                  </div>
+                </div>
 
                 {/* Description / Bio */}
                 <div>
@@ -1021,7 +1212,7 @@ export function PartnerWizardModal({
             )}
 
             {/* Step 3: Capabilities */}
-            {step === 3 && (
+            {!editBusiness && step === 3 && (
               <div className="space-y-3 py-3">
                 <p className="text-xs text-muted-foreground mb-2">
                   Các năng lực này sẽ được Admin đối soát với hồ sơ minh chứng của bạn khi xét duyệt:
@@ -1158,11 +1349,60 @@ export function PartnerWizardModal({
                     </label>
                   </>
                 )}
+
+                {kind === "RENTAL_SERVICE" && (
+                  <>
+                    <label className="flex items-center gap-3 rounded-lg border border-border p-3 text-xs cursor-pointer hover:bg-muted/40">
+                      <input
+                        type="checkbox"
+                        checked={selectedCapabilities.includes("RENTAL_LISTING")}
+                        onChange={() => handleCapabilityToggle("RENTAL_LISTING")}
+                        className="rounded border-border"
+                      />
+                      <div>
+                        <span className="font-semibold block">Hiển thị dịch vụ cho thuê (RENTAL_LISTING)</span>
+                        <span className="text-muted-foreground text-[11px]">
+                          Trang thông tin cơ sở và danh mục phương tiện / đồ cho thuê gắn với địa điểm đã xác minh
+                        </span>
+                      </div>
+                    </label>
+
+                    <label className="flex items-center gap-3 rounded-lg border border-border p-3 text-xs cursor-pointer hover:bg-muted/40">
+                      <input
+                        type="checkbox"
+                        checked={selectedCapabilities.includes("RENTAL_INVENTORY")}
+                        onChange={() => handleCapabilityToggle("RENTAL_INVENTORY")}
+                        className="rounded border-border"
+                      />
+                      <div>
+                        <span className="font-semibold block">Quản lý tồn kho & số lượng (RENTAL_INVENTORY)</span>
+                        <span className="text-muted-foreground text-[11px]">
+                          Theo dõi số lượng xe / thiết bị khả dụng theo thời gian thực
+                        </span>
+                      </div>
+                    </label>
+
+                    <label className="flex items-center gap-3 rounded-lg border border-border p-3 text-xs cursor-pointer hover:bg-muted/40">
+                      <input
+                        type="checkbox"
+                        checked={selectedCapabilities.includes("RENTAL_BOOKING")}
+                        onChange={() => handleCapabilityToggle("RENTAL_BOOKING")}
+                        className="rounded border-border"
+                      />
+                      <div>
+                        <span className="font-semibold block">Nhận đặt thuê & cọc trực tiếp (RENTAL_BOOKING)</span>
+                        <span className="text-muted-foreground text-[11px]">
+                          Cho phép khách đặt thuê, chốt đơn qua chat và thanh toán cọc PayOS
+                        </span>
+                      </div>
+                    </label>
+                  </>
+                )}
               </div>
             )}
 
             <DialogFooter className="flex items-center justify-between sm:justify-between gap-2">
-              {step > 1 ? (
+              {!editBusiness && step > 1 ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -1176,7 +1416,7 @@ export function PartnerWizardModal({
                 <div />
               )}
 
-              {step < 3 ? (
+              {!editBusiness && step < 3 ? (
                 <Button
                   type="button"
                   size="sm"
@@ -1187,8 +1427,16 @@ export function PartnerWizardModal({
                         setError("Vui lòng nhập tên hiển thị");
                         return;
                       }
-                      if ((kind === "HOTEL" || kind === "RESTAURANT") && !selectedPlace && !customAddress.trim()) {
-                        setError("Vui lòng tìm kiếm chọn địa điểm hoặc nhập địa chỉ cơ sở");
+                      const isPlaceKind = kind === "HOTEL" || kind === "RESTAURANT" || kind === "RENTAL_SERVICE";
+                      const stepDest = (selectedCity === "__custom__" ? customCity.trim() : selectedCity.trim())
+                        || selectedPlace?.city?.trim()
+                        || "";
+                      if (isPlaceKind && (!stepDest || !customAddress.trim())) {
+                        setError(t("partner.profileUpdate.citySelectionRequired"));
+                        return;
+                      }
+                      if (isPlaceKind && !selectedPlace) {
+                        setError(t("partner.location.required", { defaultValue: "Vui lòng tìm và chọn địa điểm cơ sở từ danh sách gợi ý" }));
                         return;
                       }
                     }
@@ -1203,9 +1451,9 @@ export function PartnerWizardModal({
                   type="button"
                   size="sm"
                   onClick={handleSubmit}
-                  disabled={loading || isResolvingPlace || selectedCapabilities.length === 0}
+                  disabled={loading || isResolvingPlace || (!editBusiness && selectedCapabilities.length === 0)}
                 >
-                  {loading ? "Đang gửi hồ sơ..." : "Nộp hồ sơ xét duyệt"}
+                  {loading ? t("partner.profileUpdate.submitting") : editBusiness ? t("partner.profileUpdate.submit") : "Nộp hồ sơ xét duyệt"}
                 </Button>
               )}
             </DialogFooter>

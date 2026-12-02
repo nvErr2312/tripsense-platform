@@ -3,14 +3,18 @@
 import * as React from "react";
 import { Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { EmptyState } from "@/components/shared";
 import { ApiError } from "@/services/api-client";
+import { getSafeErrorMessage } from "@/services/error-sanitizer";
+import { useTranslation } from "@/i18n";
 import { useAuthStore } from "@/features/auth/store/use-auth-store";
 import { AuthModal } from "@/features/auth";
 import { useTripStore } from "../store/use-trip-store";
 import { useCollaborativeItinerarySync } from "../hooks";
 import { CreateTripDialog } from "./create-trip-dialog";
 import { CalendarScreen } from "./calendar-screen";
+import type { UpdateItemTimePayload } from "./mindtrip-itinerary-view";
 import {
   AddItemDialog,
   ChangeCoverPhotoDialog,
@@ -31,6 +35,7 @@ import {
   updateItineraryItem,
   updateTrip,
 } from "../services/trip-management-api";
+import { cloneTrip } from "../utils/clone-trip";
 import type {
   CreateItineraryItemRequest,
   CreateTripRequest,
@@ -43,7 +48,11 @@ import type {
 } from "../types";
 import { titleCaseDestination } from "../utils/format";
 import { isoDateFromToday } from "../utils/date";
-import { chainItineraryItemsTimes, chainItineraryResponse, itemDurationMinutes } from "../utils/time";
+import {
+  chainItineraryItemsTimes,
+  itemDurationMinutes,
+  sortItineraryItemsByTime,
+} from "../utils/time";
 
 type TripScreen = "trips" | "calendar" | "detail";
 
@@ -83,12 +92,18 @@ export function TripManagementView({
   screen = initialTripId ? "detail" : "trips",
 }: TripManagementViewProps) {
   const router = useRouter();
+  const { t } = useTranslation();
   const authStatus = useAuthStore((state) => state.status);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const trips = useTripStore((state) => state.trips);
   const loadingTrips = useTripStore((state) => state.loading);
+  const loadingMoreTrips = useTripStore((state) => state.loadingMore);
+  const hasMoreTrips = useTripStore((state) => state.hasMore);
+  const totalTrips = useTripStore((state) => state.totalElements);
+  const loadMoreTrips = useTripStore((state) => state.loadMoreTrips);
   const fetchTrips = useTripStore((state) => state.fetchTrips);
   const updateTripInStore = useTripStore((state) => state.updateTripInStore);
+  const removeTripFromStore = useTripStore((state) => state.removeTripFromStore);
   const [trip, setTrip] = React.useState<TripResponse | null>(null);
   const [itinerary, setItinerary] = React.useState<ItineraryResponse | null>(
     null,
@@ -144,11 +159,38 @@ export function TripManagementView({
         getItinerary(tripId),
       ]);
       setTrip(nextTrip);
-      setItinerary(chainItineraryResponse(nextItinerary));
+      setItinerary(nextItinerary);
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(
+            `tripsense:offline:trip:${tripId}`,
+            JSON.stringify({ trip: nextTrip, itinerary: nextItinerary, syncedAt: new Date().toISOString() }),
+          );
+        } catch {
+          // Ignore
+        }
+      }
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not load trip detail",
-      );
+      let recovered = false;
+      if (typeof window !== "undefined") {
+        try {
+          const cached = localStorage.getItem(`tripsense:offline:trip:${tripId}`);
+          if (cached) {
+            const parsed = JSON.parse(cached);
+            if (parsed.trip && parsed.itinerary) {
+              setTrip(parsed.trip);
+              setItinerary(parsed.itinerary);
+              recovered = true;
+            }
+          }
+        } catch {
+          // Ignore
+        }
+      }
+
+      if (!recovered) {
+        setError(getSafeErrorMessage(err));
+      }
     } finally {
       setLoadingDetail(false);
     }
@@ -158,7 +200,7 @@ export function TripManagementView({
   const refreshCollaborativeItinerary = React.useCallback(async () => {
     if (!activeTripId) return;
     const nextItinerary = await getItinerary(activeTripId);
-    setItinerary(chainItineraryResponse(nextItinerary));
+    setItinerary(nextItinerary);
     return nextItinerary.revision ?? 0;
   }, [activeTripId]);
 
@@ -177,7 +219,7 @@ export function TripManagementView({
 
   React.useEffect(() => {
     if (isAuthenticated) {
-      void loadTrips(false);
+      void loadTrips(true);
     }
   }, [isAuthenticated, loadTrips]);
 
@@ -265,9 +307,10 @@ export function TripManagementView({
           ? Number(tripDraft.budgetAmount)
           : null,
       });
+      useTripStore.getState().addTrip(created);
       setCreateOpen(false);
       setTripDraft(newTripDraft());
-      await loadTrips();
+      await loadTrips(true);
       router.push(`/trips/${created.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create trip");
@@ -293,7 +336,7 @@ export function TripManagementView({
       setItemDraft(newItemDraft());
       await loadDetail(trip.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not add item");
+      setError(getSafeErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -316,7 +359,7 @@ export function TripManagementView({
       setItemDraft(newItemDraft());
       await loadDetail(trip.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not add item");
+      setError(getSafeErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -372,9 +415,7 @@ export function TripManagementView({
       setEditItemDraft(null);
       await loadDetail(trip.id);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not update itinerary item",
-      );
+      setError(getSafeErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -403,7 +444,7 @@ export function TripManagementView({
         }
         return;
       }
-      setError(err instanceof Error ? err.message : "Could not delete item");
+      setError(getSafeErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -473,10 +514,13 @@ export function TripManagementView({
           onEditTrip={handleStartEditTrip}
           onAddItem={setAddItemDay}
           onEditItem={handleStartEditItem}
+          onUpdateItemTime={handleUpdateItemTime}
           onDeleteItem={handleDeleteItem}
           onMoveItem={handleMoveItem}
           onReorderItems={handleReorderItems}
+          onSortAllDaysByTime={handleSortAllDaysByTime}
           onCreateTrip={() => setCreateOpen(true)}
+          onRequestDeleteTrip={setDeleteTrip}
         />
       );
     }
@@ -485,6 +529,10 @@ export function TripManagementView({
       <TripsScreen
         trips={trips}
         loading={loadingTrips}
+        loadingMore={loadingMoreTrips}
+        hasMore={hasMoreTrips}
+        totalElements={totalTrips}
+        onLoadMore={loadMoreTrips}
         error={error}
         submitting={submitting}
         onRetry={loadTrips}
@@ -493,9 +541,26 @@ export function TripManagementView({
         onRequestDeleteTrip={setDeleteTrip}
         onRequestChangePhoto={setPhotoTrip}
         onRequestShareTrip={handleShareTrip}
+        onRequestCloneTrip={handleCloneTripFromList}
       />
     );
   })();
+
+  async function handleCloneTripFromList(tripToClone: TripResponse) {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const cloned = await cloneTrip(tripToClone, {
+        newName: `${tripToClone.name} (Bản sao)`,
+      });
+      await loadTrips(true);
+      router.push(`/trips/${cloned.id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not clone trip");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   function handleShareTrip(tripToShare: TripResponse) {
     router.push(
@@ -506,12 +571,17 @@ export function TripManagementView({
   async function handleConfirmDeleteTrip() {
     if (!deleteTrip) return;
 
+    const deletedId = deleteTrip.id;
     setSubmitting(true);
     setError(null);
     try {
-      await deleteTripRequest(deleteTrip.id);
+      await deleteTripRequest(deletedId);
+      removeTripFromStore(deletedId);
       setDeleteTrip(null);
       await loadTrips();
+      if (screen === "detail" || initialTripId === deletedId) {
+        router.push("/trips");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete trip");
     } finally {
@@ -542,22 +612,132 @@ export function TripManagementView({
     await handleReorderItems(day, orderedItemIds);
   }
 
-  async function handleReorderItems(
+  async function handleUpdateItemTime(
     day: ItineraryDayResponse,
-    orderedItemIds: string[],
+    item: ItineraryItemResponse,
+    payload: UpdateItemTimePayload,
     retryOnConflict = true,
   ) {
     if (!trip) return;
 
+    const clearTimes = Boolean(payload.clearTimes);
+    const nextStartTime = clearTimes ? null : payload.startTime || null;
+    const nextEndTime = clearTimes ? null : payload.endTime || null;
+    const nextDuration = clearTimes
+      ? null
+      : itemDurationMinutes({
+          startTime: nextStartTime,
+          endTime: nextEndTime,
+          durationMinutes: null,
+        });
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      const updated = await updateItineraryItem(trip.id, item.id, {
+        startTime: nextStartTime,
+        endTime: nextEndTime,
+        durationMinutes: nextDuration,
+        clearTimes,
+        version: item.version,
+        expectedTripRevision: itinerary?.revision,
+      });
+
+      setItinerary((current) =>
+        current
+          ? {
+              ...current,
+              revision:
+                current.revision != null ? current.revision + 1 : current.revision,
+              days: current.days.map((candidate) =>
+                candidate.id === day.id
+                  ? {
+                      ...candidate,
+                      items: candidate.items.map((existing) =>
+                        existing.id === updated.id ? updated : existing,
+                      ),
+                    }
+                  : candidate,
+              ),
+            }
+          : current,
+      );
+      toast.success(t("trip.timeUpdated"));
+    } catch (err) {
+      if (retryOnConflict && err instanceof ApiError && err.status === 409) {
+        try {
+          const freshItinerary = await getItinerary(trip.id);
+          setItinerary(freshItinerary);
+          const freshDay = freshItinerary.days.find(
+            (candidate) => candidate.id === day.id,
+          );
+          const freshItem = freshDay?.items.find(
+            (candidate) => candidate.id === item.id,
+          );
+          if (freshDay && freshItem) {
+            const retried = await updateItineraryItem(trip.id, freshItem.id, {
+              startTime: nextStartTime,
+              endTime: nextEndTime,
+              durationMinutes: nextDuration,
+              clearTimes,
+              version: freshItem.version,
+              expectedTripRevision: freshItinerary.revision,
+            });
+            setItinerary({
+              ...freshItinerary,
+              revision:
+                freshItinerary.revision != null
+                  ? freshItinerary.revision + 1
+                  : freshItinerary.revision,
+              days: freshItinerary.days.map((candidate) =>
+                candidate.id === freshDay.id
+                  ? {
+                      ...candidate,
+                      items: candidate.items.map((existing) =>
+                        existing.id === retried.id ? retried : existing,
+                      ),
+                    }
+                  : candidate,
+              ),
+            });
+            toast.success(t("trip.timeUpdated"));
+            return;
+          }
+        } catch (retryErr) {
+          const msg = getSafeErrorMessage(retryErr);
+          setError(msg);
+          toast.error(msg);
+          return;
+        }
+      }
+      const msg = getSafeErrorMessage(err);
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleReorderItems(
+    day: ItineraryDayResponse,
+    orderedItemIds: string[],
+    options?: { preserveTimes?: boolean },
+    retryOnConflict = true,
+  ) {
+    if (!trip) return;
+
+    const preserveTimes = options?.preserveTimes ?? true;
     const currentOrder = day.items.map((candidate) => candidate.id).join("|");
     const nextOrder = orderedItemIds.join("|");
-    if (currentOrder === nextOrder) return;
+    if (preserveTimes && currentOrder === nextOrder) return;
 
     const itemMap = new Map(day.items.map((item) => [item.id, item]));
     const reorderedRaw = orderedItemIds
       .map((id) => itemMap.get(id))
       .filter((item): item is ItineraryItemResponse => Boolean(item));
-    const optimisticItems = chainItineraryItemsTimes(reorderedRaw);
+    const optimisticItems = preserveTimes
+      ? reorderedRaw
+      : chainItineraryItemsTimes(reorderedRaw);
 
     setItinerary((current) =>
       current
@@ -579,22 +759,22 @@ export function TripManagementView({
         orderedItemIds,
         version: day.version,
         expectedTripRevision: itinerary?.revision,
+        preserveTimes,
       });
-      const chainedDay = {
-        ...nextDay,
-        items: chainItineraryItemsTimes(nextDay.items),
-      };
 
       setItinerary((current) =>
         current
           ? {
               ...current,
+              revision:
+                current.revision != null ? current.revision + 1 : current.revision,
               days: current.days.map((candidate) =>
-                candidate.id === chainedDay.id ? chainedDay : candidate,
+                candidate.id === nextDay.id ? nextDay : candidate,
               ),
             }
           : current,
       );
+      toast.success(t("trip.orderUpdated"));
     } catch (err) {
       if (retryOnConflict && err instanceof ApiError && err.status === 409) {
         try {
@@ -604,23 +784,84 @@ export function TripManagementView({
             (candidate) => candidate.id === day.id,
           );
           if (freshDay) {
-            await handleReorderItems(freshDay, orderedItemIds, false);
+            const nextDay = await reorderItineraryItems(trip.id, freshDay.id, {
+              orderedItemIds,
+              version: freshDay.version,
+              expectedTripRevision: freshItinerary.revision,
+              preserveTimes,
+            });
+            setItinerary({
+              ...freshItinerary,
+              revision:
+                freshItinerary.revision != null
+                  ? freshItinerary.revision + 1
+                  : freshItinerary.revision,
+              days: freshItinerary.days.map((candidate) =>
+                candidate.id === nextDay.id ? nextDay : candidate,
+              ),
+            });
+            toast.success(t("trip.orderUpdated"));
             return;
           }
         } catch (retryErr) {
-          setError(
-            retryErr instanceof Error
-              ? retryErr.message
-              : "Could not reorder itinerary items",
-          );
+          const msg = getSafeErrorMessage(retryErr);
+          setError(msg);
+          toast.error(msg);
           return;
         }
       }
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not reorder itinerary items",
-      );
+      const msg = getSafeErrorMessage(err);
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleSortAllDaysByTime() {
+    if (!trip || !itinerary?.days) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      let currentItinerary = itinerary;
+      let changedCount = 0;
+
+      for (const day of currentItinerary.days) {
+        if (!day.items || day.items.length < 2) continue;
+        const sortedIds = sortItineraryItemsByTime(day.items).map((it) => it.id);
+        const currentIds = day.items.map((it) => it.id);
+        if (sortedIds.every((id, idx) => id === currentIds[idx])) continue;
+
+        const nextDay = await reorderItineraryItems(trip.id, day.id, {
+          orderedItemIds: sortedIds,
+          version: day.version,
+          expectedTripRevision: currentItinerary.revision,
+          preserveTimes: true,
+        });
+        changedCount += 1;
+        currentItinerary = {
+          ...currentItinerary,
+          revision:
+            currentItinerary.revision != null
+              ? currentItinerary.revision + 1
+              : currentItinerary.revision,
+          days: currentItinerary.days.map((candidate) =>
+            candidate.id === nextDay.id ? nextDay : candidate,
+          ),
+        };
+      }
+
+      setItinerary(currentItinerary);
+      if (changedCount > 0) {
+        toast.success(t("trip.orderUpdated"));
+      } else {
+        toast.info(t("trip.alreadySortedByTime"));
+      }
+    } catch (err) {
+      const msg = getSafeErrorMessage(err);
+      setError(msg);
+      toast.error(msg);
+      await loadDetail(trip.id);
     } finally {
       setSubmitting(false);
     }
@@ -688,6 +929,8 @@ export function TripManagementView({
       <AddItemDialog
         trip={trip}
         day={addItemDay}
+        days={itinerary?.days ?? []}
+        onSelectDay={setAddItemDay}
         draft={itemDraft}
         error={error}
         submitting={submitting}

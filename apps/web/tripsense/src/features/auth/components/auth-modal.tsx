@@ -17,7 +17,7 @@ import { siteConfig } from "@/config/site";
 import { useAuth } from "../context/auth-context";
 import { type AuthModalStep } from "../types";
 import { getAuthErrorMessage } from "../utils/auth-error-helper";
-import { isUserAdmin } from "../utils/role-helpers";
+import { isUserAdmin, isUserPartner } from "../utils/role-helpers";
 import { GoogleLogin } from "@react-oauth/google";
 import { cn } from "@/lib/utils";
 import { isSafeInternalUrl } from "@/lib/url-utils";
@@ -32,6 +32,7 @@ interface AuthModalProps {
   initialMode?: "signin" | "signup";
   returnUrl?: string | null;
   initialEmail?: string | null;
+  initialStep?: AuthModalStep;
 }
 
 export function AuthModal({
@@ -40,6 +41,7 @@ export function AuthModal({
   initialMode = "signin",
   returnUrl,
   initialEmail,
+  initialStep = "email",
 }: AuthModalProps) {
   const router = useRouter();
   const { t } = useTranslation();
@@ -49,7 +51,7 @@ export function AuthModal({
   const { mutateAsync: resetPasswordApi } = useResetPassword();
 
   const [mode, setMode] = React.useState<"signin" | "signup">(initialMode);
-  const [step, setStep] = React.useState<AuthModalStep>("email");
+  const [step, setStep] = React.useState<AuthModalStep>(initialStep);
 
   // Form states
   const [email, setEmail] = React.useState(initialEmail ?? "");
@@ -64,6 +66,16 @@ export function AuthModal({
   const [timer, setTimer] = React.useState(60);
   const [googleBtnWidth, setGoogleBtnWidth] = React.useState<number | undefined>(undefined);
   const googleBtnContainerRef = React.useRef<HTMLDivElement>(null);
+  const redirectTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+        redirectTimerRef.current = null;
+      }
+    };
+  }, []);
 
   React.useEffect(() => {
     if (!open || step !== "email") return;
@@ -88,7 +100,7 @@ export function AuthModal({
   React.useEffect(() => {
     if (open && !prevOpenRef.current) {
       setMode(initialMode);
-      setStep("email");
+      setStep(initialStep);
       setErrorMsg("");
       setSuccessMsg("");
       setOtpCode("");
@@ -139,9 +151,15 @@ export function AuthModal({
           : null);
       const safeReturn = isSafeInternalUrl(rawParam) ? rawParam : null;
       const isAdmin = isUserAdmin(response.data?.user);
-      const destination = safeReturn || (isAdmin ? "/admin" : "/explore");
+      const isPartner = isUserPartner(response.data?.user);
+      const destination =
+        safeReturn || (isAdmin ? "/admin" : isPartner ? "/partner" : "/explore");
 
-      setTimeout(() => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+      redirectTimerRef.current = setTimeout(() => {
+        redirectTimerRef.current = null;
         onOpenChange(false);
         router.replace(destination);
       }, 800);
@@ -150,6 +168,7 @@ export function AuthModal({
         err,
         "Đăng nhập bằng Google không thành công. Vui lòng thử lại.",
         t,
+        "oauth",
       );
       setErrorMsg(errorText);
 
@@ -186,9 +205,15 @@ export function AuthModal({
           : null);
       const safeReturn = isSafeInternalUrl(rawParam) ? rawParam : null;
       const isAdmin = isUserAdmin(response.data?.user);
-      const destination = safeReturn || (isAdmin ? "/admin" : "/explore");
+      const isPartner = isUserPartner(response.data?.user);
+      const destination =
+        safeReturn || (isAdmin ? "/admin" : isPartner ? "/partner" : "/explore");
 
-      setTimeout(() => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+      redirectTimerRef.current = setTimeout(() => {
+        redirectTimerRef.current = null;
         onOpenChange(false);
         router.replace(destination);
       }, 800);
@@ -198,6 +223,7 @@ export function AuthModal({
           err,
           "Email hoặc mật khẩu không chính xác. Vui lòng thử lại.",
           t,
+        "oauth",
         ),
       );
     } finally {
@@ -229,6 +255,7 @@ export function AuthModal({
           err,
           "Đăng ký không thành công. Email có thể đã được sử dụng.",
           t,
+        "oauth",
         ),
       );
     } finally {
@@ -279,6 +306,7 @@ export function AuthModal({
           err,
           "Không thể gửi lại mã xác thực. Vui lòng thử lại sau.",
           t,
+        "oauth",
         ),
       );
     } finally {
@@ -306,6 +334,7 @@ export function AuthModal({
           err,
           "Có lỗi xảy ra. Vui lòng thử lại.",
           t,
+        "oauth",
         ),
       );
     } finally {
@@ -344,6 +373,7 @@ export function AuthModal({
           err,
           "Mã OTP không hợp lệ hoặc đã hết hạn.",
           t,
+        "oauth",
         ),
       );
     } finally {
@@ -364,7 +394,7 @@ export function AuthModal({
             type="button"
             onClick={() => {
               setErrorMsg("");
-              setStep("email");
+              setStep(initialStep);
             }}
             className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
@@ -450,6 +480,22 @@ export function AuthModal({
                 </span>
               )}
             </div>
+
+            {mode === "signin" && (
+              <div className="text-xs mt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg("");
+                    setSuccessMsg("");
+                    setStep("forgot-password");
+                  }}
+                  className="font-bold text-foreground underline hover:text-primary transition-colors"
+                >
+                  {t("auth.forgotPassword", { defaultValue: "Quên mật khẩu?" })}
+                </button>
+              </div>
+            )}
 
             {/* Or Separator */}
             <div className="relative w-full flex items-center justify-center my-2">
@@ -778,36 +824,38 @@ export function AuthModal({
               </div>
             )}
 
-            <form onSubmit={handleResetPasswordSubmit} className="w-full space-y-4">
+            <form onSubmit={handleResetPasswordSubmit} className="w-full space-y-5">
               <OtpInput
                 value={otpCode}
                 onChange={setOtpCode}
                 disabled={loading}
               />
-              <Input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mật khẩu mới"
-                className="h-12 rounded-2xl px-4 text-sm mt-4"
-                required
-                minLength={6}
-              />
-              <Input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Xác nhận mật khẩu mới"
-                className="h-12 rounded-2xl px-4 text-sm mt-3"
-                required
-                minLength={6}
-              />
+              <div className="space-y-3">
+                <Input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Mật khẩu mới"
+                  className="h-12 rounded-2xl px-4 text-sm"
+                  required
+                  minLength={6}
+                />
+                <Input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Xác nhận mật khẩu mới"
+                  className="h-12 rounded-2xl px-4 text-sm"
+                  required
+                  minLength={6}
+                />
+              </div>
               <Button
                 type="submit"
                 disabled={loading || otpCode.length < 6 || !password || !confirmPassword}
                 loading={loading}
                 loadingText="Đang xử lý..."
-                className="w-full h-12 rounded-full font-semibold text-sm shadow-md mt-4"
+                className="w-full h-12 rounded-full font-semibold text-sm shadow-md"
               >
                 Đặt lại mật khẩu
               </Button>
@@ -833,3 +881,4 @@ export function AuthModal({
     </Dialog>
   );
 }
+

@@ -144,10 +144,107 @@ export function OnboardingWizard() {
     Record<string, string>
   >({});
   const [customOptionInput, setCustomOptionInput] = React.useState("");
+  const [dailyBudget, setDailyBudget] = React.useState("");
+  const [budgetComposing, setBudgetComposing] = React.useState(false);
+  const [compositionSelection, setCompositionSelection] = React.useState({ start: 0, end: 0 });
+  const budgetInputRef = React.useRef<HTMLInputElement>(null);
+  const budgetCompositionRef = React.useRef(false);
+  const budgetCaret = React.useRef<{ start: number; end: number } | null>(null);
+  const [budgetTouched, setBudgetTouched] = React.useState(false);
+  const trimmedDailyBudget = dailyBudget.trim();
+  const dailyBudgetAmount = /^(?:[1-9][0-9]{0,2}(?:\.[0-9]{3})+)$/.test(trimmedDailyBudget)
+    ? trimmedDailyBudget.replaceAll(".", "") : trimmedDailyBudget;
+  const validDailyBudget = !budgetComposing && /^[1-9][0-9]{0,9}$/.test(dailyBudgetAmount)
+    && Number(dailyBudgetAmount) <= 1_000_000_000;
+  const composingDigits = dailyBudget.replaceAll(".", "");
+  const compositionDisplay = budgetComposing && /^[0-9.]+$/.test(dailyBudget)
+    && /^[1-9][0-9]{0,9}$/.test(composingDigits) && Number(composingDigits) <= 1_000_000_000
+    ? new Intl.NumberFormat("vi-VN").format(Number(composingDigits)) : null;
+  const compositionPosition = (rawPosition: number) => {
+    const count = (dailyBudget.slice(0, rawPosition).match(/[0-9]/g) ?? []).length;
+    if (!compositionDisplay || count === 0) return 0;
+    let digits = 0;
+    for (let index = 0; index < compositionDisplay.length; index++) {
+      if (/[0-9]/.test(compositionDisplay[index]) && ++digits === count) return index + 1;
+    }
+    return compositionDisplay.length;
+  };
+  const compositionStart = compositionPosition(compositionSelection.start);
+  const compositionEnd = compositionPosition(compositionSelection.end);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [homeCitySearchQuery, setHomeCitySearchQuery] = React.useState("");
   const [error, setError] = React.useState("");
   const [saving, setSaving] = React.useState(false);
+
+  React.useLayoutEffect(() => {
+    const input = budgetInputRef.current;
+    const caret = budgetCaret.current;
+    if (!budgetComposing && input && caret && document.activeElement === input) {
+      input.setSelectionRange(caret.start, caret.end);
+      budgetCaret.current = null;
+    }
+  }, [dailyBudget, budgetComposing]);
+
+  const updateBudgetInput = (input: HTMLInputElement, edit?: InputEvent, compositionEnded = false) => {
+    const value = input.value;
+    const isActivelyComposing =
+      !compositionEnded &&
+      (edit && typeof edit.isComposing === "boolean"
+        ? edit.isComposing
+        : budgetComposing);
+    if (isActivelyComposing) {
+      setDailyBudget(value);
+      setCompositionSelection({ start: input.selectionStart ?? value.length, end: input.selectionEnd ?? value.length });
+      return;
+    }
+    if (budgetComposing || budgetCompositionRef.current) {
+      budgetCompositionRef.current = false;
+      setBudgetComposing(false);
+    }
+    const normalizedValue = value.trim();
+    const previousDisplay = validDailyBudget
+      ? new Intl.NumberFormat("vi-VN").format(Number(dailyBudgetAmount)) : dailyBudget;
+    const grouped = /^(?:[1-9][0-9]{0,2}(?:\.[0-9]{3})+)$/.test(normalizedValue);
+    // A digit typed into an already-grouped value temporarily breaks its grouping.
+    // Explicit decimal input/paste stays invalid instead of silently changing the amount.
+    const editingSeparators = validDailyBudget && previousDisplay.includes(".") && edit?.data !== "."
+      && edit?.inputType !== "insertFromPaste" && /^[0-9.]*$/.test(normalizedValue);
+    let digits = grouped || editingSeparators || (compositionEnded && /^[0-9.]+$/.test(normalizedValue))
+      ? normalizedValue.replaceAll(".", "") : normalizedValue;
+    let before = (value.slice(0, input.selectionStart ?? value.length).match(/[0-9]/g) ?? []).length;
+    let end = (value.slice(0, input.selectionEnd ?? value.length).match(/[0-9]/g) ?? []).length;
+    if (digits === dailyBudgetAmount && value !== previousDisplay && previousDisplay.includes(".")) {
+      // Backspace/Delete over a grouping mark must delete a digit, not reinsert the mark forever.
+      if (edit?.inputType === "deleteContentBackward" && before > 0) {
+        digits = digits.slice(0, before - 1) + digits.slice(before);
+        before--;
+        end = before;
+      } else if (edit?.inputType === "deleteContentForward") {
+        digits = digits.slice(0, before) + digits.slice(before + 1);
+        end = before;
+      }
+    }
+    const canFormat = /^[1-9][0-9]{0,9}$/.test(digits) && Number(digits) <= 1_000_000_000;
+    const display = canFormat ? new Intl.NumberFormat("vi-VN").format(Number(digits)) : digits;
+    const position = (count: number) => {
+      if (!canFormat) return Math.min(input.selectionStart ?? display.length, display.length);
+      if (count === 0) return 0;
+      let seen = 0;
+      for (let index = 0; index < display.length; index++) {
+        if (/[0-9]/.test(display[index]) && ++seen === count) return index + 1;
+      }
+      return display.length;
+    };
+    const caret = { start: position(before), end: position(end) };
+    if (digits === dailyBudget && !budgetComposing) {
+      input.value = display;
+      input.setSelectionRange(caret.start, caret.end);
+    } else {
+      budgetCaret.current = caret;
+    }
+    setDailyBudget(digits);
+    setBudgetTouched(true);
+  };
 
   React.useEffect(() => {
     let active = true;
@@ -164,6 +261,7 @@ export function OnboardingWizard() {
           return;
         }
         setProfile(loadedProfile);
+        setDailyBudget(loadedProfile.selections?.DAILY_BUDGET_VND?.[0] ?? "");
         if (loadedProfile.places) {
           setPlaces({
             VISITED: loadedProfile.places.VISITED ?? [],
@@ -302,6 +400,9 @@ export function OnboardingWizard() {
     if (step >= 4 && step <= 8) {
       if (!currentPreferenceDef) return false;
       const currentValues = selection[currentPreferenceDef.dimension] ?? [];
+      if (currentPreferenceDef.dimension === "BUDGET_TIER") {
+        return currentValues.length > 0 && validDailyBudget;
+      }
       return currentValues.length > 0;
     }
     if (step === 9) {
@@ -309,7 +410,7 @@ export function OnboardingWizard() {
       return freeText.length <= 2000;
     }
     return false;
-  }, [step, name, currentPreferenceDef, selection, freeText]);
+  }, [step, name, currentPreferenceDef, selection, freeText, validDailyBudget]);
 
   const next = async () => {
     if (!isCurrentStepValid || saving) return;
@@ -336,20 +437,55 @@ export function OnboardingWizard() {
         }
       }
 
-      // Filter out dimensions with empty arrays to satisfy backend validation
+      // Filter out dimensions with empty arrays and enforce allowed active dimensions to satisfy backend validation
+      const ALLOWED_DIMENSIONS = new Set([
+        "TRAVEL_PARTY",
+        "BUDGET_TIER",
+        "DAILY_BUDGET_VND",
+        "STAY_STYLE",
+        "FOOD_STYLE",
+        "ACTIVITY_INTEREST",
+      ]);
+
       const cleanSelections: Record<string, string[]> = {};
       for (const [key, values] of Object.entries(selection)) {
-        if (Array.isArray(values) && values.length > 0) {
-          cleanSelections[key] = values;
+        if (ALLOWED_DIMENSIONS.has(key) && Array.isArray(values) && values.length > 0) {
+          // Verify each code matches backend regex [A-Z0-9_\-]{1,80}
+          const validCodes = values.filter((v) => typeof v === "string" && /^[A-Z0-9_\-]{1,80}$/.test(v));
+          if (validCodes.length > 0) {
+            cleanSelections[key] = validCodes;
+          }
         }
       }
 
-      const cleanPlaces: Partial<Record<PlaceIntent, string[]>> = {
-        VISITED: places.VISITED,
-        WANT_TO_VISIT: places.WANT_TO_VISIT,
+      // Ensure required single-value dimensions are populated with fallback if skipped
+      if (!cleanSelections.TRAVEL_PARTY || cleanSelections.TRAVEL_PARTY.length === 0) {
+        cleanSelections.TRAVEL_PARTY = ["SOLO"];
+      }
+      if (!cleanSelections.BUDGET_TIER || cleanSelections.BUDGET_TIER.length === 0) {
+        cleanSelections.BUDGET_TIER = ["MID_RANGE"];
+      }
+
+      if (!validDailyBudget) {
+        setStep(5);
+        setBudgetTouched(true);
+        setSaving(false);
+        return;
+      }
+      cleanSelections.DAILY_BUDGET_VND = [dailyBudgetAmount || "500000"];
+
+      // Sanitize places to strictly match backend regex [A-Za-z0-9_:\-]{1,160}
+      const sanitizePlaceRefs = (refs?: string[]) =>
+        Array.isArray(refs)
+          ? refs.filter((r) => typeof r === "string" && /^[A-Za-z0-9_:\-]{1,160}$/.test(r))
+          : [];
+
+      const cleanPlaces: Record<PlaceIntent, string[]> = {
+        VISITED: sanitizePlaceRefs(places.VISITED),
+        WANT_TO_VISIT: sanitizePlaceRefs(places.WANT_TO_VISIT),
       };
 
-      const cleanAttributes: Record<string, string> = {};
+      const cleanAttributes: Record<string, string> = { ...profile?.attributes };
       if (homeCity.trim()) {
         cleanAttributes["HOME_CITY"] = JSON.stringify({
           name: homeCity.trim(),
@@ -365,21 +501,105 @@ export function OnboardingWizard() {
         ? freeText.trim().slice(0, 2000)
         : undefined;
 
-      const saved = await onboardingApi.save({
-        version: profile?.version ?? 0,
-        selections: cleanSelections,
-        places: cleanPlaces,
-        attributes: cleanAttributes,
-        freeText: cleanFreeText,
-      });
+      let targetVersion = profile?.version ?? 0;
+      let savedProfile: OnboardingProfile | null = null;
 
-      const completed = await onboardingApi.complete(saved.version);
-      setProfile(completed);
-      await onboardingApi.markProfileComplete();
-      useAuthStore.getState().setOnboardingCompleted(true);
-      router.replace("/explore");
+      try {
+        savedProfile = await onboardingApi.save({
+          version: targetVersion,
+          selections: cleanSelections,
+          places: cleanPlaces,
+          attributes: cleanAttributes,
+          freeText: cleanFreeText,
+        });
+      } catch (saveErr) {
+        // If version conflict occurred, refresh latest profile and retry save once
+        const errObj = saveErr as Record<string, unknown>;
+        const errCode = (errObj?.data as Record<string, unknown>)?.code || "";
+        const errMsg = String(saveErr instanceof Error ? saveErr.message : "");
+        const isConflict =
+          errObj?.status === 409 ||
+          errCode === "VERSION_CONFLICT" ||
+          errMsg.includes("VERSION_CONFLICT") ||
+          errMsg.includes("optimistic") ||
+          errMsg.includes("changed by another request");
+
+        if (isConflict) {
+          const fresh = await onboardingApi.get().catch(() => null);
+          if (fresh) {
+            if (fresh.status === "COMPLETED") {
+              await onboardingApi.markProfileComplete().catch(() => undefined);
+              useAuthStore.getState().setOnboardingCompleted(true);
+              router.replace("/explore");
+              return;
+            }
+            targetVersion = fresh.version;
+            savedProfile = await onboardingApi.save({
+              version: targetVersion,
+              selections: cleanSelections,
+              places: cleanPlaces,
+              attributes: cleanAttributes,
+              freeText: cleanFreeText,
+            });
+          } else {
+            throw saveErr;
+          }
+        } else {
+          throw saveErr;
+        }
+      }
+
+      if (savedProfile) {
+        const completed = await onboardingApi.complete(savedProfile.version).catch(async (completeErr) => {
+          // If already completed or version mismatch, verify latest state
+          const latest = await onboardingApi.get().catch(() => null);
+          if (latest?.status === "COMPLETED") {
+            return latest;
+          }
+          throw completeErr;
+        });
+        setProfile(completed);
+        await onboardingApi.markProfileComplete();
+        useAuthStore.getState().setOnboardingCompleted(true);
+        router.replace("/explore");
+      }
     } catch (err) {
-      setError(getSafeErrorMessage(err, t("errors.generic")));
+      const msg = err instanceof Error ? err.message : "";
+      const rawData = typeof err === "object" && err !== null && "data" in err ? (err as { data?: unknown }).data : null;
+      const errorCode = typeof rawData === "object" && rawData !== null && "code" in rawData ? String((rawData as { code?: unknown }).code) : "";
+      const rawDetail = typeof rawData === "object" && rawData !== null && "message" in rawData ? String((rawData as { message?: unknown }).message) : "";
+      const combined = `${msg} ${errorCode} ${rawDetail}`.toLowerCase();
+
+      if (
+        combined.includes("conflict") ||
+        combined.includes("version") ||
+        combined.includes("optimistic") ||
+        combined.includes("already") ||
+        combined.includes("completed")
+      ) {
+        // If already saved or version updated elsewhere, finalize gracefully
+        try {
+          await onboardingApi.markProfileComplete();
+          useAuthStore.getState().setOnboardingCompleted(true);
+          router.replace("/explore");
+          return;
+        } catch {
+          // continue to user message
+        }
+      }
+
+      if (
+        combined.includes("invalid") ||
+        combined.includes("validation_failed") ||
+        combined.includes("budget tier") ||
+        combined.includes("daily budget") ||
+        combined.includes("unsupported") ||
+        combined.includes("answers must be provided")
+      ) {
+        setError(t("onboarding.validationFailed", { defaultValue: "Dữ liệu thiết lập chưa đầy đủ hoặc không hợp lệ. Vui lòng kiểm tra lại ngân sách và các bước trước đó." }));
+      } else {
+        setError(getSafeErrorMessage(err, t("onboarding.submitError", { defaultValue: "Không thể hoàn tất thiết lập lúc này. Vui lòng thử lại sau." })));
+      }
     } finally {
       setSaving(false);
     }
@@ -738,6 +958,113 @@ export function OnboardingWizard() {
 
             return (
               <div className="space-y-3">
+                {currentPreferenceDef.dimension === "BUDGET_TIER" && (
+                  <div className="pb-3">
+                    <>
+                      <label htmlFor="daily-budget" className="mb-2 block text-sm font-medium">
+                        {t("onboarding.dailyBudget.label")}
+                      </label>
+                      <div className="relative">
+                      <Input
+                        ref={budgetInputRef}
+                        id="daily-budget"
+                        autoComplete="off"
+                        value={!budgetComposing && validDailyBudget
+                          ? new Intl.NumberFormat("vi-VN").format(Number(dailyBudgetAmount))
+                          : dailyBudget}
+                        inputMode="numeric"
+                        required
+                        aria-label={t("onboarding.dailyBudget.label")}
+                        aria-invalid={budgetTouched && !budgetComposing && !validDailyBudget}
+                        aria-describedby={budgetTouched && !budgetComposing && !validDailyBudget ? "daily-budget-error" : undefined}
+                        placeholder={t("onboarding.dailyBudget.placeholder")}
+                        onBlur={(event) => {
+                          setBudgetTouched(true);
+                          if (budgetComposing || budgetCompositionRef.current) {
+                            budgetCompositionRef.current = false;
+                            updateBudgetInput(event.currentTarget, undefined, true);
+                            setBudgetComposing(false);
+                            return;
+                          }
+                          if (event.currentTarget.value !== dailyBudget && event.currentTarget.value.trim()) {
+                            updateBudgetInput(event.currentTarget, undefined, true);
+                            return;
+                          }
+                          if (validDailyBudget) setDailyBudget(dailyBudgetAmount);
+                        }}
+                        onCompositionStart={(event) => {
+                          budgetCompositionRef.current = true;
+                          setDailyBudget(event.currentTarget.value);
+                          setCompositionSelection({ start: event.currentTarget.selectionStart ?? 0, end: event.currentTarget.selectionEnd ?? 0 });
+                          setBudgetComposing(true);
+                        }}
+                        onCompositionUpdate={(event) => {
+                          const input = event.currentTarget;
+                          // Some Windows IMEs update the composition buffer after this event.
+                          requestAnimationFrame(() => {
+                            if (!budgetCompositionRef.current || !input.isConnected) return;
+                            setDailyBudget(input.value);
+                            setCompositionSelection({ start: input.selectionStart ?? 0, end: input.selectionEnd ?? 0 });
+                          });
+                        }}
+                        onCompositionEnd={(event) => {
+                          budgetCompositionRef.current = false;
+                          updateBudgetInput(event.currentTarget, undefined, true);
+                          setBudgetComposing(false);
+                        }}
+                        onChange={(event) => {
+                          updateBudgetInput(event.currentTarget, event.nativeEvent as InputEvent);
+                        }}
+                        onSelect={(event) => {
+                          if (budgetComposing) setCompositionSelection({
+                            start: event.currentTarget.selectionStart ?? 0,
+                            end: event.currentTarget.selectionEnd ?? 0,
+                          });
+                        }}
+                        style={compositionDisplay ? { color: "transparent", WebkitTextFillColor: "transparent", caretColor: "transparent" } : undefined}
+                        className="h-12 rounded-full pl-5 pr-20 text-sm bg-background border-border/80"
+                      />
+                      {compositionDisplay && (
+                        <span id="daily-budget-composition-view" aria-hidden="true"
+                          className="absolute inset-y-0 left-5 right-20 flex items-center overflow-hidden whitespace-pre text-sm text-foreground"
+                          onPointerDown={(event) => {
+                            // Position the native IME caret by digits, never by the added grouping marks.
+                            event.preventDefault();
+                            const range = document.caretRangeFromPoint(event.clientX, event.clientY);
+                            const input = budgetInputRef.current;
+                            if (!range || !input || !event.currentTarget.contains(range.startContainer)) return;
+                            const prefix = document.createRange();
+                            prefix.selectNodeContents(event.currentTarget);
+                            prefix.setEnd(range.startContainer, range.startOffset);
+                            const count = (prefix.toString().match(/[0-9]/g) ?? []).length;
+                            let position = 0;
+                            let seen = 0;
+                            while (position < dailyBudget.length && seen < count) {
+                              if (/[0-9]/.test(dailyBudget[position])) seen++;
+                              position++;
+                            }
+                            input.setSelectionRange(position, position);
+                            setCompositionSelection({ start: position, end: position });
+                          }}>
+                          <span>{compositionDisplay.slice(0, compositionStart)}</span>
+                          {compositionStart === compositionEnd
+                            ? <span className="h-4 w-0 border-l border-foreground" />
+                            : <span className="bg-primary/20">{compositionDisplay.slice(compositionStart, compositionEnd)}</span>}
+                          <span>{compositionDisplay.slice(compositionEnd)}</span>
+                        </span>
+                      )}
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-5 flex items-center text-sm font-semibold text-muted-foreground">
+                        {t("onboarding.dailyBudget.currency")}
+                      </span>
+                      </div>
+                      {budgetTouched && !budgetComposing && !validDailyBudget && (
+                        <p id="daily-budget-error" role="alert" className="mt-2 text-sm text-destructive">
+                          {t("onboarding.dailyBudget.invalid")}
+                        </p>
+                      )}
+                    </>
+                  </div>
+                )}
                 {allOptions.map((optionValue) => {
                   const isSelected = currentSelected.includes(optionValue);
                   const isCustom = !currentPreferenceDef.options.includes(optionValue);
@@ -807,8 +1134,8 @@ export function OnboardingWizard() {
                   );
                 })}
 
-                {/* Inline custom option text input */}
-                <div className="pt-2">
+                {currentPreferenceDef.dimension !== "BUDGET_TIER" && (
+                  <div className="pt-2">
                   <div className="flex items-center gap-2">
                     <Input
                       value={customOptionInput}
@@ -834,7 +1161,8 @@ export function OnboardingWizard() {
                       <span>{t("onboarding.customOption.add", { defaultValue: "Thêm" })}</span>
                     </Button>
                   </div>
-                </div>
+                  </div>
+                )}
               </div>
             );
           })()}

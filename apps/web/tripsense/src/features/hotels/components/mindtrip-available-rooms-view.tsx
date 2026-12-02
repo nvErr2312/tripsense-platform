@@ -17,7 +17,9 @@ import {
   Info,
   Loader2,
   AlertCircle,
+  MessageSquare,
 } from "lucide-react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/i18n";
 import { getSafeErrorMessage } from "@/services/error-sanitizer";
@@ -106,10 +108,18 @@ export function MindtripAvailableRoomsView({
         guests: guestCount,
         quantity,
       };
-      const booking = await createDirectHold(criteria,bookingIntentKey(actorId,criteria));
-      setHeldRoom(room); setHeldBooking(booking);
-      if (["CANCELLED","EXPIRED"].includes(booking.status)) clearBookingIntent(actorId,criteria);
-      if (booking.status === "CONFIRMED") setConfirmedBooking({booking,room});
+
+      // Always clear any stale cached intent key and generate a fresh UUID
+      clearBookingIntent(actorId, criteria);
+      const freshKey = crypto.randomUUID();
+      const booking = await createDirectHold(criteria, freshKey);
+      
+      setHeldRoom(room);
+      setHeldBooking(booking);
+
+      if (booking.status === "CONFIRMED") {
+        setConfirmedBooking({ booking, room });
+      }
     } catch (err: unknown) {
       const safeMsg = getSafeErrorMessage(
         err,
@@ -145,15 +155,37 @@ export function MindtripAvailableRoomsView({
 
   const hasRooms = Array.isArray(currentHotel.rooms) && currentHotel.rooms.length > 0;
 
+  React.useEffect(() => {
+    if (!hasRooms) {
+      void refreshRooms();
+    }
+  }, [hasRooms, refreshRooms]);
+
   return (
     <div className="min-h-full w-full bg-background text-foreground p-4 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 animate-in fade-in-0 duration-200">
-      {heldBooking && <HotelCheckoutReview key={heldBooking.id} booking={heldBooking} onUpdated={booking=>{
-        if (["CONFIRMED","CANCELLED","EXPIRED"].includes(booking.status)) {
-          clearBookingIntent(actorId,{roomTypeId:booking.room_type_id,checkIn:booking.check_in,checkOut:booking.check_out,guests:booking.guests,quantity:booking.quantity});
-          void refreshRooms();
-        }
-        setHeldBooking(booking); if(booking.status === "CONFIRMED" && heldRoom) setConfirmedBooking({booking,room:heldRoom});
-      }} />}
+      {heldBooking && (
+        <HotelCheckoutReview
+          key={heldBooking.id}
+          booking={heldBooking}
+          onDismiss={() => setHeldBooking(null)}
+          onUpdated={(booking) => {
+            if (["CONFIRMED", "CANCELLED", "EXPIRED", "CHECKED_OUT"].includes(booking.status)) {
+              clearBookingIntent(actorId, {
+                roomTypeId: booking.room_type_id,
+                checkIn: booking.check_in,
+                checkOut: booking.check_out,
+                guests: booking.guests,
+                quantity: booking.quantity,
+              });
+              void refreshRooms();
+            }
+            setHeldBooking(booking);
+            if (booking.status === "CONFIRMED" && heldRoom) {
+              setConfirmedBooking({ booking, room: heldRoom });
+            }
+          }}
+        />
+      )}
       {/* 1. Header Bar: Back Arrow, Hotel Mini Card, Date Badge */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
         {/* Left: Back button + Hotel Info */}
@@ -427,23 +459,35 @@ export function MindtripAvailableRoomsView({
                       </div>
                     </div>
 
-                    {/* CTA Buttons: Book + Price Alert Bell */}
+                    {/* CTA Buttons: Book / Chat + Price Alert Bell */}
                     <div className="flex items-center gap-2 pt-1">
-                      <button
-                        type="button"
-                        disabled={isBooking}
-                        onClick={() => handleBook(room)}
-                        className="flex-1 py-2.5 px-4 rounded-full bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground font-bold text-sm tracking-wide transition-all shadow-xs active:scale-[0.98] cursor-pointer text-center flex items-center justify-center gap-2"
-                      >
-                        {isBooking ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            <span>{locale === "vi" ? "Đang xử lý..." : "Booking..."}</span>
-                          </>
-                        ) : (
-                          <span>{locale === "vi" ? "Đặt ngay" : "Book"}</span>
-                        )}
-                      </button>
+                      {hotel.ownerUserId ? (
+                        <Link
+                          href={`/chat?userId=${hotel.ownerUserId}&message=${encodeURIComponent(
+                            `Chào bạn, mình muốn hỏi thông tin đặt phòng "${room.name}" tại ${hotel.name} từ ngày ${checkInDate} đến ngày ${checkOutDate} cho ${guestCount} khách. Khách sạn tư vấn giúp mình nhé!`
+                          )}`}
+                          className="flex-1 py-2.5 px-4 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs tracking-wide transition-all shadow-xs active:scale-[0.98] text-center flex items-center justify-center gap-1.5"
+                        >
+                          <MessageSquare className="h-4 w-4" />
+                          <span>{locale === "vi" ? "Nhắn tin hỏi phòng này" : "Chat to inquire this room"}</span>
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={isBooking}
+                          onClick={() => handleBook(room)}
+                          className="flex-1 py-2.5 px-4 rounded-full bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground font-bold text-sm tracking-wide transition-all shadow-xs active:scale-[0.98] cursor-pointer text-center flex items-center justify-center gap-2"
+                        >
+                          {isBooking ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              <span>{locale === "vi" ? "Đang xử lý..." : "Booking..."}</span>
+                            </>
+                          ) : (
+                            <span>{locale === "vi" ? "Đặt ngay" : "Book"}</span>
+                          )}
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => togglePriceAlert(room.id)}
@@ -596,8 +640,8 @@ export function MindtripAvailableRoomsView({
             <div className="p-4 rounded-2xl bg-muted/40 border border-border text-left space-y-2 text-xs">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Mã đặt phòng:</span>
-                <span className="font-mono font-semibold text-foreground text-[11px]">
-                  {confirmedBooking.booking.id}
+                <span className="font-mono font-bold text-foreground text-[11px] bg-primary/10 text-primary px-2 py-0.5 rounded">
+                  #TS-HTL-{confirmedBooking.booking.id.slice(0, 8).toUpperCase()}
                 </span>
               </div>
               <div className="flex justify-between">

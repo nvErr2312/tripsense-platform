@@ -1,4 +1,4 @@
-export type BusinessKind = "HOTEL" | "RESTAURANT" | "TOUR_GUIDE";
+export type BusinessKind = "HOTEL" | "RESTAURANT" | "TOUR_GUIDE" | "RENTAL_SERVICE";
 export type ApplicationState = "DRAFT" | "SUBMITTED" | "CHANGES_REQUIRED" | "APPROVED" | "REJECTED" | "WITHDRAWN";
 export type MembershipRole = "OWNER" | "MANAGER" | "STAFF";
 export type PartnerCapability =
@@ -9,7 +9,10 @@ export type PartnerCapability =
   | "RESTAURANT_MENU"
   | "GUIDE_LISTING"
   | "GUIDE_PROMOTION"
-  | "GUIDE_INQUIRY";
+  | "GUIDE_INQUIRY"
+  | "RENTAL_LISTING"
+  | "RENTAL_INVENTORY"
+  | "RENTAL_BOOKING";
 
 export interface BusinessDetailDto {
   id: string;
@@ -45,6 +48,42 @@ export interface PartnerContextDto {
   businesses: BusinessDetailDto[];
 }
 
+export interface PartnerAnalyticsRateDto { numerator: number; denominator: number; value: number }
+export interface PartnerAnalyticsMetricsDto {
+  views: number;
+  reservationRequests: number;
+  confirmationRate: PartnerAnalyticsRateDto;
+  cancellationRate: PartnerAnalyticsRateDto;
+}
+export interface PartnerAnalyticsSummaryDto {
+  businessId: string;
+  timeZone: string;
+  period: { days: number; from: string; toExclusive: string };
+  current: PartnerAnalyticsMetricsDto;
+  previous: PartnerAnalyticsMetricsDto;
+  expectedGuests: { count: number; from: string; toExclusive: string };
+  generatedAt: string;
+}
+export interface PartnerAnalyticsDashboardDto {
+  periodDays: number;
+  from: string;
+  toExclusive: string;
+  businesses: Array<{
+    businessId: string;
+    displayName: string;
+    kind: BusinessKind;
+    views: number;
+    viewsAvailable: boolean;
+    bookings: number;
+    expectedGuests: number;
+    confirmationRate?: PartnerAnalyticsRateDto | null;
+    cancellationRate?: PartnerAnalyticsRateDto | null;
+    settledPartnerEarnings: number;
+    revenueAvailable: boolean;
+    daily: Array<{ date: string; views: number; bookings: number; settledPartnerEarnings: number }>;
+  }>;
+}
+
 export interface PartnerCandidateDto {
   id: string;
   kind: BusinessKind;
@@ -72,6 +111,9 @@ export interface SubmitApplicationRequest {
 export interface ApplicationDetailDto {
   id: string;
   businessId: string;
+  businessName?: string;
+  businessKind?: "HOTEL" | "RESTAURANT" | "TOUR_GUIDE" | string;
+  ownerUserId?: string;
   submittedByUserId?: string;
   revisionNumber?: number;
   revision?: number;
@@ -117,7 +159,15 @@ export interface CommunityPublicationRequest {
   enabled: boolean;
 }
 
-export type IndicativePriceUnit = "PER_PERSON" | "PER_GROUP" | "PER_HOUR" | "PER_DAY";
+export type IndicativePriceUnit =
+  | "PERSON"
+  | "GROUP"
+  | "HOUR"
+  | "DAY"
+  | "PER_PERSON"
+  | "PER_GROUP"
+  | "PER_HOUR"
+  | "PER_DAY";
 
 export interface GuidePromotionRevisionDto {
   id: string;
@@ -417,6 +467,118 @@ export interface ManagementClaimDecisionRequest {
   reason: string;
 }
 
+export interface RestaurantMenuItemDto {
+  id?: string;
+  name: string;
+  category?: string;
+  description?: string;
+  imagePublicId?: string;
+  imageUrl?: string;
+  price: number;
+  currency?: string;
+  tags?: string[];
+  available: boolean;
+  displayOrder: number;
+}
+
+export interface RestaurantMenuImageUploadDto {
+  imagePublicId: string;
+  imageUrl: string;
+}
+
+export interface RestaurantMenuBatchRequest {
+  items: RestaurantMenuItemDto[];
+  expectedVersion?: number;
+}
+
+export interface PublicRestaurantListingDto {
+  id: string;
+  ownerUserId?: string;
+  displayName: string;
+  address?: string;
+  destination?: string;
+  openingHours?: string;
+  cuisineTags?: string[];
+  menu: RestaurantMenuItemDto[];
+  publicEmail?: string;
+  publicPhone?: string;
+  verifiedPartner?: boolean;
+  acceptingNew?: boolean;
+  badgeLabel?: string;
+}
+
+export interface PublicHotelListingDto {
+  id: string;
+  ownerUserId: string;
+  displayName: string;
+  address?: string;
+  destination?: string;
+  checkInTime?: string;
+  checkOutTime?: string;
+  publicEmail?: string;
+  publicPhone?: string;
+  verifiedPartner: boolean;
+  acceptingNew: boolean;
+  badgeLabel?: string | null;
+  propertyId?: string;
+  hasDirectInventory: boolean;
+  minPricePerNight?: number | null;
+}
+
+export interface PublicHotelRoomDto {
+  id: string;
+  propertyId: string;
+  name: string;
+  description?: string;
+  capacity: number;
+  pricePerNight: number;
+  availableRooms: number;
+  currency?: string;
+  cancellationPolicy?: string;
+}
+
+export interface RestaurantReservationDto {
+  id: string;
+  businessId: string;
+  businessName: string;
+  businessNameSnapshot?: string | null;
+  customerId: string;
+  customerEmail?: string | null;
+  customerName?: string | null;
+  startAt: string;
+  timeZone: string;
+  adults: number;
+  children: number;
+  notes?: string | null;
+  state: "REQUESTED" | "CONFIRMED" | "REJECTED" | "CANCELLED";
+  cancellationReason?: string | null;
+  decisionReason?: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateRestaurantReservationRequest {
+  startAt: string;
+  timeZone: string;
+  adults: number;
+  children: number;
+  notes?: string;
+}
+
+export interface RestaurantReservationDecisionRequest {
+  expectedVersion: number;
+  decision: "CONFIRM" | "REJECT" | "CANCEL";
+  reason?: string;
+}
+
+export interface CancelRestaurantReservationRequest {
+  expectedVersion: number;
+  reason?: string;
+}
+
+
+
 export interface TaxonomyItem {
   id: string;
   name: string;
@@ -427,4 +589,209 @@ export interface GuideTaxonomyData {
   skills: TaxonomyItem[];
   areas: TaxonomyItem[];
   topics: TaxonomyItem[];
+}
+
+export interface PartnerNotificationDto {
+  id: string;
+  eventId?: string;
+  eventType?: string;
+  businessId?: string;
+  title?: string;
+  message: string;
+  read?: boolean;
+  readAt?: string | null;
+  targetUri?: string;
+  createdAt: string;
+}
+
+export type SubscriptionStatus = "TRIAL" | "ACTIVE" | "EXPIRED" | "SUSPENDED";
+
+export interface PartnerSubscriptionPlanDto {
+  planId: string;
+  businessKind: BusinessKind;
+  name: string;
+  durationDays: number;
+  priceVnd: number;
+  originalPriceVnd?: number;
+  discountPercent?: number;
+  tagline?: string;
+  badgeLabel?: string;
+  displayOrder: number;
+}
+
+export interface PartnerSubscriptionDto {
+  businessId: string;
+  businessKind: BusinessKind;
+  status: SubscriptionStatus;
+  currentPlan?: PartnerSubscriptionPlanDto | null;
+  validFrom?: string | null;
+  validTo?: string | null;
+  daysRemaining: number;
+  isActive: boolean;
+  badgeLabel?: string | null;
+}
+
+export interface SubscriptionCheckoutRequest {
+  planId: string;
+  returnUrl?: string;
+  cancelUrl?: string;
+}
+
+export interface SubscriptionCheckoutResponse {
+  orderId: string;
+  orderCode: number;
+  planId: string;
+  planName: string;
+  amount: number;
+  qrCode?: string;
+  paymentUrl?: string;
+  paymentStatus: string;
+}
+
+
+
+export type RentalCategory =
+  | "CAR_4_SEATS"
+  | "CAR_7_SEATS"
+  | "MOTORBIKE_SCOOTER"
+  | "MOTORBIKE_MANUAL"
+  | "BICYCLE"
+  | "CAMPING_GEAR"
+  | "WATER_SPORTS"
+  | "OTHER";
+
+export type RentalBookingStatus =
+  | "PENDING"
+  | "CONFIRMED"
+  | "IN_USE"
+  | "RETURNED"
+  | "CANCELLED"
+  | "REJECTED";
+
+export type PickupOption =
+  | "STORE_PICKUP"
+  | "DOOR_DELIVERY"
+  | "BOTH"
+  | "PICKUP_AT_STORE"
+  | "DELIVERY_TO_LOCATION";
+
+export interface RentalItemDto {
+  id: string;
+  businessId: string;
+  name: string;
+  category: RentalCategory;
+  subcategory?: string | null;
+  description?: string | null;
+  thumbnailUrl?: string | null;
+  images: string[];
+  pricePerHour?: number | null;
+  pricePerDay: number;
+  depositAmount: number;
+  depositPolicy?: string | null;
+  totalInventory: number;
+  availableInventory?: number;
+  deliveryAvailable?: boolean;
+  pickupOption: PickupOption;
+  deliveryFee?: number | null;
+  specifications: Record<string, unknown>;
+  isActive?: boolean;
+  active?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicRentalListingDto {
+  id: string;
+  ownerUserId: string;
+  displayName: string;
+  address?: string;
+  destination?: string;
+  openingHours?: string;
+  placeId?: string | null;
+  publicEmail?: string | null;
+  publicPhone?: string | null;
+  verifiedPartner: boolean;
+  acceptingNew: boolean;
+  badgeLabel?: string | null;
+  hasDirectInventory: boolean;
+  minPricePerDay?: number | null;
+  items: RentalItemDto[];
+}
+
+export interface CreateRentalItemRequest {
+  name: string;
+  category: RentalCategory;
+  description?: string;
+  thumbnailUrl?: string;
+  images?: string[];
+  pricePerHour?: number;
+  pricePerDay: number;
+  depositAmount?: number;
+  totalInventory: number;
+  deliveryAvailable?: boolean;
+  pickupOption?: PickupOption;
+  deliveryFee?: number;
+  specifications?: Record<string, unknown>;
+  isActive?: boolean;
+}
+
+export interface UpdateRentalItemRequest {
+  name?: string;
+  category?: RentalCategory;
+  description?: string;
+  thumbnailUrl?: string;
+  images?: string[];
+  pricePerHour?: number;
+  pricePerDay?: number;
+  depositAmount?: number;
+  totalInventory?: number;
+  deliveryAvailable?: boolean;
+  pickupOption?: PickupOption;
+  deliveryFee?: number;
+  specifications?: Record<string, unknown>;
+  active?: boolean;
+  isActive?: boolean;
+}
+
+export interface RentalBookingOrderDto {
+  id: string;
+  bookingCode: string;
+  businessId: string;
+  businessName?: string | null;
+  rentalItemId: string;
+  rentalItemName: string;
+  rentalCategory: RentalCategory;
+  rentalThumbnailUrl?: string | null;
+  customerUserId: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string | null;
+  pickupOption: PickupOption;
+  deliveryAddress?: string | null;
+  pickupAt: string;
+  returnAt: string;
+  quantity: number;
+  unitPrice: number;
+  totalAmount: number;
+  depositAmount: number;
+  status: RentalBookingStatus;
+  specialRequests?: string | null;
+  rejectionReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateRentalBookingRequest {
+  businessId?: string;
+  rentalItemId: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail?: string;
+  pickupOption: PickupOption;
+  deliveryAddress?: string;
+  pickupAt: string;
+  returnAt: string;
+  quantity: number;
+  customerNote?: string;
+  specialRequests?: string;
 }

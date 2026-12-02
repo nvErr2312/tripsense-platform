@@ -119,6 +119,31 @@ services:
       retries: 12
     restart: unless-stopped
 
+  loki:
+    image: grafana/loki:3.5.0
+    profiles: ["observability"]
+    container_name: tripsense-loki
+    command: -config.file=/etc/loki/config.yml
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./deploy/observability/loki-config.yml:/etc/loki/config.yml:ro
+      - loki_data:/loki
+    restart: unless-stopped
+
+  promtail:
+    image: grafana/promtail:3.5.0
+    profiles: ["observability"]
+    container_name: tripsense-promtail
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+      - ./deploy/observability/promtail-config.yml:/etc/promtail/config.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    restart: unless-stopped
+
   # =========================
   # EUREKA DISCOVERY SERVER
   # =========================
@@ -157,12 +182,14 @@ services:
     environment:
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379}
       SOCIAL_RATE_LIMIT_ENABLED: "true"
       EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
       AI_RESPONSE_TIMEOUT: ${AI_RESPONSE_TIMEOUT:-300s}
       GATEWAY_HTTPCLIENT_RESPONSE_TIMEOUT: ${GATEWAY_HTTPCLIENT_RESPONSE_TIMEOUT:-300s}
       AI_SERVICE_V2_URL: ${AI_SERVICE_V2_URL:-http://ai-service:8089}
+      OBSERVABILITY_LOGS_ENABLED: ${OBSERVABILITY_LOGS_ENABLED:-false}
+      LOKI_BASE_URL: ${LOKI_BASE_URL:-http://loki:3100}
     depends_on:
       discovery-server:
         condition: service_healthy
@@ -191,15 +218,25 @@ services:
       - path: ./env/.env
         required: false
     environment:
-      MONGODB_URI: ${MONGODB_URI:-mongodb://mongodb:27017/tripsense_places}
+      MONGODB_URI: ${DOCKER_MONGODB_URI:-mongodb://mongodb:27017/tripsense_places}
       MONGODB_DATABASE: ${MONGODB_DATABASE:-tripsense_places}
+      PLACE_ADMIN_CATALOG_WRITES_ENABLED: ${PLACE_ADMIN_CATALOG_WRITES_ENABLED:-true}
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379}
       SERVER_PORT: 8082
       ZIOMAP_BASE_URL: https://ziomap-api.socibi.com
       ZIOMAP_PHOTO_DISPLAY_APPROVED: ${ZIOMAP_PHOTO_DISPLAY_APPROVED:-true}
+      ZIOMAP_PHOTO_PERSISTENCE_APPROVED: ${ZIOMAP_PHOTO_PERSISTENCE_APPROVED:-false}
+      ZIOMAP_PHOTO_PERSISTENCE_LICENSE_EVIDENCE_URL: ${ZIOMAP_PHOTO_PERSISTENCE_LICENSE_EVIDENCE_URL:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      CLOUDINARY_PLACE_FOLDER_PREFIX: ${CLOUDINARY_PLACE_FOLDER_PREFIX:-${CLOUDINARY_PLACE_FOLDER:-tripsense/places}}
+      PLACE_LAZY_PHOTO_LIMIT: ${PLACE_LAZY_PHOTO_LIMIT:-3}
+      RECOMMENDATION_SERVICE_URL: ${RECOMMENDATION_SERVICE_URL:-http://recommendation-service:8088}
       RECOMMENDATION_INTERNAL_API_KEY: ${RECOMMENDATION_INTERNAL_API_KEY:-}
+      PLACE_RECOMMENDATION_INDEXING_ENABLED: ${RECOMMENDATION_SEMANTIC_ENABLED:-false}
       EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
       EUREKA_CLIENT_ENABLED: "true"
       EUREKA_REGISTER: "true"
@@ -233,18 +270,23 @@ services:
       RECOMMENDATION_DB_NAME: ${RECOMMENDATION_DB_NAME:-tripsense_recommendation}
       RECOMMENDATION_DB_USER: ${RECOMMENDATION_DB_USER:-postgres}
       RECOMMENDATION_DB_PASS: ${RECOMMENDATION_DB_PASS:-123456}
+      RECOMMENDATION_DATASOURCE_URL: ${DOCKER_RECOMMENDATION_DATASOURCE_URL:-jdbc:postgresql://recommendation-db:5432/tripsense_recommendation}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379}
       PLACE_SERVICE_URL: http://place-service:8082
       CONTEXT_SERVICE_URL: http://context-service:8087
       TRIP_SERVICE_URL: http://trip-service:8084
       USER_SERVICE_URL: http://user-service:8081
-      QDRANT_URL: http://qdrant:6333
+      QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
       EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET must be set; run Docker Compose with --env-file env/.env}
       RECOMMENDATION_INTERNAL_API_KEY: ${RECOMMENDATION_INTERNAL_API_KEY:-}
+      RECOMMENDATION_SEMANTIC_ENABLED: ${RECOMMENDATION_SEMANTIC_ENABLED:-false}
       RECOMMENDATION_CACHE_KEY_SECRET: ${RECOMMENDATION_CACHE_KEY_SECRET:-}
+      RECOMMENDATION_MEDIA_READY_ONLY: ${RECOMMENDATION_MEDIA_READY_ONLY:-false}
+      RECOMMENDATION_MEDIA_MINIMUM_READY_CANDIDATES: ${RECOMMENDATION_MEDIA_MINIMUM_READY_CANDIDATES:-20}
+      RECOMMENDATION_MEDIA_MINIMUM_COVERAGE: ${RECOMMENDATION_MEDIA_MINIMUM_COVERAGE:-0.95}
     depends_on:
       recommendation-db:
         condition: service_healthy
@@ -311,13 +353,14 @@ services:
       - path: ./env/.env
         required: false
     environment:
-      USER_DATASOURCE_URL: ${USER_DATASOURCE_URL:-jdbc:postgresql://db:5432/tripsense_user}
+      USER_DATASOURCE_URL: ${DOCKER_USER_DATASOURCE_URL:-jdbc:postgresql://db:5432/tripsense_user}
       USER_DB_HOST: db
       USER_DB_PORT: "5432"
       USER_DB_USER: ${USER_DB_USER:-postgres}
       USER_DB_PASS: ${USER_DB_PASS:-123456}
       EMAIL_SERVICE_URL: http://mail-service:8082
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLOCK_SKEW_SECONDS: ${GOOGLE_CLOCK_SKEW_SECONDS:-86400}
       EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
       EUREKA_CLIENT_ENABLED: "true"
       EUREKA_REGISTER: "true"
@@ -357,7 +400,7 @@ services:
         required: false
     environment:
       CONTEXT_SERVICE_PORT: "8087"
-      CONTEXT_DATASOURCE_URL: ${CONTEXT_DATASOURCE_URL:-jdbc:postgresql://context-db:5432/tripsense_context}
+      CONTEXT_DATASOURCE_URL: ${DOCKER_CONTEXT_DATASOURCE_URL:-jdbc:postgresql://context-db:5432/tripsense_context}
       CONTEXT_DB_HOST: context-db
       CONTEXT_DB_PORT: "5432"
       CONTEXT_DB_NAME: ${CONTEXT_DB_NAME:-tripsense_context}
@@ -383,7 +426,8 @@ services:
       - path: ./env/.env
         required: false
     environment:
-      TRIP_DATASOURCE_URL: ${TRIP_DATASOURCE_URL:-jdbc:postgresql://trip-db:5432/tripsense_trip}
+      TRIP_DATASOURCE_URL: ${DOCKER_TRIP_DATASOURCE_URL:-jdbc:postgresql://trip-db:5432/tripsense_trip}
+      HOTEL_JOBS_ENABLED: ${HOTEL_JOBS_ENABLED:-false}
       HOTEL_DEMO_PAYMENTS_ENABLED: ${HOTEL_DEMO_PAYMENTS_ENABLED:-false}
       PAYOS_ENABLED: ${PAYOS_ENABLED:-true}
       PAY_OS_CLIENT_ID: ${PAY_OS_CLIENT_ID:-}
@@ -395,11 +439,17 @@ services:
       TRIP_DB_PORT: "5432"
       TRIP_DB_USER: ${TRIP_DB_USER:-postgres}
       TRIP_DB_PASS: ${TRIP_DB_PASS:-123456}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      CLOUDINARY_PARTNER_FOLDER: ${CLOUDINARY_PARTNER_FOLDER:-tripsense/partners}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET must be set; run Docker Compose with --env-file env/.env}
       AI_TRIP_COMMIT_SECRET: ${AI_TRIP_COMMIT_SECRET:?AI_TRIP_COMMIT_SECRET must be set; run Docker Compose with --env-file env/.env}
+      COMMUNITY_IMPORT_INTERNAL_KEY: ${COMMUNITY_IMPORT_INTERNAL_KEY:?COMMUNITY_IMPORT_INTERNAL_KEY must be set; run Docker Compose with --env-file env/.env}
+      SOCIAL_SERVICE_URL: http://social-service:8086
       PLACE_SERVICE_URL: http://place-service:8082
       EMAIL_SERVICE_URL: http://mail-service:8082
       WEB_APP_URL: ${WEB_APP_URL:-http://localhost:3000}
@@ -433,18 +483,20 @@ services:
       - path: ./env/.env
         required: true
     environment:
-      SOCIAL_DATASOURCE_URL: ${SOCIAL_DATASOURCE_URL:-jdbc:postgresql://social-db:5432/tripsense_social}
+      SOCIAL_DATASOURCE_URL: ${DOCKER_SOCIAL_DATASOURCE_URL:-jdbc:postgresql://social-db:5432/tripsense_social}
       SOCIAL_DB_HOST: social-db
       SOCIAL_DB_PORT: "5432"
       SOCIAL_DB_NAME: ${SOCIAL_DB_NAME:-tripsense_social}
       SOCIAL_DB_USER: ${SOCIAL_DB_USER:-postgres}
       SOCIAL_DB_PASS: ${SOCIAL_DB_PASS:-123456}
       REDIS_HOST: redis
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379}
       USER_SERVICE_URL: http://user-service:8081
       TRIP_SERVICE_URL: http://trip-service:8084
       PLACE_SERVICE_URL: http://place-service:8082
       COMMUNITY_REVIEWS_WRITE_ENABLED: ${COMMUNITY_REVIEWS_WRITE_ENABLED:-false}
+      COMMUNITY_IMPORT_INTERNAL_KEY: ${COMMUNITY_IMPORT_INTERNAL_KEY:?COMMUNITY_IMPORT_INTERNAL_KEY must be set; run Docker Compose with --env-file env/.env}
+      COMMUNITY_SAVED_CURSOR_SECRET: ${COMMUNITY_SAVED_CURSOR_SECRET:?COMMUNITY_SAVED_CURSOR_SECRET must be set; run Docker Compose with --env-file env/.env}
       EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
       EUREKA_CLIENT_ENABLED: "true"
       EUREKA_REGISTER: "true"
@@ -489,6 +541,10 @@ services:
       AI_TRIP_COMMIT_SECRET: ${AI_TRIP_COMMIT_SECRET:?AI_TRIP_COMMIT_SECRET must be set; run Docker Compose with --env-file env/.env}
       PLACE_SERVICE_URL: http://place-service:8082
       TRIP_SERVICE_URL: http://trip-service:8084
+      USER_SERVICE_URL: http://user-service:8081
+      CONTEXT_SERVICE_URL: http://context-service:8087
+      RECOMMENDATION_SERVICE_URL: http://recommendation-service:8088
+      RECOMMENDATION_TIMEOUT_MS: ${RECOMMENDATION_TIMEOUT_MS:-4000}
       ALLOWED_ORIGINS: "http://localhost:3000,http://localhost:3001,http://localhost:8080"
     depends_on:
       ai-db:
@@ -498,6 +554,12 @@ services:
       place-service:
         condition: service_started
       trip-service:
+        condition: service_started
+      user-service:
+        condition: service_started
+      context-service:
+        condition: service_started
+      recommendation-service:
         condition: service_started
     ports:
       - "8089:8089"
@@ -528,3 +590,4 @@ volumes:
   ai_postgres_data:
   recommendation_postgres_data:
   qdrant_data:
+  loki_data:

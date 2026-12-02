@@ -8,20 +8,21 @@ import {
   CheckCircle2,
   Info,
   Star,
-  Utensils,
-  Coffee,
-  Waves,
-  Landmark,
-  Compass,
-  ImageOff,
   ChevronLeft,
   ChevronRight,
-  Hotel,
 } from "lucide-react";
 import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 import type { Place } from "../types";
-import { approvedPhotoGallery } from "../utils/approved-photo";
+import { loadPlacePhotoGallery } from "../services/place-photo-enrichment";
+import {
+  approvedPhotoGallery,
+  freshApprovedPhotoGallery,
+} from "../utils/approved-photo";
+import {
+  PlaceCategoryIcon,
+  PlacePhotoFallback,
+} from "./place-photo-fallback";
 
 export interface MindtripPlaceCardProps {
   place: Place;
@@ -35,20 +36,6 @@ export interface MindtripPlaceCardProps {
   /** Optional override for the price/status row (row 4). When provided, replaces default price text. */
   priceLabel?: React.ReactNode;
   className?: string;
-}
-
-function CategoryIcon({ category = "" }: { category?: string }) {
-  const className = "h-3.5 w-3.5 text-muted-foreground/80 shrink-0";
-  const text = category.toLowerCase();
-  if (/cà phê|cafe|coffee/i.test(text)) return <Coffee className={className} />;
-  if (/ăn|quán|bún|phở|mì|cơm|bánh|lẩu|restaurant|food|ẩm thực|nướng|pizza|vietnamese/i.test(text))
-    return <Utensils className={className} />;
-  if (/biển|bãi|beach|sea|đảo|ocean/i.test(text)) return <Waves className={className} />;
-  if (/chùa|temple|pagoda|linh ứng|tháp|nhà thờ|di tích|lăng|heritage|museum/i.test(text))
-    return <Landmark className={className} />;
-  if (/stay|hotel|resort|khách sạn|khu nghỉ|bungalow|villa|lodging/i.test(text))
-    return <Hotel className={className} />;
-  return <Compass className={className} />;
 }
 
 function formatRating(rating?: number, locale: string = "en"): string {
@@ -82,7 +69,29 @@ function MindtripPlaceCardComponent({
   className,
 }: MindtripPlaceCardProps) {
   const { t, locale } = useTranslation();
+  const visibilityRef = React.useRef<HTMLDivElement>(null);
   const [photoIndex, setPhotoIndex] = React.useState(0);
+  const [failedPhotoUrls, setFailedPhotoUrls] = React.useState<Set<string>>(
+    () => new Set(),
+  );
+  const [loadedPhotos, setLoadedPhotos] = React.useState(() =>
+    freshApprovedPhotoGallery(place),
+  );
+
+  React.useEffect(() => {
+    setPhotoIndex(0);
+    setFailedPhotoUrls(new Set());
+    setLoadedPhotos(freshApprovedPhotoGallery(place));
+  }, [place.id]);
+  const [priceCheckedAt] = React.useState(() => Date.now());
+  const evidence = place.priceEvidence;
+  const evidenceTime = evidence ? Date.parse(evidence.observedAt) : NaN;
+  const hasSourcedPrice = evidence && Number.isSafeInteger(evidence.amountVnd)
+    && evidence.amountVnd >= 0 && evidence.amountVnd <= 1_000_000_000
+    && ["PER_PERSON_VISIT", "PER_PERSON_NIGHT"].includes(evidence.basis)
+    && /^https:\/\//i.test(evidence.sourceUrl)
+    && Number.isFinite(evidenceTime) && evidenceTime <= priceCheckedAt
+    && evidenceTime >= priceCheckedAt - 30 * 24 * 60 * 60 * 1000;
 
   const primaryCategory =
     place.categories?.[0] || t("places.defaultCategory", { defaultValue: "Place" });
@@ -105,31 +114,90 @@ function MindtripPlaceCardComponent({
     );
   }, [place.categories, place.name]);
 
-  const displayPhotos = React.useMemo(() => {
-    return approvedPhotoGallery(
+  const photosEnabled = process.env.NEXT_PUBLIC_PLACE_PHOTOS_ENABLED === "true";
+  const freshPlacePhotos = React.useMemo(
+    () => freshApprovedPhotoGallery(place),
+    [place],
+  );
+  const candidatePhotos = React.useMemo(
+    () =>
+      photosEnabled
+        ? loadedPhotos.length > 0
+          ? loadedPhotos
+          : freshPlacePhotos
+        : approvedPhotoGallery(
+            place.photoGallery,
+            place.primaryPhoto,
+            place.photos,
+          ),
+    [
+      freshPlacePhotos,
+      loadedPhotos,
+      photosEnabled,
       place.photoGallery,
       place.primaryPhoto,
       place.photos,
-    );
-  }, [
-    place.photoGallery,
-    place.primaryPhoto,
-    place.photos,
-  ]);
+    ],
+  );
+  const displayPhotos = React.useMemo(
+    () => candidatePhotos.filter((photo) => !failedPhotoUrls.has(photo.url)),
+    [candidatePhotos, failedPhotoUrls],
+  );
 
-  const safePhotoIndex = displayPhotos.length > 0
-    ? Math.min(photoIndex, displayPhotos.length - 1)
+  React.useEffect(() => {
+    if (!photosEnabled || freshPlacePhotos.length > 0) return;
+    const element = visibilityRef.current;
+    if (!element) return;
+
+    let active = true;
+    let requested = false;
+    const requestPhotos = () => {
+      if (requested) return;
+      requested = true;
+      void loadPlacePhotoGallery(place).then((photos) => {
+        if (active && photos.length > 0) setLoadedPhotos(photos);
+      });
+    };
+
+    if (typeof IntersectionObserver === "undefined") {
+      requestPhotos();
+    } else {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            requestPhotos();
+            observer.disconnect();
+          }
+        },
+        { rootMargin: "200px" },
+      );
+      observer.observe(element);
+      return () => {
+        active = false;
+        observer.disconnect();
+      };
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [freshPlacePhotos.length, photosEnabled, place]);
+
+  const validPhotos = displayPhotos;
+
+  const safePhotoIndex = validPhotos.length > 0
+    ? Math.min(photoIndex, validPhotos.length - 1)
     : 0;
-  const currentPhoto = displayPhotos[safePhotoIndex];
+  const currentPhoto = validPhotos[safePhotoIndex];
 
   const handlePrevPhoto = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setPhotoIndex((prev) => (prev > 0 ? prev - 1 : displayPhotos.length - 1));
+    setPhotoIndex((prev) => (prev > 0 ? prev - 1 : validPhotos.length - 1));
   };
 
   const handleNextPhoto = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setPhotoIndex((prev) => (prev < displayPhotos.length - 1 ? prev + 1 : 0));
+    setPhotoIndex((prev) => (prev < validPhotos.length - 1 ? prev + 1 : 0));
   };
 
   const handleToggleFav = (e: React.MouseEvent) => {
@@ -149,6 +217,7 @@ function MindtripPlaceCardComponent({
 
   return (
     <div
+      ref={visibilityRef}
       onClick={onClick}
       role="button"
       tabIndex={0}
@@ -180,18 +249,24 @@ function MindtripPlaceCardComponent({
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             unoptimized
             className="object-cover transition-transform duration-500 group-hover:scale-105"
+            onError={() => {
+              setFailedPhotoUrls((previous) => {
+                const next = new Set(previous);
+                next.add(currentPhoto.url);
+                return next;
+              });
+            }}
           />
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-muted text-muted-foreground">
-            <ImageOff className="h-6 w-6" aria-hidden="true" />
-            <span className="text-xs">
-              {t("places.noLicensedPhotos", { defaultValue: "No photos available" })}
-            </span>
-          </div>
+          <PlacePhotoFallback
+            primaryType={place.primaryType}
+            categories={place.categories}
+            variant="card"
+          />
         )}
 
         {/* Carousel Left / Right Navigation Arrows */}
-        {displayPhotos.length > 1 && (
+        {validPhotos.length > 1 && (
           <>
             <button
               type="button"
@@ -262,9 +337,9 @@ function MindtripPlaceCardComponent({
         )}
 
         {/* Pagination Dots (Center Bottom) */}
-        {displayPhotos.length > 1 && (
+        {validPhotos.length > 1 && (
           <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10 pointer-events-none">
-            {displayPhotos.slice(0, 5).map((_, idx) => (
+            {validPhotos.slice(0, 5).map((_, idx) => (
               <span
                 key={idx}
                 className={cn(
@@ -307,7 +382,12 @@ function MindtripPlaceCardComponent({
 
         {/* Row 2: Category with Icon */}
         <div className="flex items-center gap-1.5 text-xs sm:text-[13px] text-muted-foreground">
-          <CategoryIcon category={primaryCategory} />
+          <PlaceCategoryIcon
+            primaryType={place.primaryType}
+            category={primaryCategory}
+            categories={place.categories}
+            className="h-3.5 w-3.5 text-muted-foreground/80 shrink-0"
+          />
           <span className="capitalize line-clamp-1">
             {primaryCategory.replace(/_/g, " ")}
           </span>
@@ -321,6 +401,17 @@ function MindtripPlaceCardComponent({
         {/* Row 4: Price Level / Nightly Rate */}
         {priceLabel ? (
           <div>{priceLabel}</div>
+        ) : hasSourcedPrice ? (
+          <p className="text-xs sm:text-[13px] text-muted-foreground font-medium">
+            <a href={evidence.sourceUrl} target="_blank" rel="noopener noreferrer"
+              onClick={(event) => event.stopPropagation()}
+              title={place.dailyBudgetExceeded ? t("places.dailyBudget.exceeded") : undefined}>
+              {t(evidence.basis === "PER_PERSON_NIGHT" ? "places.dailyBudget.perNight" : "places.dailyBudget.perVisit", {
+                amount: new Intl.NumberFormat(locale).format(evidence.amountVnd),
+              })}
+              {place.dailyBudgetExceeded && ` · ${t("places.dailyBudget.exceeded")}`}
+            </a>
+          </p>
         ) : (
           <p className="text-xs sm:text-[13px] text-muted-foreground font-medium">
             {isStay ? (locale === "vi" ? "Liên hệ đặt phòng" : "Contact for rates") : "$$"}

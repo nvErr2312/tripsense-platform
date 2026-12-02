@@ -21,10 +21,23 @@ import org.springframework.http.HttpStatus;
 @Configuration
 class GatewayRoutesConfig {
 
+  @Bean
+  AdminLogsGatewayFilter adminLogsGatewayFilter(
+      com.fasterxml.jackson.databind.ObjectMapper objectMapper,
+      @Value("${tripsense.observability.logs.enabled:false}") boolean enabled,
+      @Value("${tripsense.observability.loki.base-url:http://loki:3100}") String lokiBaseUrl) {
+    return new AdminLogsGatewayFilter(
+        org.springframework.web.reactive.function.client.WebClient.builder(),
+        objectMapper,
+        enabled,
+        lokiBaseUrl);
+  }
+
   static final String BLOCK_INTERNAL_ROUTE_ID = "block-internal-endpoints";
   static final String COLLECTION_WRITES_ROUTE_ID = "place-collection-writes";
   static final String SAVED_MEMBERSHIP_WRITES_ROUTE_ID = "saved-membership-writes";
   static final String TRIP_PLACE_WRITES_ROUTE_ID = "trip-place-writes";
+  static final String COMMUNITY_TRIP_IMPORT_ROUTE_ID = "community-trip-import";
   static final String REVIEW_WRITES_ROUTE_ID = "community-review-writes";
   static final String REVIEW_READS_ROUTE_ID = "community-review-reads";
 
@@ -76,6 +89,8 @@ class GatewayRoutesConfig {
       @Qualifier("savedMembershipWriteRateLimiter")
           RedisRateLimiter savedMembershipWriteRateLimiter,
       @Qualifier("tripPlaceWriteRateLimiter") RedisRateLimiter tripPlaceWriteRateLimiter,
+      @Qualifier("communityTripImportRateLimiter")
+          RedisRateLimiter communityTripImportRateLimiter,
       @Qualifier("reviewWriteRateLimiter") RedisRateLimiter reviewWriteRateLimiter,
       @Qualifier("reviewReadRateLimiter") RedisRateLimiter reviewReadRateLimiter,
       @Qualifier("clientIpKeyResolver") KeyResolver clientIpKeyResolver,
@@ -91,6 +106,7 @@ class GatewayRoutesConfig {
           String aiServiceUrl) {
     return routes
         .routes()
+        .route("admin-system-logs", route -> route.path("/api/ops/logs").uri("no://op"))
         .route("hotel-reservations", route -> route.path("/api/hotels/**")
             .filters(filters -> filters.setResponseHeader("Cache-Control", "no-store")
                 .requestRateLimiter(config -> {
@@ -149,6 +165,57 @@ class GatewayRoutesConfig {
                                 }))
                     .uri(PLACE_SERVICE_URI))
         .route(
+            "place-admin-reverse-geocode",
+            route ->
+                route
+                    .path("/api/places/admin/catalog/reverse-geocode")
+                    .and()
+                    .method(HttpMethod.GET)
+                    .filters(filters -> filters
+                        .setResponseHeader("Cache-Control", "no-store")
+                        .requestRateLimiter(config -> {
+                          config.setRateLimiter(placeRedisRateLimiter);
+                          config.setKeyResolver(authenticatedActorKeyResolver);
+                          config.setDenyEmptyKey(true);
+                        }))
+                    .uri(PLACE_SERVICE_URI))
+        .route(
+            "place-admin-catalog-writes",
+            route ->
+                route
+                    .path("/api/places/admin/catalog", "/api/places/admin/catalog/**")
+                    .and()
+                    .method(HttpMethod.POST, HttpMethod.PUT, HttpMethod.DELETE)
+                    .filters(
+                        filters ->
+                            filters
+                                .setRequestSize(256L * 1024)
+                                .requestRateLimiter(
+                                    config -> {
+                                      config.setRateLimiter(placeRedisRateLimiter);
+                                      config.setKeyResolver(authenticatedActorKeyResolver);
+                                      config.setDenyEmptyKey(true);
+                                    }))
+                    .uri(PLACE_SERVICE_URI))
+        .route(
+            "place-media-admin-upload",
+            route ->
+                route
+                    .path("/api/places/admin/*/media")
+                    .and()
+                    .method(HttpMethod.POST)
+                    .filters(
+                        filters ->
+                            filters
+                                .setRequestSize(11L * 1024 * 1024)
+                                .requestRateLimiter(
+                                    config -> {
+                                      config.setRateLimiter(placeRedisRateLimiter);
+                                      config.setKeyResolver(authenticatedActorKeyResolver);
+                                      config.setDenyEmptyKey(true);
+                                    }))
+                    .uri(PLACE_SERVICE_URI))
+        .route(
             PLACE_SERVICE_ROUTE_ID,
             route -> {
               var r = route.path(PLACE_SERVICE_PATH);
@@ -183,6 +250,19 @@ class GatewayRoutesConfig {
                                 .setResponseHeader("X-Accel-Buffering", "no"))
                     .uri(TRIP_SERVICE_URI))
         .route(
+            "partner-notifications-stream",
+            route ->
+                route
+                    .path("/api/partners/notifications/events")
+                    .and()
+                    .method(HttpMethod.GET)
+                    .filters(
+                        filters ->
+                            filters
+                                .setResponseHeader("Cache-Control", "no-store")
+                                .setResponseHeader("X-Accel-Buffering", "no"))
+                    .uri(TRIP_SERVICE_URI))
+        .route(
             TRIP_PLACE_WRITES_ROUTE_ID,
             route ->
                 route
@@ -199,6 +279,46 @@ class GatewayRoutesConfig {
                                 }))
                     .uri(TRIP_SERVICE_URI))
         .route(
+            COMMUNITY_TRIP_IMPORT_ROUTE_ID,
+            route ->
+                route
+                    .path("/api/trips/imports/community-shares/*")
+                    .and()
+                    .method(HttpMethod.POST)
+                    .filters(
+                        filters ->
+                            filters
+                                .setResponseHeader("Cache-Control", "private, no-store")
+                                .requestRateLimiter(
+                                    config -> {
+                                      config.setRateLimiter(communityTripImportRateLimiter);
+                                      config.setKeyResolver(authenticatedActorKeyResolver);
+                                      config.setDenyEmptyKey(true);
+                                    }))
+                    .uri(TRIP_SERVICE_URI))
+        .route(
+            "partner-restaurant-menu-image-upload",
+            route -> route
+                .path("/api/partners/businesses/*/restaurant-menu/images")
+                .and()
+                .method(HttpMethod.POST)
+                .filters(filters -> filters.setRequestSize(6L * 1024 * 1024))
+                .uri(TRIP_SERVICE_URI))
+        .route(
+            "partner-restaurant-view-tracking",
+            route -> route
+                .path("/api/restaurants/*/views")
+                .and()
+                .method(HttpMethod.POST)
+                .filters(filters -> filters
+                    .setResponseHeader("Cache-Control", "no-store")
+                    .requestRateLimiter(config -> {
+                      config.setRateLimiter(placeRedisRateLimiter);
+                      config.setKeyResolver(clientIpKeyResolver);
+                      config.setDenyEmptyKey(true);
+                    }))
+                .uri(TRIP_SERVICE_URI))
+        .route(
             TRIP_SERVICE_ROUTE_ID,
             route ->
                 route
@@ -211,10 +331,21 @@ class GatewayRoutesConfig {
                         "/api/guide-taxonomy",
                         "/api/partner-listings/**",
                         "/api/public/restaurants/**",
+                        "/api/public/hotels/**",
+                        "/api/public/rentals/**",
+                        "/api/restaurants/**",
+                        "/api/restaurant-reservation-requests/**",
+                        "/api/me/restaurant-reservation-requests",
+                        "/api/me/reservations/**",
                         "/api/partner-support-cases/**",
+                        "/api/subscription-plans",
+                        "/api/subscription-plans/**",
                         "/api/guide-inquiries/**",
                         "/api/me/guide-inquiries",
-                        "/api/me/guide-blocks/**")
+                        "/api/me/guide-blocks/**",
+                        "/api/rental-items",
+                        "/api/rental-items/**",
+                        "/api/rental-bookings/**")
                     .uri(TRIP_SERVICE_URI))
         .route(
             RECOMMENDATION_SERVICE_ROUTE_ID,
@@ -254,7 +385,7 @@ class GatewayRoutesConfig {
                           return filters
                               .rewritePath("/api/v2/ai/(?<segment>.*)", "/api/ai/${segment}")
                               .rewritePath("/api/ai/v2/(?<segment>.*)", "/api/ai/${segment}")
-                              .setResponseHeader("Cache-Control", "no-store")
+                              .setResponseHeader("Cache-Control", "no-store, no-cache, no-transform")
                               .setResponseHeader("X-Accel-Buffering", "no");
                         })
                     .uri(aiServiceUrl))
@@ -402,6 +533,11 @@ class GatewayRoutesConfig {
   @Bean
   RedisRateLimiter tripPlaceWriteRateLimiter() {
     return perMinuteRateLimiter(30);
+  }
+
+  @Bean
+  RedisRateLimiter communityTripImportRateLimiter() {
+    return perMinuteRateLimiter(10);
   }
 
   @Bean

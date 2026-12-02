@@ -29,14 +29,38 @@ const nextConfig: NextConfig = {
         hostname: "res.cloudinary.com",
         pathname: "/**",
       },
+      {
+        protocol: "https",
+        hostname: "img.vietqr.io",
+      },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: "/hotels/bookings",
+        destination: "/reservations?tab=hotels",
+        permanent: true,
+      },
+      {
+        source: "/restaurants/reservations",
+        destination: "/reservations?tab=restaurants",
+        permanent: true,
+      },
+      {
+        source: "/hotels/notifications",
+        destination: "/notifications",
+        permanent: true,
+      },
+    ];
+  },
   async rewrites() {
+    const rawGatewayUrl = process.env.API_GATEWAY_URL || "http://localhost:8080";
+    const gatewayUrl = rawGatewayUrl.replace(/\/api(\/:path\*)?\/?$/, "").replace(/\/$/, "");
     return [
       {
         source: "/api/:path*",
-        destination:
-          process.env.API_GATEWAY_URL || "http://localhost:8080/api/:path*",
+        destination: `${gatewayUrl}/api/:path*`,
       },
     ];
   },

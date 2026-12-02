@@ -46,6 +46,8 @@ class SocialPostServiceImplTest {
   private ObjectMapper objectMapper;
   private TripShareWriter tripShareWriter;
   private SocialUserFollowRepository userFollows;
+  private SocialPostSaveRepository postSaves;
+  private SavedPostCursorCodec savedPostCursorCodec;
   private UserPublicProfileClient userPublicProfileClient;
   private SocialPostService service;
   private final AuthenticatedUser user =
@@ -64,6 +66,9 @@ class SocialPostServiceImplTest {
     tripServiceClient = mock(TripServiceClient.class);
     currentUserProvider = mock(CurrentUserProvider.class);
     userFollows = mock(SocialUserFollowRepository.class);
+    postSaves = mock(SocialPostSaveRepository.class);
+    savedPostCursorCodec =
+        new SavedPostCursorCodec("test-secret-that-is-at-least-thirty-two-bytes");
     userPublicProfileClient = mock(UserPublicProfileClient.class);
     objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
     tripShareWriter = new TripShareWriter(posts, tripShares, tripShareSnapshots, objectMapper);
@@ -83,6 +88,8 @@ class SocialPostServiceImplTest {
             objectMapper,
             tripShareWriter,
             userFollows,
+            postSaves,
+            savedPostCursorCodec,
             userPublicProfileClient);
     ReflectionTestUtils.setField(service, "cloudName", "tripsense");
     ReflectionTestUtils.setField(service, "folderPrefix", "tripsense/social");
@@ -669,6 +676,65 @@ class SocialPostServiceImplTest {
   }
 
   @Test
+  void setPostLike_dualWritesToSocialReactionsWhenRepositoryPresent() {
+    UUID postId = UUID.randomUUID();
+    SocialPost post =
+        SocialPost.builder()
+            .id(postId)
+            .authorId(user.id())
+            .authorDisplayName(user.email())
+            .content("post")
+            .likeCount(0)
+            .createdAt(Instant.now())
+            .updatedAt(Instant.now())
+            .build();
+    when(posts.lockActiveById(postId)).thenReturn(Optional.of(post));
+    when(postLikes.existsById(any())).thenReturn(false);
+
+    SocialReactionRepository socialReactionsMock = mock(SocialReactionRepository.class);
+    ReflectionTestUtils.setField(service, "socialReactions", socialReactionsMock);
+
+    ToggleLikeResponse result = service.setPostLike(postId, user, true);
+
+    assertThat(result.liked()).isTrue();
+    assertThat(result.likeCount()).isEqualTo(1);
+    verify(postLikes).save(any());
+    verify(socialReactionsMock).save(argThat(r ->
+        "POST".equals(r.getTargetType()) &&
+        postId.equals(r.getTargetId()) &&
+        user.id().equals(r.getUserId()) &&
+        "LIKE".equals(r.getReactionType())
+    ));
+  }
+
+  @Test
+  void setPostLike_removesFromSocialReactionsWhenUnliked() {
+    UUID postId = UUID.randomUUID();
+    SocialPost post =
+        SocialPost.builder()
+            .id(postId)
+            .authorId(user.id())
+            .authorDisplayName(user.email())
+            .content("post")
+            .likeCount(1)
+            .createdAt(Instant.now())
+            .updatedAt(Instant.now())
+            .build();
+    when(posts.lockActiveById(postId)).thenReturn(Optional.of(post));
+    when(postLikes.existsById(any())).thenReturn(true);
+
+    SocialReactionRepository socialReactionsMock = mock(SocialReactionRepository.class);
+    ReflectionTestUtils.setField(service, "socialReactions", socialReactionsMock);
+
+    ToggleLikeResponse result = service.setPostLike(postId, user, false);
+
+    assertThat(result.liked()).isFalse();
+    assertThat(result.likeCount()).isEqualTo(0);
+    verify(postLikes).deleteById(any());
+    verify(socialReactionsMock).deleteByUserIdAndTargetTypeAndTargetId(user.id(), "POST", postId);
+  }
+
+  @Test
   void listsAnEmptyUserFeedWithoutSamplePosts() {
     when(posts.findByAuthorIdAndDeletedAtIsNull(eq(user.id()), any()))
         .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0));
@@ -1042,6 +1108,15 @@ class SocialPostServiceImplTest {
   @Test
   void ensuresSingleConstructorExistsForSpringAutowiring() {
     assertThat(SocialPostServiceImpl.class.getConstructors()).hasSize(1);
-    assertThat(SocialPostServiceImpl.class.getConstructors()[0].getParameterCount()).isEqualTo(14);
+    assertThat(SocialPostServiceImpl.class.getConstructors()[0].getParameterCount()).isEqualTo(16);
+  }
+
+  @Test
+  void socialPostMetadataFieldDeclaresJsonJdbcTypeCodeForPostgresJsonb() throws Exception {
+    var metadataField = SocialPost.class.getDeclaredField("metadata");
+    var jdbcTypeCode =
+        metadataField.getAnnotation(org.hibernate.annotations.JdbcTypeCode.class);
+    assertThat(jdbcTypeCode).isNotNull();
+    assertThat(jdbcTypeCode.value()).isEqualTo(org.hibernate.type.SqlTypes.JSON);
   }
 }

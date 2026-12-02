@@ -55,16 +55,19 @@ export interface PlaceSearchResult {
   photoUrl?: string;
   rating?: number;
   phone?: string;
+  reason?: string;
 }
 
 export interface TripActivity {
   itemKey: string;
-  period: "MORNING" | "AFTERNOON" | "EVENING" | "FLEXIBLE";
+  period: "MORNING" | "NOON" | "AFTERNOON" | "EVENING" | "FLEXIBLE";
   timeSlot: string;
   title: string;
   description: string;
   placeId?: string;
   address?: string;
+  photoUrl?: string;
+  location?: { lat: number; lng: number };
   category?: string;
   estimatedCost?: string;
 }
@@ -83,10 +86,12 @@ export interface TripProposal {
   estimatedBudget?: string;
   summary: string;
   days: TripDayPlan[];
+  suggestedPlaces?: PlaceSearchResult[];
   status?: "PENDING" | "PARTIALLY_APPLIED" | "APPLIED";
   autoCommit?:
     | {
         status: "APPLIED";
+        action?: "ADD_TO_TRIP" | "REPLACE_DAYS" | "REPLACE_TRIP_ITEMS";
         operationId: string;
         tripId: string;
         appliedCount: number;

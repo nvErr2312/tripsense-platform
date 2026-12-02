@@ -2,6 +2,8 @@ package fu.tripsense.userservice.service.impl;
 
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import fu.tripsense.userservice.dto.request.ChangePasswordRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import fu.tripsense.userservice.dto.request.ForgotPasswordRequest;
 import fu.tripsense.userservice.dto.request.GoogleLoginRequest;
 import fu.tripsense.userservice.dto.request.LoginRequest;
@@ -77,6 +79,9 @@ public class AuthServiceImpl implements AuthService {
   private final SessionValidator sessionValidator;
   private final UserValidator userValidator;
   private final EmailVerificationValidator emailVerificationValidator;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private fu.tripsense.userservice.repository.AuthVerificationCodeRepository authVerificationCodeRepository;
 
   @Value("${jwt.idle-timeout-days}")
   private int idleTimeoutDays;
@@ -202,6 +207,7 @@ public class AuthServiceImpl implements AuthService {
         .roles(user.getRoles())
         .partnerEnrolled(user.isPartnerEnrolled())
         .status(user.getStatus())
+        .hasPassword(user.getPassword() != null)
         .build();
   }
 
@@ -383,6 +389,7 @@ public class AuthServiceImpl implements AuthService {
                     .roles(user.getRoles())
                     .partnerEnrolled(user.isPartnerEnrolled())
                     .status(user.getStatus())
+                    .hasPassword(user.getPassword() != null)
                     .build())
             .build();
 
@@ -414,11 +421,11 @@ public class AuthServiceImpl implements AuthService {
 
     // Verify current password
     if (currentUser.getPassword() == null) {
-      throw new BadCredentialsException("Your account does not have a password. Please use Google Login.");
+      throw new BadCredentialsException("ERR_NO_PASSWORD_SET");
     }
 
     if (!passwordEncoder.matches(request.currentPassword(), currentUser.getPassword())) {
-      throw new BadCredentialsException("Incorrect current password");
+      throw new BadCredentialsException("ERR_INVALID_PASSWORD");
     }
 
     // Update to new password
@@ -467,6 +474,18 @@ public class AuthServiceImpl implements AuthService {
             .build();
 
     passwordResetCodeRepository.save(resetCode);
+
+    if (authVerificationCodeRepository != null) {
+      authVerificationCodeRepository.save(
+          fu.tripsense.userservice.entity.AuthVerificationCode.builder()
+              .user(user)
+              .purpose("PASSWORD_RESET")
+              .codeHash(codeHash)
+              .expiresAt(now.plusMinutes(10))
+              .attemptCount(0)
+              .build());
+    }
+
     emailClient.sendPasswordResetCode(user.getEmail(), rawCode);
   }
 
@@ -504,6 +523,16 @@ public class AuthServiceImpl implements AuthService {
     // OTP matched! Mark as expired
     resetCode.setExpiresAt(now);
     passwordResetCodeRepository.save(resetCode);
+
+    if (authVerificationCodeRepository != null) {
+      authVerificationCodeRepository
+          .findTopByUserIdAndPurposeOrderByCreatedAtDesc(user.getId(), "PASSWORD_RESET")
+          .ifPresent(c -> {
+            c.setConsumedAt(now);
+            c.setExpiresAt(now);
+            authVerificationCodeRepository.save(c);
+          });
+    }
 
     // Update password
     user.setPassword(passwordEncoder.encode(request.newPassword()));

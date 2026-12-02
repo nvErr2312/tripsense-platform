@@ -7,14 +7,14 @@ export interface SupportedModel {
   isDefault?: boolean;
 }
 
-export const DEFAULT_MODEL_ID = "gemini-3.6-flash";
+export const DEFAULT_MODEL_ID = "gemini-3.8-flash";
 
 export const SUPPORTED_MODELS: SupportedModel[] = [
   {
     id: "gemini-3.8-flash",
     name: "Gemini 3.8 Flash",
     provider: "google",
-    description: "Model thế hệ mới nhất • Suy luận sâu và tốc độ siêu nhanh",
+    description: "Model thế hệ mới nhất • Suy luận sâu và gọi công cụ chuẩn xác",
     badge: "Mặc định",
     isDefault: true,
   },
@@ -42,7 +42,6 @@ export const SUPPORTED_MODELS: SupportedModel[] = [
     name: "Gemini 3.5 Flash Lite",
     provider: "google",
     description: "Bản rút gọn siêu tiết kiệm token, tốc độ cao",
-    badge: "Tiết kiệm",
   },
   {
     id: "gemini-3.1-flash-lite",

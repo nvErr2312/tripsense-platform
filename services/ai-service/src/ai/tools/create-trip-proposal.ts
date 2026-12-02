@@ -10,18 +10,28 @@ import {
   deterministicCommitKey,
   type TripCommitItem,
 } from "../trip-commit.js";
+import {
+  resolveCanonicalActivityPlaces,
+  selectComplementarySuggestedPlaces,
+} from "../place-grounding.js";
 import type { PlanningRuntimeState } from "./update-trip-planning-brief.js";
+
+export type ActivityPeriod = "MORNING" | "NOON" | "AFTERNOON" | "EVENING" | "FLEXIBLE";
 
 const activitySchema = z.object({
   period: z
-    .enum(["MORNING", "AFTERNOON", "EVENING", "FLEXIBLE"])
-    .describe("Buổi trong ngày để frontend trình bày nhất quán"),
+    .enum(["MORNING", "NOON", "AFTERNOON", "EVENING", "FLEXIBLE"])
+    .describe(
+      "Buổi trong ngày (MORNING: 05:00-10:59, NOON: 11:00-13:29, AFTERNOON: 13:30-17:29, EVENING: từ 17:30, FLEXIBLE: linh hoạt)",
+    ),
   timeSlot: z
     .string().max(80)
-    .describe("Khung giờ gợi ý (ví dụ: '08:00 - 10:30', '12:00 - 13:30', '19:00 - 21:00')"),
+    .describe("Khung giờ gợi ý (ví dụ: '08:00 - 10:30', '11:30 - 13:00', '19:00 - 21:00')"),
   title: z
     .string().trim().min(1).max(200)
-    .describe("Tên hoạt động hoặc địa điểm (ví dụ: 'Check-in Chùa Linh Ứng', 'Ăn trưa Bánh tráng cuốn thịt heo')"),
+    .describe(
+      "Tên địa điểm/quán cụ thể từ prepareTripCandidates hoặc searchPlaces (ví dụ: 'Cổng Chùa Linh Ứng', 'Hải sản Bé Mặn', 'Chợ Hàn'), hoặc hoạt động logistics ngắn (ví dụ: 'Check-out khách sạn & gửi hành lý')",
+    ),
   description: z
     .string().max(5000)
     .describe("Mô tả trải nghiệm chi tiết, lưu ý di chuyển, món ăn nên thử"),
@@ -34,8 +44,8 @@ const activitySchema = z.object({
     .optional()
     .describe("Địa chỉ cụ thể của địa điểm"),
   category: z
-    .enum(["ATTRACTION", "FOOD", "CAFE", "STAY", "ACTIVITY"])
-    .describe("Loại hoạt động"),
+    .enum(["ATTRACTION", "FOOD", "CAFE", "STAY", "BEACH", "ACTIVITY"])
+    .describe("Loại hoạt động (ATTRACTION, FOOD, CAFE, STAY, BEACH, ACTIVITY)"),
   estimatedCost: z
     .string()
     .optional()
@@ -70,73 +80,125 @@ export const createTripProposalSchema = z.object({
   summary: z
     .string().max(5000)
     .describe("Tóm tắt ngắn gọn phong cách và điểm nổi bật của lịch trình"),
+  commitMode: z
+    .enum(["ADD_TO_TRIP", "REPLACE_DAYS", "REPLACE_TRIP_ITEMS"])
+    .optional()
+    .describe(
+      "Chế độ đồng bộ vào chuyến đi: dùng 'REPLACE_TRIP_ITEMS' khi cập nhật/làm lại toàn bộ lịch trình đã có, 'REPLACE_DAYS' khi thay thế các ngày cụ thể, hoặc 'ADD_TO_TRIP' chỉ khi thêm vào chuyến đi còn trống.",
+    ),
   days: z
     .array(dayPlanSchema)
     .min(1)
     .describe("Kế hoạch chi tiết theo từng ngày"),
 });
 
-type CanonicalPlace = {
-  id: string;
-  name?: string;
-  address?: string;
-};
+export function resolveProposalCommitAction(params: {
+  explicitMode?: "ADD_TO_TRIP" | "REPLACE_DAYS" | "REPLACE_TRIP_ITEMS";
+  dayNumbers: number[];
+  hasTripItems?: boolean;
+  tripDaysCount?: number;
+}): {
+  action: "ADD_TO_TRIP" | "REPLACE_DAYS" | "REPLACE_TRIP_ITEMS";
+  replaceDayNumbers?: number[];
+} {
+  if (params.explicitMode === "REPLACE_TRIP_ITEMS") {
+    return { action: "REPLACE_TRIP_ITEMS" };
+  }
+  if (params.explicitMode === "REPLACE_DAYS") {
+    return { action: "REPLACE_DAYS", replaceDayNumbers: params.dayNumbers };
+  }
+  if (params.hasTripItems) {
+    const existingDaysCount = params.tripDaysCount ?? params.dayNumbers.length;
+    if (params.dayNumbers.length >= existingDaysCount) {
+      return { action: "REPLACE_TRIP_ITEMS" };
+    }
+    return { action: "REPLACE_DAYS", replaceDayNumbers: params.dayNumbers };
+  }
+  return { action: "ADD_TO_TRIP" };
+}
 
-const requiresCanonicalPlace = (category?: string) =>
-  category === "ATTRACTION" ||
-  category === "FOOD" ||
-  category === "CAFE" ||
-  category === "STAY";
-
-const itemType = (category?: string): TripCommitItem["itemType"] => {
+export const itemType = (category?: string): TripCommitItem["itemType"] => {
   if (category === "FOOD" || category === "CAFE") return "MEAL";
   if (category === "STAY") return "HOTEL";
-  if (category === "ATTRACTION") return "PLACE";
+  if (category === "ATTRACTION" || category === "BEACH") return "PLACE";
   return "ACTIVITY";
 };
 
-const parseTimes = (timeSlot?: string) => {
-  const matches = timeSlot?.match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);
-  if (!matches) return { startTime: null, endTime: null };
-  const startHour = Number(matches[1]);
-  const startMinute = Number(matches[2]);
-  const endHour = Number(matches[3]);
-  const endMinute = Number(matches[4]);
-  if (
-    startHour > 23 ||
-    endHour > 23 ||
-    startMinute > 59 ||
-    endMinute > 59 ||
-    startHour * 60 + startMinute >= endHour * 60 + endMinute
-  ) {
-    return { startTime: null, endTime: null };
+export const normalizeActivityPeriod = (
+  period: ActivityPeriod,
+  timeSlot?: string,
+): ActivityPeriod => {
+  if (period === "FLEXIBLE") return "FLEXIBLE";
+  const rangeMatch = timeSlot?.match(/(\d{1,2}):(\d{2})(?:\s*[-–]\s*(\d{1,2}):(\d{2}))?/);
+  if (!rangeMatch) return period;
+
+  const startHour = Number(rangeMatch[1]);
+  const startMinute = Number(rangeMatch[2]);
+  if (startHour > 23 || startMinute > 59) return period;
+
+  const startMinutes = startHour * 60 + startMinute;
+  const endHour = rangeMatch[3] ? Number(rangeMatch[3]) : null;
+  const endMinute = rangeMatch[4] ? Number(rangeMatch[4]) : null;
+  const endMinutes =
+    endHour !== null && endMinute !== null && endHour <= 23 && endMinute <= 59
+      ? endHour * 60 + endMinute
+      : null;
+
+  if (startMinutes >= 300 && startMinutes < 660 && period === "NOON") {
+    return "MORNING";
   }
-  const normalize = (hour: string, minute: string) =>
-    `${hour.padStart(2, "0")}:${minute}:00`;
-  return {
-    startTime: normalize(matches[1], matches[2]),
-    endTime: normalize(matches[3], matches[4]),
-  };
+  const isNoonSlot =
+    (startMinutes >= 690 && startMinutes < 810) ||
+    (startMinutes >= 660 && startMinutes < 690 && endMinutes !== null && endMinutes > 720);
+  if (isNoonSlot) {
+    return "NOON";
+  }
+  if (startMinutes >= 810 && startMinutes < 1050 && (period === "MORNING" || period === "NOON")) {
+    return "AFTERNOON";
+  }
+  if (startMinutes >= 1050 && (period === "MORNING" || period === "NOON")) {
+    return "EVENING";
+  }
+  return period;
 };
 
-async function canonicalSnapshots(ids: string[]): Promise<Map<string, CanonicalPlace> | null> {
-  if (ids.length === 0) return new Map();
-  let response: Response;
-  try {
-    response = await fetch(`${config.placeServiceUrl}/api/places/batch-snapshots`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(ids),
-    });
-  } catch {
-    return null;
+export const parseTimes = (timeSlot?: string) => {
+  if (!timeSlot) return { startTime: null, endTime: null };
+  const normalize = (hour: string, minute: string) =>
+    `${hour.padStart(2, "0")}:${minute}:00`;
+  const rangeMatch = timeSlot.match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);
+  if (rangeMatch) {
+    const startHour = Number(rangeMatch[1]);
+    const startMinute = Number(rangeMatch[2]);
+    const endHour = Number(rangeMatch[3]);
+    const endMinute = Number(rangeMatch[4]);
+    if (
+      startHour > 23 ||
+      endHour > 23 ||
+      startMinute > 59 ||
+      endMinute > 59 ||
+      startHour * 60 + startMinute >= endHour * 60 + endMinute
+    ) {
+      return { startTime: null, endTime: null };
+    }
+    return {
+      startTime: normalize(rangeMatch[1], rangeMatch[2]),
+      endTime: normalize(rangeMatch[3], rangeMatch[4]),
+    };
   }
-  if (!response.ok) return null;
-  const payload = (await response.json()) as { data?: CanonicalPlace[] };
-  const snapshots = Array.isArray(payload.data) ? payload.data : [];
-  const byId = new Map(snapshots.filter((place) => place?.id).map((place) => [place.id, place]));
-  return ids.every((id) => byId.has(id)) ? byId : null;
-}
+  const singleMatch = timeSlot.match(/(\d{1,2}):(\d{2})/);
+  if (singleMatch) {
+    const startHour = Number(singleMatch[1]);
+    const startMinute = Number(singleMatch[2]);
+    if (startHour <= 23 && startMinute <= 59) {
+      return {
+        startTime: normalize(singleMatch[1], singleMatch[2]),
+        endTime: null,
+      };
+    }
+  }
+  return { startTime: null, endTime: null };
+};
 
 export function getCreateTripProposalTool(context: {
   chatId: string;
@@ -146,7 +208,7 @@ export function getCreateTripProposalTool(context: {
 }) {
   return tool({
     description:
-      "Tạo lịch trình có cấu trúc từ các địa điểm canonical. Trong intake đã được ủy quyền, hệ thống tự lưu vào Trip; ngoài intake, proposal vẫn chờ người dùng xác nhận.",
+      "BẮT BUỘC gọi khi người dùng yêu cầu tạo mới HOẶC cập nhật/làm lại toàn bộ lịch trình nhiều ngày. Khi chuyến đi đã có hoạt động mà user muốn làm lại/cập nhật lại toàn bộ lịch trình, đặt commitMode='REPLACE_TRIP_ITEMS' để thay thế sạch thay vì thêm trùng.",
     inputSchema: createTripProposalSchema,
     execute: async (proposalData) => {
       try {
@@ -169,51 +231,89 @@ export function getCreateTripProposalTool(context: {
             error: "Số ngày trong lịch trình không hợp lệ.",
           };
         }
-        if (context.runtime?.brief?.when) {
+        if (
+          context.runtime?.brief?.when?.startDate &&
+          context.runtime?.brief?.when?.endDate
+        ) {
           const start = Date.parse(`${context.runtime.brief.when.startDate}T00:00:00Z`);
           const end = Date.parse(`${context.runtime.brief.when.endDate}T00:00:00Z`);
-          const authoritativeDuration = Math.floor((end - start) / 86_400_000) + 1;
-          if (proposalData.durationDays !== authoritativeDuration) {
+          if (!Number.isNaN(start) && !Number.isNaN(end)) {
+            const authoritativeDuration = Math.floor((end - start) / 86_400_000) + 1;
+            if (proposalData.durationDays !== authoritativeDuration) {
+              return {
+                success: false,
+                errorCode: "PROPOSAL_DATE_RANGE_MISMATCH",
+                error: "Lịch trình không khớp với khoảng ngày của chuyến đi.",
+              };
+            }
+          }
+        } else if (context.runtime?.brief?.when?.durationDays) {
+          if (proposalData.durationDays !== context.runtime.brief.when.durationDays) {
             return {
               success: false,
-              errorCode: "PROPOSAL_DATE_RANGE_MISMATCH",
-              error: "Lịch trình không khớp với khoảng ngày của chuyến đi.",
+              errorCode: "PROPOSAL_DURATION_MISMATCH",
+              error: `Lịch trình phải có độ dài ${context.runtime.brief.when.durationDays} ngày.`,
             };
           }
         }
 
-        const placeLikeActivities = proposalData.days.flatMap((day) =>
-          day.activities.filter((activity) => requiresCanonicalPlace(activity.category)),
-        );
-        if (placeLikeActivities.some((activity) => !activity.placeId)) {
-          return {
-            success: false,
-            errorCode: "CANONICAL_PLACE_REQUIRED",
-            error: "Không đủ địa điểm đã được xác thực để tạo lịch trình.",
-          };
-        }
-        const placeIds = [...new Set(placeLikeActivities.map((activity) => activity.placeId!))];
-        const snapshots = await canonicalSnapshots(placeIds);
-        if (!snapshots) {
-          return {
-            success: false,
-            errorCode: "CANONICAL_PLACE_UNAVAILABLE",
-            error: "Không thể xác thực đầy đủ các địa điểm trong lịch trình.",
-          };
+        const flatActivities: Array<{ placeId?: string; title: string; category?: string }> = [];
+        const flatIndexByDayAndActivity: number[][] = [];
+        for (const day of proposalData.days) {
+          const dayIndices: number[] = [];
+          for (const activity of day.activities) {
+            dayIndices.push(flatActivities.length);
+            flatActivities.push({
+              placeId: activity.placeId,
+              title: activity.title,
+              category: activity.category,
+            });
+          }
+          flatIndexByDayAndActivity.push(dayIndices);
         }
 
-        const normalizedDays = proposalData.days.map((day) => ({
+        const resolvedPlaces = await resolveCanonicalActivityPlaces({
+          items: flatActivities,
+          destinationHint:
+            context.runtime?.destinationHint ||
+            context.runtime?.brief?.where?.destinationText ||
+            proposalData.destination,
+          authorization: context.authorization,
+          tripId: context.runtime?.tripId,
+          store: context.runtime?.placeStore,
+        });
+
+        const normalizedDays = proposalData.days.map((day, dayIdx) => ({
           ...day,
-          activities: day.activities.map((activity) => {
-            const snapshot = activity.placeId ? snapshots.get(activity.placeId) : undefined;
+          activities: day.activities.map((activity, actIdx) => {
+            const canonical = resolvedPlaces.get(flatIndexByDayAndActivity[dayIdx][actIdx]);
             return {
               itemKey: crypto.randomUUID(),
               ...activity,
-              title: snapshot?.name || activity.title,
-              address: snapshot?.address || undefined,
+              period: normalizeActivityPeriod(activity.period, activity.timeSlot),
+              placeId: canonical?.id,
+              title: canonical?.name || activity.title,
+              address: canonical?.address || undefined,
+              photoUrl: canonical?.photoUrl || undefined,
+              location: canonical?.location || undefined,
             };
           }),
         }));
+
+        const usedPlaceIds = new Set<string>();
+        const usedNames = new Set<string>();
+        for (const day of normalizedDays) {
+          for (const act of day.activities) {
+            if (act.placeId) usedPlaceIds.add(act.placeId);
+            if (act.title) usedNames.add(act.title);
+          }
+        }
+        const suggestedPlaces = selectComplementarySuggestedPlaces({
+          store: context.runtime?.placeStore,
+          usedPlaceIds,
+          usedNames,
+          maxCount: 8,
+        });
 
         const itineraryPayload = {
           id: proposalId,
@@ -223,6 +323,7 @@ export function getCreateTripProposalTool(context: {
           estimatedBudget: proposalData.estimatedBudget,
           summary: proposalData.summary,
           days: normalizedDays,
+          ...(suggestedPlaces.length > 0 ? { suggestedPlaces } : {}),
           createdAt: new Date().toISOString(),
         };
         const proposalHash = crypto
@@ -243,6 +344,7 @@ export function getCreateTripProposalTool(context: {
         let autoCommit:
           | {
               status: "APPLIED";
+              action: "ADD_TO_TRIP" | "REPLACE_DAYS" | "REPLACE_TRIP_ITEMS";
               operationId: string;
               tripId: string;
               appliedCount: number;
@@ -268,6 +370,12 @@ export function getCreateTripProposalTool(context: {
               notes: activity.description || null,
             })),
           );
+          const resolvedCommit = resolveProposalCommitAction({
+            explicitMode: proposalData.commitMode,
+            dayNumbers,
+            hasTripItems: context.runtime.hasTripItems,
+            tripDaysCount: context.runtime.tripDaysCount,
+          });
           try {
             const result = await commitTripMutation({
               authorization: context.authorization,
@@ -275,18 +383,23 @@ export function getCreateTripProposalTool(context: {
               idempotencyKey: deterministicCommitKey(
                 context.chatId,
                 proposalId,
-                "ADD_TO_TRIP",
+                resolvedCommit.action,
               ),
               request: {
-                action: "ADD_TO_TRIP",
+                action: resolvedCommit.action,
                 targetTripId: context.runtime.tripId,
                 proposalId,
                 proposalHash,
                 expectedTripRevision: context.runtime.tripRevision ?? null,
                 tripDraft: null,
                 items,
+                ...(resolvedCommit.replaceDayNumbers
+                  ? { replaceDayNumbers: resolvedCommit.replaceDayNumbers }
+                  : {}),
               },
             });
+            context.runtime.tripRevision = result.tripRevision;
+            context.runtime.hasTripItems = true;
             await db
               .update(proposals)
               .set({
@@ -298,6 +411,7 @@ export function getCreateTripProposalTool(context: {
               .where(eq(proposals.id, proposalId));
             autoCommit = {
               status: "APPLIED",
+              action: resolvedCommit.action,
               operationId: result.operationId,
               tripId: result.tripId,
               appliedCount: result.appliedCount,

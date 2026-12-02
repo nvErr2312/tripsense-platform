@@ -12,6 +12,8 @@ import fu.tripsense.recommendation.domain.QuietnessEvidence;
 import fu.tripsense.recommendation.domain.RecommendationContext;
 import fu.tripsense.recommendation.domain.RetrievalEvidence;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,12 +21,17 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 @Component
-public class PlaceServiceCandidateGenerator implements CandidateGenerator {
+public class PlaceServiceCandidateGenerator
+    implements CandidateGenerator,
+        fu.tripsense.recommendation.application.port.CategoryCandidateSource {
   private final RestClient restClient;
   private final String baseUrl;
   private final int sourceLimit;
   private final int candidateMultiplier;
   private final long maximumPlaceAgeSeconds;
+  private final boolean mediaReadyOnly;
+  private final int mediaMinimumReadyCandidates;
+  private final double mediaMinimumCoverage;
 
   public PlaceServiceCandidateGenerator(
       RestClient recommendationRestClient, RecommendationProperties properties) {
@@ -33,6 +40,9 @@ public class PlaceServiceCandidateGenerator implements CandidateGenerator {
     this.sourceLimit = properties.getRetrieval().getSourceLimit();
     this.candidateMultiplier = properties.getRetrieval().getCandidateMultiplier();
     this.maximumPlaceAgeSeconds = properties.getRetrieval().getMaximumPlaceAge().toSeconds();
+    this.mediaReadyOnly = properties.getRetrieval().isMediaReadyOnly();
+    this.mediaMinimumReadyCandidates = properties.getRetrieval().getMediaMinimumReadyCandidates();
+    this.mediaMinimumCoverage = properties.getRetrieval().getMediaMinimumCoverage();
   }
 
   @Override
@@ -47,51 +57,198 @@ public class PlaceServiceCandidateGenerator implements CandidateGenerator {
 
   @Override
   public CandidateGenerationResult generate(RecommendationContext context) {
+    int target = Math.min(sourceLimit, Math.max(context.limit() * candidateMultiplier, context.limit()));
     PlaceRequest request =
         new PlaceRequest(
             retrievalQuery(context),
             context.anchor() == null ? null : context.anchor().lat(),
             context.anchor() == null ? null : context.anchor().lng(),
             context.radiusMeters(),
-            Math.min(sourceLimit, Math.max(context.limit() * candidateMultiplier, context.limit())),
+            mediaReadyOnly ? Math.max(target, mediaMinimumReadyCandidates) : target,
             List.of("id", "location", "categories"),
             maximumPlaceAgeSeconds,
-            true);
+            context.allowExternalRefresh(),
+            false);
     try {
-      Envelope envelope =
-          restClient
-              .post()
-              .uri(baseUrl + "/api/places/recommendations")
-              .body(request)
-              .retrieve()
-              .body(Envelope.class);
+      Envelope envelope = fetchRecommendations(request);
       if (envelope == null || !envelope.success() || envelope.data() == null) {
         throw new IllegalStateException("Place response has no data");
       }
+      boolean gateDeferred = false;
+      if (mediaReadyOnly) {
+        if (meetsMediaThreshold(envelope.data().candidates())) {
+          try {
+            Envelope ready = fetchRecommendations(new PlaceRequest(
+                request.query(), request.lat(), request.lng(), request.radiusMeters(),
+                request.targetCount(), request.requiredFields(), request.maximumAgeSeconds(),
+                false, true));
+            if (ready != null && ready.success() && ready.data() != null
+                && ready.data().candidates().size() >= mediaMinimumReadyCandidates
+                && ready.data().candidates().size()
+                    >= envelope.data().candidates().size() * mediaMinimumCoverage
+                && ready.data().candidates().stream().allMatch(this::isReady)) {
+              envelope = ready;
+            } else {
+              gateDeferred = true;
+            }
+          } catch (RuntimeException ignored) {
+            gateDeferred = true;
+          }
+        } else {
+          gateDeferred = true;
+        }
+      }
       RetrievalEvidence evidence = mapEvidence(envelope.data().evidence());
+      ResultDto selectedData = envelope.data();
       List<Candidate> candidates =
-          java.util.stream.IntStream.range(0, envelope.data().candidates().size())
+          java.util.stream.IntStream.range(0, Math.min(target, selectedData.candidates().size()))
               .mapToObj(
                   index -> {
-                    PlaceDto place = envelope.data().candidates().get(index);
+                    PlaceDto place = selectedData.candidates().get(index);
                     return new Candidate(
                         place.id(), source(), index + 1, null, place.toDomain(), evidence);
                   })
               .toList();
-      List<String> degradations =
+      List<String> degradations = new ArrayList<>(
           evidence == null || "SUFFICIENT".equals(evidence.status())
               ? List.of()
-              : List.of("PLACE_RETRIEVAL_" + evidence.status());
+              : List.of("PLACE_RETRIEVAL_" + evidence.status()));
+      if (gateDeferred) degradations.add("MEDIA_GATE_BELOW_SAFE_THRESHOLD");
       return new CandidateGenerationResult(source(), candidates, degradations);
     } catch (RuntimeException exception) {
       throw new DownstreamServiceException("place-service", exception);
     }
   }
 
+  private Envelope fetchRecommendations(PlaceRequest request) {
+    return restClient.post().uri(baseUrl + "/api/places/recommendations")
+        .body(request).retrieve().body(Envelope.class);
+  }
+
+  private boolean isReady(PlaceDto place) {
+    return place != null && place.media() != null && "READY".equals(place.media().state());
+  }
+
+  private boolean meetsMediaThreshold(List<PlaceDto> places) {
+    if (places == null || places.size() < mediaMinimumReadyCandidates) return false;
+    long ready = places.stream().filter(this::isReady).count();
+    return ready >= mediaMinimumReadyCandidates
+        && ready >= places.size() * mediaMinimumCoverage;
+  }
+
   private String retrievalQuery(RecommendationContext context) {
     if (context.query() != null && !context.query().isBlank()) return context.query();
     return context.requiredCategories().stream().sorted().findFirst().orElse("");
   }
+
+  public fu.tripsense.recommendation.application.port.CategoryCandidateSource.Batch
+      generateCategories(
+          RecommendationContext context,
+          List<fu.tripsense.recommendation.domain.DiscoveryCategory> categories,
+          int target) {
+    CategoryRequest request = new CategoryRequest(
+        context.anchor().lat(), context.anchor().lng(), context.radiusMeters(), categories,
+        mediaReadyOnly ? Math.max(target, mediaMinimumReadyCandidates) : target,
+        maximumPlaceAgeSeconds, List.of("id", "location", "categories"), false, false);
+    var response = fetchCategories(request);
+    if (response == null
+        || !response.success()
+        || response.data() == null
+        || response.data().groups() == null)
+      throw new IllegalStateException("Category retrieval unavailable");
+    var readyByCategory = new HashMap<fu.tripsense.recommendation.domain.DiscoveryCategory, CategoryGroup>();
+    var baselineByCategory = new HashMap<fu.tripsense.recommendation.domain.DiscoveryCategory, CategoryGroup>();
+    if (mediaReadyOnly) {
+      response.data().groups().stream().filter(g -> g != null && g.category() != null)
+          .forEach(g -> baselineByCategory.put(g.category(), g));
+      List<fu.tripsense.recommendation.domain.DiscoveryCategory> eligible = response.data().groups()
+          .stream().filter(g -> g != null && meetsMediaThreshold(g.places()))
+          .map(CategoryGroup::category).toList();
+      if (!eligible.isEmpty()) {
+        try {
+          CategoryEnvelope ready = fetchCategories(new CategoryRequest(
+              request.lat(), request.lng(), request.radiusMeters(), eligible,
+              request.targetPerCategory(), request.maximumAgeSeconds(), request.requiredFields(),
+              false, true));
+          if (ready != null && ready.success() && ready.data() != null && ready.data().groups() != null) {
+            for (CategoryGroup group : ready.data().groups()) {
+              if (group != null && group.category() != null
+                  && baselineByCategory.containsKey(group.category())
+                  && group.places() != null
+                  && group.places().size() >= mediaMinimumReadyCandidates
+                  && group.places().size() >= baselineByCategory.get(group.category())
+                      .places().size() * mediaMinimumCoverage
+                  && group.places().stream().allMatch(this::isReady)) {
+                readyByCategory.put(group.category(), group);
+              }
+            }
+          }
+        } catch (RuntimeException ignored) {
+          // Baseline groups remain available when the optional gate cannot be applied.
+        }
+      }
+    }
+    return new fu.tripsense.recommendation.application.port.CategoryCandidateSource.Batch(
+        response.data().groups().stream()
+            .filter(g -> g != null && categories.contains(g.category()))
+            .limit(4)
+            .map(
+                g -> {
+                  CategoryGroup selected = readyByCategory.getOrDefault(g.category(), g);
+                  List<String> degradations = new ArrayList<>(
+                      selected.degradations() == null ? List.of() : selected.degradations());
+                  if (mediaReadyOnly && selected == g)
+                    degradations.add("MEDIA_GATE_BELOW_SAFE_THRESHOLD");
+                  return
+                    new fu.tripsense.recommendation.application.port.CategoryCandidateSource.Group(
+                        selected.category(), selected.status(),
+                        categoryCandidates(selected).stream().limit(target).toList(), degradations);
+                })
+            .toList());
+  }
+
+  private CategoryEnvelope fetchCategories(CategoryRequest request) {
+    return restClient.post().uri(baseUrl + "/api/places/recommendations/categories")
+        .body(request).retrieve().body(CategoryEnvelope.class);
+  }
+
+  public List<Candidate> categoryCandidates(CategoryGroup group) {
+    if (group == null || group.places() == null) return List.of();
+    var evidence = mapEvidence(group.evidence());
+    return java.util.stream.IntStream.range(0, Math.min(50, group.places().size()))
+        .filter(i -> group.places().get(i) != null && group.places().get(i).id() != null)
+        .mapToObj(
+            i -> {
+              var p = group.places().get(i).toDomain();
+              return new Candidate(p.id(), source(), i + 1, null, p, evidence);
+            })
+        .toList();
+  }
+
+  record CategoryRequest(
+      double lat,
+      double lng,
+      Integer radiusMeters,
+      List<fu.tripsense.recommendation.domain.DiscoveryCategory> categories,
+      int targetPerCategory,
+      long maximumAgeSeconds,
+      List<String> requiredFields,
+      boolean allowExternalRefresh,
+      boolean mediaReadyOnly) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  record CategoryEnvelope(boolean success, CategoryBatch data) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record CategoryBatch(List<CategoryGroup> groups) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record CategoryGroup(
+      fu.tripsense.recommendation.domain.DiscoveryCategory category,
+      String status,
+      List<PlaceDto> places,
+      EvidenceDto evidence,
+      List<String> degradations) {}
 
   private RetrievalEvidence mapEvidence(EvidenceDto value) {
     if (value == null) return null;
@@ -119,7 +276,8 @@ public class PlaceServiceCandidateGenerator implements CandidateGenerator {
       int targetCount,
       List<String> requiredFields,
       long maximumAgeSeconds,
-      boolean allowExternalRefresh) {}
+      boolean allowExternalRefresh,
+      boolean mediaReadyOnly) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   record Envelope(boolean success, ResultDto data) {}
@@ -150,7 +308,10 @@ public class PlaceServiceCandidateGenerator implements CandidateGenerator {
       String businessStatus,
       String description,
       Instant fetchedAt,
-      String freshness) {
+      String freshness,
+      String primaryType,
+      fu.tripsense.recommendation.domain.PriceEvidence priceEvidence,
+      MediaDto media) {
     PlaceSnapshot toDomain() {
       return new PlaceSnapshot(
           id,
@@ -176,9 +337,14 @@ public class PlaceServiceCandidateGenerator implements CandidateGenerator {
           businessStatus,
           description,
           fetchedAt,
-          freshness);
+          freshness,
+          primaryType,
+          priceEvidence);
     }
   }
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  record MediaDto(String state) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   record LocationDto(double lat, double lng) {}

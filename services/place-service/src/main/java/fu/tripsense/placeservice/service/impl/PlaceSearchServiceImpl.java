@@ -1,5 +1,6 @@
 package fu.tripsense.placeservice.service.impl;
 
+import fu.tripsense.placeservice.client.RecommendationIndexerClient;
 import fu.tripsense.placeservice.config.TripSensePlaceProperties;
 import fu.tripsense.placeservice.domain.model.Place;
 import fu.tripsense.placeservice.domain.repository.PlaceRepository;
@@ -10,6 +11,7 @@ import fu.tripsense.placeservice.dto.PlacePhotoDto;
 import fu.tripsense.placeservice.dto.PlaceRecommendationRequest;
 import fu.tripsense.placeservice.dto.PlaceRecommendationResult;
 import fu.tripsense.placeservice.dto.RetrievalEvidenceDto;
+import fu.tripsense.placeservice.observability.RequestDiagnostics;
 import fu.tripsense.placeservice.providers.PlaceProvider;
 import fu.tripsense.placeservice.providers.PlaceProviderException;
 import fu.tripsense.placeservice.service.PlaceCacheService;
@@ -30,6 +32,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.geo.Distance;
 import org.springframework.data.geo.Metrics;
@@ -42,6 +45,8 @@ import org.springframework.util.StringUtils;
 public class PlaceSearchServiceImpl implements PlaceSearchService {
 
   private static final Duration REFRESH_AFTER = Duration.ofDays(30);
+  private static final Pattern BARE_HOUSE_ADDRESS_PATTERN =
+      Pattern.compile("^\\d+[A-Za-z]?(?:/\\d+[A-Za-z]?)*\\s+.+$");
 
   private final PlaceRepository repository;
   private final PlaceProvider provider;
@@ -49,6 +54,7 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
   private final PlaceRankingService ranking;
   private final PlacePersistenceService persistence;
   private final TripSensePlaceProperties properties;
+  private final RecommendationIndexerClient recommendationIndexerClient;
 
   public PlaceSearchServiceImpl(
       PlaceRepository repository,
@@ -57,12 +63,25 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
       PlaceRankingService ranking,
       PlacePersistenceService persistence,
       TripSensePlaceProperties properties) {
+    this(repository, provider, cache, ranking, persistence, properties, null);
+  }
+
+  @Autowired
+  public PlaceSearchServiceImpl(
+      PlaceRepository repository,
+      PlaceProvider provider,
+      PlaceCacheService cache,
+      PlaceRankingService ranking,
+      PlacePersistenceService persistence,
+      TripSensePlaceProperties properties,
+      @Autowired(required = false) RecommendationIndexerClient recommendationIndexerClient) {
     this.repository = repository;
     this.provider = provider;
     this.cache = cache;
     this.ranking = ranking;
     this.persistence = persistence;
     this.properties = properties;
+    this.recommendationIndexerClient = recommendationIndexerClient;
   }
 
   @Override
@@ -81,10 +100,12 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
       PlaceBrowseCategory category) {
     if (!StringUtils.hasText(query)) return Collections.emptyList();
 
-    String retrievalQuery = category == null ? query.trim() : category.providerQuery();
+    boolean categoryBrowse = isCategoryBrowseQuery(query, category);
+    String retrievalQuery = categoryBrowse ? category.providerQuery() : query.trim();
     String normalizedQuery = retrievalQuery.toLowerCase(Locale.ROOT);
     String cacheQuery =
         category == null ? normalizedQuery : category.name() + "|" + normalizedQuery;
+    boolean applyRadiusFilter = (lat != null && lng != null) || radius != null;
     double effectiveLat = lat != null ? lat : properties.getDefaultLat();
     double effectiveLng = lng != null ? lng : properties.getDefaultLng();
     int effectiveRadius = radius != null ? radius : 15_000;
@@ -102,6 +123,7 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
               effectiveLat,
               effectiveLng,
               effectiveRadius,
+              applyRadiusFilter,
               effectiveLimit);
       if (!rankedCached.isEmpty()) {
         return enrichPhotosForPlaces(rankedCached);
@@ -117,10 +139,11 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
             effectiveLat,
             effectiveLng,
             effectiveRadius,
+            applyRadiusFilter,
             effectiveLimit);
 
     boolean isSpecificQuery =
-        category == null
+        !categoryBrowse
             && !isBroadCategory(normalizedQuery)
             && !normalizedQuery.equals("đà nẵng")
             && !normalizedQuery.equals("da nang")
@@ -145,7 +168,7 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
                 ? hasStrongLocalMatch
                 : rankedLocal.size() >= properties.getSearch().getMinLocalResults());
 
-    if (localIsFreshAndSufficient) {
+    if (properties.getSearch().isLocalOnly() || localIsFreshAndSufficient) {
       cache.putSearchResults(
           cacheQuery, effectiveLat, effectiveLng, effectiveRadius, effectiveLimit, rankedLocal);
       return enrichPhotosForPlaces(rankedLocal);
@@ -173,7 +196,9 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
     List<PlaceDto> persisted =
         providerResults.stream()
             .map(result -> persistence.upsertProviderPlace(result, provider.getProviderName()))
+            .filter(java.util.Objects::nonNull)
             .toList();
+    triggerQualityGatedIndexingAsync(persisted);
     List<PlaceDto> rankedResults =
         rankBrowseResults(
             mergeResults(persisted, rankedLocal),
@@ -182,6 +207,7 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
             effectiveLat,
             effectiveLng,
             effectiveRadius,
+            applyRadiusFilter,
             effectiveLimit);
     cache.putSearchResults(
         cacheQuery, effectiveLat, effectiveLng, effectiveRadius, effectiveLimit, rankedResults);
@@ -195,10 +221,11 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
       double lat,
       double lng,
       int radius,
+      boolean applyRadiusFilter,
       int limit) {
     List<PlaceDto> eligible =
         category == null ? candidates : candidates.stream().filter(category::matches).toList();
-    if (category != null) {
+    if (category != null && applyRadiusFilter) {
       eligible =
           eligible.stream()
               .filter(
@@ -212,26 +239,64 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
                               <= radius)
               .toList();
     }
-    String rankingQuery = category == null ? query : "";
+    String rankingQuery = isCategoryBrowseQuery(query, category) ? "" : query;
     return ranking.rank(eligible, rankingQuery, lat, lng).stream().limit(limit).toList();
+  }
+
+  private boolean isCategoryBrowseQuery(String query, PlaceBrowseCategory category) {
+    if (category == null) return false;
+    String normalized = query.trim().toLowerCase(Locale.ROOT);
+    String seed = category.providerQuery().toLowerCase(Locale.ROOT);
+    return normalized.equals(seed) || (normalized.startsWith(seed + " ") && normalized.contains(" ở "));
+  }
+
+  private void triggerQualityGatedIndexingAsync(List<PlaceDto> persisted) {
+    if (recommendationIndexerClient == null || persisted == null || persisted.isEmpty()) {
+      return;
+    }
+    List<PlaceDto> qualified =
+        persisted.stream().filter(PlaceSearchServiceImpl::isQualityQualifiedForIndex).toList();
+    if (!qualified.isEmpty()) {
+      recommendationIndexerClient.triggerIndexingAsync(qualified);
+    }
+  }
+
+  private static boolean isQualityQualifiedForIndex(PlaceDto place) {
+    if (place == null || !StringUtils.hasText(place.getId()) || !StringUtils.hasText(place.getName())) {
+      return false;
+    }
+    if (place.getLocation() == null) {
+      return false;
+    }
+    String name = place.getName().trim();
+    boolean hasRating = place.getRating() != null && place.getRating() > 0;
+    boolean hasCategories = place.getCategories() != null && !place.getCategories().isEmpty();
+    boolean hasPrimaryType = StringUtils.hasText(place.getPrimaryType());
+    if (BARE_HOUSE_ADDRESS_PATTERN.matcher(name).matches() && !hasRating && !hasCategories && !hasPrimaryType) {
+      return false;
+    }
+    return hasRating || hasCategories || hasPrimaryType;
   }
 
   @Override
   public PlaceRecommendationResult recommend(PlaceRecommendationRequest request) {
+    RequestDiagnostics.mark("provider_called", false);
+    RequestDiagnostics.mark("place_target_count", request.effectiveTargetCount());
+    RequestDiagnostics.mark(
+        "place_retrieval_window", retrievalWindow(request.effectiveTargetCount()));
+    RequestDiagnostics.mark("place_external_refresh_allowed", request.externalRefreshAllowed());
     String query = request.query().trim();
     String normalizedQuery = query.toLowerCase(Locale.ROOT);
     // A missing anchor cannot be replaced with the service's legacy Da Nang default.
     // Text-only local matches may be shown as evidence, but cannot establish geographic fit.
     if (request.lat() == null || request.lng() == null) {
-      List<PlaceDto> local =
-          findLocalPlaces(normalizedQuery, request.effectiveTargetCount()).stream()
-              .map(persistence::toDto)
-              .toList();
+      List<PlaceDto> local = loadLocalCandidates(normalizedQuery, request.effectiveTargetCount());
       local.forEach(
           place ->
               decorate(place, "LOCAL", place.getFetchedAt(), request.effectiveMaximumAgeSeconds()));
+      List<PlaceDto> eligibleLocal = mediaEligible(local, request);
       RetrievalEvidenceDto assessed =
-          assess(local, request, Set.of("LOCAL"), "NOT_CALLED", false, Instant.now());
+          assess(eligibleLocal, request, Set.of("LOCAL"), "NOT_CALLED", false, Instant.now());
       List<String> reasons = new ArrayList<>(assessed.reasonCodes());
       reasons.add("LOCATION_ANCHOR_UNRESOLVED");
       RetrievalEvidenceDto evidence =
@@ -249,7 +314,9 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
               false,
               reasons.stream().distinct().toList(),
               assessed.rankingVersion());
-      return new PlaceRecommendationResult(enrichPhotosForPlaces(local), evidence);
+      traceEvidence("local", evidence);
+      RequestDiagnostics.mark("place_refresh_decision", "NO_ANCHOR");
+      return new PlaceRecommendationResult(enrichPhotosForPlaces(eligibleLocal), evidence);
     }
     double lat = request.lat() != null ? request.lat() : properties.getDefaultLat();
     double lng = request.lng() != null ? request.lng() : properties.getDefaultLng();
@@ -258,79 +325,145 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
     Instant retrievedAt = Instant.now();
 
     Optional<List<PlaceDto>> cached =
-        cache.getSearchResults(normalizedQuery, lat, lng, radius, target);
+        RequestDiagnostics.measure(
+            "redis_lookup",
+            () -> cache.getSearchResults(normalizedQuery, lat, lng, radius, target));
+    RequestDiagnostics.mark("cache_present", cached.isPresent());
     if (cached.isPresent() && !cached.get().isEmpty()) {
       List<PlaceDto> values =
           withinRadius(ranking.rank(cached.get(), query, lat, lng), lat, lng, radius);
       values.forEach(
           place ->
               decorate(place, "CACHE", place.getFetchedAt(), request.effectiveMaximumAgeSeconds()));
+      List<PlaceDto> eligibleValues = mediaEligible(values, request);
       RetrievalEvidenceDto evidence =
-          assess(values, request, Set.of("CACHE"), "NOT_CALLED", false, retrievedAt);
+          RequestDiagnostics.measure(
+              "cache_assessment",
+              () ->
+                  assess(
+                      eligibleValues,
+                      request,
+                      Set.of("CACHE"),
+                      "NOT_CALLED",
+                      false,
+                      retrievedAt));
+      traceEvidence("cache", evidence);
       if ("SUFFICIENT".equals(evidence.status())) {
+        RequestDiagnostics.mark("place_refresh_decision", "USE_CACHE");
+        RequestDiagnostics.mark("served_from", "redis");
         return new PlaceRecommendationResult(
-            enrichPhotosForPlaces(values.stream().limit(target).toList()), evidence);
+            enrichPhotosForPlaces(eligibleValues.stream().limit(target).toList()), evidence);
       }
     }
 
+    List<PlaceDto> localCandidates = loadLocalCandidates(normalizedQuery, retrievalWindow(target));
     List<PlaceDto> local =
-        withinRadius(
-            ranking.rank(
-                // Text relevance alone can crowd nearby category matches out of a small page.
-                // Retrieve a wider bounded pool, then let deterministic geo/category ranking
-                // select the candidates returned to the recommendation service.
-                findLocalPlaces(normalizedQuery, retrievalWindow(target)).stream()
-                    .map(persistence::toDto)
-                    .toList(),
-                query,
-                lat,
-                lng),
-            lat,
-            lng,
-            radius);
+        RequestDiagnostics.measure(
+            "local_ranking",
+            () ->
+                withinRadius(
+                    ranking.rank(
+                        // Text relevance alone can crowd nearby category matches out of a small
+                        // page.
+                        // Retrieve a wider bounded pool, then let deterministic geo/category
+                        // ranking
+                        // select the candidates returned to the recommendation service.
+                        localCandidates, query, lat, lng),
+                    lat,
+                    lng,
+                    radius));
+    RequestDiagnostics.mark("local_candidates", local.size());
+    RequestDiagnostics.mark(
+        "place_local_removed_after_ranking_geo", localCandidates.size() - local.size());
     local.forEach(
         place ->
             decorate(place, "LOCAL", place.getFetchedAt(), request.effectiveMaximumAgeSeconds()));
+    List<PlaceDto> eligibleLocal = mediaEligible(local, request);
     RetrievalEvidenceDto localEvidence =
-        assess(local, request, Set.of("LOCAL"), "NOT_CALLED", false, retrievedAt);
+        RequestDiagnostics.measure(
+            "local_assessment",
+            () ->
+                assess(
+                    eligibleLocal,
+                    request,
+                    Set.of("LOCAL"),
+                    "NOT_CALLED",
+                    false,
+                    retrievedAt));
+    traceEvidence("local", localEvidence);
     if ("SUFFICIENT".equals(localEvidence.status())) {
-      cache.putSearchResults(normalizedQuery, lat, lng, radius, target, local);
+      RequestDiagnostics.mark("place_refresh_decision", "USE_LOCAL");
+      RequestDiagnostics.mark("served_from", "mongo");
+      RequestDiagnostics.run(
+          "cache_put",
+          () -> cache.putSearchResults(normalizedQuery, lat, lng, radius, target, local));
       return new PlaceRecommendationResult(
-          enrichPhotosForPlaces(local.stream().limit(target).toList()), localEvidence);
+          enrichPhotosForPlaces(eligibleLocal.stream().limit(target).toList()), localEvidence);
     }
     if (!request.externalRefreshAllowed()) {
+      RequestDiagnostics.mark("place_refresh_decision", "REFRESH_DISABLED");
       return new PlaceRecommendationResult(
-          enrichPhotosForPlaces(local.stream().limit(target).toList()), localEvidence);
+          enrichPhotosForPlaces(eligibleLocal.stream().limit(target).toList()), localEvidence);
     }
 
     try {
+      RequestDiagnostics.mark("place_refresh_decision", "REFRESH_PROVIDER");
+      RequestDiagnostics.mark("provider_called", true);
       List<PlaceDto> external =
-          provider.textSearch(
-              enrichQueryForProvider(query, lat, lng), lat, lng, radius, retrievalWindow(target));
+          RequestDiagnostics.measure(
+              "provider_search",
+              () ->
+                  provider.textSearch(
+                      enrichQueryForProvider(query, lat, lng),
+                      lat,
+                      lng,
+                      radius,
+                      retrievalWindow(target)));
+      RequestDiagnostics.mark("provider_candidates", external.size());
       List<PlaceDto> persisted =
-          external.stream()
-              .map(item -> persistence.upsertProviderPlace(item, provider.getProviderName()))
-              .peek(
-                  item ->
-                      decorate(item, "PROVIDER", retrievedAt, request.effectiveMaximumAgeSeconds()))
-              .toList();
+          RequestDiagnostics.measure(
+              "provider_persistence",
+              () ->
+                  external.stream()
+                      .map(
+                          item -> persistence.upsertProviderPlace(item, provider.getProviderName()))
+                      .peek(
+                          item ->
+                              decorate(
+                                  item,
+                                  "PROVIDER",
+                                  retrievedAt,
+                                  request.effectiveMaximumAgeSeconds()))
+                      .toList());
       List<PlaceDto> merged =
-          withinRadius(
-              ranking.rank(mergeResults(persisted, local), query, lat, lng), lat, lng, radius);
+          RequestDiagnostics.measure(
+              "merge_ranking",
+              () ->
+                  withinRadius(
+                      ranking.rank(mergeResults(persisted, local), query, lat, lng),
+                      lat,
+                      lng,
+                      radius));
+      List<PlaceDto> eligibleMerged = mediaEligible(merged, request);
       RetrievalEvidenceDto evidence =
           assess(
-              merged,
+              eligibleMerged,
               request,
               new LinkedHashSet<>(List.of("LOCAL", "PROVIDER:" + provider.getProviderName())),
               "AVAILABLE",
               true,
               retrievedAt);
-      cache.putSearchResults(normalizedQuery, lat, lng, radius, target, merged);
+      traceEvidence("provider", evidence);
+      RequestDiagnostics.mark("served_from", "provider_merged");
+      RequestDiagnostics.run(
+          "cache_put",
+          () -> cache.putSearchResults(normalizedQuery, lat, lng, radius, target, merged));
       return new PlaceRecommendationResult(
-          enrichPhotosForPlaces(merged.stream().limit(target).toList()), evidence);
+          enrichPhotosForPlaces(eligibleMerged.stream().limit(target).toList()), evidence);
     } catch (PlaceProviderException exception) {
+      RequestDiagnostics.mark("served_from", "local_provider_failed");
       RetrievalEvidenceDto evidence =
-          assess(local, request, Set.of("LOCAL"), "UNAVAILABLE", true, retrievedAt);
+          assess(eligibleLocal, request, Set.of("LOCAL"), "UNAVAILABLE", true, retrievedAt);
       List<String> reasons = new ArrayList<>(evidence.reasonCodes());
       reasons.add("PROVIDER_UNAVAILABLE");
       evidence =
@@ -348,9 +481,78 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
               true,
               reasons.stream().distinct().toList(),
               evidence.rankingVersion());
+      traceEvidence("provider_failure", evidence);
       return new PlaceRecommendationResult(
-          enrichPhotosForPlaces(local.stream().limit(target).toList()), evidence);
+          enrichPhotosForPlaces(eligibleLocal.stream().limit(target).toList()), evidence);
     }
+  }
+
+  private List<PlaceDto> loadLocalCandidates(String normalizedQuery, int limit) {
+    return RequestDiagnostics.measure(
+        "mongo_search",
+        () -> {
+          List<Place> entities =
+              RequestDiagnostics.measure(
+                  "mongo_fetch", () -> findLocalPlaces(normalizedQuery, limit));
+          RequestDiagnostics.mark("place_mongo_candidates", entities.size());
+          return RequestDiagnostics.measure(
+              "mongo_dto_mapping", () -> entities.stream().map(persistence::toDto).toList());
+        });
+  }
+
+  private void traceEvidence(String stage, RetrievalEvidenceDto evidence) {
+    String prefix = "place_" + stage + "_";
+    RequestDiagnostics.mark(prefix + "status", evidence.status());
+    RequestDiagnostics.mark(prefix + "candidate_count", evidence.candidateCount());
+    RequestDiagnostics.mark(prefix + "eligible_count", evidence.eligibleCount());
+    RequestDiagnostics.mark(prefix + "freshness", evidence.freshness());
+    RequestDiagnostics.mark(prefix + "geographic_coverage", evidence.geographicCoverage());
+    // Required-field names come from the request. Never log arbitrary input as a reason or key.
+    Set<String> fields =
+        Set.of(
+            "id",
+            "canonicalId",
+            "location",
+            "coordinates",
+            "openingHours",
+            "normalizedOpeningHours",
+            "businessStatus",
+            "category",
+            "categories",
+            "rating",
+            "price",
+            "priceAmount");
+    Set<String> reasons =
+        Set.of(
+            "TOO_FEW_CANDIDATES",
+            "WEAK_GEOGRAPHIC_COVERAGE",
+            "STALE_REQUIRED_EVIDENCE",
+            "LOCATION_ANCHOR_UNRESOLVED",
+            "PROVIDER_UNAVAILABLE");
+    List<String> safeReasons =
+        evidence.reasonCodes().stream()
+            .map(
+                reason -> {
+                  if (reasons.contains(reason)) return reason;
+                  String missing = "MANDATORY_FIELD_MISSING:";
+                  if (reason.startsWith(missing)) {
+                    String field = reason.substring(missing.length());
+                    return missing + (fields.contains(field) ? field : "UNSUPPORTED_FIELD");
+                  }
+                  return "OTHER";
+                })
+            .distinct()
+            .sorted()
+            .toList();
+    RequestDiagnostics.mark(
+        prefix + "reason_codes", safeReasons.isEmpty() ? "NONE" : String.join(",", safeReasons));
+    evidence
+        .requiredFieldCoverage()
+        .forEach(
+            (field, coverage) -> {
+              if (fields.contains(field))
+                RequestDiagnostics.mark(prefix + "coverage_" + field, coverage);
+            });
   }
 
   private RetrievalEvidenceDto assess(
@@ -429,7 +631,8 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
       case "category", "categories" ->
           place.getCategories() != null && !place.getCategories().isEmpty();
       case "rating" -> place.getRating() != null;
-      case "price", "priceAmount" -> false;
+      case "price", "priceAmount" -> place.getPriceEvidence() != null
+          && place.getPriceEvidence().usableAt(Instant.now());
       default -> false;
     };
   }
@@ -474,6 +677,7 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
           repository
               .findByNameRegex(Pattern.quote(query), PageRequest.of(0, effectiveLimit))
               .stream()
+              .filter(this::isPubliclyActive)
               .map(this::toSuggestion)
               .toList();
     }
@@ -498,6 +702,7 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
         repository
             .findByLocationNear(new Point(lng, lat), distance, PageRequest.of(0, effectiveLimit))
             .stream()
+            .filter(this::isPubliclyActive)
             .map(persistence::toDto)
             .filter(place -> matchesCategory(place, category))
             .toList();
@@ -556,25 +761,88 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
   }
 
   private List<Place> findLocalPlaces(String normalizedQuery, int limit) {
-    if (System.currentTimeMillis() - lastLocalSearchFailureTime < 30_000) {
+    RequestDiagnostics.mark("place_mongo_query_limit", limit);
+
+    if (isBroadLocationQuery(normalizedQuery)) {
       try {
-        return repository.findByNameRegex(normalizedQuery, PageRequest.of(0, limit));
+        List<Place> broad =
+            repository.findByLifecycleStatusNot(
+                fu.tripsense.placeservice.domain.model.PlaceLifecycleStatus.ARCHIVED,
+                PageRequest.of(0, limit));
+        if (broad != null && !broad.isEmpty()) {
+          return broad;
+        }
+      } catch (Exception ex) {
+        log.warn("Broad local places query failed: {}", ex.getMessage());
+      }
+    }
+
+    if (System.currentTimeMillis() - lastLocalSearchFailureTime < 30_000) {
+      RequestDiagnostics.mark("place_search_method", "REGEX_COOLDOWN");
+      try {
+        return RequestDiagnostics.measure(
+            "mongo_regex_query",
+            () ->
+                repository.findByNameRegex(normalizedQuery, PageRequest.of(0, limit)).stream()
+                    .filter(this::isPubliclyActive)
+                    .toList());
       } catch (Exception ex) {
         return Collections.emptyList();
       }
     }
+
+    RequestDiagnostics.mark("place_search_method", "TEXT");
     try {
-      return repository.searchByText(normalizedQuery, PageRequest.of(0, limit));
+      List<Place> textResults =
+          RequestDiagnostics.measure(
+              "mongo_text_query",
+              () ->
+                  repository.searchByText(normalizedQuery, PageRequest.of(0, limit)).stream()
+                      .filter(this::isPubliclyActive)
+                      .toList());
+      if (!textResults.isEmpty()) {
+        return textResults;
+      }
+      try {
+        List<Place> keywordResults =
+            repository.searchByKeywordRegex(Pattern.quote(normalizedQuery), PageRequest.of(0, limit))
+                .stream()
+                .filter(this::isPubliclyActive)
+                .toList();
+        if (!keywordResults.isEmpty()) {
+          return keywordResults;
+        }
+      } catch (Exception ignored) {
+      }
+      return textResults;
     } catch (Exception exception) {
       lastLocalSearchFailureTime = System.currentTimeMillis();
+      RequestDiagnostics.mark("place_search_method", "REGEX_AFTER_TEXT_FAILURE");
       log.warn(
-          "Local MongoDB text search failed, falling back to regex: {}", exception.getMessage());
+          "place_text_search_failed requestId={} errorType={}",
+          RequestDiagnostics.requestId(),
+          exception.getClass().getSimpleName());
       try {
-        return repository.findByNameRegex(normalizedQuery, PageRequest.of(0, limit));
+        return RequestDiagnostics.measure(
+            "mongo_regex_query",
+            () ->
+                repository.findByNameRegex(normalizedQuery, PageRequest.of(0, limit)).stream()
+                    .filter(this::isPubliclyActive)
+                    .toList());
       } catch (Exception ex) {
         return Collections.emptyList();
       }
     }
+  }
+
+  private boolean isBroadLocationQuery(String query) {
+    if (!StringUtils.hasText(query)) return true;
+    String q = query.trim().toLowerCase(Locale.ROOT);
+    return q.equals("đà nẵng")
+        || q.equals("da nang")
+        || q.equals("tất cả")
+        || q.equals("all")
+        || q.equals("địa điểm nổi tiếng ở đà nẵng");
   }
 
   private AutocompleteSuggestionDto toSuggestion(Place place) {
@@ -588,6 +856,11 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
         .subtitle(place.getAddress())
         .category(category)
         .build();
+  }
+
+  private boolean isPubliclyActive(Place place) {
+    return place != null && place.getLifecycleStatus()
+        != fu.tripsense.placeservice.domain.model.PlaceLifecycleStatus.ARCHIVED;
   }
 
   private List<PlaceDto> mergeResults(List<PlaceDto> primary, List<PlaceDto> secondary) {
@@ -624,13 +897,15 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
             if (place.getUserRatingCount() == null && local.getUserRatingCount() != null) {
               place.setUserRatingCount(local.getUserRatingCount());
             }
-            if (!StringUtils.hasText(place.getOpeningHours()) && StringUtils.hasText(local.getOpeningHours())) {
+            if (!StringUtils.hasText(place.getOpeningHours())
+                && StringUtils.hasText(local.getOpeningHours())) {
               place.setOpeningHours(local.getOpeningHours());
             }
             if (!StringUtils.hasText(place.getPhone()) && StringUtils.hasText(local.getPhone())) {
               place.setPhone(local.getPhone());
             }
-            if (!StringUtils.hasText(place.getWebsite()) && StringUtils.hasText(local.getWebsite())) {
+            if (!StringUtils.hasText(place.getWebsite())
+                && StringUtils.hasText(local.getWebsite())) {
               place.setWebsite(local.getWebsite());
             }
           }
@@ -663,9 +938,41 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
             "đà nẵng",
             "da nang",
             "hà nội",
+            "ha noi",
             "sài gòn",
+            "sai gon",
             "hồ chí minh",
+            "ho chi minh",
+            "tp hcm",
             "hội an",
+            "hoi an",
+            "phú quốc",
+            "phu quoc",
+            "đà lạt",
+            "da lat",
+            "nha trang",
+            "huế",
+            "hue",
+            "sa pa",
+            "sapa",
+            "hạ long",
+            "ha long",
+            "vũng tàu",
+            "vung tau",
+            "ninh bình",
+            "ninh binh",
+            "quy nhơn",
+            "quy nhon",
+            "phan thiết",
+            "phan thiet",
+            "mũi né",
+            "mui ne",
+            "cần thơ",
+            "can tho",
+            "hải phòng",
+            "hai phong",
+            "côn đảo",
+            "con dao",
             "sơn trà",
             "hải châu",
             "ngũ hành sơn",
@@ -711,6 +1018,24 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
       if (place.getPrimaryPhoto() != null && StringUtils.hasText(place.getPrimaryPhoto().url())) {
         continue;
       }
+      if (place.getMedia() != null
+          && "READY".equals(place.getMedia().state())
+          && place.getMedia().primary() != null
+          && StringUtils.hasText(place.getMedia().primary().url())) {
+        String mediaUrl = place.getMedia().primary().url();
+        PlacePhotoDto mediaPhoto =
+            new PlacePhotoDto(
+                mediaUrl,
+                "cloudinary",
+                List.of(),
+                place.getFetchedAt() != null ? place.getFetchedAt() : Instant.now(),
+                true);
+        place.setPrimaryPhoto(mediaPhoto);
+        if (place.getPhotos() == null || place.getPhotos().isEmpty()) {
+          place.setPhotos(List.of(mediaUrl));
+        }
+        continue;
+      }
       if (place.getPhotos() != null && !place.getPhotos().isEmpty()) {
         PlacePhotoDto photo =
             new PlacePhotoDto(
@@ -743,5 +1068,13 @@ public class PlaceSearchServiceImpl implements PlaceSearchService {
       // the detail endpoint instead of issuing one provider request per returned candidate here.
     }
     return places;
+  }
+
+  private List<PlaceDto> mediaEligible(
+      List<PlaceDto> places, PlaceRecommendationRequest request) {
+    if (!request.mediaReadyOnlyEnabled()) return places;
+    return places.stream()
+        .filter(place -> place.getMedia() != null && "READY".equals(place.getMedia().state()))
+        .toList();
   }
 }

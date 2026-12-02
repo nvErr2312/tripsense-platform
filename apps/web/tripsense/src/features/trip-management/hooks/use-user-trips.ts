@@ -11,6 +11,7 @@ import {
 } from "../services/trip-management-api";
 import { useTripStore } from "../store/use-trip-store";
 import { tripQueryKeys, getQueryClient } from "@/lib/react-query";
+import { trackEvent } from "@/lib/analytics";
 import type {
   CreateTripRequest,
   TripResponse,
@@ -18,11 +19,8 @@ import type {
 } from "../types";
 
 export async function fetchUserTripsQueryFn(): Promise<TripResponse[]> {
-  const page = await listTrips({ size: 50 });
-  const trips = page?.content || [];
-  // Keep Zustand store in sync
-  useTripStore.getState().setTrips(trips);
-  return trips;
+  const page = await listTrips({ page: 0, size: 20, sort: "recent" });
+  return page?.content || [];
 }
 
 /**
@@ -58,10 +56,13 @@ export function useUserTrips() {
     initialData: zustandTrips.length > 0 ? zustandTrips : undefined,
   });
 
-  // Sync React Query updates into Zustand
+  // Sync React Query updates into Zustand only when Zustand store is empty
   React.useEffect(() => {
-    if (query.data && query.data.length >= 0) {
-      useTripStore.getState().setTrips(query.data);
+    if (query.data && query.data.length > 0) {
+      const current = useTripStore.getState().trips;
+      if (current.length === 0) {
+        useTripStore.getState().setTrips(query.data);
+      }
     }
   }, [query.data]);
 
@@ -69,6 +70,7 @@ export function useUserTrips() {
     mutationFn: (payload: CreateTripRequest) => createTrip(payload),
     onSuccess: (newTrip) => {
       useTripStore.getState().addTrip(newTrip);
+      trackEvent("create_trip", { source: "manual" });
       void queryClient.invalidateQueries({
         queryKey: tripQueryKeys.userTrips(),
       });

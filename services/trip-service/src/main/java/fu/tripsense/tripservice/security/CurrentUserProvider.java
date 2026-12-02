@@ -18,11 +18,26 @@ public class CurrentUserProvider {
     return user;
   }
 
+  public AuthenticatedUser getIfAuthenticated() {
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    return authentication != null && authentication.getPrincipal() instanceof AuthenticatedUser user
+        ? user
+        : null;
+  }
+
   public UUID userId() {
     return get().id();
   }
 
   public String userEmail() {
     return get().email();
+  }
+
+  public String bearerToken() {
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    if (authentication == null || !(authentication.getCredentials() instanceof String token)) {
+      throw new UnauthenticatedException();
+    }
+    return token;
   }
 }

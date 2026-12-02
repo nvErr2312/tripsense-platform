@@ -32,6 +32,8 @@ class RestaurantServiceTest {
   @Mock private PartnerBusinessCapabilityRepository capabilityRepository;
   @Mock private PartnerApplicationRepository applicationRepository;
   @Mock private RestaurantMenuItemRepository menuRepository;
+  @Mock private fu.tripsense.tripservice.partner.repository.PartnerSubscriptionRepository subscriptionRepository;
+  @Mock private RestaurantMenuImageStorage imageStorage;
   @Spy private ObjectMapper objectMapper = new ObjectMapper();
 
   @InjectMocks private RestaurantService restaurantService;
@@ -57,6 +59,9 @@ class RestaurantServiceTest {
 
     businessId = UUID.randomUUID();
     approvedRevisionId = UUID.randomUUID();
+    org.mockito.Mockito.lenient().when(
+        imageStorage.isValidReference(any(UUID.class), org.mockito.ArgumentMatchers.nullable(String.class)))
+        .thenReturn(true);
   }
 
   private PartnerBusiness createRestaurantBusiness(OperationState opState, PublicationState pubState, boolean revCheck) {
@@ -125,6 +130,37 @@ class RestaurantServiceTest {
   }
 
   @Test
+  @DisplayName("uploadMenuImage: requires authorized restaurant membership and capability")
+  void uploadMenuImage_success() {
+    mockMembership(ownerId, MembershipRole.OWNER, MembershipState.ACTIVE);
+    when(businessRepository.findById(businessId))
+        .thenReturn(Optional.of(createRestaurantBusiness(OperationState.ACTIVE, PublicationState.PUBLISHED, false)));
+    when(capabilityRepository.findByIdBusinessIdAndIdCapability(businessId, PartnerCapability.RESTAURANT_MENU))
+        .thenReturn(Optional.of(PartnerBusinessCapability.builder()
+            .id(new PartnerBusinessCapabilityId(businessId, PartnerCapability.RESTAURANT_MENU)).build()));
+    var upload = new RestaurantMenuImageUploadDto(
+        "tripsense/partners/" + businessId + "/restaurant-menu/a1",
+        "https://res.cloudinary.com/demo/image/upload/a1");
+    when(imageStorage.upload(eq(businessId), any())).thenReturn(upload);
+
+    var result = restaurantService.uploadMenuImage(ownerUser, businessId, null);
+
+    assertThat(result).isEqualTo(upload);
+    verify(imageStorage).upload(eq(businessId), any());
+  }
+
+  @Test
+  @DisplayName("uploadMenuImage: rejects a non-member before contacting image storage")
+  void uploadMenuImage_forbidden() {
+    when(memberRepository.findByIdBusinessIdAndIdUserId(businessId, otherId)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> restaurantService.uploadMenuImage(otherUser, businessId, null))
+        .isInstanceOf(TripServiceException.class)
+        .satisfies(ex -> assertThat(((TripServiceException) ex).code()).isEqualTo("FORBIDDEN"));
+    verifyNoInteractions(imageStorage);
+  }
+
+  @Test
   @DisplayName("updateMenu: successfully replaces menu items when business is active and has RESTAURANT_MENU capability")
   void updateMenu_success() {
     mockMembership(managerId, MembershipRole.MANAGER, MembershipState.ACTIVE);
@@ -183,6 +219,18 @@ class RestaurantServiceTest {
     assertThatThrownBy(() -> restaurantService.updateMenu(ownerUser, businessId, new RestaurantMenuBatchRequest(List.of())))
         .isInstanceOf(TripServiceException.class)
         .satisfies(ex -> assertThat(((TripServiceException) ex).code()).isEqualTo("CAPABILITY_REQUIRED"));
+  }
+
+  @Test
+  @DisplayName("updateMenu: fails when version conflict occurs")
+  void updateMenu_versionConflict() {
+    mockMembership(ownerId, MembershipRole.OWNER, MembershipState.ACTIVE);
+    PartnerBusiness business = createRestaurantBusiness(OperationState.ACTIVE, PublicationState.PUBLISHED, false);
+    when(businessRepository.findById(businessId)).thenReturn(Optional.of(business));
+
+    assertThatThrownBy(() -> restaurantService.updateMenu(ownerUser, businessId, new RestaurantMenuBatchRequest(List.of(), 999L)))
+        .isInstanceOf(TripServiceException.class)
+        .satisfies(ex -> assertThat(((TripServiceException) ex).code()).isEqualTo("VERSION_CONFLICT"));
   }
 
   @Test
@@ -294,5 +342,43 @@ class RestaurantServiceTest {
     assertThatThrownBy(() -> restaurantService.getPublicRestaurant(businessId))
         .isInstanceOf(TripServiceException.class)
         .satisfies(ex -> assertThat(((TripServiceException) ex).status()).isEqualTo(HttpStatus.NOT_FOUND));
+  }
+
+  @Test
+  @DisplayName("searchPublicRestaurants: matches diacritic-insensitive menu and destination fields and exposes acceptingNew")
+  void searchPublicRestaurants_matchesMenuAndDestination() {
+    PartnerBusiness business = createRestaurantBusiness(OperationState.ACTIVE, PublicationState.PUBLISHED, false);
+    when(businessRepository.findByDisplayNameContainingIgnoreCase("banh xeo"))
+        .thenReturn(List.of());
+    when(businessRepository.findByKindAndPublicationState(BusinessKind.RESTAURANT, PublicationState.PUBLISHED))
+        .thenReturn(List.of(business));
+    when(businessRepository.findById(businessId)).thenReturn(Optional.of(business));
+    PartnerBusinessCapability cap = PartnerBusinessCapability.builder()
+        .id(new PartnerBusinessCapabilityId(businessId, PartnerCapability.RESTAURANT_LISTING))
+        .build();
+    when(capabilityRepository.findByIdBusinessIdAndIdCapability(businessId, PartnerCapability.RESTAURANT_LISTING))
+        .thenReturn(Optional.of(cap));
+    PartnerApplication app = PartnerApplication.builder()
+        .id(approvedRevisionId)
+        .profileSnapshot(Map.of("address", "12 Tran Phu", "destination", "Đà Nẵng"))
+        .build();
+    when(applicationRepository.findById(approvedRevisionId)).thenReturn(Optional.of(app));
+    RestaurantMenuItem dish = RestaurantMenuItem.builder()
+        .id(UUID.randomUUID())
+        .businessId(businessId)
+        .name("Bánh xèo tôm nhảy")
+        .price(BigDecimal.valueOf(55000))
+        .currency("VND")
+        .available(true)
+        .build();
+    when(menuRepository.findByBusinessIdAndAvailableTrueOrderByDisplayOrderAscNameAsc(businessId))
+        .thenReturn(List.of(dish));
+    when(subscriptionRepository.findByBusinessId(businessId)).thenReturn(Optional.empty());
+
+    List<PublicRestaurantListingDto> results = restaurantService.searchPublicRestaurants("banh xeo");
+
+    assertThat(results).hasSize(1);
+    assertThat(results.getFirst().acceptingNew()).isTrue();
+    assertThat(results.getFirst().menu()).hasSize(1);
   }
 }

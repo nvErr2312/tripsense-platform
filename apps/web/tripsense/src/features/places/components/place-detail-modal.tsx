@@ -18,8 +18,10 @@ import { Button } from "@/components/ui/button";
 import { getPlaceDetails } from "../services/places-api";
 import type { Place } from "../types";
 import { useTranslation } from "@/i18n";
+import { trackEvent } from "@/lib/analytics";
 import { PlacePhotoGallery } from "./place-photo-gallery";
 import { OpeningHoursDisplay } from "./opening-hours-display";
+import { approvedPhotoGallery } from "../utils/approved-photo";
 
 export interface PlaceDetailModalProps {
   place: Place | null;
@@ -46,6 +48,17 @@ export function PlaceDetailModal({
       ? refreshedPlace
       : initialPlace;
 
+  const placeCategory = initialPlace?.primaryType ?? initialPlace?.categories?.[0];
+
+  React.useEffect(() => {
+    if (!isOpen || !initialPlace?.id) return;
+    trackEvent("view_place", {
+      place_id: initialPlace.id,
+      category: placeCategory,
+      city: initialPlace.city,
+    });
+  }, [isOpen, initialPlace?.id, placeCategory, initialPlace?.city]);
+
   const handleRefreshDetails = React.useCallback(async () => {
     if (!currentPlace) return;
 
@@ -56,21 +69,34 @@ export function PlaceDetailModal({
         !currentPlace.providerPlaceId.startsWith("poi_")
           ? currentPlace.providerPlaceId
           : currentPlace.id;
+      const needsPhoto =
+        process.env.NEXT_PUBLIC_PLACE_PHOTOS_ENABLED === "true" &&
+        approvedPhotoGallery(
+          currentPlace.photoGallery,
+          currentPlace.primaryPhoto,
+          currentPlace.photos,
+        ).length === 0;
       const response = await getPlaceDetails(
         targetId,
         currentPlace.name,
         currentPlace.location?.lat,
         currentPlace.location?.lng,
         undefined,
-        false,
+        needsPhoto,
       );
 
       if (response?.success && response.data) {
         setRefreshedPlace({
           ...currentPlace,
           ...response.data,
-          primaryPhoto: currentPlace.primaryPhoto,
-          photoGallery: currentPlace.photoGallery,
+          primaryPhoto: needsPhoto
+            ? (response.data.primaryPhoto ?? currentPlace.primaryPhoto)
+            : currentPlace.primaryPhoto,
+          photoGallery: needsPhoto
+            ? (response.data.photoGallery?.length
+                ? response.data.photoGallery
+                : currentPlace.photoGallery)
+            : currentPlace.photoGallery,
         });
       }
     } catch (error) {

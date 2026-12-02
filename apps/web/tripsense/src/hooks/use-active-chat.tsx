@@ -18,18 +18,89 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { DEFAULT_CHAT_MODEL } from "@/lib/ai/models";
 import type { ChatMessage } from "@/lib/types";
+import { useTranslation } from "@/i18n";
 import {
   type ChatSession,
   useAiChatSessions,
   useDeleteAiChatMutation,
   useRenameAiChatMutation,
   fetchChatMessagesQueryFn,
+  isGenericChatTitle,
 } from "./use-ai-chats";
 import { aiChatQueryKeys, getQueryClient } from "@/lib/react-query";
 import { useAuthStore } from "@/features/auth";
 import { aiApiUrl } from "@/lib/ai-service-url";
+import { trackEvent } from "@/lib/analytics";
+import { authenticatedFetch, requestRefreshToken } from "@/services/api-client";
+import type { TripPreferences } from "@/components/chat/modals/trip-preferences-types";
 
 export type { ChatSession };
+
+export type ChatTripContextHint = {
+  tripId?: string | null;
+  tripPreferences?: TripPreferences;
+};
+
+export function isJwtExpired(token: string, skewSeconds = 30): boolean {
+  try {
+    const payloadPart = token.split(".")[1];
+    if (!payloadPart) return true;
+    const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(base64)) as { exp?: number };
+    if (typeof claims.exp !== "number") return false;
+    return claims.exp <= Math.floor(Date.now() / 1000) + skewSeconds;
+  } catch {
+    return true;
+  }
+}
+
+function hasTripPreferences(prefs?: TripPreferences): boolean {
+  if (!prefs) return false;
+  return Boolean(
+    prefs.where?.location?.trim() ||
+      prefs.when?.startDate ||
+      prefs.when?.durationDays ||
+      (prefs.when?.flexibleMonths && prefs.when.flexibleMonths.length > 0) ||
+      prefs.who ||
+      prefs.budget,
+  );
+}
+
+export function buildChatRequestBody(input: {
+  chatId: string;
+  lastMessage: unknown;
+  modelId: string;
+  hint: ChatTripContextHint;
+}) {
+  return {
+    id: input.chatId,
+    chatId: input.chatId,
+    message: input.lastMessage,
+    selectedChatModel: input.modelId,
+    selectedModel: input.modelId,
+    ...(input.hint.tripId ? { tripId: input.hint.tripId } : {}),
+    ...(hasTripPreferences(input.hint.tripPreferences)
+      ? { tripPreferences: input.hint.tripPreferences }
+      : {}),
+  };
+}
+
+export async function chatAuthenticatedFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  const { accessToken, isAuthenticated } = useAuthStore.getState();
+  if (isAuthenticated && (!accessToken || isJwtExpired(accessToken))) {
+    await requestRefreshToken().catch(() => undefined);
+  }
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.toString()
+        : input.url;
+  return authenticatedFetch(url, init);
+}
 
 type ActiveChatContextValue = {
   chatId: string;
@@ -49,6 +120,7 @@ type ActiveChatContextValue = {
   startNewChat: () => void;
   deleteChat: (chatId: string) => Promise<void>;
   renameChat: (newTitle: string) => Promise<void>;
+  syncTripContext: (hint: ChatTripContextHint) => void;
   isBackendReady: boolean | null;
   refreshChats: () => Promise<void>;
   isHistoryLoading: boolean;
@@ -77,6 +149,7 @@ export function ActiveChatProvider({
   const router = useRouter();
   const params = useParams<{ chatId?: string }>();
   const searchParams = useSearchParams();
+  const { t, locale } = useTranslation();
 
   const resolvedChatId =
     initialChatId || params?.chatId || searchParams?.get("chatId") || null;
@@ -115,25 +188,37 @@ export function ActiveChatProvider({
   const authUser = useAuthStore((state) => state.user);
   const accessToken = useAuthStore((state) => state.accessToken);
   const currentUserId = authUser?.id || "guest";
+  const tripContextHintRef = useRef<ChatTripContextHint>({});
+
+  const syncTripContext = useCallback((hint: ChatTripContextHint) => {
+    tripContextHintRef.current = hint;
+  }, []);
 
   const transport = useMemo(
     () =>
       new DefaultChatTransport({
         api: aiApiUrl("/chat"),
+        fetch: chatAuthenticatedFetch,
         headers: {
           "X-User-Id": currentUserId,
           ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
         prepareSendMessagesRequest(request) {
           const lastMessage = request.messages.at(-1);
+          const currentToken = useAuthStore.getState().accessToken;
+          const currentUser = useAuthStore.getState().user;
+          const hint = tripContextHintRef.current;
           return {
-            body: {
-              id: request.id,
-              chatId: request.id,
-              message: lastMessage,
-              selectedChatModel: currentModelId,
-              selectedModel: currentModelId,
+            headers: {
+              "X-User-Id": currentUser?.id || "guest",
+              ...(currentToken ? { Authorization: `Bearer ${currentToken}` } : {}),
             },
+            body: buildChatRequestBody({
+              chatId: request.id,
+              lastMessage,
+              modelId: currentModelId,
+              hint,
+            }),
           };
         },
       }),
@@ -151,12 +236,23 @@ export function ActiveChatProvider({
   } = useChat<ChatMessage>({
     id: chatId,
     generateId: generateUUID,
+    throttle: 24,
     onError: (error) => {
+      console.error("[useChat onError]", error);
+      const qc = getQueryClient();
+      void qc.invalidateQueries({ queryKey: aiChatQueryKeys.all });
+      if (resolvedChatId || chatId) {
+        void qc.invalidateQueries({
+          queryKey: aiChatQueryKeys.detail(resolvedChatId || chatId),
+        });
+      }
       const msg = error.message || "";
       if (msg.includes("429") || msg.includes("quota") || msg.includes("Quota exceeded")) {
         toast.error("Hệ thống AI đạt giới hạn lượt yêu cầu miễn phí (Free Tier). Vui lòng đợi khoảng 30-60 giây rồi thử lại!");
       } else if (msg.includes("503") || msg.includes("high demand") || msg.includes("UNAVAILABLE")) {
         toast.error("Mô hình AI hiện đang quá tải từ máy chủ Google. Vui lòng thử lại sau giây lát!");
+      } else if (msg.includes("Maximum update depth exceeded")) {
+        toast.error("Giao diện gặp lỗi khi hiển thị luồng phản hồi. Vui lòng tải lại hoặc thử gửi lại!");
       } else {
         toast.error("Đã xảy ra lỗi khi kết nối với AI Service. Vui lòng thử lại!");
       }
@@ -208,6 +304,9 @@ export function ActiveChatProvider({
       if (!resolvedChatId && typeof window !== "undefined") {
         window.history.replaceState(null, "", `/ai-planner/${chatId}`);
       }
+      trackEvent("send_ai_prompt", {
+        has_trip_context: Object.keys(tripContextHintRef.current).length > 0,
+      });
       rawSendMessage(msg as unknown as Parameters<typeof rawSendMessage>[0]);
     },
     [chatId, rawSendMessage, resolvedChatId]
@@ -216,6 +315,7 @@ export function ActiveChatProvider({
   // Start new chat
   const startNewChat = useCallback(() => {
     stop();
+    tripContextHintRef.current = {};
     setChatId(generateUUID());
     setMessages([]);
     setInput("");
@@ -237,9 +337,17 @@ export function ActiveChatProvider({
     () => chatList.find((c) => c.id === chatId),
     [chatList, chatId]
   );
-  const chatTitle =
-    currentChat?.title ||
-    (messages.length > 0 ? "Kế hoạch chuyến đi của bạn" : "New chat");
+  const chatTitle = useMemo(() => {
+    if (currentChat?.title && !isGenericChatTitle(currentChat.title)) {
+      return currentChat.title;
+    }
+    return (
+      currentChat?.title ||
+      (messages.length > 0
+        ? (locale === "vi" ? "Lịch trình chuyến đi" : "Trip itinerary")
+        : t("aiPlanner.newChat"))
+    );
+  }, [currentChat, messages.length, locale, t]);
 
   // Rename chat
   const renameChat = useCallback(
@@ -247,12 +355,16 @@ export function ActiveChatProvider({
       if (!newTitle.trim()) return;
       try {
         await renameMutation.mutateAsync({ chatId, title: newTitle.trim() });
-        toast.success("Đã đổi tên cuộc trò chuyện thành công!");
+        toast.success(
+          locale === "vi"
+            ? "Đã đổi tên cuộc trò chuyện thành công!"
+            : "Chat renamed successfully!"
+        );
       } catch (err: any) {
         toast.error(err.message || "Không thể đổi tên cuộc trò chuyện.");
       }
     },
-    [chatId, renameMutation]
+    [chatId, renameMutation, locale]
   );
 
   // Delete chat
@@ -290,6 +402,7 @@ export function ActiveChatProvider({
       startNewChat,
       deleteChat,
       renameChat,
+      syncTripContext,
       isBackendReady,
       refreshChats,
       isHistoryLoading,
@@ -310,6 +423,7 @@ export function ActiveChatProvider({
       startNewChat,
       deleteChat,
       renameChat,
+      syncTripContext,
       isBackendReady,
       refreshChats,
       isHistoryLoading,

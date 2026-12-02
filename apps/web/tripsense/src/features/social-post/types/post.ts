@@ -64,6 +64,7 @@ export interface SocialPost {
   likeCount: number;
   commentCount: number;
   isLiked?: boolean;
+  isSaved?: boolean;
 }
 
 export interface CreateSocialPostRequest {
@@ -157,9 +158,12 @@ export interface ReportReceiptResponse {
 
 export interface ModerationReport {
   id: string;
-  targetType: "POST" | "COMMENT";
+  targetType: "POST" | "COMMENT" | "PLACE_REVIEW";
   targetId: string;
-  postId: string;
+  postId: string | null;
+  placeRef?: string | null;
+  reviewContent?: string | null;
+  reviewRating?: number | null;
   reporterId: string;
   reason: CommunityReportReason;
   details?: string | null;
@@ -229,6 +233,16 @@ export interface SocialPostPageResponse {
   page: number;
   size: number;
   hasMore: boolean;
+}
+
+export interface SavedPostItem {
+  post: SocialPost;
+  savedAt: string;
+}
+
+export interface SavedPostPageResponse {
+  items: SavedPostItem[];
+  nextCursor?: string | null;
 }
 
 export interface ListPostsParams {

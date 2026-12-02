@@ -10,11 +10,6 @@ import {
   Share2,
   Headphones,
   Star,
-  Utensils,
-  Coffee,
-  Waves,
-  Landmark,
-  Compass,
   MapPin,
   ExternalLink,
   Clock,
@@ -23,8 +18,6 @@ import {
   ChevronRight,
   Maximize2,
   Navigation,
-  ImageOff,
-  Hotel,
 } from "lucide-react";
 import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -34,6 +27,10 @@ import type { Place } from "../types";
 import { approvedPhotoGallery } from "../utils/approved-photo";
 import { OpeningHoursDisplay } from "./opening-hours-display";
 import { CommunityReviewsSection } from "@/features/community-reviews";
+import {
+  PlaceCategoryIcon,
+  PlacePhotoFallback,
+} from "./place-photo-fallback";
 
 export interface PlaceDetailContentProps {
   place: Place;
@@ -52,20 +49,6 @@ export interface PlaceDetailContentProps {
   amenitiesSection?: React.ReactNode;
   /** Optional category label override. */
   categoryLabel?: string;
-}
-
-function CategoryIcon({ category = "" }: { category?: string }) {
-  const className = "h-3.5 w-3.5 text-muted-foreground shrink-0";
-  const text = category.toLowerCase();
-  if (/cà phê|cafe|coffee/i.test(text)) return <Coffee className={className} />;
-  if (/ăn|quán|bún|phở|mì|cơm|bánh|lẩu|restaurant|food|ẩm thực|nướng|pizza|steak|seafood|vietnamese/i.test(text))
-    return <Utensils className={className} />;
-  if (/biển|bãi|beach|sea|đảo|ocean/i.test(text)) return <Waves className={className} />;
-  if (/chùa|temple|pagoda|linh ứng|tháp|nhà thờ|di tích|lăng|heritage|museum/i.test(text))
-    return <Landmark className={className} />;
-  if (/stay|hotel|resort|khách sạn|khu nghỉ|bungalow|villa|lodging/i.test(text))
-    return <Hotel className={className} />;
-  return <Compass className={className} />;
 }
 
 function formatRating(rating?: number, locale: string = "en"): string {
@@ -121,6 +104,12 @@ export function PlaceDetailContent({
 
   const reviewsLabel = locale === "vi" ? "đánh giá" : "reviews";
 
+  const [failedUrls, setFailedUrls] = React.useState<Record<string, boolean>>({});
+
+  React.useEffect(() => {
+    setFailedUrls({});
+  }, [place.id]);
+
   const displayPhotos = React.useMemo(() => {
     return approvedPhotoGallery(
       place.photoGallery,
@@ -128,6 +117,10 @@ export function PlaceDetailContent({
       place.photos
     );
   }, [place.photoGallery, place.primaryPhoto, place.photos]);
+
+  const validPhotos = React.useMemo(() => {
+    return displayPhotos.filter((p) => !failedUrls[p.url]);
+  }, [displayPhotos, failedUrls]);
 
   const descriptionText = React.useMemo(() => {
     if (place.description?.trim()) return place.description;
@@ -376,7 +369,11 @@ export function PlaceDetailContent({
             </div>
 
             <div className="flex items-center gap-1.5 text-xs sm:text-[13px] text-muted-foreground">
-              <CategoryIcon category={primaryCategory} />
+              <PlaceCategoryIcon
+                primaryType={place.primaryType}
+                category={primaryCategory}
+                categories={place.categories}
+              />
               <span className="capitalize">{primaryCategory.replace(/_/g, " ")}</span>
               <span>·</span>
               <span className="font-medium text-foreground/80">$$</span>
@@ -384,28 +381,30 @@ export function PlaceDetailContent({
           </div>
 
           {/* Adaptive gallery: render each verified photo exactly once */}
-          {displayPhotos.length === 0 ? (
-            <div className="flex h-[240px] w-full flex-col items-center justify-center gap-3 rounded-2xl bg-muted text-muted-foreground sm:h-[300px]">
-              <ImageOff className="h-8 w-8" aria-hidden="true" />
-              <span className="text-sm font-medium">
-                {t("places.noLicensedPhotos", { defaultValue: "No photos available" })}
-              </span>
+          {validPhotos.length === 0 ? (
+            <div className="h-[240px] w-full overflow-hidden rounded-2xl border border-border/50 sm:h-[300px]">
+              <PlacePhotoFallback
+                primaryType={place.primaryType}
+                categories={place.categories}
+                variant="gallery"
+              />
             </div>
-          ) : displayPhotos.length <= 2 ? (
+          ) : validPhotos.length <= 2 ? (
             <div
               className={cn(
                 "grid h-[280px] w-full overflow-hidden rounded-2xl bg-muted select-none sm:h-[340px] md:h-[380px]",
-                displayPhotos.length === 2 ? "grid-cols-2 gap-2" : "grid-cols-1"
+                validPhotos.length === 2 ? "grid-cols-2 gap-2" : "grid-cols-1"
               )}
             >
-              {displayPhotos.map((photo, idx) => (
+              {validPhotos.map((photo, idx) => (
                 <div key={photo.url} className="group relative h-full w-full overflow-hidden bg-muted">
                   <Image
                     src={photo.url}
                     alt={idx === 0 ? place.name : `${place.name} - ${idx + 1}`}
                     fill
                     unoptimized
-                    sizes={displayPhotos.length === 1 ? "100vw" : "50vw"}
+                    sizes={validPhotos.length === 1 ? "100vw" : "50vw"}
+                    onError={() => setFailedUrls((prev) => ({ ...prev, [photo.url]: true }))}
                     className="object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   {idx === 0 && (
@@ -420,11 +419,12 @@ export function PlaceDetailContent({
             <div className="grid h-[280px] w-full grid-cols-2 gap-2 overflow-hidden rounded-2xl bg-muted select-none sm:h-[340px] md:h-[380px]">
               <div className="group relative h-full w-full overflow-hidden bg-muted">
                 <Image
-                  src={displayPhotos[0].url}
+                  src={validPhotos[0].url}
                   alt={place.name}
                   fill
                   unoptimized
                   sizes="(max-width: 1024px) 100vw, 50vw"
+                  onError={() => setFailedUrls((prev) => ({ ...prev, [validPhotos[0].url]: true }))}
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute bottom-2.5 right-2.5 h-6 w-6 rounded-full bg-black/40 text-white flex items-center justify-center drop-shadow-md">
@@ -435,17 +435,17 @@ export function PlaceDetailContent({
               <div
                 className={cn(
                   "grid h-full w-full gap-2",
-                  displayPhotos.length === 3
+                  validPhotos.length === 3
                     ? "grid-cols-1 grid-rows-2"
                     : "grid-cols-2 grid-rows-2"
                 )}
               >
-                {displayPhotos.slice(1).map((photo, idx) => (
+                {validPhotos.slice(1).map((photo, idx) => (
                   <div
                     key={photo.url}
                     className={cn(
                       "group relative h-full w-full overflow-hidden bg-muted",
-                      displayPhotos.length === 4 && idx === 2 && "col-span-2"
+                      validPhotos.length === 4 && idx === 2 && "col-span-2"
                     )}
                   >
                     <Image
@@ -454,6 +454,7 @@ export function PlaceDetailContent({
                       fill
                       unoptimized
                       sizes="25vw"
+                      onError={() => setFailedUrls((prev) => ({ ...prev, [photo.url]: true }))}
                       className="object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   </div>
@@ -547,6 +548,13 @@ export function PlaceDetailContent({
                   )}
                 </div>
 
+                {/* On mobile / tablet screens (<lg), show overviewAside prominently right after description */}
+                {overviewAside && (
+                  <div className="block lg:hidden pt-2">
+                    {overviewAside}
+                  </div>
+                )}
+
                 {/* Structured Details Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-8 pt-5 border-t border-border/60">
                   {/* Address */}
@@ -633,9 +641,9 @@ export function PlaceDetailContent({
                 </div>
               </div>
 
-              {/* Aside column (e.g. Booking widget for hotel) */}
+              {/* Aside column (e.g. Booking widget for hotel or restaurant) on desktop */}
               {overviewAside && (
-                <div className="lg:col-span-5">
+                <div className="hidden lg:block lg:col-span-5">
                   <div className="sticky top-28">{overviewAside}</div>
                 </div>
               )}
@@ -796,7 +804,12 @@ export function PlaceDetailContent({
               <div className="absolute inset-0 bg-sky-50 dark:bg-zinc-900 flex items-center justify-center">
                 <div className="flex flex-col items-center gap-1.5 animate-bounce">
                   <div className="h-10 w-10 rounded-full bg-foreground text-background flex items-center justify-center shadow-lg">
-                    <CategoryIcon category={primaryCategory} />
+                    <PlaceCategoryIcon
+                      primaryType={place.primaryType}
+                      category={primaryCategory}
+                      categories={place.categories}
+                      className="h-4 w-4 text-background shrink-0"
+                    />
                   </div>
                   <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-background/90 text-foreground border border-border/60 shadow-xs">
                     {place.name}

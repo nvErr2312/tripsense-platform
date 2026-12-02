@@ -12,17 +12,10 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/hotels")
 public class HotelController {
-  @GetMapping("/commerce/config") public Object commerceConfig() { return hotels.commerceConfig(); }
-  @GetMapping("/commerce") public Object commerce(@RequestParam(required = false) UUID businessId) { return hotels.commerce(users.get(), businessId); }
   @GetMapping("/bookings/{id}") public Object booking(@PathVariable UUID id) { return hotels.bookingDetail(users.get(),id); }
-  @PostMapping("/bookings/{id}/demo-payment") public Object demoPayment(@PathVariable UUID id,@RequestHeader("Idempotency-Key") String key,@Valid @RequestBody DemoPaymentInput input) { return hotels.demoPayment(users.get(),id,key,input.outcome()); }
-  @PostMapping("/bookings/{id}/demo-settlement") public Object demoSettlement(@PathVariable UUID id,@RequestHeader("Idempotency-Key") String key) { return hotels.demoSettlement(users.get(),id,key); }
-  @PostMapping("/bookings/{id}/payos-payment") public Object payosPayment(@PathVariable UUID id) { return payOsPayments.initiatePayment(users.get(),id); }
-  @GetMapping("/bookings/{id}/payment") public Object paymentStatus(@PathVariable UUID id) { return payOsPayments.getPaymentStatus(users.get(),id); }
   private final HotelService hotels;
   private final CurrentUserProvider users;
-  private final PayOsPaymentService payOsPayments;
-  public HotelController(HotelService hotels,CurrentUserProvider users,PayOsPaymentService payOsPayments) { this.hotels=hotels; this.users=users; this.payOsPayments=payOsPayments; }
+  public HotelController(HotelService hotels,CurrentUserProvider users) { this.hotels=hotels; this.users=users; }
   @GetMapping("/search")
   public ResponseEntity<?> search(@RequestParam String destination,@RequestParam LocalDate checkIn,@RequestParam LocalDate checkOut,@RequestParam int guests,@RequestParam int quantity) {
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(hotels.search(destination,checkIn,checkOut,guests,quantity));
@@ -59,9 +52,13 @@ public class HotelController {
   public Object noShow(@PathVariable UUID id, @RequestBody(required = false) HotelTransitionInput input) {
     return hotels.noShow(users.get(), id, input != null ? input.expectedVersion() : null);
   }
+  @GetMapping("/vouchers/available") public Object availableVouchers() { return hotels.getAvailableVouchers(); }
+  @PostMapping("/bookings/{id}/voucher") public Object applyVoucher(@PathVariable UUID id, @Valid @RequestBody HotelDtos.ApplyVoucherInput in) { return hotels.applyVoucher(users.get(), id, in.code()); }
+  @DeleteMapping("/bookings/{id}/voucher") public Object removeVoucher(@PathVariable UUID id) { return hotels.removeVoucher(users.get(), id); }
   @GetMapping("/bookings") public Object bookings() { return hotels.bookings(users.get(),null); }
   @GetMapping("/properties/{id}/bookings") public Object ownerBookings(@PathVariable UUID id) { return hotels.bookings(users.get(),id); }
   @GetMapping("/notifications") public Object notifications() { return hotels.notifications(users.get()); }
   @PostMapping("/notifications/{id}/read") public Map<String,Boolean> read(@PathVariable UUID id) { hotels.read(users.get(),id); return Map.of("read",true); }
+  @PostMapping("/notifications/read-all") public Map<String,Boolean> readAll() { hotels.readAll(users.get()); return Map.of("readAll",true); }
   @GetMapping("/admin/deliveries") public Object deliveries() { return hotels.deliveries(users.get()); }
 }

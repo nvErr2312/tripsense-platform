@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/shared/confirmation-dialog";
 import { useTranslation } from "@/i18n";
 import { getSafeErrorMessage } from "@/services/error-sanitizer";
+import { notifyBookingActivityChanged } from "@/features/reservations/services/reservations-activity-api";
 import { hotelApi } from "../services/hotels-api";
 import { HotelCheckoutReview } from "./hotel-checkout-review";
-import type { HotelBooking, PayOsPaymentResult } from "../types";
+import type { HotelBooking } from "../types";
 import {
   Calendar,
   Users,
@@ -24,17 +25,19 @@ import {
 
 interface UserBookingsViewProps {
   onExploreStays?: () => void;
+  hideHeader?: boolean;
 }
 
 type FilterTab = "all" | "held" | "confirmed" | "history";
 
-export function UserBookingsView({ onExploreStays }: UserBookingsViewProps) {
+export function UserBookingsView({ onExploreStays, hideHeader = false }: UserBookingsViewProps) {
   const { t } = useTranslation();
   const [bookings, setBookings] = useState<HotelBooking[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<FilterTab>("all");
+  const hasUserPickedFilterRef = useRef(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBooking, setSelectedBooking] = useState<HotelBooking | null>(null);
   const [cancelTarget, setCancelTarget] = useState<HotelBooking | null>(null);
@@ -55,6 +58,14 @@ export function UserBookingsView({ onExploreStays }: UserBookingsViewProps) {
   useEffect(() => {
     void loadBookings();
   }, [loadBookings]);
+
+  useEffect(() => {
+    if (loading || hasUserPickedFilterRef.current) return;
+    const heldCount = bookings.filter((b) => b.status === "HELD").length;
+    if (heldCount > 0) {
+      setFilter("held");
+    }
+  }, [bookings, loading]);
 
   const filteredBookings = useMemo(() => {
     return bookings.filter((b) => {
@@ -84,40 +95,6 @@ export function UserBookingsView({ onExploreStays }: UserBookingsViewProps) {
     };
   }, [bookings]);
 
-  async function handleQuickPay(booking: HotelBooking) {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      if (booking.payment_method === "PAYOS") {
-        const result = await hotelApi<PayOsPaymentResult>(`/bookings/${booking.id}/payos-payment`, "POST");
-        if (result.payment?.checkoutUrl && result.payment.checkoutUrl.startsWith("https://")) {
-          window.location.assign(result.payment.checkoutUrl);
-          return;
-        }
-      }
-      setSelectedBooking(booking);
-    } catch (e) {
-      setError(getSafeErrorMessage(e, t("trip.hotels.failed")));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleConfirmPayAtProperty(booking: HotelBooking) {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      const updated = await hotelApi<HotelBooking>(`/bookings/${booking.id}/confirm`, "POST");
-      setBookings((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
-    } catch (e) {
-      setError(getSafeErrorMessage(e, t("trip.hotels.failed")));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function handleCancelConfirm() {
     if (!cancelTarget || busy) return;
     setBusy(true);
@@ -127,11 +104,16 @@ export function UserBookingsView({ onExploreStays }: UserBookingsViewProps) {
       setCancelTarget(null);
       if (selectedBooking?.id === cancelTarget.id) setSelectedBooking(null);
       await loadBookings();
+      notifyBookingActivityChanged();
     } catch (e) {
       setError(getSafeErrorMessage(e, t("trip.hotels.failed")));
     } finally {
       setBusy(false);
     }
+  }
+
+  function handleInitiateCancel(b: HotelBooking) {
+    setCancelTarget(b);
   }
 
   const money = (value: number, currency: string) =>
@@ -187,38 +169,40 @@ export function UserBookingsView({ onExploreStays }: UserBookingsViewProps) {
   return (
     <div className="space-y-6">
       {/* 1. Header & Quick Filter Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold tracking-tight text-foreground">
-            {t("trip.hotels.myBookings", { defaultValue: "Đơn đặt phòng của tôi" })}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t("trip.hotels.myBookingsSubtitle", {
-              defaultValue: "Theo dõi trạng thái, thanh toán và quản lý các chuyến lưu trú của bạn",
-            })}
-          </p>
-        </div>
+      {!hideHeader && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-bold tracking-tight text-foreground">
+              {t("trip.hotels.myBookings", { defaultValue: "Đơn đặt phòng của tôi" })}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {t("trip.hotels.myBookingsSubtitle", {
+                defaultValue: "Theo dõi trạng thái, thanh toán và quản lý các chuyến lưu trú của bạn",
+              })}
+            </p>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={loading || busy}
-            onClick={() => void loadBookings()}
-            className="gap-1.5"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>{t("common.refresh", { defaultValue: "Làm mới" })}</span>
-          </Button>
-
-          {onExploreStays && (
-            <Button size="sm" onClick={onExploreStays} className="gap-1.5 shadow-2xs">
-              <Building2 className="h-3.5 w-3.5" />
-              <span>{t("trip.hotels.exploreMore", { defaultValue: "Đặt thêm phòng" })}</span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={loading || busy}
+              onClick={() => void loadBookings()}
+              className="gap-1.5"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              <span>{t("common.refresh", { defaultValue: "Làm mới" })}</span>
             </Button>
-          )}
+
+            {onExploreStays && (
+              <Button size="sm" onClick={onExploreStays} className="gap-1.5 shadow-2xs">
+                <Building2 className="h-3.5 w-3.5" />
+                <span>{t("trip.hotels.exploreMore", { defaultValue: "Đặt thêm phòng" })}</span>
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {error && (
         <div className="flex items-center gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive" role="alert">
@@ -242,7 +226,10 @@ export function UserBookingsView({ onExploreStays }: UserBookingsViewProps) {
             <button
               key={tab.key}
               type="button"
-              onClick={() => setFilter(tab.key)}
+              onClick={() => {
+                hasUserPickedFilterRef.current = true;
+                setFilter(tab.key);
+              }}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${
                 filter === tab.key
                   ? "bg-foreground text-background shadow-xs"
@@ -262,15 +249,30 @@ export function UserBookingsView({ onExploreStays }: UserBookingsViewProps) {
         </div>
 
         {/* Search Input */}
-        <div className="relative w-full md:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t("trip.hotels.searchBookingPlaceholder", { defaultValue: "Tìm theo tên khách sạn..." })}
-            className="h-8 w-full rounded-full border border-border bg-card pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
-          />
+        <div className="flex items-center gap-2 w-full md:w-auto">
+          <div className="relative flex-1 md:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t("trip.hotels.searchBookingPlaceholder", { defaultValue: "Tìm theo tên khách sạn..." })}
+              className="h-8 w-full rounded-full border border-border bg-card pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring"
+            />
+          </div>
+
+          {hideHeader && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={loading || busy}
+              onClick={() => void loadBookings()}
+              className="h-8 gap-1.5 text-xs shrink-0"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              <span className="hidden sm:inline">{t("common.refresh", { defaultValue: "Làm mới" })}</span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -336,7 +338,6 @@ export function UserBookingsView({ onExploreStays }: UserBookingsViewProps) {
           {filteredBookings.map((b) => {
             const badge = getStatusBadge(b.status);
             const BadgeIcon = badge.icon;
-            const isPayos = b.payment_method === "PAYOS";
             const isHeld = b.status === "HELD";
             const isConfirmed = b.status === "CONFIRMED";
             const canCancel = isHeld || isConfirmed;
@@ -394,11 +395,7 @@ export function UserBookingsView({ onExploreStays }: UserBookingsViewProps) {
                       <span>{t("trip.hotels.paymentMethod", { defaultValue: "Thanh toán" })}</span>
                     </span>
                     <p className="font-medium text-foreground">
-                      {isPayos
-                        ? t("trip.commerce.payOnline", { defaultValue: "Online qua payOS" })
-                        : b.payment_method === "DEMO_ONLINE"
-                        ? t("trip.commerce.payOnline", { defaultValue: "Thanh toán trực tuyến" })
-                        : t("trip.hotels.payAtProperty", { defaultValue: "Tại cơ sở" })}
+                      {t("trip.hotels.payAtProperty", { defaultValue: "Thanh toán tại khách sạn" })}
                     </p>
                   </div>
 
@@ -425,43 +422,11 @@ export function UserBookingsView({ onExploreStays }: UserBookingsViewProps) {
 
                 {/* Footer Actions */}
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60">
-                  <span className="text-micro text-muted-foreground/80 font-mono truncate max-w-[120px]">
-                    #{b.id.slice(0, 8)}
+                  <span className="text-micro text-muted-foreground/80 font-mono font-medium truncate max-w-[140px]">
+                    #TS-HTL-{b.id.slice(0, 8).toUpperCase()}
                   </span>
 
                   <div className="flex items-center gap-2">
-                    {/* Pay / Confirm action if HELD */}
-                    {isHeld && (
-                      isPayos ? (
-                        <Button
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void handleQuickPay(b)}
-                          className="h-8 text-xs font-semibold shadow-2xs"
-                        >
-                          {t("trip.commerce.payOnline", { defaultValue: "Thanh toán ngay" })}
-                        </Button>
-                      ) : b.payment_method === "PAY_AT_PROPERTY" ? (
-                        <Button
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => void handleConfirmPayAtProperty(b)}
-                          className="h-8 text-xs font-semibold shadow-2xs"
-                        >
-                          {t("trip.hotels.confirm", { defaultValue: "Xác nhận đặt" })}
-                        </Button>
-                      ) : (
-                        <Button
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => setSelectedBooking(b)}
-                          className="h-8 text-xs font-semibold shadow-2xs"
-                        >
-                          {t("trip.hotels.review", { defaultValue: "Xem lại" })}
-                        </Button>
-                      )
-                    )}
-
                     {/* View details */}
                     <Button
                       variant="outline"
@@ -478,7 +443,7 @@ export function UserBookingsView({ onExploreStays }: UserBookingsViewProps) {
                         variant="ghost"
                         size="sm"
                         disabled={busy}
-                        onClick={() => setCancelTarget(b)}
+                        onClick={() => handleInitiateCancel(b)}
                         className="h-8 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
                       >
                         {t("common.cancel", { defaultValue: "Hủy" })}
@@ -492,7 +457,7 @@ export function UserBookingsView({ onExploreStays }: UserBookingsViewProps) {
         </div>
       )}
 
-      {/* Confirmation Dialog for Cancellation */}
+      {/* Confirmation Dialog for Booking Cancellation */}
       <ConfirmationDialog
         open={!!cancelTarget}
         onOpenChange={(open) => {

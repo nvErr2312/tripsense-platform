@@ -6,17 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "@/i18n";
 import { getSafeErrorMessage } from "@/services/error-sanitizer";
-import { getBusinessApplications, getPartnerContext } from "@/features/partner/services/partner-api";
+import { getBusinessApplications, getPartnerContext, updateIntakeState } from "@/features/partner/services/partner-api";
 import type { BusinessDetailDto } from "@/features/partner/types";
 import { hotelApi } from "../services/hotels-api";
-import { HotelCommerce } from "./hotel-commerce";
+import { HotelAmPmTimeField } from "./hotel-ampm-time-field";
+import { formatHotelTime } from "../utils/hotel-time";
 import type { HotelProperty, HotelRoom, HotelInventory, HotelBooking } from "../types";
 import {
   Building2,
   BedDouble,
   CalendarDays,
   Users,
-  DollarSign,
   RefreshCw,
   Plus,
   CheckCircle2,
@@ -25,7 +25,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 
-type PartnerTab = "properties" | "inventory" | "guests" | "commerce";
+type PartnerTab = "properties" | "inventory" | "guests";
 
 export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () => void }) {
   const { t } = useTranslation();
@@ -43,6 +43,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
   const [busy, setBusy] = useState(false);
   const [formVersion, setFormVersion] = useState(0);
   const [successMessage, setSuccessMessage] = useState("");
+  const [togglingIntake, setTogglingIntake] = useState(false);
 
   const newPropertyFormId = useId();
 
@@ -148,6 +149,29 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
     }
   };
 
+  const handleToggleIntake = async (targetAcceptingNew: boolean) => {
+    if (!approvedBusiness || togglingIntake) return;
+    setTogglingIntake(true);
+    setError("");
+    setSuccessMessage("");
+    try {
+      await updateIntakeState(approvedBusiness.id, {
+        acceptingNew: targetAcceptingNew,
+        expectedVersion: approvedBusiness.version,
+      });
+      setSuccessMessage(
+        targetAcceptingNew
+          ? "Đã mở nhận khách đặt phòng online thành công! Khách sạn hiện đã sẵn sàng đón tiếp du khách."
+          : "Đã tạm dừng nhận khách đặt phòng online."
+      );
+      await loadContext();
+    } catch (err) {
+      setError(getSafeErrorMessage(err, "Không thể thay đổi trạng thái nhận khách"));
+    } finally {
+      setTogglingIntake(false);
+    }
+  };
+
   const handleAddRoom = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!selectedProperty || busy) return;
@@ -164,9 +188,13 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
         allocation: Number(data.get("allocation") || 5),
       });
       form.reset();
-      setSuccessMessage(t("trip.hotels.roomCreatedSuccess", { defaultValue: "Đã tạo loại phòng và mở bán 90 ngày thành công!" }));
       const updatedRooms = await hotelApi<HotelRoom[]>(`/properties/${selectedProperty.id}/rooms`);
       setRooms(updatedRooms);
+      if (!approvedBusiness?.acceptingNew) {
+        setSuccessMessage("Đã tạo hạng phòng và mở bán 90 ngày thành công! Bạn có thể bấm 'Bật mở đón khách ngay' ở thanh trạng thái phía trên để khách hàng bắt đầu đặt phòng.");
+      } else {
+        setSuccessMessage(t("trip.hotels.roomCreatedSuccess", { defaultValue: "Đã tạo loại phòng và mở bán 90 ngày thành công!" }));
+      }
     } catch (err) {
       setError(getSafeErrorMessage(err, t("trip.hotels.failed")));
     } finally {
@@ -268,13 +296,94 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
         </div>
       )}
 
+      {/* Top Success Banner */}
+      {successMessage && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-800 dark:text-emerald-200">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <span>{successMessage}</span>
+        </div>
+      )}
+
+      {/* Hotel Intake & Online Booking Status Banner */}
+      {approvedBusiness && (
+        <div
+          className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl p-4 border transition-all ${
+            rooms.length === 0
+              ? "bg-amber-500/10 border-amber-500/30 text-amber-900 dark:text-amber-200"
+              : approvedBusiness.acceptingNew
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-900 dark:text-emerald-200"
+              : "bg-blue-500/10 border-blue-500/30 text-blue-900 dark:text-blue-200"
+          }`}
+        >
+          <div className="flex items-start sm:items-center gap-3">
+            <div
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                rooms.length === 0
+                  ? "bg-amber-500/20 text-amber-700 dark:text-amber-400"
+                  : approvedBusiness.acceptingNew
+                  ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-400"
+                  : "bg-blue-500/20 text-blue-700 dark:text-blue-400"
+              }`}
+            >
+              {rooms.length === 0 ? (
+                <Ban className="h-5 w-5" />
+              ) : approvedBusiness.acceptingNew ? (
+                <CheckCircle2 className="h-5 w-5" />
+              ) : (
+                <Clock className="h-5 w-5" />
+              )}
+            </div>
+            <div>
+              <div className="font-semibold text-sm">
+                {rooms.length === 0
+                  ? "Chưa đủ điều kiện mở đón khách: Bắt buộc tạo ít nhất 1 loại phòng"
+                  : approvedBusiness.acceptingNew
+                  ? "Khách sạn đang MỞ ĐÓN KHÁCH và cho phép đặt phòng trực tuyến"
+                  : "Đã có phòng sẵn sàng: Hiện đang tạm dừng nhận khách"}
+              </div>
+              <p className="text-xs opacity-85 mt-0.5">
+                {rooms.length === 0
+                  ? "Quy định nghiệp vụ: Khách sạn bắt buộc phải tạo loại phòng và giá niêm yết trước khi được bật đón khách online."
+                  : approvedBusiness.acceptingNew
+                  ? `Đang có ${rooms.length} hạng phòng mở bán. Khách du lịch có thể xem thông tin và đặt phòng trực tiếp.`
+                  : `Đang có ${rooms.length} hạng phòng. Bật mở đón khách ngay để khách du lịch tìm thấy và đặt phòng trên TripSense.`}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {rooms.length > 0 && (
+              <Button
+                size="sm"
+                variant={approvedBusiness.acceptingNew ? "outline" : "default"}
+                disabled={togglingIntake || busy}
+                onClick={() => handleToggleIntake(!approvedBusiness.acceptingNew)}
+                className={`text-xs font-semibold ${
+                  approvedBusiness.acceptingNew
+                    ? "border-emerald-600/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10"
+                    : "bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs"
+                }`}
+              >
+                {togglingIntake ? (
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin mr-1" />
+                ) : approvedBusiness.acceptingNew ? (
+                  <Ban className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
+                )}
+                <span>{approvedBusiness.acceptingNew ? "Tạm dừng đón khách" : "🟢 Bật mở đón khách ngay"}</span>
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Sub-Navigation Tabs */}
       <div className="flex items-center gap-2 border-b border-border pb-3 overflow-x-auto no-scrollbar">
         {[
           { key: "properties", label: t("trip.hotels.tabProperties", { defaultValue: "Cơ sở & Loại phòng" }), icon: Building2 },
           { key: "inventory", label: t("trip.hotels.tabInventory", { defaultValue: "Lịch phòng & Giá" }), icon: CalendarDays },
           { key: "guests", label: t("trip.hotels.tabGuests", { defaultValue: "Quản lý khách lưu trú" }), icon: Users, badge: bookings.length },
-          { key: "commerce", label: t("trip.hotels.tabCommerce", { defaultValue: "Quyết toán doanh thu" }), icon: DollarSign },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.key;
@@ -350,7 +459,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                         </div>
                         <p className="text-xs text-muted-foreground">{p.destination} · {p.address}</p>
                         <p className="text-[11px] text-muted-foreground">
-                          {t("trip.hotels.checkInTime")}: {p.check_in_time} · {t("trip.hotels.checkOutTime")}: {p.check_out_time}
+                          {t("trip.hotels.checkInTime")}: {formatHotelTime(p.check_in_time)} · {t("trip.hotels.checkOutTime")}: {formatHotelTime(p.check_out_time)}
                         </p>
                       </div>
 
@@ -446,7 +555,6 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                             {r.capacity} {t("trip.hotels.guests", { defaultValue: "khách tối đa" })}
                           </p>
                         </div>
-                        <span className="text-micro text-muted-foreground font-mono">#{r.id.slice(0, 6)}</span>
                       </div>
                     ))}
                   </div>
@@ -529,14 +637,18 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                 </label>
 
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="space-y-1 text-xs font-medium">
-                    <span>{t("trip.hotels.checkInTime", { defaultValue: "Giờ nhận" })}</span>
-                    <Input name="checkInTime" type="time" required defaultValue="14:00" className="h-9 text-xs" />
-                  </label>
-                  <label className="space-y-1 text-xs font-medium">
-                    <span>{t("trip.hotels.checkOutTime", { defaultValue: "Giờ trả" })}</span>
-                    <Input name="checkOutTime" type="time" required defaultValue="11:00" className="h-9 text-xs" />
-                  </label>
+                  <HotelAmPmTimeField
+                    name="checkInTime"
+                    label={t("trip.hotels.checkInTime", { defaultValue: "Giờ nhận" })}
+                    defaultValue="14:00"
+                    compact
+                  />
+                  <HotelAmPmTimeField
+                    name="checkOutTime"
+                    label={t("trip.hotels.checkOutTime", { defaultValue: "Giờ trả" })}
+                    defaultValue="11:00"
+                    compact
+                  />
                 </div>
 
                 <div className="sm:col-span-2 pt-2">
@@ -717,11 +829,36 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                       <p className="text-xs text-muted-foreground">
                         {b.check_in} → {b.check_out} · {b.quantity} phòng · {b.guests} khách · {money(b.total, b.currency)}
                       </p>
-                      <p className="text-micro text-muted-foreground font-mono">#{b.id}</p>
+                      <p className="text-micro text-muted-foreground font-mono font-medium">#TS-HTL-{b.id.slice(0, 8).toUpperCase()}</p>
                     </div>
 
                     {/* Action buttons */}
                     <div className="flex flex-wrap items-center gap-2">
+                      {b.status === "HELD" && (
+                        <Button
+                          size="sm"
+                          disabled={busy}
+                          onClick={() =>
+                            void (async () => {
+                              setBusy(true);
+                              try {
+                                await hotelApi(`/bookings/${b.id}/confirm`, "POST");
+                                const updated = await hotelApi<HotelBooking[]>(`/properties/${selectedProperty!.id}/bookings`);
+                                setBookings(updated);
+                              } catch (e) {
+                                setError(getSafeErrorMessage(e));
+                              } finally {
+                                setBusy(false);
+                              }
+                            })()
+                          }
+                          className="h-8 text-xs font-semibold gap-1 bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>{t("trip.hotels.confirmAction", { defaultValue: "Xác nhận đặt phòng" })}</span>
+                        </Button>
+                      )}
+
                       {isConfirmed && (
                         <Button
                           size="sm"
@@ -846,13 +983,6 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
               })}
             </div>
           )}
-        </div>
-      )}
-
-      {/* TAB 4: COMMERCE & STATEMENTS */}
-      {activeTab === "commerce" && (
-        <div className="space-y-4">
-          <HotelCommerce />
         </div>
       )}
     </div>

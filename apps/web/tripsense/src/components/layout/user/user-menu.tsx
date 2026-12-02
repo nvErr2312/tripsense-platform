@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { User, Settings, LogOut, Bookmark, Database, Sparkles, ShieldCheck } from "lucide-react";
+import { User, Settings, LogOut, Bookmark, Database, Sparkles, ShieldCheck, Store, CalendarCheck } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAuth, LogoutModal, UserRole, isUserAdmin } from "@/features/auth";
+import { useAuth, LogoutModal, UserRole, isUserAdmin, isUserPartner } from "@/features/auth";
 import { useUserProfile } from "@/features/profile";
 import { useTranslation } from "@/i18n";
 
@@ -82,6 +82,17 @@ export function UserMenu({ user: customUser }: UserMenuProps) {
                 </Link>
               </DropdownMenuItem>
             )}
+            {isUserPartner(authUser) && (
+              <DropdownMenuItem asChild>
+                <Link
+                  href="/partner"
+                  className="flex items-center gap-2 cursor-pointer font-semibold text-amber-600 dark:text-amber-400"
+                >
+                  <Store className="h-4 w-4" />
+                  <span>Trung tâm Đối tác (Partner Hub)</span>
+                </Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem asChild>
               <Link
                 href="/profile"
@@ -89,6 +100,15 @@ export function UserMenu({ user: customUser }: UserMenuProps) {
               >
                 <User className="h-4 w-4" />
                 <span>{t("nav.profile")}</span>
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link
+                href="/reservations"
+                className="flex items-center gap-2 cursor-pointer font-medium"
+              >
+                <CalendarCheck className="h-4 w-4 text-primary" />
+                <span>{t("nav.myReservations", { defaultValue: "Đơn đặt của tôi" })}</span>
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>

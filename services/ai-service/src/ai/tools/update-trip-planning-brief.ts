@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { tool } from "ai";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../../db/index.js";
 import { chats, messages } from "../../db/schema.js";
@@ -10,6 +10,7 @@ import {
   sha256,
   type TripDraft,
 } from "../trip-commit.js";
+import type { PlaceGroundingStore } from "../place-grounding.js";
 
 const fieldSchema = z.enum(["WHERE", "WHEN", "WHO", "BUDGET"]);
 const statusSchema = z.enum([
@@ -26,7 +27,13 @@ const statusSchema = z.enum([
 
 export type TripPlanningBrief = {
   where?: { destinationText: string; destinationPlaceRef?: string | null };
-  when?: { startDate: string; endDate: string };
+  when?: {
+    startDate?: string;
+    endDate?: string;
+    type?: "dates" | "flexible";
+    durationDays?: number;
+    flexibleMonths?: string[];
+  };
   who?: { adults: number; children: number; infants: number; pets: number };
   budget?:
     | { mode: "FLEXIBLE" }
@@ -50,15 +57,22 @@ export type PlanningRuntimeState = {
   runId?: string;
   tripId?: string;
   tripRevision?: number;
+  hasTripItems?: boolean;
+  tripDaysCount?: number;
   brief?: TripPlanningBrief;
   autoCommitAuthorized?: boolean;
   state?: TripBriefPart;
   stateMessageId?: string;
   userText?: string;
+  destinationHint?: string;
+  placeStore?: PlaceGroundingStore;
 };
 
-const inputSchema = z.object({
-  planningIntent: z.boolean().default(false),
+export const updateTripPlanningBriefInputSchema = z.object({
+  planningIntent: z
+    .boolean()
+    .default(true)
+    .describe("Đặt true khi ghi nhận ý định lên kế hoạch du lịch"),
   cancel: z.boolean().default(false),
   where: z
     .object({
@@ -68,8 +82,11 @@ const inputSchema = z.object({
     .optional(),
   when: z
     .object({
-      startDate: z.string().date(),
-      endDate: z.string().date(),
+      startDate: z.string().optional(),
+      endDate: z.string().optional(),
+      type: z.enum(["dates", "flexible"]).optional(),
+      durationDays: z.number().int().min(1).max(60).optional(),
+      flexibleMonths: z.array(z.string()).optional(),
     })
     .optional(),
   who: z
@@ -106,14 +123,9 @@ function isTripBriefPart(value: unknown): value is TripBriefPart {
   );
 }
 
-export async function loadLatestTripBrief(chatId: string): Promise<TripBriefPart | null> {
-  const recent = await db
-    .select({ parts: messages.parts })
-    .from(messages)
-    .where(eq(messages.chatId, chatId))
-    .orderBy(desc(messages.createdAt), desc(messages.id))
-    .limit(50);
-
+export function extractLatestTripBriefFromMessages(
+  recent: Array<{ parts: unknown }>,
+): TripBriefPart | null {
   for (const message of recent) {
     if (!Array.isArray(message.parts)) continue;
     for (let index = message.parts.length - 1; index >= 0; index -= 1) {
@@ -132,9 +144,27 @@ export async function loadLatestTripBrief(chatId: string): Promise<TripBriefPart
   return null;
 }
 
+export async function loadLatestTripBrief(chatId: string): Promise<TripBriefPart | null> {
+  const recent = await db
+    .select({ parts: messages.parts })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.chatId, chatId),
+        inArray(messages.role, ["planning_state", "assistant"]),
+      ),
+    )
+    .orderBy(desc(messages.createdAt), desc(messages.id))
+    .limit(15);
+
+  return extractLatestTripBriefFromMessages(recent);
+}
+
 export function hasExplicitPlanningIntent(text: string): boolean {
+  if (!text) return false;
   return /\b(plan\s+(?:me\s+)?a\s+trip|create\s+(?:me\s+)?a\s+trip|build\s+(?:me\s+)?an?\s+itinerary)\b/i.test(text)
-    || /(?:lên|lập|tạo|xây dựng|thiết kế)\s+(?:giúp\s+(?:mình|tôi)\s+)?(?:một\s+)?(?:lịch trình|kế hoạch|chuyến đi)/i.test(text);
+    || /(?:lên|lập|tạo|xây dựng|thiết kế)\s+(?:giúp\s+(?:mình|tôi|em)\s+)?(?:một\s+)?(?:lịch trình|lộ trình|kế hoạch|chuyến đi)/i.test(text)
+    || /(?:lên kế hoạch|lên lịch|lộ trình|lịch trình|đi du lịch|đi chơi\s+\d+\s*ngày)/i.test(text);
 }
 
 export function hasCancellationIntent(text: string): boolean {
@@ -153,13 +183,163 @@ export function hasTravelerMention(text: string): boolean {
 export function missingFields(brief: TripPlanningBrief) {
   const missing: z.infer<typeof fieldSchema>[] = [];
   if (!brief.where?.destinationText) missing.push("WHERE");
-  if (!brief.when?.startDate || !brief.when.endDate) missing.push("WHEN");
-  const travelerCount = brief.who
-    ? brief.who.adults + brief.who.children + brief.who.infants
-    : 0;
-  if (!brief.who || travelerCount < 1 || travelerCount > 100) missing.push("WHO");
-  if (!brief.budget) missing.push("BUDGET");
+
+  const hasValidDates = Boolean(brief.when?.startDate && brief.when?.endDate);
+  const hasValidDuration = Boolean(brief.when?.durationDays && brief.when.durationDays > 0);
+  if (!brief.when || (!hasValidDates && !hasValidDuration)) {
+    missing.push("WHEN");
+  }
+
+  // If destination is missing OR time/duration is missing, we require full field list
+  if (!brief.where?.destinationText || (!hasValidDates && !hasValidDuration)) {
+    const travelerCount = brief.who
+      ? brief.who.adults + brief.who.children + brief.who.infants
+      : 0;
+    if (!brief.who || travelerCount < 1 || travelerCount > 100) missing.push("WHO");
+    if (!brief.budget) missing.push("BUDGET");
+  }
+
   return missing;
+}
+
+export function formatLocalDateIso(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+const ENGLISH_MONTHS: Record<string, number> = {
+  jan: 1, january: 1,
+  feb: 2, february: 2,
+  mar: 3, march: 3,
+  apr: 4, april: 4,
+  may: 5,
+  jun: 6, june: 6,
+  jul: 7, july: 7,
+  aug: 8, august: 8,
+  sep: 9, september: 9,
+  oct: 10, october: 10,
+  nov: 11, november: 11,
+  dec: 12, december: 12,
+};
+
+function inferYear(targetMonth: number, baseDate: Date): number {
+  const currentYear = baseDate.getFullYear();
+  const currentMonth = baseDate.getMonth() + 1;
+  if (targetMonth < currentMonth) {
+    return currentYear + 1;
+  }
+  return currentYear;
+}
+
+function getSafeStartDateInMonth(year: number, month: number, baseDate: Date): Date {
+  const currentYear = baseDate.getFullYear();
+  const currentMonth = baseDate.getMonth() + 1;
+  const currentDay = baseDate.getDate();
+
+  if (year === currentYear && month === currentMonth) {
+    const proposed = new Date(year, month - 1, currentDay + 3);
+    if (proposed.getMonth() + 1 === month) {
+      return proposed;
+    }
+    return new Date(year, month - 1, currentDay);
+  }
+
+  return new Date(year, month - 1, 1);
+}
+
+export function parseFlexibleMonth(monthStr: string, baseDate: Date = new Date()): Date | null {
+  if (!monthStr || typeof monthStr !== "string") return null;
+  const trimmed = monthStr.trim();
+
+  const yyyyMm = trimmed.match(/^(\d{4})-(\d{1,2})$/);
+  if (yyyyMm) {
+    const year = parseInt(yyyyMm[1], 10);
+    const month = parseInt(yyyyMm[2], 10);
+    if (month >= 1 && month <= 12) {
+      return getSafeStartDateInMonth(year, month, baseDate);
+    }
+  }
+
+  const monthWithYear = trimmed.match(/(?:tháng\s*|t\s*)?(\d{1,2})[\s/]+(\d{4})/i);
+  if (monthWithYear) {
+    const month = parseInt(monthWithYear[1], 10);
+    const year = parseInt(monthWithYear[2], 10);
+    if (month >= 1 && month <= 12) {
+      return getSafeStartDateInMonth(year, month, baseDate);
+    }
+  }
+
+  const englishMatch = trimmed.match(/([a-zA-Z]{3,9})(?:\s+(\d{4}))?/i);
+  if (englishMatch) {
+    const mName = englishMatch[1].toLowerCase();
+    const mNum = ENGLISH_MONTHS[mName];
+    if (mNum) {
+      const explicitYear = englishMatch[2] ? parseInt(englishMatch[2], 10) : undefined;
+      const year = explicitYear ?? inferYear(mNum, baseDate);
+      return getSafeStartDateInMonth(year, mNum, baseDate);
+    }
+  }
+
+  const vnMatch = trimmed.match(/(?:tháng\s*|t\s*)?(\d{1,2})/i);
+  if (vnMatch) {
+    const month = parseInt(vnMatch[1], 10);
+    if (month >= 1 && month <= 12) {
+      const year = inferYear(month, baseDate);
+      return getSafeStartDateInMonth(year, month, baseDate);
+    }
+  }
+
+  return null;
+}
+
+export function resolveFlexibleDates(
+  durationDays: number = 3,
+  flexibleMonths?: string[],
+  baseDate: Date = new Date()
+): { startDate: string; endDate: string } {
+  const safeDuration = Math.max(1, durationDays);
+
+  if (flexibleMonths && flexibleMonths.length > 0) {
+    for (const monthStr of flexibleMonths) {
+      const parsed = parseFlexibleMonth(monthStr, baseDate);
+      if (parsed) {
+        const start = parsed;
+        const end = new Date(start);
+        end.setDate(end.getDate() + safeDuration - 1);
+        return {
+          startDate: formatLocalDateIso(start),
+          endDate: formatLocalDateIso(end),
+        };
+      }
+    }
+  }
+
+  const start = new Date(baseDate);
+  start.setDate(start.getDate() + 7);
+  const end = new Date(start);
+  end.setDate(end.getDate() + safeDuration - 1);
+  return {
+    startDate: formatLocalDateIso(start),
+    endDate: formatLocalDateIso(end),
+  };
+}
+
+export function isDateInFlexibleMonth(
+  dateStr: string,
+  monthStr: string,
+  baseDate: Date = new Date()
+): boolean {
+  if (!dateStr || !monthStr) return false;
+  try {
+    const d = new Date(dateStr.includes("T") ? dateStr : `${dateStr}T00:00:00`);
+    const parsed = parseFlexibleMonth(monthStr, baseDate);
+    if (!parsed) return false;
+    return d.getFullYear() === parsed.getFullYear() && d.getMonth() === parsed.getMonth();
+  } catch {
+    return false;
+  }
 }
 
 async function persistState(messageId: string, userText: string, state: TripBriefPart) {
@@ -182,7 +362,7 @@ export function getUpdateTripPlanningBriefTool(context: {
   return tool({
     description:
       "Ghi nhận ý định lập chuyến đi và cập nhật các trường Where, When, Who, Budget. Phải gọi công cụ này trước khi tạo lịch trình khi user muốn lập/tạo trip, và gọi lại cho mỗi câu trả lời intake.",
-    inputSchema,
+    inputSchema: updateTripPlanningBriefInputSchema,
     execute: async (input) => {
       if (context.userId === "guest" || !context.authorization) {
         return { accepted: false, reason: "AUTH_REQUIRED" };
@@ -195,13 +375,19 @@ export function getUpdateTripPlanningBriefTool(context: {
         return { accepted: false, reason: "BRIEF_VERSION_CONFLICT" };
       }
       const intentAllowed = hasExplicitPlanningIntent(context.userText);
-      if (!existing && (!input.planningIntent || !intentAllowed)) {
+      const isIntentValid =
+        context.isDirectPatch ||
+        intentAllowed ||
+        input.planningIntent ||
+        Boolean(input.where?.destinationText || input.when);
+
+      if (!existing && !isIntentValid) {
         return { accepted: false, reason: "NO_EXPLICIT_PLANNING_INTENT" };
       }
 
       const terminalExisting =
         existing?.status === "COMPLETED" || existing?.status === "CANCELLED";
-      if (terminalExisting && (!input.planningIntent || !intentAllowed)) {
+      if (terminalExisting && !isIntentValid) {
         return { accepted: false, reason: "PLANNING_RUN_NOT_ACTIVE" };
       }
 
@@ -222,15 +408,33 @@ export function getUpdateTripPlanningBriefTool(context: {
         sanitizedWho = undefined;
       }
 
+      const baseBrief = terminalExisting
+        ? {}
+        : (existing?.brief ?? context.runtime.brief ?? {});
+
       const merged: TripPlanningBrief = {
-        ...(existing?.brief ?? {}),
+        ...baseBrief,
         ...(input.where ? { where: input.where } : {}),
         ...(input.when ? { when: input.when } : {}),
         ...(sanitizedWho ? { who: sanitizedWho } : {}),
         ...(input.budget ? { budget: input.budget } : {}),
       };
 
-      if (input.when && input.when.startDate > input.when.endDate) {
+      // Auto-default budget when where and when are both satisfied, but preserve unspecified who
+      const hasValidDates = Boolean(merged.when?.startDate && merged.when?.endDate);
+      const hasValidDuration = Boolean(merged.when?.durationDays && merged.when.durationDays > 0);
+      if (merged.where?.destinationText && (hasValidDates || hasValidDuration)) {
+        if (!merged.budget) {
+          merged.budget = { mode: "FLEXIBLE" };
+        }
+      }
+
+      if (
+        input.when &&
+        input.when.startDate &&
+        input.when.endDate &&
+        input.when.startDate > input.when.endDate
+      ) {
         return { accepted: false, reason: "INVALID_DATE_RANGE" };
       }
 
@@ -293,17 +497,51 @@ export function getUpdateTripPlanningBriefTool(context: {
         return { accepted: true, state };
       }
 
-      const who = merged.who!;
-      const budget = merged.budget!;
+      const who = merged.who;
+      const budget = merged.budget || { mode: "FLEXIBLE" };
+
+      let startDate = merged.when?.startDate;
+      let endDate = merged.when?.endDate;
+      const isFlexible =
+        merged.when?.type === "flexible" ||
+        Boolean(merged.when?.durationDays && !merged.when?.startDate);
+      const flexibleMonths = merged.when?.flexibleMonths;
+
+      if (
+        !startDate ||
+        !endDate ||
+        (isFlexible && flexibleMonths && flexibleMonths.length > 0 && !isDateInFlexibleMonth(startDate, flexibleMonths[0]))
+      ) {
+        const days = merged.when?.durationDays || 3;
+        const resolved = resolveFlexibleDates(days, flexibleMonths);
+        startDate = resolved.startDate;
+        endDate = resolved.endDate;
+        merged.when = {
+          ...merged.when,
+          type: "flexible",
+          durationDays: days,
+          startDate,
+          endDate,
+        };
+      }
+
+      const flexibleNote = isFlexible
+        ? `Travel preference: ${merged.when?.durationDays || 3} days flexible${
+            flexibleMonths && flexibleMonths.length > 0
+              ? ` (${flexibleMonths.join(", ")})`
+              : ""
+          }`
+        : null;
+
       const tripDraft: TripDraft = {
         name: `Trip to ${merged.where!.destinationText}`,
         destinationName: merged.where!.destinationText,
-        startDate: merged.when!.startDate,
-        endDate: merged.when!.endDate,
-        travelerCount: who.adults + who.children + who.infants,
+        startDate,
+        endDate,
+        travelerCount: who ? who.adults + who.children + who.infants : null,
         budgetAmount: budget.mode === "TOTAL" ? budget.amount : null,
         budgetCurrency: budget.mode === "TOTAL" ? budget.currency : null,
-        notes: null,
+        notes: flexibleNote,
       };
       state = { ...state, status: "CREATING_TRIP" };
       await persistState(context.userMessageId, context.userText, state);

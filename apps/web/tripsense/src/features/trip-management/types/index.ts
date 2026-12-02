@@ -59,6 +59,7 @@ export interface ItineraryItemResponse {
   id: string;
   dayId: string;
   placeId: string | null;
+  placeRef?: string | null;
   type: ItineraryItemType;
   title: string;
   startTime: string | null;
@@ -154,12 +155,14 @@ export interface UpdateItineraryItemRequest
   extends Partial<CreateItineraryItemRequest> {
   status?: ItineraryItemStatus;
   version?: number;
+  clearTimes?: boolean;
 }
 
 export interface ReorderItemsRequest {
   orderedItemIds: string[];
   version: number;
   expectedTripRevision?: number;
+  preserveTimes?: boolean;
 }
 
 export * from './collaboration';

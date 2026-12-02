@@ -39,6 +39,27 @@ public class CommunityModerationService {
   private final SocialTripShareRepository tripShares;
   private final SocialReportRepository reports;
   private final SocialModerationAuditRepository audits;
+  private final fu.tripsense.socialservice.repository.PlaceReviewRepository reviews;
+
+  @Transactional
+  public ReportReceiptResponse reportReview(
+      UUID reviewId, AuthenticatedUser reporter, SubmitReportRequest request) {
+    var review = reviews.lockById(reviewId)
+        .filter(value -> value.getDeletedAt() == null && "PUBLISHED".equals(value.getStatus()))
+        .orElseThrow(() -> new SocialException(
+            HttpStatus.NOT_FOUND, "REVIEW_NOT_FOUND", "Review not found"));
+    if (review.getAuthorUserId().equals(reporter.id())) {
+      throw new SocialException(
+          HttpStatus.BAD_REQUEST, "SELF_REPORT_NOT_ALLOWED", "You cannot report your own review");
+    }
+    return createReport("PLACE_REVIEW", reviewId, null, reporter, request);
+  }
+
+  @Transactional
+  public ReportReceiptResponse reportChatMessage(
+      UUID conversationId, UUID messageId, AuthenticatedUser reporter, SubmitReportRequest request) {
+    return createReport("CHAT_MESSAGE", messageId, null, conversationId, reporter, request);
+  }
 
   @Transactional
   public ReportReceiptResponse reportPost(
@@ -140,6 +161,16 @@ public class CommunityModerationService {
       UUID postId,
       AuthenticatedUser reporter,
       SubmitReportRequest request) {
+    return createReport(targetType, targetId, postId, null, reporter, request);
+  }
+
+  private ReportReceiptResponse createReport(
+      String targetType,
+      UUID targetId,
+      UUID postId,
+      UUID conversationId,
+      AuthenticatedUser reporter,
+      SubmitReportRequest request) {
     String reason = request.reason().trim().toUpperCase(Locale.ROOT);
     if (!REASONS.contains(reason)) {
       throw new SocialException(
@@ -165,6 +196,7 @@ public class CommunityModerationService {
                   .targetType(targetType)
                   .targetId(targetId)
                   .postId(postId)
+                  .conversationId(conversationId)
                   .reporterId(reporter.id())
                   .reason(reason)
                   .details(normalize(request.details()))
@@ -202,6 +234,16 @@ public class CommunityModerationService {
   }
 
   private void removeTarget(SocialReport report, AuthenticatedUser moderator, Instant now) {
+    if ("PLACE_REVIEW".equals(report.getTargetType())) {
+      reviews.lockById(report.getTargetId()).ifPresent(review -> {
+        if (review.getDeletedAt() == null) {
+          review.setStatus("REMOVED");
+          review.setDeletedAt(now);
+          review.setUpdatedAt(now);
+        }
+      });
+      return;
+    }
     if ("POST".equals(report.getTargetType())) {
       SocialPost post =
           posts
@@ -247,6 +289,9 @@ public class CommunityModerationService {
   }
 
   private ModerationReportResponse response(SocialReport report) {
+    var review = "PLACE_REVIEW".equals(report.getTargetType())
+        ? reviews.findById(report.getTargetId()).orElse(null)
+        : null;
     return new ModerationReportResponse(
         report.getId(),
         report.getTargetType(),
@@ -259,7 +304,10 @@ public class CommunityModerationService {
         report.getCreatedAt(),
         report.getReviewedAt(),
         report.getReviewedBy(),
-        report.getModeratorNote());
+        report.getModeratorNote(),
+        review == null ? null : review.getPlaceRef(),
+        review == null ? null : review.getContent(),
+        review == null ? null : review.getRating());
   }
 
   private String normalize(String value) {

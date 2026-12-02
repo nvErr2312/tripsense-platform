@@ -28,10 +28,12 @@ public class PlaceDto implements Serializable {
   private String district;
 
   @Builder.Default private List<String> categories = new ArrayList<>();
+  private String primaryType;
 
   private Double rating;
   private Integer userRatingCount;
   private QuietnessEvidenceDto quietnessEvidence;
+  private fu.tripsense.placeservice.domain.model.PriceEvidence priceEvidence;
 
   @Builder.Default private List<String> photos = new ArrayList<>();
 
@@ -40,6 +42,9 @@ public class PlaceDto implements Serializable {
 
   /** Optional, bounded display-only gallery; not stored in Mongo or Redis. */
   private List<PlacePhotoDto> photoGallery;
+
+  /** Durable, rights-approved media projection. */
+  private PlaceMediaDto media;
 
   private String phone;
   private String website;

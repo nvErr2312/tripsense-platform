@@ -3,6 +3,7 @@ package fu.tripsense.recommendation.api;
 import fu.tripsense.recommendation.api.dto.ApiResponse;
 import fu.tripsense.recommendation.application.CandidateRetrievalUnavailableException;
 import fu.tripsense.recommendation.application.FeedbackConflictException;
+import fu.tripsense.recommendation.application.FeedbackRateLimitExceededException;
 import fu.tripsense.recommendation.application.FeedbackValidationException;
 import fu.tripsense.recommendation.application.InvalidDestinationException;
 import fu.tripsense.recommendation.application.TripContextNotAccessibleException;
@@ -19,6 +20,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @Slf4j
 @RestControllerAdvice
 public class RecommendationExceptionHandler {
+  @ExceptionHandler(
+      fu.tripsense.recommendation.application.SectionFeedCache.SeedNotFoundException.class)
+  ResponseEntity<ApiResponse<Void>> seedNotFound() {
+    return ResponseEntity.status(HttpStatus.NOT_FOUND)
+        .body(ApiResponse.error("NOT_FOUND", "Resource was not found"));
+  }
+
   @ExceptionHandler(InternalAuthenticationException.class)
   ResponseEntity<ApiResponse<Void>> internalUnauthenticated(
       InternalAuthenticationException exception) {
@@ -36,6 +44,7 @@ public class RecommendationExceptionHandler {
   @ExceptionHandler({
     IllegalArgumentException.class,
     MethodArgumentNotValidException.class,
+    org.springframework.http.converter.HttpMessageNotReadableException.class,
     FeedbackValidationException.class
   })
   ResponseEntity<ApiResponse<Void>> invalid(Exception exception) {
@@ -58,6 +67,13 @@ public class RecommendationExceptionHandler {
             ApiResponse.error(
                 "FEEDBACK_IDEMPOTENCY_CONFLICT",
                 "The idempotency key was already used for different feedback"));
+  }
+
+  @ExceptionHandler(FeedbackRateLimitExceededException.class)
+  ResponseEntity<ApiResponse<Void>> feedbackRateLimited(
+      FeedbackRateLimitExceededException exception) {
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+        .body(ApiResponse.error("FEEDBACK_RATE_LIMITED", "Too many feedback events"));
   }
 
   @ExceptionHandler(CandidateRetrievalUnavailableException.class)

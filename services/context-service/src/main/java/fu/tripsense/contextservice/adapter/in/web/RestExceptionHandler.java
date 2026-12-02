@@ -1,5 +1,6 @@
 package fu.tripsense.contextservice.adapter.in.web;
 
+import fu.tripsense.contextservice.application.cache.PreferencesBusyException;
 import fu.tripsense.contextservice.domain.VersionConflictException;
 import fu.tripsense.contextservice.security.UnauthenticatedException;
 import org.springframework.http.*;
@@ -9,6 +10,13 @@ import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice
 class RestExceptionHandler {
+  @ExceptionHandler(PreferencesBusyException.class)
+  ResponseEntity<ApiError> busy(PreferencesBusyException ex) {
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+        .header("Retry-After", "1")
+        .body(new ApiError("PREFERENCES_BUSY", "Preferences are temporarily unavailable"));
+  }
+
   @ExceptionHandler(VersionConflictException.class)
   ResponseEntity<ApiError> conflict(VersionConflictException ex) {
     return ResponseEntity.status(HttpStatus.CONFLICT)
@@ -25,8 +33,16 @@ class RestExceptionHandler {
 
   @ExceptionHandler({IllegalArgumentException.class, MethodArgumentNotValidException.class})
   ResponseEntity<ApiError> invalid(Exception ex) {
+    String detail = ex.getMessage();
+    if (ex instanceof MethodArgumentNotValidException manve) {
+      detail =
+          manve.getBindingResult().getFieldErrors().stream()
+              .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
+              .reduce((a, b) -> a + ", " + b)
+              .orElse(ex.getMessage());
+    }
     return ResponseEntity.badRequest()
-        .body(new ApiError("VALIDATION_FAILED", "The onboarding data is invalid"));
+        .body(new ApiError("VALIDATION_FAILED", detail != null && !detail.isBlank() ? detail : "The onboarding data is invalid"));
   }
 
   @ExceptionHandler(UnauthenticatedException.class)

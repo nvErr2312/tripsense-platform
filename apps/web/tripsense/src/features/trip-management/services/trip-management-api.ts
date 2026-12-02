@@ -17,6 +17,7 @@ interface ListTripsParams {
   status?: string;
   from?: string;
   to?: string;
+  sort?: string;
   page?: number;
   size?: number;
 }
@@ -35,6 +36,7 @@ export function listTrips(
   if (params.status) searchParams.set("status", params.status);
   if (params.from) searchParams.set("from", params.from);
   if (params.to) searchParams.set("to", params.to);
+  if (params.sort) searchParams.set("sort", params.sort);
 
   return unwrap(
     apiClient<ApiResponse<PageResponse<TripResponse>>>(
@@ -49,6 +51,38 @@ export function createTrip(payload: CreateTripRequest): Promise<TripResponse> {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  );
+}
+
+export interface ImportCommunityTripRequest {
+  name: string;
+  startDate: string;
+  endDate: string;
+}
+
+export interface ImportedTripResponse {
+  tripId: string;
+  sourcePostId: string;
+  name: string;
+  dayCount: number;
+  itemCount: number;
+  importedAt: string;
+}
+
+export function importCommunityTrip(
+  postId: string,
+  payload: ImportCommunityTripRequest,
+  idempotencyKey: string,
+): Promise<ImportedTripResponse> {
+  return unwrap(
+    apiClient<ApiResponse<ImportedTripResponse>>(
+      `/api/trips/imports/community-shares/${postId}`,
+      {
+        method: "POST",
+        headers: { "Idempotency-Key": idempotencyKey },
+        body: JSON.stringify(payload),
+      },
+    ),
   );
 }
 
@@ -91,6 +125,35 @@ export function getItineraryDay(
   );
 }
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value?: string | null): boolean {
+  return typeof value === "string" && UUID_REGEX.test(value.trim());
+}
+
+function normalizePlaceIdentifiers<
+  T extends { placeId?: string | null; placeRef?: string | null },
+>(payload: T): T {
+  const rawPlaceId = payload.placeId?.trim() || null;
+  const rawPlaceRef = payload.placeRef?.trim() || null;
+  if (!rawPlaceId) {
+    return payload;
+  }
+  if (isUuid(rawPlaceId)) {
+    return {
+      ...payload,
+      placeId: rawPlaceId,
+      placeRef: rawPlaceRef ?? rawPlaceId,
+    };
+  }
+  return {
+    ...payload,
+    placeId: null,
+    placeRef: rawPlaceRef ?? rawPlaceId,
+  };
+}
+
 export function createItineraryItem(
   tripId: string,
   dayId: string,
@@ -101,7 +164,7 @@ export function createItineraryItem(
       `/api/trips/${tripId}/itinerary/days/${dayId}/items`,
       {
         method: "POST",
-        body: JSON.stringify(payload),
+        body: JSON.stringify(normalizePlaceIdentifiers(payload)),
       },
     ),
   );
@@ -117,7 +180,7 @@ export function updateItineraryItem(
       `/api/trips/${tripId}/itinerary/items/${itemId}`,
       {
         method: "PATCH",
-        body: JSON.stringify(payload),
+        body: JSON.stringify(normalizePlaceIdentifiers(payload)),
       },
     ),
   );

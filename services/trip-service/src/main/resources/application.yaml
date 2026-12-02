@@ -1,6 +1,12 @@
 server:
   port: ${TRIP_SERVICE_PORT:${SERVER_PORT:8084}}
   shutdown: graceful
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+      force-response: true
+      enabled: true
 
 spring:
   application:
@@ -11,6 +17,11 @@ spring:
     username: ${TRIP_DB_USER}
     password: ${TRIP_DB_PASS}
     driver-class-name: org.postgresql.Driver
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
   jpa:
     hibernate:
@@ -52,12 +63,18 @@ jwt:
 place-service:
   url: ${PLACE_SERVICE_URL:http://localhost:${PLACE_SERVICE_PORT:8083}}
 
+social-service:
+  url: ${SOCIAL_SERVICE_URL:http://localhost:${SOCIAL_SERVICE_PORT:8086}}
+  import-internal-key: ${COMMUNITY_IMPORT_INTERNAL_KEY:}
+  connect-timeout: ${SOCIAL_SERVICE_CONNECT_TIMEOUT:2s}
+  read-timeout: ${SOCIAL_SERVICE_READ_TIMEOUT:5s}
+
 hotel:
   mail:
     url: ${HOTEL_MAIL_URL:http://localhost:8082}
     secret: ${HOTEL_MAIL_SECRET:}
   jobs:
-    enabled: ${HOTEL_JOBS_ENABLED:true}
+    enabled: ${HOTEL_JOBS_ENABLED:false}
   demo-payments-enabled: ${HOTEL_DEMO_PAYMENTS_ENABLED:false}
 
 payos:
@@ -69,6 +86,12 @@ payos:
 
 ai:
   commit-secret: ${AI_TRIP_COMMIT_SECRET:}
+
+cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+  api-key: ${CLOUDINARY_API_KEY:}
+  api-secret: ${CLOUDINARY_API_SECRET:}
+  partner-folder-prefix: ${CLOUDINARY_PARTNER_FOLDER:tripsense/partners}
 
 mail-service:
   url: ${EMAIL_SERVICE_URL:http://localhost:${MAIL_SERVICE_PORT:8082}}

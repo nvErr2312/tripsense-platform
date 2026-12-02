@@ -4,19 +4,27 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
+  BedDouble,
   CalendarDays,
   CheckCircle2,
   CloudSun,
+  Coffee,
+  Landmark,
   Loader2,
   MapPin,
   Moon,
   Sparkles,
   Sun,
+  SunMedium,
+  Utensils,
+  Waves,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/i18n";
 import type { TripActivity, TripProposal } from "@/lib/types";
+import { tripActivityToPlace } from "./chat-place-resolver";
+import { usePlaceDetailAction } from "./place-detail-action-context";
 import {
   applyTripProposal,
   getChatTripContext,
@@ -27,61 +35,202 @@ interface ItineraryPreviewProps {
   proposal: TripProposal;
   chatId?: string;
   variant?: "chat" | "card";
+  onSelectActivity?: (activity: TripActivity) => void;
 }
 
 const periodConfig = {
   MORNING: { icon: Sun, vi: "Buổi sáng", en: "Morning" },
+  NOON: { icon: SunMedium, vi: "Buổi trưa", en: "Noon" },
   AFTERNOON: { icon: CloudSun, vi: "Buổi chiều", en: "Afternoon" },
   EVENING: { icon: Moon, vi: "Buổi tối", en: "Evening" },
   FLEXIBLE: { icon: CalendarDays, vi: "Linh hoạt", en: "Flexible" },
 } as const;
 
+function resolveDisplayPeriod(
+  period: TripActivity["period"],
+  timeSlot?: string,
+): TripActivity["period"] {
+  if (period === "FLEXIBLE") return "FLEXIBLE";
+  const rangeMatch = timeSlot?.match(/(\d{1,2}):(\d{2})(?:\s*[-–]\s*(\d{1,2}):(\d{2}))?/);
+  if (!rangeMatch) return period;
+
+  const startHour = Number(rangeMatch[1]);
+  const startMinute = Number(rangeMatch[2]);
+  if (startHour > 23 || startMinute > 59) return period;
+
+  const startMinutes = startHour * 60 + startMinute;
+  const endHour = rangeMatch[3] ? Number(rangeMatch[3]) : null;
+  const endMinute = rangeMatch[4] ? Number(rangeMatch[4]) : null;
+  const endMinutes =
+    endHour !== null && endMinute !== null && endHour <= 23 && endMinute <= 59
+      ? endHour * 60 + endMinute
+      : null;
+
+  if (startMinutes >= 300 && startMinutes < 660 && period === "NOON") {
+    return "MORNING";
+  }
+  const isNoonSlot =
+    (startMinutes >= 690 && startMinutes < 810) ||
+    (startMinutes >= 660 && startMinutes < 690 && endMinutes !== null && endMinutes > 720);
+  if (isNoonSlot) {
+    return "NOON";
+  }
+  if (startMinutes >= 810 && startMinutes < 1050 && (period === "MORNING" || period === "NOON")) {
+    return "AFTERNOON";
+  }
+  if (startMinutes >= 1050 && (period === "MORNING" || period === "NOON")) {
+    return "EVENING";
+  }
+  return period;
+}
+
 const shownToastOperations = new Set<string>();
+
+const categoryBadgeConfig: Record<
+  string,
+  { icon: typeof BedDouble; vi: string; en: string; highlight?: boolean }
+> = {
+  STAY: { icon: BedDouble, vi: "Khách sạn", en: "Stay", highlight: true },
+  HOTEL: { icon: BedDouble, vi: "Khách sạn", en: "Stay", highlight: true },
+  FOOD: { icon: Utensils, vi: "Ẩm thực", en: "Food" },
+  CAFE: { icon: Coffee, vi: "Cà phê", en: "Cafe" },
+  ATTRACTION: { icon: Landmark, vi: "Tham quan", en: "Attraction" },
+  BEACH: { icon: Waves, vi: "Biển", en: "Beach" },
+};
+
+function isStayActivity(activity: TripActivity): boolean {
+  const cat = activity.category?.toUpperCase().trim();
+  return cat === "STAY" || cat === "HOTEL";
+}
+
+function isPlaceActivity(activity: TripActivity): boolean {
+  if (activity.placeId?.trim()) return true;
+  if (activity.address?.trim()) return true;
+  if (
+    activity.location &&
+    Number.isFinite(activity.location.lat) &&
+    Number.isFinite(activity.location.lng) &&
+    (activity.location.lat !== 0 || activity.location.lng !== 0)
+  ) {
+    return true;
+  }
+  const cat = activity.category?.toUpperCase().trim();
+  return Boolean(cat && cat !== "ACTIVITY" && cat !== "LOGISTICS");
+}
 
 function ActivityRow({
   activity,
   committed,
   locale,
+  onSelect,
+  viewLabel,
 }: {
   activity: TripActivity;
   committed: boolean;
   locale: string;
+  onSelect?: (activity: TripActivity) => void;
+  viewLabel?: string;
 }) {
-  const config = periodConfig[activity.period] ?? periodConfig.FLEXIBLE;
+  const [imageFailed, setImageFailed] = useState(false);
+  const displayPeriod = resolveDisplayPeriod(activity.period, activity.timeSlot);
+  const config = periodConfig[displayPeriod] ?? periodConfig.FLEXIBLE;
   const Icon = config.icon;
+  const hasPhoto =
+    typeof activity.photoUrl === "string" &&
+    /^https?:\/\//i.test(activity.photoUrl.trim()) &&
+    !imageFailed;
+  const canOpenPlace = Boolean(onSelect && isPlaceActivity(activity));
+  const photoContent = hasPhoto ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={activity.photoUrl}
+      alt={activity.title}
+      loading="lazy"
+      className="size-full object-cover"
+      onError={() => setImageFailed(true)}
+    />
+  ) : null;
+
+  const catKey = activity.category?.toUpperCase().trim() || "";
+  const categoryBadge = categoryBadgeConfig[catKey];
+  const CategoryBadgeIcon = categoryBadge?.icon;
+
   return (
-    <div className="relative flex flex-col gap-0.5 text-sm leading-relaxed">
-      <div className="flex items-baseline gap-2 flex-wrap">
-        <span className="inline-flex items-center gap-1 font-medium text-xs text-muted-foreground shrink-0">
-          <Icon className="size-3.5 text-amber-500" aria-hidden="true" />
-          <span>{locale === "vi" ? config.vi : config.en}</span>
-          {activity.timeSlot && (
-            <span className="text-muted-foreground/70">· {activity.timeSlot}</span>
+    <div className="relative flex items-start gap-3 text-sm leading-relaxed">
+      {photoContent && (
+        canOpenPlace ? (
+          <button
+            type="button"
+            onClick={() => onSelect?.(activity)}
+            aria-label={viewLabel ? `${viewLabel}: ${activity.title}` : activity.title}
+            className="mt-0.5 size-14 shrink-0 overflow-hidden rounded-lg border border-border/60 bg-muted cursor-pointer transition hover:ring-2 hover:ring-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          >
+            {photoContent}
+          </button>
+        ) : (
+          <div className="mt-0.5 size-14 shrink-0 overflow-hidden rounded-lg border border-border/60 bg-muted">
+            {photoContent}
+          </div>
+        )
+      )}
+
+      <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="inline-flex items-center gap-1 font-medium text-xs text-muted-foreground shrink-0">
+            <Icon className="size-3.5 text-amber-500" aria-hidden="true" />
+            <span>{locale === "vi" ? config.vi : config.en}</span>
+            {activity.timeSlot && (
+              <span className="text-muted-foreground/70">· {activity.timeSlot}</span>
+            )}
+          </span>
+          {categoryBadge && CategoryBadgeIcon && (
+            <span
+              className={
+                categoryBadge.highlight
+                  ? "inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary shrink-0"
+                  : "inline-flex items-center gap-1 rounded-full border border-border/50 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground shrink-0"
+              }
+            >
+              <CategoryBadgeIcon className="size-3 shrink-0" aria-hidden="true" />
+              <span>{locale === "vi" ? categoryBadge.vi : categoryBadge.en}</span>
+            </span>
           )}
-        </span>
-        <span className="font-semibold text-foreground text-[14.5px]">
-          {activity.title}
-        </span>
-        {committed && (
-          <CheckCircle2
-            className="inline size-3.5 fill-primary text-primary-foreground shrink-0"
-            aria-label={locale === "vi" ? "Đã lưu vào chuyến đi" : "Saved to trip"}
-          />
+          {canOpenPlace ? (
+            <button
+              type="button"
+              data-testid={`itinerary-activity-link-${activity.itemKey}`}
+              onClick={() => onSelect?.(activity)}
+              title={viewLabel}
+              className="font-semibold text-foreground text-[14.5px] text-left underline decoration-primary/40 decoration-[1.5px] underline-offset-[3px] hover:text-primary hover:decoration-primary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-xs"
+            >
+              {activity.title}
+            </button>
+          ) : (
+            <span className="font-semibold text-foreground text-[14.5px]">
+              {activity.title}
+            </span>
+          )}
+          {committed && (
+            <CheckCircle2
+              className="inline size-3.5 fill-primary text-primary-foreground shrink-0"
+              aria-label={locale === "vi" ? "Đã lưu vào chuyến đi" : "Saved to trip"}
+            />
+          )}
+        </div>
+
+        {activity.description && (
+          <p className="text-xs sm:text-[13px] text-muted-foreground/90 pl-0.5">
+            {activity.description}
+          </p>
+        )}
+
+        {activity.address && (
+          <div className="flex items-center gap-1 text-[11px] text-muted-foreground/70 pl-0.5">
+            <MapPin className="size-3 shrink-0 text-primary/70" />
+            <span className="truncate">{activity.address}</span>
+          </div>
         )}
       </div>
-
-      {activity.description && (
-        <p className="text-xs sm:text-[13px] text-muted-foreground/90 pl-0.5">
-          {activity.description}
-        </p>
-      )}
-
-      {activity.address && (
-        <div className="flex items-center gap-1 text-[11px] text-muted-foreground/70 pl-0.5">
-          <MapPin className="size-3 shrink-0 text-primary/70" />
-          <span className="truncate">{activity.address}</span>
-        </div>
-      )}
     </div>
   );
 }
@@ -90,12 +239,33 @@ export function ItineraryPreview({
   proposal,
   chatId,
   variant = "card",
+  onSelectActivity,
 }: ItineraryPreviewProps) {
   const router = useRouter();
   const { locale, t } = useTranslation();
+  const { openPlaceDetail } = usePlaceDetailAction();
   const [context, setContext] = useState<ChatTripContext | null>(null);
   const [isLoadingContext, setIsLoadingContext] = useState(Boolean(chatId));
   const [isApplying, setIsApplying] = useState(false);
+
+  const handleSelectActivity = useCallback(
+    (activity: TripActivity) => {
+      if (onSelectActivity) {
+        onSelectActivity(activity);
+        return;
+      }
+      openPlaceDetail?.({
+        place: tripActivityToPlace(activity),
+        placeIdHint: activity.placeId,
+        nameHint: activity.title,
+        knownPhotoUrl: activity.photoUrl,
+      });
+    },
+    [onSelectActivity, openPlaceDetail],
+  );
+  const activityClickHandler =
+    onSelectActivity || openPlaceDetail ? handleSelectActivity : undefined;
+  const viewPlaceLabel = t("aiPlanner.viewPlaceDetails");
 
   const refreshContext = useCallback(async () => {
     if (!chatId) return;
@@ -143,8 +313,10 @@ export function ItineraryPreview({
         detail: { tripId: result.tripId },
       }),
     );
+    const isReplaced =
+      result.action === "REPLACE_TRIP_ITEMS" || result.action === "REPLACE_DAYS";
     toast.success(
-      t("aiPlanner.toastAdded", {
+      t(isReplaced ? "aiPlanner.toastReplaced" : "aiPlanner.toastAdded", {
         count: result.appliedCount,
         tripName: proposal.title,
       }),
@@ -157,6 +329,95 @@ export function ItineraryPreview({
       },
     );
   }, [chatId, proposal.autoCommit, proposal.title, router, t]);
+
+  const stayStops = (() => {
+    const seen = new Set<string>();
+    const stops: Array<{ dayNumber: number; activity: TripActivity }> = [];
+    for (const day of proposal.days) {
+      for (const activity of day.activities) {
+        if (!isStayActivity(activity)) continue;
+        const dedupeKey = (activity.placeId || activity.title).trim().toLowerCase();
+        if (!dedupeKey || seen.has(dedupeKey)) continue;
+        seen.add(dedupeKey);
+        stops.push({ dayNumber: day.dayNumber, activity });
+      }
+    }
+    return stops;
+  })();
+
+  const staySummarySection =
+    stayStops.length > 0 ? (
+      <div
+        data-testid="itinerary-stay-summary"
+        className="rounded-2xl border border-border/60 bg-card/80 p-3.5 shadow-2xs space-y-2.5"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+            <BedDouble className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>{t("aiPlanner.staySummaryTitle")}</span>
+          </div>
+          <span className="text-[11px] text-muted-foreground">
+            {t("aiPlanner.staySummaryCount", { count: stayStops.length })}
+          </span>
+        </div>
+        <div className="space-y-2">
+          {stayStops.map(({ dayNumber, activity }) => {
+            const hasPhoto =
+              typeof activity.photoUrl === "string" &&
+              /^https?:\/\//i.test(activity.photoUrl.trim());
+            const clickable = Boolean(activityClickHandler && isPlaceActivity(activity));
+            return (
+              <div
+                key={`stay-${activity.itemKey}`}
+                className="flex items-center gap-3 rounded-xl border border-border/40 bg-muted/25 p-2"
+              >
+                {hasPhoto ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={activity.photoUrl}
+                    alt={activity.title}
+                    loading="lazy"
+                    className="size-12 shrink-0 rounded-lg object-cover border border-border/50 bg-muted"
+                  />
+                ) : (
+                  <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <BedDouble className="size-5" aria-hidden="true" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  {clickable ? (
+                    <button
+                      type="button"
+                      data-testid={`itinerary-stay-link-${activity.itemKey}`}
+                      onClick={() => activityClickHandler?.(activity)}
+                      className="text-left text-sm font-semibold text-foreground underline decoration-primary/40 decoration-[1.5px] underline-offset-[3px] hover:text-primary hover:decoration-primary transition-colors cursor-pointer line-clamp-1"
+                    >
+                      {activity.title}
+                    </button>
+                  ) : (
+                    <p className="text-sm font-semibold text-foreground line-clamp-1">
+                      {activity.title}
+                    </p>
+                  )}
+                  <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground flex-wrap">
+                    <span>
+                      {locale === "vi" ? `Nhận phòng Ngày ${dayNumber}` : `Check-in Day ${dayNumber}`}
+                      {activity.timeSlot ? ` · ${activity.timeSlot}` : ""}
+                    </span>
+                    {activity.address && (
+                      <span className="inline-flex items-center gap-1 truncate max-w-full">
+                        <MapPin className="size-3 shrink-0 text-primary/70" aria-hidden="true" />
+                        <span className="truncate">{activity.address}</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    ) : null;
 
   const committedKeys = new Set([
     ...(context?.committedSourceRefs ?? [])
@@ -237,6 +498,9 @@ export function ItineraryPreview({
           )}
         </div>
 
+        {/* Accommodation Highlight */}
+        {staySummarySection}
+
         {/* Day-by-Day Timeline */}
         <div className="space-y-5 pt-1">
           {proposal.days.map((day) => (
@@ -257,6 +521,8 @@ export function ItineraryPreview({
                     activity={activity}
                     committed={committedKeys.has(activity.itemKey)}
                     locale={locale}
+                    onSelect={activityClickHandler}
+                    viewLabel={viewPlaceLabel}
                   />
                 ))}
               </div>
@@ -267,11 +533,21 @@ export function ItineraryPreview({
         {/* Subtle Trip Sync Confirmation Link - NO "Add to trip" buttons */}
         {context?.trip && (() => {
           const trip = context.trip;
+          const wasReplaced =
+            proposal.autoCommit?.status === "APPLIED" &&
+            (proposal.autoCommit.action === "REPLACE_TRIP_ITEMS" ||
+              proposal.autoCommit.action === "REPLACE_DAYS");
           return (
             <div className="pt-2 flex items-center gap-2 text-xs text-muted-foreground">
               <span className="inline-flex size-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>
-                {locale === "vi" ? "Đã tự động lưu vào chuyến đi" : "Saved to trip"}{" "}
+                {wasReplaced
+                  ? locale === "vi"
+                    ? "Đã cập nhật lại lịch trình cho chuyến đi"
+                    : "Updated itinerary for trip"
+                  : locale === "vi"
+                    ? "Đã tự động lưu vào chuyến đi"
+                    : "Saved to trip"}{" "}
                 <button
                   type="button"
                   onClick={() => router.push(`/trips/${trip.id}`)}
@@ -303,6 +579,8 @@ export function ItineraryPreview({
         </div>
       </header>
 
+      {staySummarySection && <div className="px-5 pt-4">{staySummarySection}</div>}
+
       <div className="divide-y divide-border/60 px-5">
         {proposal.days.map((day) => (
           <article key={day.dayNumber} className="py-5 first:pt-4">
@@ -316,6 +594,8 @@ export function ItineraryPreview({
                   activity={activity}
                   committed={committedKeys.has(activity.itemKey)}
                   locale={locale}
+                  onSelect={activityClickHandler}
+                  viewLabel={viewPlaceLabel}
                 />
               ))}
             </div>
