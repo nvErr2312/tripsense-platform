@@ -2287,7 +2287,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get reservationsEmpty => 'Bạn chưa đặt gì.';
 
   @override
-  String get reservationsCancel => 'Hủy';
+  String get reservationsCancel => 'Hủy đặt chỗ';
 
   @override
   String get reservationsCancelTitle => 'Hủy đặt chỗ này?';
@@ -2794,4 +2794,67 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get startupSignInInstead => 'Đến màn đăng nhập';
+
+  @override
+  String get statusHeld => 'Chờ xác nhận';
+
+  @override
+  String get statusConfirmed => 'Đã xác nhận';
+
+  @override
+  String get statusCancelled => 'Đã hủy';
+
+  @override
+  String get statusExpired => 'Hết hạn';
+
+  @override
+  String get statusCheckedIn => 'Đã nhận phòng';
+
+  @override
+  String get statusCheckedOut => 'Đã trả phòng';
+
+  @override
+  String get statusNoShow => 'Không đến';
+
+  @override
+  String get statusPending => 'Đang chờ';
+
+  @override
+  String get statusAccepted => 'Đã chấp nhận';
+
+  @override
+  String get statusDeclined => 'Bị từ chối';
+
+  @override
+  String get statusRejected => 'Bị từ chối';
+
+  @override
+  String get statusPaid => 'Đã thanh toán';
+
+  @override
+  String get statusCompleted => 'Hoàn thành';
+
+  @override
+  String get statusWithdrawn => 'Đã rút';
+
+  @override
+  String get statusInUse => 'Đang thuê';
+
+  @override
+  String get statusReturned => 'Đã trả';
+
+  @override
+  String get statusOpen => 'Đang mở';
+
+  @override
+  String get statusAssigned => 'Đang xử lý';
+
+  @override
+  String get statusResolved => 'Đã giải quyết';
+
+  @override
+  String get tripEditTitle => 'Sửa chuyến đi';
+
+  @override
+  String get tripItemEdit => 'Sửa mục';
 }

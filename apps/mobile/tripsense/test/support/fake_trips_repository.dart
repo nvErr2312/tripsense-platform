@@ -188,6 +188,27 @@ class FakeTripsRepository implements TripsRepository {
     return sampleTrip;
   }
 
+  final detailUpdates = <NewTrip>[];
+  final itemUpdates = <(String, NewItineraryItem)>[];
+
+  @override
+  Future<Trip> updateDetails(String tripId, NewTrip details) async {
+    _maybeFail();
+    detailUpdates.add(details);
+    return sampleTrip;
+  }
+
+  @override
+  Future<ItineraryItem> updateItem(
+    String tripId,
+    ItineraryItem item,
+    NewItineraryItem changes,
+  ) async {
+    _maybeFail();
+    itemUpdates.add((item.id, changes));
+    return item;
+  }
+
   @override
   Future<void> delete(String tripId) async {
     _maybeFail();

@@ -41,6 +41,30 @@ class ReservationCard extends StatelessWidget {
   );
 }
 
+/// Server status code in the user's language; unknown codes stay readable.
+String statusText(AppLocalizations l10n, String code) => switch (code) {
+  'HELD' => l10n.statusHeld,
+  'CONFIRMED' => l10n.statusConfirmed,
+  'CANCELLED' => l10n.statusCancelled,
+  'EXPIRED' => l10n.statusExpired,
+  'CHECKED_IN' => l10n.statusCheckedIn,
+  'CHECKED_OUT' => l10n.statusCheckedOut,
+  'NO_SHOW' => l10n.statusNoShow,
+  'PENDING' => l10n.statusPending,
+  'ACCEPTED' => l10n.statusAccepted,
+  'DECLINED' => l10n.statusDeclined,
+  'REJECTED' => l10n.statusRejected,
+  'PAID' => l10n.statusPaid,
+  'COMPLETED' => l10n.statusCompleted,
+  'WITHDRAWN' => l10n.statusWithdrawn,
+  'IN_USE' => l10n.statusInUse,
+  'RETURNED' => l10n.statusReturned,
+  'OPEN' => l10n.statusOpen,
+  'ASSIGNED' => l10n.statusAssigned,
+  'RESOLVED' => l10n.statusResolved,
+  _ => code.replaceAll('_', ' ').toLowerCase(),
+};
+
 /// Small pill showing a server status code ("CONFIRMED", "PENDING"...).
 class StatusPill extends StatelessWidget {
   const StatusPill(this.status, {super.key});
@@ -76,7 +100,7 @@ class StatusPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Text(
-        status.replaceAll('_', ' ').toLowerCase(),
+        statusText(AppLocalizations.of(context), status),
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,

@@ -5,13 +5,16 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../data/trips_repository_impl.dart';
 import '../domain/trips.dart';
 import 'trip_labels.dart';
 import 'trips_controller.dart';
 
-/// Form to create a trip (`POST /api/trips`), then opens its detail.
+/// Form to create a trip and open it, or to edit [trip] and go back.
 class CreateTripScreen extends ConsumerStatefulWidget {
-  const CreateTripScreen({super.key});
+  const CreateTripScreen({super.key, this.trip});
+
+  final Trip? trip;
 
   @override
   ConsumerState<CreateTripScreen> createState() => _CreateTripScreenState();
@@ -30,6 +33,20 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
   bool _saving = false;
 
   @override
+  void initState() {
+    super.initState();
+    final trip = widget.trip;
+    if (trip == null) return;
+    _name.text = trip.name;
+    _destination.text = trip.destinationName;
+    _travelers.text = trip.travelerCount?.toString() ?? '';
+    _budget.text = trip.budgetAmount?.round().toString() ?? '';
+    _notes.text = trip.notes ?? '';
+    _start = DateTime.tryParse(trip.startDate);
+    _end = DateTime.tryParse(trip.endDate);
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     _destination.dispose();
@@ -45,7 +62,9 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime(now.year - 1),
+      firstDate: initial.year < now.year - 1
+          ? DateTime(initial.year)
+          : DateTime(now.year - 1),
       lastDate: DateTime(now.year + 5),
     );
     if (picked == null) return;
@@ -83,20 +102,28 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     if (!valid) return;
 
     setState(() => _saving = true);
+    final details = NewTrip(
+      name: _name.text,
+      destinationName: _destination.text,
+      startDate: isoDate(start),
+      endDate: isoDate(end),
+      travelerCount: int.tryParse(_travelers.text.trim()),
+      budgetAmount: num.tryParse(_budget.text.trim()),
+      notes: _notes.text,
+    );
+    final existing = widget.trip;
     try {
+      if (existing != null) {
+        await ref
+            .read(tripsRepositoryProvider)
+            .updateDetails(existing.id, details);
+        if (!mounted) return;
+        Navigator.of(context).pop(true);
+        return;
+      }
       final trip = await ref
           .read(tripsControllerProvider.notifier)
-          .create(
-            NewTrip(
-              name: _name.text,
-              destinationName: _destination.text,
-              startDate: isoDate(start),
-              endDate: isoDate(end),
-              travelerCount: int.tryParse(_travelers.text.trim()),
-              budgetAmount: num.tryParse(_budget.text.trim()),
-              notes: _notes.text,
-            ),
-          );
+          .create(details);
       if (!mounted) return;
       context.pushReplacement(Routes.trip(trip.id), extra: trip);
     } on Object catch (e) {
@@ -128,7 +155,11 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.tripCreateTitle)),
+      appBar: AppBar(
+        title: Text(
+          widget.trip == null ? l10n.tripCreateTitle : l10n.tripEditTitle,
+        ),
+      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -216,7 +247,11 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(l10n.tripCreateSubmit),
+                    : Text(
+                        widget.trip == null
+                            ? l10n.tripCreateSubmit
+                            : l10n.commonSave,
+                      ),
               ),
             ],
           ),

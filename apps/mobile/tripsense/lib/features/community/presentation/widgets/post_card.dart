@@ -25,6 +25,8 @@ class UserAvatar extends StatelessWidget {
   Widget build(BuildContext context) => CircleAvatar(
     radius: radius,
     backgroundColor: context.colors.secondary,
+    // The theme default for avatar text is white: unreadable on this fill.
+    foregroundColor: context.colors.foreground,
     foregroundImage: author.avatarUrl == null
         ? null
         : CachedNetworkImageProvider(author.avatarUrl!),
@@ -32,6 +34,18 @@ class UserAvatar extends StatelessWidget {
       author.name.isEmpty ? '?' : author.name.characters.first.toUpperCase(),
     ),
   );
+}
+
+/// Posts deleted in this session, so lists loaded earlier stop showing them.
+final deletedPostIdsProvider = NotifierProvider<DeletedPostIds, Set<String>>(
+  DeletedPostIds.new,
+);
+
+class DeletedPostIds extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void add(String id) => state = {...state, id};
 }
 
 /// A feed post with like / comment / save actions. State changes are reported
@@ -129,7 +143,9 @@ class PostCard extends ConsumerWidget {
     if (!ok) return;
     try {
       await ref.read(communityRepositoryProvider).deletePost(post.id);
+      final deleted = ref.read(deletedPostIdsProvider.notifier);
       onDeleted?.call();
+      deleted.add(post.id);
     } on Object catch (e) {
       if (context.mounted) showFailureSnack(context, e);
     }
@@ -190,6 +206,9 @@ class PostCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(deletedPostIdsProvider).contains(post.id)) {
+      return const SizedBox.shrink();
+    }
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = context.colors;

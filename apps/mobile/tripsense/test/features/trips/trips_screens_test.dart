@@ -234,6 +234,44 @@ void main() {
       expect(repo.addedItems.single.$2.type, ItineraryItemType.meal);
     });
 
+    testWidgets('edits an item from its menu', (tester) async {
+      final repo = FakeTripsRepository();
+      await _pump(tester, repo, initial: '/trips/t1');
+
+      await tester.tap(find.byKey(const Key('item-menu-i1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit item').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('item-title')), 'Renamed');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('item-submit')));
+      await tester.pumpAndSettle();
+
+      expect(repo.itemUpdates.single.$1, 'i1');
+      expect(repo.itemUpdates.single.$2.title, 'Renamed');
+      expect(repo.addedItems, isEmpty);
+    });
+
+    testWidgets('edits the trip from the menu with its values filled in', (
+      tester,
+    ) async {
+      final repo = FakeTripsRepository();
+      await _pump(tester, repo, initial: '/trips/t1');
+
+      await tester.tap(find.byKey(const Key('trip-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit trip').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('trip-name')), 'New name');
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('trip-submit')));
+      await tester.tap(find.byKey(const Key('trip-submit')));
+      await tester.pumpAndSettle();
+
+      expect(repo.detailUpdates.single.name, 'New name');
+      expect(repo.detailUpdates.single.destinationName, isNotEmpty);
+    });
+
     testWidgets('marks an item done and deletes it after confirming', (
       tester,
     ) async {

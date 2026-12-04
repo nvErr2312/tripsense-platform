@@ -2,11 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../app/routes.dart';
 import '../../../core/network/uuid.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -107,7 +108,7 @@ class _ComposePostScreenState extends ConsumerState<ComposePostScreen> {
       }
       if (!mounted) return;
       showTextSnack(context, l10n.composePublished);
-      context.pop(true);
+      context.popOr(Routes.community, true);
     } on Object catch (e) {
       if (mounted) {
         setState(() {

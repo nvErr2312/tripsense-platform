@@ -8,6 +8,7 @@ import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/network/uuid.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -202,7 +203,7 @@ class _RestaurantDetailScreenState
       ref.invalidate(myRestaurantRequestsProvider);
       if (!mounted) return;
       showTextSnack(context, l10n.restaurantSent);
-      context.pop();
+      context.popOr(Routes.restaurants);
     } on Object catch (e) {
       if (mounted) {
         setState(() => _sending = false);

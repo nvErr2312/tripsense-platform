@@ -111,9 +111,8 @@ class _HotelBookingScreenState extends ConsumerState<HotelBookingScreen> {
                       if (b.isHeld && b.expiresAt != null)
                         Text(
                           l10n.hotelBookingHoldUntil(
-                            TimeOfDay.fromDateTime(
-                              b.expiresAt!.toLocal(),
-                            ).format(context),
+                            '${TimeOfDay.fromDateTime(b.expiresAt!.toLocal()).format(context)}, '
+                            '${formatDate(context, b.expiresAt!.toLocal())}',
                           ),
                         ),
                       if (b.freeCancellationUntil != null && b.canCancel)

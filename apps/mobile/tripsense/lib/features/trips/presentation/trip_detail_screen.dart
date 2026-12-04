@@ -12,6 +12,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../data/trips_repository_impl.dart';
 import '../domain/trips.dart';
 import 'add_item_sheet.dart';
+import 'create_trip_screen.dart';
 import 'trip_clone.dart';
 import 'trip_labels.dart';
 import 'trip_members_sheet.dart';
@@ -19,6 +20,7 @@ import 'trips_controller.dart';
 import 'trips_screen.dart' show TripCard;
 
 enum _TripAction {
+  edit,
   tools,
   budget,
   clone,
@@ -45,6 +47,18 @@ class TripDetailScreen extends ConsumerWidget {
   ) async {
     final l10n = AppLocalizations.of(context);
     final repo = ref.read(tripsControllerProvider.notifier);
+    if (action == _TripAction.edit) {
+      final saved = await Navigator.of(context, rootNavigator: true).push<bool>(
+        MaterialPageRoute(builder: (_) => CreateTripScreen(trip: trip)),
+      );
+      if (saved == true) {
+        ref
+          ..invalidate(tripProvider(trip.id))
+          ..invalidate(itineraryControllerProvider(trip.id))
+          ..invalidate(tripsControllerProvider);
+      }
+      return;
+    }
     if (action == _TripAction.tools) {
       await context.push(Routes.tripTools(trip.id));
       return;
@@ -92,7 +106,8 @@ class TripDetailScreen extends ConsumerWidget {
     }
     try {
       switch (action) {
-        case _TripAction.tools ||
+        case _TripAction.edit ||
+            _TripAction.tools ||
             _TripAction.budget ||
             _TripAction.clone ||
             _TripAction.share ||
@@ -108,7 +123,10 @@ class TripDetailScreen extends ConsumerWidget {
           if (ok != true) return;
           await ref.read(tripsRepositoryProvider).delete(trip.id);
           repo.remove(trip.id);
-          if (context.mounted) context.pop();
+          // Opened from a link or after creation there may be nothing to pop.
+          if (context.mounted) {
+            context.canPop() ? context.pop() : context.go(Routes.trips);
+          }
         case _TripAction.confirm || _TripAction.cancel:
           await ref
               .read(tripsRepositoryProvider)
@@ -152,6 +170,10 @@ class TripDetailScreen extends ConsumerWidget {
               key: const Key('trip-menu'),
               onSelected: (a) => _onAction(context, ref, a, trip),
               itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: _TripAction.edit,
+                  child: Text(l10n.tripEditTitle),
+                ),
                 PopupMenuItem(
                   value: _TripAction.tools,
                   child: Text(l10n.toolsOpen),
@@ -381,7 +403,7 @@ class _DaySection extends ConsumerWidget {
   }
 }
 
-enum _ItemAction { done, planned, skip, delete }
+enum _ItemAction { edit, done, planned, skip, delete }
 
 class _ItemTile extends ConsumerWidget {
   const _ItemTile({
@@ -408,6 +430,8 @@ class _ItemTile extends ConsumerWidget {
     final notifier = ref.read(itineraryControllerProvider(tripId).notifier);
     try {
       switch (action) {
+        case _ItemAction.edit:
+          await showAddItemSheet(context, tripId, item.dayId, item: item);
         case _ItemAction.delete:
           final ok = await _confirm(
             context,
@@ -511,6 +535,10 @@ class _ItemTile extends ConsumerWidget {
               key: Key('item-menu-${item.id}'),
               onSelected: (a) => _onAction(context, ref, a),
               itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: _ItemAction.edit,
+                  child: Text(l10n.tripItemEdit),
+                ),
                 if (item.status != ItineraryItemStatus.done)
                   PopupMenuItem(
                     value: _ItemAction.done,

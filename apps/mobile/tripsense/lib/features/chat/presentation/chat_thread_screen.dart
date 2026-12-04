@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../app/routes.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/ui/failure_message.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../collections/presentation/collections_controller.dart';
@@ -113,7 +114,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     if (ok != true || !mounted) return;
     await _run(() async {
       await ref.read(chatActionsProvider).block(c.id, c.peer.userId);
-      if (mounted) context.pop();
+      if (mounted) context.popOr(Routes.chat);
     });
   }
 
@@ -235,7 +236,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
               ),
               onDecline: () => _run(() async {
                 await ref.read(chatActionsProvider).decline(conversation.id);
-                if (context.mounted) context.pop();
+                if (context.mounted) context.popOr(Routes.chat);
               }),
             ),
           if (conversation != null && conversation.isOutgoingRequest)

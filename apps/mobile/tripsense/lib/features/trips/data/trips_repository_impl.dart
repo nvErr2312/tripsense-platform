@@ -149,6 +149,25 @@ class TripsRepositoryImpl implements TripsRepository {
       });
 
   @override
+  Future<Trip> updateDetails(String tripId, NewTrip details) =>
+      guardApi(() async {
+        final response = await _dio.patch<Map<String, dynamic>>(
+          '$_base/${_id(tripId)}',
+          data: {
+            'name': details.name.trim(),
+            'destinationName': details.destinationName.trim(),
+            'startDate': details.startDate,
+            'endDate': details.endDate,
+            'travelerCount': ?details.travelerCount,
+            'budgetAmount': ?details.budgetAmount,
+            // An empty string clears the notes; null would keep them.
+            'notes': details.notes?.trim() ?? '',
+          },
+        );
+        return tripFromJson(_map(response));
+      });
+
+  @override
   Future<void> delete(String tripId) => guardApi(() async {
     await _dio.delete<Object?>('$_base/${_id(tripId)}');
   });
@@ -218,6 +237,27 @@ class TripsRepositoryImpl implements TripsRepository {
     final response = await _dio.patch<Map<String, dynamic>>(
       '$_base/${_id(tripId)}/itinerary/items/${_id(item.id)}',
       data: {'status': wireName(status), 'version': item.version},
+    );
+    return itemFromJson(_map(response));
+  });
+
+  @override
+  Future<ItineraryItem> updateItem(
+    String tripId,
+    ItineraryItem item,
+    NewItineraryItem changes,
+  ) => guardApi(() async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      '$_base/${_id(tripId)}/itinerary/items/${_id(item.id)}',
+      data: {
+        'type': wireName(changes.type),
+        'title': changes.title.trim(),
+        'startTime': ?changes.startTime,
+        'endTime': ?changes.endTime,
+        'clearTimes': changes.startTime == null && changes.endTime == null,
+        'notes': changes.notes?.trim() ?? '',
+        'version': item.version,
+      },
     );
     return itemFromJson(_map(response));
   });

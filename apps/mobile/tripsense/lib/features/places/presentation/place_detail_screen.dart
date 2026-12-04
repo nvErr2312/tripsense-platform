@@ -52,6 +52,7 @@ class PlaceDetailScreen extends ConsumerWidget {
                 child: IconButton(
                   key: const Key('place-back'),
                   tooltip: AppLocalizations.of(context).placeBack,
+                  color: context.colors.foreground,
                   icon: const Icon(Icons.arrow_back),
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),

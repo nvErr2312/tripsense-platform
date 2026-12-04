@@ -11,6 +11,10 @@ abstract interface class TripsRepository {
 
   Future<Trip> update(String tripId, {String? name, TripStatus? status});
 
+  /// Saves the edited details of a trip. Shortening the dates is refused
+  /// by the server while the removed days still have items.
+  Future<Trip> updateDetails(String tripId, NewTrip details);
+
   Future<void> delete(String tripId);
 
   Future<Itinerary> itinerary(String tripId);
@@ -26,6 +30,13 @@ abstract interface class TripsRepository {
     String tripId,
     ItineraryItem item,
     ItineraryItemStatus status,
+  );
+
+  /// Changes type, title, times and notes of an item.
+  Future<ItineraryItem> updateItem(
+    String tripId,
+    ItineraryItem item,
+    NewItineraryItem changes,
   );
 
   Future<void> deleteItem(String tripId, ItineraryItem item, {int? revision});

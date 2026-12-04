@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -17,7 +18,6 @@ import 'package:trip/features/profile/presentation/profile_screen.dart';
 import 'package:trip/features/settings/presentation/locale_controller.dart';
 import 'package:trip/features/settings/presentation/settings_screen.dart';
 import 'package:trip/l10n/gen/app_localizations.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../../support/fake_auth_repository.dart';
 import '../../support/test_app.dart';

@@ -268,6 +268,11 @@ class ItineraryController extends AsyncNotifier<Itinerary> {
     await _reload();
   }
 
+  Future<void> updateItem(ItineraryItem item, NewItineraryItem changes) async {
+    await _repo(ref).updateItem(tripId, item, changes);
+    await _reload();
+  }
+
   Future<void> deleteItem(ItineraryItem item) async {
     await _repo(ref).deleteItem(tripId, item, revision: state.value?.revision);
     await _reload();

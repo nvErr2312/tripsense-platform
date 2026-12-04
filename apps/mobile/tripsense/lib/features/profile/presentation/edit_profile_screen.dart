@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../app/routes.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_form_support.dart';
 import '../../auth/presentation/session_controller.dart';
@@ -147,7 +148,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen>
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(l10n.profileSaved)));
-    context.pop();
+    context.popOr(Routes.profile);
   });
 
   @override
@@ -326,6 +327,7 @@ class _MediaHeader extends StatelessWidget {
                   child: CircleAvatar(
                     radius: 40,
                     backgroundColor: colors.secondary,
+                    foregroundColor: colors.foreground,
                     backgroundImage: avatarUrl == null
                         ? null
                         : NetworkImage(avatarUrl!),

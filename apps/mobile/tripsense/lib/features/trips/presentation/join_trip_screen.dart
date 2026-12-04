@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../app/routes.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/trips_repository_impl.dart';
@@ -34,7 +35,7 @@ class JoinTripScreen extends ConsumerWidget {
           .respondInvitationByToken(token, accept: accept);
       ref.invalidate(tripsControllerProvider);
       ref.invalidate(pendingInvitationsProvider);
-      if (context.mounted) context.pop();
+      if (context.mounted) context.popOr(Routes.trips);
     } on Object catch (e) {
       if (context.mounted) showFailureSnack(context, e);
     }

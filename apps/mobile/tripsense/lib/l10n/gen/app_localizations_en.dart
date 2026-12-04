@@ -2313,7 +2313,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reservationsEmpty => 'Nothing booked yet.';
 
   @override
-  String get reservationsCancel => 'Cancel';
+  String get reservationsCancel => 'Cancel booking';
 
   @override
   String get reservationsCancelTitle => 'Cancel this booking?';
@@ -2821,4 +2821,67 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupSignInInstead => 'Go to sign in';
+
+  @override
+  String get statusHeld => 'Waiting for confirmation';
+
+  @override
+  String get statusConfirmed => 'Confirmed';
+
+  @override
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String get statusExpired => 'Expired';
+
+  @override
+  String get statusCheckedIn => 'Checked in';
+
+  @override
+  String get statusCheckedOut => 'Checked out';
+
+  @override
+  String get statusNoShow => 'No show';
+
+  @override
+  String get statusPending => 'Pending';
+
+  @override
+  String get statusAccepted => 'Accepted';
+
+  @override
+  String get statusDeclined => 'Declined';
+
+  @override
+  String get statusRejected => 'Rejected';
+
+  @override
+  String get statusPaid => 'Paid';
+
+  @override
+  String get statusCompleted => 'Completed';
+
+  @override
+  String get statusWithdrawn => 'Withdrawn';
+
+  @override
+  String get statusInUse => 'In use';
+
+  @override
+  String get statusReturned => 'Returned';
+
+  @override
+  String get statusOpen => 'Open';
+
+  @override
+  String get statusAssigned => 'In progress';
+
+  @override
+  String get statusResolved => 'Resolved';
+
+  @override
+  String get tripEditTitle => 'Edit trip';
+
+  @override
+  String get tripItemEdit => 'Edit item';
 }

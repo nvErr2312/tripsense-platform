@@ -8,6 +8,7 @@ import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/network/uuid.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -116,7 +117,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                         post: post,
                         openOnTap: false,
                         onChanged: (p) => setState(() => _local = p),
-                        onDeleted: () => context.pop(),
+                        onDeleted: () => context.popOr(Routes.community),
                       ),
                       if (post.trip != null) ...[
                         const SizedBox(height: AppSpacing.md),

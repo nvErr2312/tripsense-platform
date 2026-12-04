@@ -10,21 +10,28 @@ import 'trips_controller.dart';
 Future<void> showAddItemSheet(
   BuildContext context,
   String tripId,
-  String dayId,
-) => showModalBottomSheet<void>(
+  String dayId, {
+  ItineraryItem? item,
+}) => showModalBottomSheet<void>(
   useRootNavigator: true,
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
-  builder: (_) => AddItemSheet(tripId: tripId, dayId: dayId),
+  builder: (_) => AddItemSheet(tripId: tripId, dayId: dayId, item: item),
 );
 
-/// Bottom sheet to add an activity to one itinerary day.
+/// Bottom sheet to add an activity to one itinerary day, or edit [item].
 class AddItemSheet extends ConsumerStatefulWidget {
-  const AddItemSheet({super.key, required this.tripId, required this.dayId});
+  const AddItemSheet({
+    super.key,
+    required this.tripId,
+    required this.dayId,
+    this.item,
+  });
 
   final String tripId;
   final String dayId;
+  final ItineraryItem? item;
 
   @override
   ConsumerState<AddItemSheet> createState() => _AddItemSheetState();
@@ -38,6 +45,29 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
   TimeOfDay? _start;
   TimeOfDay? _end;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final item = widget.item;
+    if (item == null) return;
+    _title.text = item.title;
+    _notes.text = item.notes ?? '';
+    _type = item.type;
+    _start = _parseTime(item.startTime);
+    _end = _parseTime(item.endTime);
+  }
+
+  /// `HH:mm` or `HH:mm:ss` from the server.
+  static TimeOfDay? _parseTime(String? value) {
+    final parts = value?.split(':') ?? const <String>[];
+    if (parts.length < 2) return null;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    return hour == null || minute == null
+        ? null
+        : TimeOfDay(hour: hour, minute: minute);
+  }
 
   @override
   void dispose() {
@@ -59,18 +89,20 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      await ref
-          .read(itineraryControllerProvider(widget.tripId).notifier)
-          .addItem(
-            widget.dayId,
-            NewItineraryItem(
-              title: _title.text,
-              type: _type,
-              startTime: _start == null ? null : timeOfDayWire(_start!),
-              endTime: _end == null ? null : timeOfDayWire(_end!),
-              notes: _notes.text,
-            ),
-          );
+      final changes = NewItineraryItem(
+        title: _title.text,
+        type: _type,
+        startTime: _start == null ? null : timeOfDayWire(_start!),
+        endTime: _end == null ? null : timeOfDayWire(_end!),
+        notes: _notes.text,
+      );
+      final notifier = ref.read(
+        itineraryControllerProvider(widget.tripId).notifier,
+      );
+      final item = widget.item;
+      item == null
+          ? await notifier.addItem(widget.dayId, changes)
+          : await notifier.updateItem(item, changes);
       if (mounted) Navigator.pop(context);
     } on Object catch (e) {
       if (!mounted) return;
@@ -107,7 +139,7 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                l10n.tripAddItem,
+                widget.item == null ? l10n.tripAddItem : l10n.tripItemEdit,
                 style: Theme.of(
                   context,
                 ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
@@ -154,7 +186,9 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
               FilledButton(
                 key: const Key('item-submit'),
                 onPressed: _saving ? null : _submit,
-                child: Text(l10n.commonCreate),
+                child: Text(
+                  widget.item == null ? l10n.commonCreate : l10n.commonSave,
+                ),
               ),
             ],
           ),
