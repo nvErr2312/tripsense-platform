@@ -30,11 +30,27 @@ void main() {
     );
   });
 
+  test('an unreachable server offers a retry instead of the login', () async {
+    final repo = FakeAuthRepository()
+      ..restoreError = const AppFailure(type: AppFailureType.network);
+    final container = _container(repo);
+
+    container.read(sessionControllerProvider);
+    await _settle();
+    expect(container.read(sessionControllerProvider), isA<SessionOffline>());
+
+    repo.restoreError = null;
+    await container.read(sessionControllerProvider.notifier).retryRestore();
+    expect(
+      container.read(sessionControllerProvider),
+      isNot(isA<SessionOffline>()),
+    );
+  });
+
   test('unexpected restore errors never leave the app on the splash', () async {
     for (final error in <Object>[
       StateError('secure storage unavailable'),
       const FormatException('bad payload'),
-      const AppFailure(type: AppFailureType.network),
     ]) {
       final container = _container(FakeAuthRepository()..restoreError = error);
 

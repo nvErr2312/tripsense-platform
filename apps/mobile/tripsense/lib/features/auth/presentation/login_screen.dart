@@ -35,8 +35,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         session is SessionUnauthenticated && session.roleBlocked;
 
     return AuthFormPage(
+      showRoute: true,
       title: l10n.authLoginTitle,
-      showHero: true,
       subtitle: l10n.authWelcomeSubtitle,
       children: [
         Form(
@@ -53,12 +53,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 validator: validators.email,
               ),
               const SizedBox(height: 16),
-              TextFormField(
+              PasswordField(
                 controller: _password,
-                obscureText: true,
                 autofillHints: const [AutofillHints.password],
                 textInputAction: TextInputAction.done,
-                decoration: InputDecoration(labelText: l10n.authPassword),
+                labelText: l10n.authPassword,
                 validator: validators.requiredPassword,
                 onFieldSubmitted: (_) => _submit(l10n),
               ),
@@ -69,7 +68,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           alignment: Alignment.centerRight,
           child: TextButton(
             onPressed: () => context.push(Routes.forgotPassword),
-            child: Text(l10n.authForgotPassword),
+            child: Text(
+              l10n.authForgotPassword,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
         ),
         if (roleBlocked) FormError(l10n.errWebOnlyRole),
@@ -87,7 +89,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             Text(l10n.authNoAccount),
             TextButton(
               onPressed: () => context.push(Routes.register),
-              child: Text(l10n.authRegisterTitle),
+              child: Text(
+                l10n.authRegisterTitle,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
             ),
           ],
         ),

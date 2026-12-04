@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:trip/app/app_theme.dart';
 import 'package:trip/app/routes.dart';
+import 'package:trip/core/ui/app_icons.dart';
 import 'package:trip/features/collections/data/collections_repository_impl.dart';
 import 'package:trip/features/collections/domain/collections.dart';
 import 'package:trip/features/collections/presentation/collections_controller.dart';
@@ -234,7 +235,7 @@ void main() {
 
       expect(repo.added.toSet(), {('c1', 'p1'), ('c2', 'p1')});
       expect(find.text('Save to collection'), findsNothing);
-      expect(find.byIcon(Icons.favorite), findsOneWidget);
+      expect(find.byIcon(AppIcons.heartFill), findsOneWidget);
     });
 
     testWidgets('shows the heart filled for an already saved place', (
@@ -242,7 +243,7 @@ void main() {
     ) async {
       final repo = FakeCollectionsRepository()..membership['p1'] = ['c1'];
       await _pump(tester, repo, initial: '/', home: host());
-      expect(find.byIcon(Icons.favorite), findsOneWidget);
+      expect(find.byIcon(AppIcons.heartFill), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('save-p1')));
       await tester.pumpAndSettle();
@@ -255,7 +256,7 @@ void main() {
       await tester.tap(find.byKey(const Key('save-memberships')));
       await tester.pumpAndSettle();
       expect(repo.removed, [('c1', 'p1')]);
-      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+      expect(find.byIcon(AppIcons.heart), findsOneWidget);
     });
 
     testWidgets('creates a collection from the sheet and selects it', (

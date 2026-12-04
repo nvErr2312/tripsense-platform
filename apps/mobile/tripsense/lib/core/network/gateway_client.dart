@@ -1,11 +1,14 @@
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
 import 'access_token_store.dart';
 import 'auth_interceptor.dart';
+import 'connect_retry_interceptor.dart';
+import 'timing_log_interceptor.dart';
 import 'token_refresher.dart';
 
 export 'failure_mapper.dart';
@@ -41,7 +44,10 @@ BaseOptions _baseOptions(AppConfig config) => BaseOptions(
 /// Plain client (cookies, no auth interceptor) used only to refresh tokens.
 final refreshClientProvider = Provider<Dio>((ref) {
   final dio = Dio(_baseOptions(ref.watch(appConfigProvider)));
-  dio.interceptors.add(CookieManager(ref.watch(cookieJarProvider)));
+  if (kDebugMode) dio.interceptors.add(TimingLogInterceptor('refresh'));
+  dio.interceptors
+    ..add(CookieManager(ref.watch(cookieJarProvider)))
+    ..add(ConnectRetryInterceptor(dio));
   return dio;
 });
 
@@ -55,8 +61,11 @@ final tokenRefresherProvider = Provider<TokenRefresher>(
 /// The only HTTP client features may use. All traffic goes through the Gateway.
 final gatewayClientProvider = Provider<Dio>((ref) {
   final dio = Dio(_baseOptions(ref.watch(appConfigProvider)));
+  // First in the chain so the time includes cookies, auth and refresh.
+  if (kDebugMode) dio.interceptors.add(TimingLogInterceptor('api'));
   dio.interceptors
     ..add(CookieManager(ref.watch(cookieJarProvider)))
+    ..add(ConnectRetryInterceptor(dio))
     ..add(
       AuthInterceptor(
         dio: dio,

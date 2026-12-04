@@ -32,9 +32,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
     final validators = AuthValidators(l10n);
 
     return AuthFormPage(
+      showRoute: true,
       showBack: true,
       title: l10n.authRegisterTitle,
-      showHero: true,
       subtitle: l10n.authWelcomeSubtitle,
       children: [
         Form(
@@ -51,12 +51,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                 validator: validators.email,
               ),
               const SizedBox(height: 16),
-              TextFormField(
+              PasswordField(
                 controller: _password,
-                obscureText: true,
                 autofillHints: const [AutofillHints.newPassword],
                 textInputAction: TextInputAction.done,
-                decoration: InputDecoration(labelText: l10n.authPassword),
+                labelText: l10n.authPassword,
                 validator: validators.newPassword,
                 onFieldSubmitted: (_) => _submit(),
               ),

@@ -19,6 +19,10 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
     onPrimary: c.primaryForeground,
     secondary: c.secondary,
     onSecondary: c.primary,
+    secondaryContainer: c.accent,
+    onSecondaryContainer: c.foreground,
+    tertiary: c.blue,
+    onTertiary: Colors.white,
     error: c.destructive,
     onError: Colors.white,
     surface: c.background,
@@ -61,8 +65,26 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: textTheme.titleLarge,
+      titleTextStyle: textTheme.titleLarge?.copyWith(
+        fontWeight: FontWeight.w800,
+      ),
     ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: c.primary,
+      foregroundColor: c.primaryForeground,
+      shape: const StadiumBorder(),
+      elevation: 4,
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: c.primary),
+    tabBarTheme: TabBarThemeData(
+      labelColor: c.primary,
+      unselectedLabelColor: c.mutedForeground,
+      indicatorColor: c.primary,
+      dividerColor: c.border,
+      labelStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+      unselectedLabelStyle: textTheme.labelLarge,
+    ),
+    listTileTheme: ListTileThemeData(iconColor: c.primary),
     dividerTheme: DividerThemeData(color: c.border, space: 1, thickness: 1),
     cardTheme: CardThemeData(
       color: c.card,
@@ -70,17 +92,19 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
       margin: EdgeInsets.zero,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.xxl),
-        side: BorderSide(color: c.border),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        side: BorderSide(color: c.border.withValues(alpha: 0.6)),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: c.background,
+      // Soft filled field instead of a hairline outline.
+      fillColor: c.muted,
       contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 17),
-      border: inputBorder(c.input),
-      enabledBorder: inputBorder(c.input),
-      focusedBorder: inputBorder(c.foreground, 1.5),
+      border: inputBorder(Colors.transparent),
+      enabledBorder: inputBorder(Colors.transparent),
+      disabledBorder: inputBorder(Colors.transparent),
+      focusedBorder: inputBorder(c.primary, 1.8),
       errorBorder: inputBorder(c.destructive),
       focusedErrorBorder: inputBorder(c.destructive, 1.5),
       labelStyle: textTheme.bodyMedium?.copyWith(color: c.mutedForeground),
@@ -88,10 +112,20 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
         color: c.mutedForeground,
       ),
       hintStyle: textTheme.bodyMedium?.copyWith(color: c.mutedForeground),
-      prefixIconColor: c.mutedForeground,
+      prefixIconColor: c.primary,
       suffixStyle: textTheme.bodyMedium?.copyWith(
         color: c.mutedForeground,
         fontWeight: FontWeight.w600,
+      ),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        backgroundColor: c.background,
+        foregroundColor: c.foreground,
+        selectedBackgroundColor: c.primary,
+        selectedForegroundColor: c.primaryForeground,
+        side: pillBorder,
+        textStyle: textTheme.labelLarge,
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -119,7 +153,7 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: c.foreground,
+        foregroundColor: c.primary,
         shape: pill,
         textStyle: buttonText,
       ),
@@ -128,18 +162,24 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
       backgroundColor: c.background,
       selectedColor: c.primary,
       labelStyle: textTheme.labelMedium,
-      side: pillBorder,
+      secondaryLabelStyle: textTheme.labelMedium?.copyWith(
+        color: c.primaryForeground,
+      ),
+      checkmarkColor: c.primaryForeground,
+      side: BorderSide(color: c.border.withValues(alpha: 0.8)),
       shape: pill,
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: c.background,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      height: 64,
-      indicatorColor: Colors.transparent,
+      height: 68,
+      indicatorColor: c.accent,
+      overlayColor: WidgetStateProperty.all(Colors.transparent),
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
-          size: 22,
+          size: states.contains(WidgetState.selected) ? 26 : 24,
           color: states.contains(WidgetState.selected)
               ? c.primary
               : c.mutedForeground,

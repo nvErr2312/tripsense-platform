@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/design/app_tokens.dart';
+import '../../../app/routes.dart';
+import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/safe_pop.dart';
+import '../../../core/ui/state_views.dart';
+import '../../../l10n/gen/app_localizations.dart';
+import '../data/trips_repository_impl.dart';
+import '../domain/trips.dart';
+import 'trip_labels.dart';
+import 'trips_controller.dart';
+
+final _previewProvider = FutureProvider.autoDispose
+    .family<TripInvitationPreview, String>(
+      (ref, token) =>
+          ref.read(tripsRepositoryProvider).previewInvitation(token),
+      retry: (_, _) => null,
+    );
+
+/// `/trips/join?token=...`: preview an invitation link, then accept/decline.
+class JoinTripScreen extends ConsumerWidget {
+  const JoinTripScreen({super.key, required this.token});
+
+  final String token;
+
+  Future<void> _respond(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool accept,
+  }) async {
+    try {
+      await ref
+          .read(tripsRepositoryProvider)
+          .respondInvitationByToken(token, accept: accept);
+      ref.invalidate(tripsControllerProvider);
+      ref.invalidate(pendingInvitationsProvider);
+      if (context.mounted) context.popOr(Routes.trips);
+    } on Object catch (e) {
+      if (context.mounted) showFailureSnack(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final preview = token.isEmpty ? null : ref.watch(_previewProvider(token));
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.tripJoinTitle)),
+      body: preview == null
+          ? EmptyView(message: l10n.tripJoinInvalid, icon: AppIcons.linkBreak)
+          : preview.when(
+              loading: () => const LoadingView(),
+              error: (e, _) => EmptyView(
+                message: l10n.tripJoinInvalid,
+                icon: AppIcons.linkBreak,
+              ),
+              data: (data) => Padding(
+                padding: const EdgeInsets.all(AppSpacing.page),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      data.tripName,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(roleLabel(l10n, data.role)),
+                    const SizedBox(height: AppSpacing.xl),
+                    if (data.status == TripInvitationStatus.pending) ...[
+                      FilledButton(
+                        key: const Key('join-accept'),
+                        onPressed: () => _respond(context, ref, accept: true),
+                        child: Text(l10n.tripInvitationAccept),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      OutlinedButton(
+                        key: const Key('join-decline'),
+                        onPressed: () => _respond(context, ref, accept: false),
+                        child: Text(l10n.tripInvitationDecline),
+                      ),
+                    ] else
+                      Text(l10n.tripJoinInvalid),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+}

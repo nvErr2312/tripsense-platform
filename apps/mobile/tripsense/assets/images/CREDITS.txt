@@ -1,0 +1,7 @@
+Photos used on the sign-in and sign-up screens.
+
+auth-hanoi.jpg  - "Hanoi, Vietnam, Hoan Kiem Lake" by Vyacheslav Argenberg,
+                  CC BY 4.0, via Wikimedia Commons (resized to 600px).
+auth-hoian.jpg  - "Hoi An lanterns at night", CC BY 2.0 (author: viajar24h.com),
+                  via Wikimedia Commons (resized to 600px).
+auth-danang.jpg - Unsplash (Golden Bridge, Da Nang), Unsplash License.

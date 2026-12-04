@@ -408,16 +408,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get optNightlife => 'Nightlife';
 
   @override
-  String get authHeroBadge => 'Next-Gen AI Travel Companion';
-
-  @override
-  String get authHeroTitle => 'Travel differently.';
-
-  @override
-  String get authHeroSubtitle =>
-      'Plan trips, get personalized recommendations, and book all in one place with intelligent AI assistance.';
-
-  @override
   String get navChat => 'Chat';
 
   @override
@@ -580,4 +570,2353 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get exploreShowMap => 'Map';
+
+  @override
+  String get exploreShowList => 'List';
+
+  @override
+  String get placeLocation => 'Location';
+
+  @override
+  String get tripsTitle => 'Your trips';
+
+  @override
+  String get tripsDescription => 'Plan, share and follow every journey.';
+
+  @override
+  String get tripsEmptyTitle => 'No trips yet';
+
+  @override
+  String get tripsEmptyHint => 'Create your first trip to start planning.';
+
+  @override
+  String get tripsLoadMoreFailed => 'Could not load more trips.';
+
+  @override
+  String get tripCreate => 'Plan a trip';
+
+  @override
+  String get tripCreateTitle => 'New trip';
+
+  @override
+  String get tripCreateSubmit => 'Create trip';
+
+  @override
+  String get tripFieldName => 'Trip name';
+
+  @override
+  String get tripFieldDestination => 'Destination';
+
+  @override
+  String get tripFieldStart => 'Start date';
+
+  @override
+  String get tripFieldEnd => 'End date';
+
+  @override
+  String get tripFieldTravelers => 'Travelers';
+
+  @override
+  String get tripFieldBudget => 'Budget (VND)';
+
+  @override
+  String get tripFieldNotes => 'Notes';
+
+  @override
+  String get tripPickDate => 'Pick a date';
+
+  @override
+  String get tripDatesInvalid =>
+      'The end date must be on or after the start date.';
+
+  @override
+  String get tripNumberInvalid => 'Enter a valid number.';
+
+  @override
+  String tripDaysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripStatusDraft => 'Draft';
+
+  @override
+  String get tripStatusUpcoming => 'Upcoming';
+
+  @override
+  String get tripStatusOngoing => 'Ongoing';
+
+  @override
+  String get tripStatusCompleted => 'Completed';
+
+  @override
+  String get tripStatusCancelled => 'Cancelled';
+
+  @override
+  String get tripStatusArchived => 'Archived';
+
+  @override
+  String get tripItinerary => 'Itinerary';
+
+  @override
+  String tripDayLabel(int number) {
+    return 'Day $number';
+  }
+
+  @override
+  String get tripDayEmpty => 'Nothing planned for this day.';
+
+  @override
+  String get tripAddItem => 'Add to this day';
+
+  @override
+  String get tripItemTitle => 'What are you doing?';
+
+  @override
+  String get tripItemStart => 'Start time';
+
+  @override
+  String get tripItemEnd => 'End time';
+
+  @override
+  String get tripItemNotes => 'Notes';
+
+  @override
+  String get tripItemTypePlace => 'Place';
+
+  @override
+  String get tripItemTypeMeal => 'Meal';
+
+  @override
+  String get tripItemTypeHotel => 'Hotel';
+
+  @override
+  String get tripItemTypeFlight => 'Flight';
+
+  @override
+  String get tripItemTypeTransfer => 'Transfer';
+
+  @override
+  String get tripItemTypeActivity => 'Activity';
+
+  @override
+  String get tripItemTypeNote => 'Note';
+
+  @override
+  String get tripItemMarkDone => 'Mark as done';
+
+  @override
+  String get tripItemMarkPlanned => 'Mark as planned';
+
+  @override
+  String get tripItemSkip => 'Skip';
+
+  @override
+  String get tripItemDelete => 'Remove from itinerary';
+
+  @override
+  String get tripItemDeleteHint => 'This item will be removed from the day.';
+
+  @override
+  String get tripReadOnly => 'You can view this trip but not edit it.';
+
+  @override
+  String get tripCancelTrip => 'Cancel trip';
+
+  @override
+  String get tripConfirmTrip => 'Confirm trip';
+
+  @override
+  String get tripDelete => 'Delete trip';
+
+  @override
+  String get tripDeleteHint =>
+      'The trip and its itinerary will be deleted for everyone.';
+
+  @override
+  String get tripMembers => 'Travelers & invitations';
+
+  @override
+  String get tripInvite => 'Invite';
+
+  @override
+  String get tripInviteEmail => 'Email address';
+
+  @override
+  String get tripInviteSent => 'Invitation sent.';
+
+  @override
+  String get tripRoleOwner => 'Owner';
+
+  @override
+  String get tripRoleEditor => 'Editor';
+
+  @override
+  String get tripRoleViewer => 'Viewer';
+
+  @override
+  String get tripMemberRemove => 'Remove from trip';
+
+  @override
+  String get tripLeave => 'Leave trip';
+
+  @override
+  String get tripLeaveHint => 'You will lose access to this trip.';
+
+  @override
+  String get tripPendingInvites => 'Pending invitations';
+
+  @override
+  String tripInvitationsBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trip invitations',
+      one: '1 trip invitation',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tripInvitationFrom(String trip, String role) {
+    return '$trip · as $role';
+  }
+
+  @override
+  String get tripInvitationAccept => 'Accept';
+
+  @override
+  String get tripInvitationDecline => 'Decline';
+
+  @override
+  String get tripJoinTitle => 'Join a trip';
+
+  @override
+  String get tripJoinInvalid =>
+      'This invitation link is invalid or has expired.';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get profileEdit => 'Edit profile';
+
+  @override
+  String get profileName => 'Display name';
+
+  @override
+  String get profileBio => 'Bio';
+
+  @override
+  String get profileLocation => 'Location';
+
+  @override
+  String get profileSaved => 'Profile saved';
+
+  @override
+  String get profileEmptyBio =>
+      'Add a short bio so other travelers can get to know you.';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get settingsLanguageVi => 'Tiếng Việt';
+
+  @override
+  String get settingsLanguageEn => 'English';
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get settingsChangePassword => 'Change password';
+
+  @override
+  String get settingsCurrentPassword => 'Current password';
+
+  @override
+  String get settingsNewPassword => 'New password';
+
+  @override
+  String get settingsPasswordChanged => 'Password updated';
+
+  @override
+  String get settingsPasswordWrong => 'Current password is incorrect';
+
+  @override
+  String get settingsNoPassword =>
+      'This account has no password yet. Use “Forgot password” on the login screen to set one.';
+
+  @override
+  String get tripReorderHint => 'Hold and drag to reorder';
+
+  @override
+  String get tripReorderConflict =>
+      'This day was changed elsewhere. The latest order has been loaded.';
+
+  @override
+  String get placeAddToTrip => 'Add to trip';
+
+  @override
+  String get placeChooseTrip => 'Choose a trip';
+
+  @override
+  String get placeNewTrip => 'Create a new trip';
+
+  @override
+  String get placeNoTrips => 'You have no trips yet.';
+
+  @override
+  String get placeInTrip => 'Already in this trip';
+
+  @override
+  String placeAddedToTrip(String trip) {
+    return 'Added to $trip';
+  }
+
+  @override
+  String placeRemovedFromTrip(String trip) {
+    return 'Removed from $trip';
+  }
+
+  @override
+  String get placeGallery => 'Photos';
+
+  @override
+  String get placeClose => 'Close';
+
+  @override
+  String get placeDirections => 'Directions';
+
+  @override
+  String get placeDirectionsFailed => 'Could not open the maps app.';
+
+  @override
+  String placeDistanceAway(String distance) {
+    return '$distance away';
+  }
+
+  @override
+  String get placeLocationOff => 'Turn on location to see distances.';
+
+  @override
+  String get exploreLoadMore => 'Load more';
+
+  @override
+  String get savedSearchHint => 'Search saved places';
+
+  @override
+  String get savedSearchEmpty => 'No saved place matches your search.';
+
+  @override
+  String get profileChangeAvatar => 'Change avatar';
+
+  @override
+  String get profileChangeCover => 'Change cover';
+
+  @override
+  String get profileUploadFailed =>
+      'Could not upload the image. Please try again.';
+
+  @override
+  String get profileSocialLinks => 'Social links';
+
+  @override
+  String get profileFacebook => 'Facebook link';
+
+  @override
+  String get profileInstagram => 'Instagram link';
+
+  @override
+  String get profileSocialInvalid => 'Enter a valid https link.';
+
+  @override
+  String get settingsLogoutAll => 'Sign out of all devices';
+
+  @override
+  String get settingsLogoutAllHint =>
+      'You will be signed out everywhere, including this device.';
+
+  @override
+  String get settingsSupport => 'Help & support';
+
+  @override
+  String get supportTitle => 'Help & support';
+
+  @override
+  String get supportFaqTitle => 'Frequently asked questions';
+
+  @override
+  String get supportFaq1Q => 'How do I plan a trip?';
+
+  @override
+  String get supportFaq1A =>
+      'Open the Trips tab, tap +, choose a destination and dates, then add places to each day.';
+
+  @override
+  String get supportFaq2Q => 'How do I invite friends?';
+
+  @override
+  String get supportFaq2A =>
+      'Open a trip, tap the people icon and send an invitation by email. You choose whether they can edit or only view.';
+
+  @override
+  String get supportFaq3Q => 'Why can’t I see distances?';
+
+  @override
+  String get supportFaq3A =>
+      'Distances need location permission. Enable it in your phone settings and reopen the place.';
+
+  @override
+  String get supportContactTitle => 'Contact us';
+
+  @override
+  String get supportContactBody =>
+      'Email support@tripsense.vn and we will reply within one business day.';
+
+  @override
+  String get calendarTitle => 'Calendar';
+
+  @override
+  String get calendarToday => 'Today';
+
+  @override
+  String get calendarPrevMonth => 'Previous month';
+
+  @override
+  String get calendarNextMonth => 'Next month';
+
+  @override
+  String get calendarTripsOnDay => 'Trips on this day';
+
+  @override
+  String get calendarPlansOnDay => 'Plans';
+
+  @override
+  String get calendarNothingToday => 'Nothing planned for this day.';
+
+  @override
+  String get calendarOpenCalendar => 'Calendar';
+
+  @override
+  String get calendarAllDay => 'All day';
+
+  @override
+  String get chatTitle => 'Messages';
+
+  @override
+  String get chatDescription =>
+      'Talk to other travelers about trips and plans.';
+
+  @override
+  String get chatNew => 'New message';
+
+  @override
+  String get chatEmptyTitle => 'No conversations yet';
+
+  @override
+  String get chatEmptyHint => 'Start one with the button above.';
+
+  @override
+  String get chatRequests => 'Message requests';
+
+  @override
+  String chatRequestFrom(String name) {
+    return '$name wants to message you';
+  }
+
+  @override
+  String get chatAccept => 'Accept';
+
+  @override
+  String get chatDecline => 'Decline';
+
+  @override
+  String chatWaitingFor(String name) {
+    return 'Waiting for $name to accept your message.';
+  }
+
+  @override
+  String get chatDeclinedNotice => 'This conversation was declined.';
+
+  @override
+  String get chatComposerHint => 'Write a message';
+
+  @override
+  String get chatSend => 'Send';
+
+  @override
+  String get chatSending => 'Sending';
+
+  @override
+  String get chatFailed => 'Not sent. Tap to retry.';
+
+  @override
+  String get chatRead => 'Seen';
+
+  @override
+  String get chatDelivered => 'Delivered';
+
+  @override
+  String get chatOnline => 'Online';
+
+  @override
+  String get chatMute => 'Mute notifications';
+
+  @override
+  String get chatUnmute => 'Unmute notifications';
+
+  @override
+  String get chatBlock => 'Block';
+
+  @override
+  String get chatBlockTitle => 'Block this person?';
+
+  @override
+  String chatBlockBody(String name) {
+    return '$name will no longer be able to message you.';
+  }
+
+  @override
+  String get chatReport => 'Report';
+
+  @override
+  String get chatReportTitle => 'Report this conversation';
+
+  @override
+  String get chatReportHint => 'What happened?';
+
+  @override
+  String get chatReportSent => 'Report sent. Thank you.';
+
+  @override
+  String get chatBlockedUsers => 'Blocked people';
+
+  @override
+  String get chatNoBlocked => 'You have not blocked anyone.';
+
+  @override
+  String get chatUnblock => 'Unblock';
+
+  @override
+  String get chatSearchHint => 'Search people by name';
+
+  @override
+  String get chatSearchMin => 'Type at least 2 characters.';
+
+  @override
+  String get chatNoResults => 'No one found.';
+
+  @override
+  String get chatSharedTrip => 'Shared a trip';
+
+  @override
+  String get chatTripUnavailable => 'This trip is no longer available.';
+
+  @override
+  String get chatOffer => 'Reservation offer';
+
+  @override
+  String get chatYesterday => 'Yesterday';
+
+  @override
+  String get chatMessageDeleted => 'Message';
+
+  @override
+  String get chatPermissionHint =>
+      'Messages stay private between you and the other person.';
+
+  @override
+  String get chatMenu => 'Conversation options';
+
+  @override
+  String get chatOpenFailed => 'Could not open the conversation. Try again.';
+
+  @override
+  String get chatActionFailed => 'Something went wrong. Try again.';
+
+  @override
+  String get notifTitle => 'Notifications';
+
+  @override
+  String get notifBell => 'Notifications';
+
+  @override
+  String get notifAll => 'All';
+
+  @override
+  String get notifFilterTrips => 'Trips';
+
+  @override
+  String get notifFilterHotels => 'Hotels';
+
+  @override
+  String get notifFilterChat => 'Messages';
+
+  @override
+  String get notifEmpty => 'You are all caught up.';
+
+  @override
+  String get notifMarkAllRead => 'Mark all as read';
+
+  @override
+  String get notifTripInvitationTitle => 'Trip invitation';
+
+  @override
+  String notifTripInvitationBody(String inviter, String trip) {
+    return '$inviter invited you to collaborate on \"$trip\".';
+  }
+
+  @override
+  String get notifSomeone => 'A member';
+
+  @override
+  String get notifNewTrip => 'a new trip';
+
+  @override
+  String get notifInvitationAccepted => 'You joined the trip.';
+
+  @override
+  String get notifInvitationDeclined => 'Invitation declined.';
+
+  @override
+  String get notifChatTitle => 'Unread messages';
+
+  @override
+  String notifChatBody(int conversations, int messages) {
+    String _temp0 = intl.Intl.pluralLogic(
+      conversations,
+      locale: localeName,
+      other: '$conversations conversations',
+      one: '1 conversation',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      messages,
+      locale: localeName,
+      other: '$messages unread messages',
+      one: '1 unread message',
+    );
+    return '$_temp0 with $_temp1.';
+  }
+
+  @override
+  String get notifHotelDefault => 'Hotel booking update';
+
+  @override
+  String get notifHotelConfirmed => 'Booking confirmed';
+
+  @override
+  String get notifHotelCancelled => 'Booking cancelled';
+
+  @override
+  String get notifHotelExpired => 'Room hold expired';
+
+  @override
+  String get notifHotelCheckedIn => 'Checked in';
+
+  @override
+  String get notifHotelCheckedOut => 'Checked out';
+
+  @override
+  String get notifHotelDetails => 'Check your bookings for details.';
+
+  @override
+  String get notifOpenFailed =>
+      'Could not update this notification. Try again.';
+
+  @override
+  String get plannerWelcomeTitle => 'Where to next?';
+
+  @override
+  String get plannerWelcomeHint =>
+      'Tell me where, when and your budget. I will draft a day-by-day plan you can save as a trip.';
+
+  @override
+  String get plannerSuggestion1 => '3 days in Da Nang for two, mid budget';
+
+  @override
+  String get plannerSuggestion2 => 'Weekend food trip in Hanoi';
+
+  @override
+  String get plannerSuggestion3 => 'Family week in Phu Quoc';
+
+  @override
+  String get plannerInputHint => 'Describe your trip';
+
+  @override
+  String get plannerSend => 'Send';
+
+  @override
+  String get plannerStop => 'Stop';
+
+  @override
+  String get plannerHistory => 'Past plans';
+
+  @override
+  String get plannerNewChat => 'New plan';
+
+  @override
+  String get plannerHistoryEmpty =>
+      'No plans yet. Ask for one and it will show up here.';
+
+  @override
+  String get plannerDeleteTitle => 'Delete this plan?';
+
+  @override
+  String get plannerDeleteBody =>
+      'The conversation is removed. Trips you already created stay.';
+
+  @override
+  String get plannerDelete => 'Delete';
+
+  @override
+  String get plannerModel => 'Model';
+
+  @override
+  String get plannerThinking => 'Thinking';
+
+  @override
+  String get plannerToolSearch => 'Searching places';
+
+  @override
+  String get plannerToolBrief => 'Noting your trip details';
+
+  @override
+  String get plannerToolProposal => 'Drafting your itinerary';
+
+  @override
+  String get plannerToolWeather => 'Checking the weather';
+
+  @override
+  String get plannerToolGeneric => 'Working on it';
+
+  @override
+  String get plannerReplyFailed => 'The reply was interrupted.';
+
+  @override
+  String get plannerRetry => 'Try again';
+
+  @override
+  String get plannerLoadFailed => 'Could not load this conversation.';
+
+  @override
+  String plannerProposalMeta(int days, int stops) {
+    return '$days days · $stops stops';
+  }
+
+  @override
+  String plannerDayTitle(int day, String theme) {
+    return 'Day $day: $theme';
+  }
+
+  @override
+  String get plannerProposalCreate => 'Create trip';
+
+  @override
+  String get plannerProposalAdd => 'Add to trip';
+
+  @override
+  String get plannerProposalApplied => 'Saved to your trip';
+
+  @override
+  String get plannerOpenTrip => 'Open trip';
+
+  @override
+  String get plannerPickStart => 'Pick the first day of the trip';
+
+  @override
+  String get plannerCreated => 'Trip created.';
+
+  @override
+  String get plannerAdded => 'Added to your trip.';
+
+  @override
+  String get plannerLinkedTrip => 'Linked to a trip';
+
+  @override
+  String get authHeroBadge => 'Next-Gen AI Travel Companion';
+
+  @override
+  String get authHeroTitle => 'Travel differently.';
+
+  @override
+  String get authHeroSubtitle =>
+      'Plan trips, get personalized recommendations, and book all in one place with intelligent AI assistance.';
+
+  @override
+  String get collectionDefaultName => 'Favorites';
+
+  @override
+  String saveQuickDone(String name) {
+    return 'Saved to $name';
+  }
+
+  @override
+  String get saveQuickChange => 'Change';
+
+  @override
+  String get tripsSubtitle => 'Plan, share and relive your journeys.';
+
+  @override
+  String get tripsNew => 'New trip';
+
+  @override
+  String get tripsFilterAll => 'All';
+
+  @override
+  String get tripsFilterOngoing => 'Ongoing';
+
+  @override
+  String get tripsFilterUpcoming => 'Upcoming';
+
+  @override
+  String get tripsFilterPast => 'Past';
+
+  @override
+  String get tripsEmptyBody =>
+      'Create your first trip and start adding places.';
+
+  @override
+  String get tripsEmptyFilter => 'No trips in this section.';
+
+  @override
+  String tripsDays(int count) {
+    return '$count days';
+  }
+
+  @override
+  String tripsTravelers(int count) {
+    return '$count travelers';
+  }
+
+  @override
+  String get tripFormCreateTitle => 'New trip';
+
+  @override
+  String get tripFormEditTitle => 'Edit trip';
+
+  @override
+  String get tripFormName => 'Trip name';
+
+  @override
+  String get tripFormDestination => 'Destination';
+
+  @override
+  String get tripFormDates => 'Dates';
+
+  @override
+  String get tripFormPickDates => 'Choose dates';
+
+  @override
+  String get tripFormTravelers => 'Travelers';
+
+  @override
+  String get tripFormBudget => 'Budget (VND)';
+
+  @override
+  String get tripFormNotes => 'Notes';
+
+  @override
+  String get tripFormSave => 'Save trip';
+
+  @override
+  String get tripFormNameRequired => 'Enter a trip name.';
+
+  @override
+  String get tripFormDestinationRequired => 'Enter a destination.';
+
+  @override
+  String get tripFormDatesRequired => 'Choose the trip dates.';
+
+  @override
+  String get tripFormTooLong => 'A trip can last at most 30 days.';
+
+  @override
+  String get tripDetailEdit => 'Edit trip';
+
+  @override
+  String get tripDetailMembers => 'Members';
+
+  @override
+  String get tripDetailBudget => 'Budget';
+
+  @override
+  String get tripDetailShare => 'Share itinerary';
+
+  @override
+  String get tripDetailShareCommunity => 'Share to community';
+
+  @override
+  String get tripDetailExport => 'Export itinerary';
+
+  @override
+  String get tripDetailDelete => 'Delete trip';
+
+  @override
+  String get tripDetailLeave => 'Leave trip';
+
+  @override
+  String get tripDetailDeleteTitle => 'Delete this trip?';
+
+  @override
+  String get tripDetailDeleteBody =>
+      'The trip and its itinerary will be removed.';
+
+  @override
+  String get tripDetailLeaveTitle => 'Leave this trip?';
+
+  @override
+  String get tripDetailLeaveBody => 'You will lose access to this itinerary.';
+
+  @override
+  String get tripDetailDeleted => 'Trip deleted.';
+
+  @override
+  String tripDetailDay(int number) {
+    return 'Day $number';
+  }
+
+  @override
+  String get tripDetailNoItems => 'Nothing planned for this day.';
+
+  @override
+  String get tripDetailAddItem => 'Add to this day';
+
+  @override
+  String get tripDetailReadOnly => 'You can view this trip but not edit it.';
+
+  @override
+  String tripDetailItems(int count) {
+    return '$count items';
+  }
+
+  @override
+  String get tripDetailMoveUp => 'Move up';
+
+  @override
+  String get tripDetailMoveDown => 'Move down';
+
+  @override
+  String get tripDetailOpenMap => 'Open in maps';
+
+  @override
+  String get itemTypePlace => 'Place';
+
+  @override
+  String get itemTypeMeal => 'Meal';
+
+  @override
+  String get itemTypeHotel => 'Stay';
+
+  @override
+  String get itemTypeFlight => 'Flight';
+
+  @override
+  String get itemTypeTransfer => 'Transfer';
+
+  @override
+  String get itemTypeActivity => 'Activity';
+
+  @override
+  String get itemTypeNote => 'Note';
+
+  @override
+  String get itemStatusPlanned => 'Planned';
+
+  @override
+  String get itemStatusDone => 'Done';
+
+  @override
+  String get itemStatusSkipped => 'Skipped';
+
+  @override
+  String get itemStatusCancelled => 'Cancelled';
+
+  @override
+  String get itemFormAddTitle => 'Add to itinerary';
+
+  @override
+  String get itemFormEditTitle => 'Edit item';
+
+  @override
+  String get itemFormType => 'Type';
+
+  @override
+  String get itemFormTitle => 'Title';
+
+  @override
+  String get itemFormTitleRequired => 'Enter a title.';
+
+  @override
+  String get itemFormStart => 'Start';
+
+  @override
+  String get itemFormEnd => 'End';
+
+  @override
+  String get itemFormNotes => 'Notes';
+
+  @override
+  String get itemFormStatus => 'Status';
+
+  @override
+  String get itemFormPickPlace => 'Search a place (optional)';
+
+  @override
+  String get itemFormTimeOrder => 'End time must be after start time.';
+
+  @override
+  String get itemFormSave => 'Save';
+
+  @override
+  String get itemFormDelete => 'Delete item';
+
+  @override
+  String get itemFormNoTime => 'Not set';
+
+  @override
+  String get placePickerHint => 'Search places in Da Nang, Hue, Hoi An';
+
+  @override
+  String get placePickerEmpty => 'No places found.';
+
+  @override
+  String get tripConflict =>
+      'Someone else changed this trip. Refreshed with the latest version.';
+
+  @override
+  String get membersTitle => 'Members';
+
+  @override
+  String get membersInvite => 'Invite by email';
+
+  @override
+  String get membersInviteEmail => 'Email address';
+
+  @override
+  String get membersInviteMessage => 'Message (optional)';
+
+  @override
+  String get membersInviteSend => 'Send invitation';
+
+  @override
+  String get membersInviteSent => 'Invitation sent.';
+
+  @override
+  String get membersPending => 'Pending invitations';
+
+  @override
+  String get membersRoleOwner => 'Owner';
+
+  @override
+  String get membersRoleEditor => 'Editor';
+
+  @override
+  String get membersRoleViewer => 'Viewer';
+
+  @override
+  String get membersRemove => 'Remove';
+
+  @override
+  String get membersRemoveTitle => 'Remove this member?';
+
+  @override
+  String get membersYou => 'You';
+
+  @override
+  String get membersInvalidEmail => 'Enter a valid email address.';
+
+  @override
+  String get invitesBannerTitle => 'You have trip invitations';
+
+  @override
+  String invitesFrom(String name, String role) {
+    return '$name invited you as $role';
+  }
+
+  @override
+  String get invitesAccept => 'Accept';
+
+  @override
+  String get invitesDecline => 'Decline';
+
+  @override
+  String get invitesAccepted => 'You joined the trip.';
+
+  @override
+  String get invitesDeclined => 'Invitation declined.';
+
+  @override
+  String get joinTitle => 'Join a trip';
+
+  @override
+  String get joinInvitedTo => 'You are invited to';
+
+  @override
+  String joinAsRole(String role) {
+    return 'as $role';
+  }
+
+  @override
+  String get joinNotPending => 'This invitation is no longer valid.';
+
+  @override
+  String get joinMissingToken => 'The invitation link is incomplete.';
+
+  @override
+  String get budgetTitle => 'Trip budget';
+
+  @override
+  String get budgetTotal => 'Total budget';
+
+  @override
+  String get budgetPerDay => 'Per day';
+
+  @override
+  String get budgetPerPerson => 'Per person';
+
+  @override
+  String get budgetNotSet => 'No budget set yet. Edit the trip to add one.';
+
+  @override
+  String get budgetEdit => 'Set budget';
+
+  @override
+  String get calendarNoTrips => 'No trips on this day.';
+
+  @override
+  String exportHeader(String destination, String name) {
+    return '$name — $destination';
+  }
+
+  @override
+  String exportDay(String date, int number) {
+    return 'Day $number ($date)';
+  }
+
+  @override
+  String get exportEmpty => 'Nothing planned';
+
+  @override
+  String get reviewNone => 'No traveler reviews yet';
+
+  @override
+  String reviewCount(int count) {
+    return '$count reviews';
+  }
+
+  @override
+  String get reviewWrite => 'Write a review';
+
+  @override
+  String get reviewEdit => 'Edit review';
+
+  @override
+  String get reviewDelete => 'Delete review';
+
+  @override
+  String get reviewDeleteTitle => 'Delete your review?';
+
+  @override
+  String get reviewHint => 'Share your experience (at least 10 characters)';
+
+  @override
+  String get reviewTooShort => 'Please write at least 10 characters.';
+
+  @override
+  String get reviewSubmit => 'Submit review';
+
+  @override
+  String get reviewUnavailable => 'Traveler reviews are unavailable right now.';
+
+  @override
+  String get placeCommunityReviews => 'Traveler reviews';
+
+  @override
+  String get placeNearby => 'Nearby places';
+
+  @override
+  String get placeShare => 'Share';
+
+  @override
+  String get placeCall => 'Call';
+
+  @override
+  String get placeWebsite => 'Website';
+
+  @override
+  String placePhotoCount(String current, String total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get addToTripTitle => 'Add to a trip';
+
+  @override
+  String get addToTripPickDay => 'Choose a day';
+
+  @override
+  String get addToTripNoTrips => 'Create a trip first, then add places to it.';
+
+  @override
+  String get addToTripDone => 'Added to your itinerary.';
+
+  @override
+  String addToTripConfirm(String day) {
+    return 'Add to $day';
+  }
+
+  @override
+  String get locationDenied =>
+      'Location permission is needed to show nearby places.';
+
+  @override
+  String get locationUnavailable => 'Could not get your location.';
+
+  @override
+  String get exploreNearMe => 'Near me';
+
+  @override
+  String get exploreRecent => 'Recent searches';
+
+  @override
+  String get exploreClearRecent => 'Clear';
+
+  @override
+  String get exploreMoreInSection => 'More places';
+
+  @override
+  String get savedNoMatch => 'No saved places match your search.';
+
+  @override
+  String get aiTitle => 'AI Planner';
+
+  @override
+  String get aiSubtitle => 'Ask TripSense to plan your next trip.';
+
+  @override
+  String get aiNewChat => 'New chat';
+
+  @override
+  String get aiChatDefaultTitle => 'New conversation';
+
+  @override
+  String get aiEmptyHistory => 'No conversations yet. Start one below.';
+
+  @override
+  String get aiRecent => 'Recent conversations';
+
+  @override
+  String get aiQuickPrompts => 'Try asking';
+
+  @override
+  String get aiPromptDanang => 'Plan a 3 day trip in Da Nang';
+
+  @override
+  String get aiPromptHoian => 'Best street food in Hoi An';
+
+  @override
+  String get aiPromptHue => 'A relaxed weekend in Hue';
+
+  @override
+  String get aiPromptBudget => 'Budget trip for 2 people';
+
+  @override
+  String get aiInputHint => 'Ask about places, plans, budget…';
+
+  @override
+  String get aiSend => 'Send';
+
+  @override
+  String get aiStop => 'Stop';
+
+  @override
+  String get aiThinking => 'Thinking…';
+
+  @override
+  String get aiRename => 'Rename';
+
+  @override
+  String get aiRenameTitle => 'Rename conversation';
+
+  @override
+  String get aiDelete => 'Delete';
+
+  @override
+  String get aiDeleteTitle => 'Delete this conversation?';
+
+  @override
+  String get aiProposalTitle => 'Itinerary draft';
+
+  @override
+  String get aiProposalCreate => 'Save as a trip';
+
+  @override
+  String get aiProposalAdd => 'Add to linked trip';
+
+  @override
+  String get aiProposalApplied => 'Saved to your trips';
+
+  @override
+  String get aiProposalOpenTrip => 'Open trip';
+
+  @override
+  String aiProposalCreated(String name) {
+    return 'Trip created: $name';
+  }
+
+  @override
+  String get aiLinkedTrip => 'Linked to a trip';
+
+  @override
+  String get aiPlacesAdd => 'View';
+
+  @override
+  String get aiLinkTrip => 'Link to a trip';
+
+  @override
+  String get communityTitle => 'Community';
+
+  @override
+  String get communitySubtitle =>
+      'Stories and itineraries from fellow travelers.';
+
+  @override
+  String get communityFilterAll => 'All';
+
+  @override
+  String get communityFilterPosts => 'Posts';
+
+  @override
+  String get communityFilterTrips => 'Shared trips';
+
+  @override
+  String get communityEmpty => 'No posts yet. Be the first to share!';
+
+  @override
+  String get communityNewPost => 'New post';
+
+  @override
+  String get communitySaved => 'Saved posts';
+
+  @override
+  String get communityTrending => 'Trending destinations';
+
+  @override
+  String get communityCreators => 'Suggested creators';
+
+  @override
+  String communityShares(int count) {
+    return '$count shares';
+  }
+
+  @override
+  String communityFollowers(int count) {
+    return '$count followers';
+  }
+
+  @override
+  String get communityFollow => 'Follow';
+
+  @override
+  String get communityFollowing => 'Following';
+
+  @override
+  String get postLike => 'Like';
+
+  @override
+  String get postComment => 'Comment';
+
+  @override
+  String get postSave => 'Save';
+
+  @override
+  String get postDelete => 'Delete post';
+
+  @override
+  String get postDeleteTitle => 'Delete this post?';
+
+  @override
+  String get postReport => 'Report';
+
+  @override
+  String get postReportTitle => 'Why are you reporting this?';
+
+  @override
+  String get postReportSent => 'Thanks, we will review it.';
+
+  @override
+  String get reportSpam => 'Spam';
+
+  @override
+  String get reportHarassment => 'Harassment';
+
+  @override
+  String get reportDangerous => 'Dangerous content';
+
+  @override
+  String get reportPrivacy => 'Privacy';
+
+  @override
+  String get reportMisinformation => 'Misinformation';
+
+  @override
+  String get reportOther => 'Other';
+
+  @override
+  String get postDetailTitle => 'Post';
+
+  @override
+  String get postSharedTrip => 'Shared trip';
+
+  @override
+  String postSharedTripMeta(String days, String items) {
+    return '$days days · $items places';
+  }
+
+  @override
+  String get postImportTrip => 'Import into my trips';
+
+  @override
+  String get postImportTitle => 'Import this trip';
+
+  @override
+  String postImportDone(String name) {
+    return 'Trip imported: $name';
+  }
+
+  @override
+  String get commentsTitle => 'Comments';
+
+  @override
+  String get commentsEmpty => 'No comments yet.';
+
+  @override
+  String get commentsHint => 'Write a comment…';
+
+  @override
+  String commentsReplyTo(String name) {
+    return 'Replying to $name';
+  }
+
+  @override
+  String get commentsReply => 'Reply';
+
+  @override
+  String get commentsSend => 'Post';
+
+  @override
+  String get composeTitle => 'Create post';
+
+  @override
+  String get composeHint => 'Share your trip story…';
+
+  @override
+  String get composeAddPhotos => 'Add photos';
+
+  @override
+  String composeMaxPhotos(int count) {
+    return 'You can add up to $count photos.';
+  }
+
+  @override
+  String get composePublish => 'Publish';
+
+  @override
+  String get composeEmpty => 'Write something or add a photo.';
+
+  @override
+  String get composeShareTripTitle => 'Share trip';
+
+  @override
+  String get composeCaption => 'Caption (optional)';
+
+  @override
+  String get composeVisibility => 'Who can see this';
+
+  @override
+  String get composeVisPublic => 'Public';
+
+  @override
+  String get composeVisUnlisted => 'Link only';
+
+  @override
+  String get composeVisPrivate => 'Only me';
+
+  @override
+  String get composeConsent => 'I agree to publish this itinerary snapshot.';
+
+  @override
+  String get composeSharePublish => 'Share trip';
+
+  @override
+  String get composePublished => 'Published.';
+
+  @override
+  String get userPostsTitle => 'Traveler';
+
+  @override
+  String get userPostsEmpty => 'No posts from this traveler yet.';
+
+  @override
+  String get chatTabAll => 'All';
+
+  @override
+  String get chatTabRequests => 'Requests';
+
+  @override
+  String get chatEmpty =>
+      'No conversations yet. Search for a traveler to say hi.';
+
+  @override
+  String get chatMessageHint => 'Type a message…';
+
+  @override
+  String get chatSeen => 'Seen';
+
+  @override
+  String chatRequestBanner(String name) {
+    return '$name wants to chat with you.';
+  }
+
+  @override
+  String chatRequestPending(String name) {
+    return 'Waiting for $name to accept your message.';
+  }
+
+  @override
+  String get chatDeclined => 'This conversation was declined.';
+
+  @override
+  String get chatReported => 'Report sent.';
+
+  @override
+  String get chatOfferAccept => 'Accept offer';
+
+  @override
+  String get chatOfferDecline => 'Decline';
+
+  @override
+  String chatOfferStatus(String status) {
+    return 'Status: $status';
+  }
+
+  @override
+  String get chatOfferAccepted => 'Offer accepted.';
+
+  @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String get notificationsEmpty => 'You are all caught up.';
+
+  @override
+  String get notificationsMarkAll => 'Mark all as read';
+
+  @override
+  String get notificationsTripInvite => 'Trip invitation';
+
+  @override
+  String get notificationsChat => 'New messages';
+
+  @override
+  String notificationsChatBody(int count) {
+    return '$count unread messages';
+  }
+
+  @override
+  String get notificationsBooking => 'Booking update';
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get profileNoBio => 'No bio yet.';
+
+  @override
+  String get profileTrips => 'My trips';
+
+  @override
+  String get profilePosts => 'My posts';
+
+  @override
+  String get profileNoTrips => 'No trips yet.';
+
+  @override
+  String get profileNoPosts => 'No posts yet.';
+
+  @override
+  String get profileSeeAll => 'See all';
+
+  @override
+  String get editProfileName => 'Display name';
+
+  @override
+  String get editProfileBio => 'Bio';
+
+  @override
+  String get editProfileLocation => 'Location';
+
+  @override
+  String get editProfileChangeAvatar => 'Change photo';
+
+  @override
+  String get editProfileChangeCover => 'Change cover';
+
+  @override
+  String get editProfileSave => 'Save changes';
+
+  @override
+  String get editProfileSaved => 'Profile updated.';
+
+  @override
+  String get editProfileNameRequired => 'Enter a display name.';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsLanguageSystem => 'Device language';
+
+  @override
+  String get settingsTheme => 'Appearance';
+
+  @override
+  String get settingsThemeSystem => 'System';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsPreferences => 'Travel preferences';
+
+  @override
+  String get settingsLogoutAllTitle => 'Sign out everywhere?';
+
+  @override
+  String get settingsLogoutAllBody =>
+      'You will need to sign in again on every device.';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get passwordCurrent => 'Current password';
+
+  @override
+  String get passwordNew => 'New password';
+
+  @override
+  String get passwordConfirm => 'Confirm new password';
+
+  @override
+  String get passwordMismatch => 'Passwords do not match.';
+
+  @override
+  String get passwordTooShort => 'Use at least 8 characters.';
+
+  @override
+  String get passwordRequired => 'Enter your current password.';
+
+  @override
+  String get passwordUpdated => 'Password updated.';
+
+  @override
+  String get passwordGoogleOnly =>
+      'This account signs in with Google and has no password.';
+
+  @override
+  String get prefsTitle => 'Travel preferences';
+
+  @override
+  String get prefsIntro => 'These choices tune your recommendations.';
+
+  @override
+  String get prefsSave => 'Save preferences';
+
+  @override
+  String get prefsSaved => 'Preferences saved.';
+
+  @override
+  String get prefsTravelParty => 'Who do you travel with?';
+
+  @override
+  String get prefsBudget => 'Budget';
+
+  @override
+  String get prefsStay => 'Stay style';
+
+  @override
+  String get prefsFood => 'Food';
+
+  @override
+  String get prefsActivity => 'Activities';
+
+  @override
+  String get supportFaq => 'Frequently asked questions';
+
+  @override
+  String get supportFaq4Q => 'How do I change my language or theme?';
+
+  @override
+  String get supportFaq4A => 'Open Settings from the avatar menu.';
+
+  @override
+  String get supportContact => 'Contact us';
+
+  @override
+  String get supportEmail => 'Email support';
+
+  @override
+  String get supportTerms => 'Terms & privacy';
+
+  @override
+  String get supportCases => 'My support requests';
+
+  @override
+  String get reservationsTitle => 'Reservations';
+
+  @override
+  String get reservationsDiscover => 'Book services';
+
+  @override
+  String get reservationsTabHotels => 'Stays';
+
+  @override
+  String get reservationsTabRestaurants => 'Dining';
+
+  @override
+  String get reservationsTabGuides => 'Guides';
+
+  @override
+  String get reservationsTabRentals => 'Rentals';
+
+  @override
+  String get reservationsEmpty => 'Nothing booked yet.';
+
+  @override
+  String get reservationsCancel => 'Cancel booking';
+
+  @override
+  String get reservationsCancelTitle => 'Cancel this booking?';
+
+  @override
+  String get reservationsCancelled => 'Cancelled.';
+
+  @override
+  String reservationsStatus(String status) {
+    return 'Status: $status';
+  }
+
+  @override
+  String get reservationsGetHelp => 'Get help';
+
+  @override
+  String get hotelsTitle => 'Find a stay';
+
+  @override
+  String get hotelsDestination => 'Destination';
+
+  @override
+  String get hotelsDates => 'Check-in / check-out';
+
+  @override
+  String get hotelsGuests => 'Guests';
+
+  @override
+  String get hotelsRooms => 'Rooms';
+
+  @override
+  String get hotelsSearch => 'Search stays';
+
+  @override
+  String get hotelsNone => 'No rooms available for these dates.';
+
+  @override
+  String hotelsNights(int count) {
+    return '$count nights';
+  }
+
+  @override
+  String hotelsRoomsLeft(int count) {
+    return '$count left';
+  }
+
+  @override
+  String get hotelsBook => 'Book';
+
+  @override
+  String get hotelsConfirmTitle => 'Reserve this room?';
+
+  @override
+  String get hotelsConfirmBody =>
+      'Your request goes to the hotel. After the hotel confirms, you pay at the property.';
+
+  @override
+  String get hotelsHoldCreated => 'Request sent to the hotel.';
+
+  @override
+  String get hotelBookingTitle => 'Booking';
+
+  @override
+  String hotelBookingHoldUntil(String time) {
+    return 'Waiting for the hotel until $time';
+  }
+
+  @override
+  String hotelBookingFreeCancel(String time) {
+    return 'Free cancellation until $time';
+  }
+
+  @override
+  String get hotelBookingTotal => 'Total';
+
+  @override
+  String get restaurantsTitle => 'Restaurants';
+
+  @override
+  String get restaurantsSearch => 'Search restaurants';
+
+  @override
+  String get restaurantsNone => 'No restaurants found.';
+
+  @override
+  String get restaurantMenu => 'Menu';
+
+  @override
+  String get restaurantReserve => 'Request a table';
+
+  @override
+  String get restaurantDate => 'Date';
+
+  @override
+  String get restaurantParty => 'Party size';
+
+  @override
+  String get restaurantNotes => 'Notes for the restaurant';
+
+  @override
+  String get restaurantPickSlot => 'Choose a time';
+
+  @override
+  String get restaurantNoSlots => 'No tables available on this day.';
+
+  @override
+  String get restaurantSend => 'Send request';
+
+  @override
+  String get restaurantSent =>
+      'Request sent. The restaurant will confirm soon.';
+
+  @override
+  String get restaurantHours => 'Opening hours';
+
+  @override
+  String restaurantParties(int adults, int children) {
+    return '$adults adults, $children children';
+  }
+
+  @override
+  String get guidesTitle => 'Local guides';
+
+  @override
+  String get guidesNone => 'No guides available yet.';
+
+  @override
+  String guidesExperience(int years) {
+    return '$years years of experience';
+  }
+
+  @override
+  String get guidesPackages => 'Packages';
+
+  @override
+  String get guidesRequest => 'Request this package';
+
+  @override
+  String get guidesPaused => 'Not accepting requests';
+
+  @override
+  String get guidesLanguages => 'Languages';
+
+  @override
+  String get inquiryTitle => 'Request a consultation';
+
+  @override
+  String get inquiryGoals => 'What would you like to experience?';
+
+  @override
+  String get inquiryGoalsRequired => 'Tell the guide what you need.';
+
+  @override
+  String get inquiryDates => 'Dates';
+
+  @override
+  String get inquiryAdults => 'Adults';
+
+  @override
+  String get inquiryChildren => 'Children';
+
+  @override
+  String get inquiryDuration => 'Duration (hours)';
+
+  @override
+  String get inquiryBudget => 'Budget (VND)';
+
+  @override
+  String get inquirySupport => 'Special requests';
+
+  @override
+  String get inquirySend => 'Send request';
+
+  @override
+  String get inquirySent => 'Request sent to the guide.';
+
+  @override
+  String get inquiryWithdraw => 'Withdraw request';
+
+  @override
+  String get inquiryDetailTitle => 'Consultation';
+
+  @override
+  String get inquiryMyTitle => 'My guide requests';
+
+  @override
+  String get rentalsTitle => 'Rentals';
+
+  @override
+  String get rentalsNone => 'No rental items available.';
+
+  @override
+  String rentalsPerDay(String price) {
+    return '$price / day';
+  }
+
+  @override
+  String rentalsDeposit(String price) {
+    return 'Deposit $price';
+  }
+
+  @override
+  String get rentalsBook => 'Rent';
+
+  @override
+  String get rentalsPickup => 'Pickup';
+
+  @override
+  String get rentalsReturn => 'Return';
+
+  @override
+  String get rentalsQuantity => 'Quantity';
+
+  @override
+  String get rentalsName => 'Your name';
+
+  @override
+  String get rentalsPhone => 'Phone number';
+
+  @override
+  String get rentalsNote => 'Note (optional)';
+
+  @override
+  String get rentalsSend => 'Confirm rental';
+
+  @override
+  String get rentalsBooked => 'Rental requested.';
+
+  @override
+  String get rentalsInvalid => 'Check the pickup and return times.';
+
+  @override
+  String get supportCasesTitle => 'Support requests';
+
+  @override
+  String get supportCasesNone => 'You have no support requests.';
+
+  @override
+  String get supportCaseNew => 'Describe the problem';
+
+  @override
+  String get supportCaseSend => 'Send to support';
+
+  @override
+  String get supportCaseSent => 'Support request sent.';
+
+  @override
+  String get supportCaseCatPayment => 'Payment or refund';
+
+  @override
+  String get supportCaseCatDates => 'Change dates or guests';
+
+  @override
+  String get supportCaseCatCheckIn => 'Check-in issue';
+
+  @override
+  String get supportCaseCatOther => 'Other';
+
+  @override
+  String get supportCaseRequired => 'Describe what happened.';
+
+  @override
+  String get inquiryBudgetMin => 'From (VND)';
+
+  @override
+  String get inquiryBudgetMax => 'To (VND)';
+
+  @override
+  String get aiGreeting => 'Where to next?';
+
+  @override
+  String get postEdit => 'Edit post';
+
+  @override
+  String get voucherAdd => 'Add a voucher';
+
+  @override
+  String get voucherRemove => 'Remove';
+
+  @override
+  String get voucherTitle => 'Available vouchers';
+
+  @override
+  String get voucherNone => 'No vouchers available right now.';
+
+  @override
+  String get voucherApplied => 'Voucher applied.';
+
+  @override
+  String get chatLoadEarlier => 'Load earlier messages';
+
+  @override
+  String get toolsTitle => 'Trip tools';
+
+  @override
+  String get toolsChecklist => 'Checklist';
+
+  @override
+  String get toolsIdeas => 'Ideas';
+
+  @override
+  String get toolsReminders => 'Reminders';
+
+  @override
+  String get toolsSafety => 'Safety';
+
+  @override
+  String get toolsOpen => 'Checklist, ideas & safety';
+
+  @override
+  String get checklistAdd => 'Add an item';
+
+  @override
+  String checklistProgress(int done, int total) {
+    return '$done of $total done';
+  }
+
+  @override
+  String get checklistDocuments => 'Documents';
+
+  @override
+  String get checklistClothing => 'Clothing';
+
+  @override
+  String get checklistMedical => 'Health';
+
+  @override
+  String get checklistTodo => 'To do';
+
+  @override
+  String get checklistPreset1 => 'ID / passport';
+
+  @override
+  String get checklistPreset2 => 'Tickets and hotel confirmations';
+
+  @override
+  String get checklistPreset3 => 'Travel insurance';
+
+  @override
+  String get checklistPreset4 => 'Weather-appropriate clothes and swimwear';
+
+  @override
+  String get checklistPreset5 => 'Rain jacket or umbrella';
+
+  @override
+  String get checklistPreset6 => 'Sunscreen and insect repellent';
+
+  @override
+  String get checklistPreset7 => 'Basic medicine and first-aid kit';
+
+  @override
+  String get checklistPreset8 => 'Power bank and charger';
+
+  @override
+  String get checklistPreset9 => 'Switch off appliances at home';
+
+  @override
+  String get checklistPreset10 => 'Cash or QR payment ready';
+
+  @override
+  String get ideasAdd => 'Suggest an activity';
+
+  @override
+  String get ideasEmpty => 'No ideas yet. Suggest the first one.';
+
+  @override
+  String get ideasPin => 'Add to a day';
+
+  @override
+  String get ideasPinned => 'Added to your itinerary.';
+
+  @override
+  String get ideasDelete => 'Remove';
+
+  @override
+  String get remindersIntro => 'Reminder preferences are kept on this device.';
+
+  @override
+  String get reminders1Day => '1 day before the trip';
+
+  @override
+  String get reminders3Days => '3 days before the trip';
+
+  @override
+  String get remindersActivity => '1 hour before each activity';
+
+  @override
+  String get safetyHotlines => 'Emergency numbers';
+
+  @override
+  String get safetyPolice => 'Police';
+
+  @override
+  String get safetyAmbulance => 'Ambulance';
+
+  @override
+  String get safetyFire => 'Fire and rescue';
+
+  @override
+  String get safetyTips => 'Safety tips';
+
+  @override
+  String get safetyTip1Title => 'Keep documents safe';
+
+  @override
+  String get safetyTip1Body =>
+      'Leave originals in the hotel safe and carry copies or photos.';
+
+  @override
+  String get safetyTip2Title => 'Getting around';
+
+  @override
+  String get safetyTip2Body =>
+      'Prefer ride apps that show the plate number and the fare.';
+
+  @override
+  String get safetyTip3Title => 'Weather and sea';
+
+  @override
+  String get safetyTip3Body =>
+      'Watch beach warning flags (red means no swimming) and storm forecasts.';
+
+  @override
+  String get tripDetailClone => 'Duplicate trip';
+
+  @override
+  String tripCloneNote(String name) {
+    return 'Copy of \"$name\"';
+  }
+
+  @override
+  String get tripCloneDone => 'Trip duplicated.';
+
+  @override
+  String get aiModel => 'AI model';
+
+  @override
+  String get briefTitle => 'Trip details';
+
+  @override
+  String get briefWhere => 'Where';
+
+  @override
+  String get briefWhen => 'When';
+
+  @override
+  String get briefWho => 'Who';
+
+  @override
+  String get briefBudget => 'Budget';
+
+  @override
+  String get briefBudgetFlexible => 'Flexible budget';
+
+  @override
+  String get briefEdit => 'Edit';
+
+  @override
+  String get rentalsStorePickup => 'Pick up at store';
+
+  @override
+  String get rentalsDelivery => 'Delivery';
+
+  @override
+  String get rentalsAddress => 'Delivery address';
+
+  @override
+  String rentalsDeliveryFee(String fee) {
+    return 'Delivery fee $fee';
+  }
+
+  @override
+  String get postVisibilityUpdated => 'Visibility updated.';
+
+  @override
+  String get guidesArea => 'Area';
+
+  @override
+  String get guidesTopic => 'Topic';
+
+  @override
+  String exploreGreeting(String name) {
+    return 'Hi $name!';
+  }
+
+  @override
+  String get exploreGreetingGuest => 'Welcome to TripSense';
+
+  @override
+  String get exploreHeadline => 'Where will you wander today?';
+
+  @override
+  String get commonBackHome => 'Back to Explore';
+
+  @override
+  String get hotelBookingAwaiting =>
+      'Request sent. Waiting for the hotel to confirm.';
+
+  @override
+  String get hotelBookingConfirmed =>
+      'The hotel confirmed your stay. You pay at the property.';
+
+  @override
+  String get hotelBookingPayAtHotel => 'Pay at the hotel';
+
+  @override
+  String get startupSignInInstead => 'Go to sign in';
+
+  @override
+  String get statusHeld => 'Waiting for confirmation';
+
+  @override
+  String get statusConfirmed => 'Confirmed';
+
+  @override
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String get statusExpired => 'Expired';
+
+  @override
+  String get statusCheckedIn => 'Checked in';
+
+  @override
+  String get statusCheckedOut => 'Checked out';
+
+  @override
+  String get statusNoShow => 'No show';
+
+  @override
+  String get statusPending => 'Pending';
+
+  @override
+  String get statusAccepted => 'Accepted';
+
+  @override
+  String get statusDeclined => 'Declined';
+
+  @override
+  String get statusRejected => 'Rejected';
+
+  @override
+  String get statusPaid => 'Paid';
+
+  @override
+  String get statusCompleted => 'Completed';
+
+  @override
+  String get statusWithdrawn => 'Withdrawn';
+
+  @override
+  String get statusInUse => 'In use';
+
+  @override
+  String get statusReturned => 'Returned';
+
+  @override
+  String get statusOpen => 'Open';
+
+  @override
+  String get statusAssigned => 'In progress';
+
+  @override
+  String get statusResolved => 'Resolved';
+
+  @override
+  String get tripEditTitle => 'Edit trip';
+
+  @override
+  String get tripItemEdit => 'Edit item';
+
+  @override
+  String get exploreHeroTitle => 'Where to today?';
+
+  @override
+  String get hotelsBanner => 'Send a request and pay at the property.';
+
+  @override
+  String get profileSectionAbout => 'About you';
+
+  @override
+  String get bookingFrom => 'From';
+
+  @override
+  String get bookingTo => 'To';
+
+  @override
+  String get tripToolsShort => 'Checklist';
+
+  @override
+  String get tripShareShort => 'Share';
+
+  @override
+  String tripStopsCount(int count) {
+    return '$count stops';
+  }
+
+  @override
+  String get plannerProposalDetails => 'See day by day';
+
+  @override
+  String get plannerReplyMore => 'Read the full reply';
+
+  @override
+  String get plannerReplyLess => 'Show less';
 }

@@ -27,8 +27,7 @@ class FirebaseAnalyticsBackend implements AnalyticsBackend {
   Future<void> logEvent({
     required String name,
     Map<String, Object>? parameters,
-  }) =>
-      _analytics.logEvent(name: name, parameters: parameters);
+  }) => _analytics.logEvent(name: name, parameters: parameters);
 }
 
 class NoOpAnalyticsBackend implements AnalyticsBackend {
@@ -47,16 +46,13 @@ class NoOpAnalyticsBackend implements AnalyticsBackend {
 /// Standardized non-PII GA4 event tracker for TripSense Mobile.
 class AnalyticsService {
   AnalyticsService({AnalyticsBackend? backend})
-      : _backend = backend ?? const NoOpAnalyticsBackend();
+    : _backend = backend ?? const NoOpAnalyticsBackend();
 
   final AnalyticsBackend _backend;
 
   NavigatorObserver? get navigatorObserver => _backend.navigatorObserver;
 
-  Future<void> logEvent(
-    String name, {
-    Map<String, Object>? parameters,
-  }) async {
+  Future<void> logEvent(String name, {Map<String, Object>? parameters}) async {
     try {
       await _backend.logEvent(name: name, parameters: parameters);
     } catch (error) {
@@ -76,15 +72,14 @@ class AnalyticsService {
     required String placeId,
     String? category,
     String? city,
-  }) =>
-      logEvent(
-        'view_place',
-        parameters: {
-          'place_id': placeId,
-          if (category != null && category.isNotEmpty) 'category': category,
-          if (city != null && city.isNotEmpty) 'city': city,
-        },
-      );
+  }) => logEvent(
+    'view_place',
+    parameters: {
+      'place_id': placeId,
+      if (category != null && category.isNotEmpty) 'category': category,
+      if (city != null && city.isNotEmpty) 'city': city,
+    },
+  );
 
   Future<void> logCreateTrip({required String source}) =>
       logEvent('create_trip', parameters: {'source': source});
@@ -114,4 +109,3 @@ Future<AnalyticsService> initializeAnalyticsSafely() async {
 final analyticsServiceProvider = Provider<AnalyticsService>(
   (ref) => AnalyticsService(),
 );
-

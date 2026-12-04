@@ -22,6 +22,16 @@ abstract interface class AuthRepository {
     required String newPassword,
   });
 
+  /// Signed-in user changes their own password (`PUT /api/auth/password`).
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+
   /// Best effort: always clears local credentials.
   Future<void> logout();
+
+  /// Revokes every session of the user on all devices, then clears local
+  /// state. Throws `AppFailure` (and keeps the local session) on failure.
+  Future<void> logoutAll();
 }
