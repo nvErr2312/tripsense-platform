@@ -6,25 +6,26 @@ import 'package:trip/app/app_theme.dart';
 import 'package:trip/app/design/app_tokens.dart';
 import 'package:trip/app/design/app_typography.dart';
 
-/// Guards parity with the web design tokens in
-/// `apps/web/tripsense/src/app/globals.css`.
+/// Guards the mobile brand palette (orange, a deliberate departure from the
+/// web's monochrome tokens) and that button text stays readable on it.
 void main() {
-  test('light palette matches the web CSS variables', () {
-    const c = AppColors.light;
-    expect(c.background, const Color(0xFFFFFFFF));
-    expect(c.foreground, const Color(0xFF0A0A0A));
-    expect(c.primary, const Color(0xFF171717));
-    expect(c.border, const Color(0xFFE5E5E5));
-    expect(c.mutedForeground, const Color(0xFF737373));
-    expect(c.destructive, const Color(0xFFE7000B));
+  double contrast(Color a, Color b) {
+    final hi = a.computeLuminance() > b.computeLuminance() ? a : b;
+    final lo = hi == a ? b : a;
+    return (hi.computeLuminance() + 0.05) / (lo.computeLuminance() + 0.05);
+  }
+
+  test('orange is the brand colour in both modes', () {
+    expect(AppColors.light.primary, const Color(0xFFD9480F));
+    expect(AppColors.dark.primary, const Color(0xFFFF8A3D));
   });
 
-  test('dark palette matches the web .dark variables', () {
-    const c = AppColors.dark;
-    expect(c.background, const Color(0xFF0A0A0A));
-    expect(c.card, const Color(0xFF171717));
-    expect(c.primary, const Color(0xFFE5E5E5));
-    expect(c.border, const Color(0xFF282828));
+  test('text on the brand colour and on the background is readable', () {
+    for (final c in [AppColors.light, AppColors.dark]) {
+      expect(contrast(c.primary, c.primaryForeground), greaterThan(4));
+      expect(contrast(c.background, c.foreground), greaterThan(7));
+      expect(contrast(c.background, c.mutedForeground), greaterThan(4.5));
+    }
   });
 
   test('radius scale follows --radius = 0.625rem', () {
@@ -51,16 +52,10 @@ void main() {
     }
   });
 
-  test('Inter is bundled (works offline) and used by every text role', () {
-    for (final file in [
-      'Inter-Regular.ttf',
-      'Inter-Medium.ttf',
-      'Inter-SemiBold.ttf',
-      'Inter-Bold.ttf',
-    ]) {
-      expect(File('assets/fonts/$file').existsSync(), isTrue, reason: file);
-    }
-    expect(File('assets/fonts/OFL.txt').existsSync(), isTrue);
+  test('Nunito is bundled (works offline) and used by every text role', () {
+    expect(File('assets/fonts/Nunito.ttf').existsSync(), isTrue);
+    expect(File('assets/fonts/OFL-Nunito.txt').existsSync(), isTrue);
+    expect(appFontFamily, 'Nunito');
 
     final text = buildTripSenseTheme().textTheme;
     for (final style in [
@@ -73,6 +68,6 @@ void main() {
     ]) {
       expect(style?.fontFamily, appFontFamily);
     }
-    expect(text.headlineSmall?.fontWeight, FontWeight.w700);
+    expect(text.headlineSmall?.fontWeight, FontWeight.w800);
   });
 }

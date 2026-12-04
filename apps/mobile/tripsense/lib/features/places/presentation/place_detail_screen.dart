@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../collections/presentation/widgets/save_button.dart';
+import '../../map/presentation/places_map.dart';
+import '../../reviews/presentation/community_reviews_section.dart';
 import '../data/places_repository_impl.dart';
 import '../domain/opening_hours.dart';
 import '../domain/place.dart';
+import 'widgets/nearby_places.dart';
+import 'widgets/place_actions.dart';
 import 'widgets/place_card.dart';
 
 /// Loads richer details; the list item stays visible as the fallback.
@@ -48,7 +53,8 @@ class PlaceDetailScreen extends ConsumerWidget {
                 child: IconButton(
                   key: const Key('place-back'),
                   tooltip: AppLocalizations.of(context).placeBack,
-                  icon: const Icon(Icons.arrow_back),
+                  color: context.colors.foreground,
+                  icon: const Icon(AppIcons.arrowLeft),
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ),
@@ -60,7 +66,28 @@ class PlaceDetailScreen extends ConsumerWidget {
               ),
             ],
             flexibleSpace: FlexibleSpaceBar(
-              background: PlaceImage(place: shown, aspectRatio: 1),
+              background: Stack(
+                fit: StackFit.expand,
+                children: [
+                  PlaceGallery(
+                    photos: shown.photoUrls,
+                    fallback: PlaceImage(place: shown, aspectRatio: 1),
+                  ),
+                  // Top scrim keeps the status bar and round buttons legible
+                  // on any photo.
+                  const IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.center,
+                          colors: [Color(0x66000000), Color(0x00000000)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           SliverToBoxAdapter(child: _Body(place: shown)),
@@ -70,13 +97,13 @@ class PlaceDetailScreen extends ConsumerWidget {
   }
 }
 
-class _Body extends StatelessWidget {
+class _Body extends ConsumerWidget {
   const _Body({required this.place});
 
   final Place place;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = context.colors;
     final l10n = AppLocalizations.of(context);
@@ -88,18 +115,59 @@ class _Body extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            place.name,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          Text(place.name, style: theme.textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.sm),
           RatingRow(place: place),
           if (place.address != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            _InfoLine(icon: Icons.place_outlined, text: place.address!),
+            _InfoLine(icon: AppIcons.mapPin, text: place.address!),
           ],
+          PlaceDistance(place: place),
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('place-directions'),
+                  icon: const Icon(AppIcons.navigationArrow),
+                  label: Text(l10n.placeDirections),
+                  onPressed: () => openDirections(context, ref, place),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: FilledButton.icon(
+                  key: const Key('place-add-to-trip'),
+                  icon: const Icon(AppIcons.suitcaseRolling),
+                  label: Text(l10n.placeAddToTrip),
+                  onPressed: () => showAddToTripSheet(context, place),
+                ),
+              ),
+            ],
+          ),
+          if (place.location != null)
+            _Section(
+              title: l10n.placeLocation,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+                child: SizedBox(
+                  key: const Key('place-map'),
+                  height: 200,
+                  child: ref.watch(placesMapBuilderProvider)(
+                    context,
+                    PlacesMapData(
+                      markers: [
+                        MapMarker(id: place.id, point: place.location!),
+                      ],
+                      center: place.location!,
+                      selectedId: place.id,
+                      interactive: false,
+                      zoom: 15,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           if (place.description != null)
             _Section(
               title: l10n.placeAbout,
@@ -144,11 +212,23 @@ class _Body extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (place.phone != null)
-                    _InfoLine(icon: Icons.phone_outlined, text: place.phone!),
+                    _InfoLine(icon: AppIcons.phone, text: place.phone!),
                   if (place.website != null)
-                    _InfoLine(icon: Icons.public, text: place.website!),
+                    _InfoLine(
+                      icon: AppIcons.globeHemisphereEast,
+                      text: place.website!,
+                    ),
                 ],
               ),
+            ),
+          _Section(
+            title: l10n.placeCommunityReviews,
+            child: CommunityReviewsSection(placeRef: place.id),
+          ),
+          if (place.location != null)
+            _Section(
+              title: l10n.placeNearby,
+              child: NearbyPlaces(place: place),
             ),
           if (place.reviews.isNotEmpty)
             _Section(
@@ -177,12 +257,7 @@ class _Section extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        ),
+        Text(title, style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: AppSpacing.md),
         child,
       ],
@@ -225,7 +300,7 @@ class _ReviewTile extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
-          border: Border.all(color: colors.border),
+          color: colors.muted,
           borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
         child: Column(
@@ -242,7 +317,7 @@ class _ReviewTile extends StatelessWidget {
                   ),
                 ),
                 if (review.rating != null) ...[
-                  Icon(Icons.star_rounded, size: 16, color: colors.amber),
+                  Icon(AppIcons.starFill, size: 16, color: colors.amber),
                   Text(review.rating!.toStringAsFixed(1)),
                 ],
               ],

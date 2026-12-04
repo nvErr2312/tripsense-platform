@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/places_repository_impl.dart';
 import '../domain/destinations.dart';
 import '../domain/place.dart';
+import '../domain/place_tools.dart';
 import '../domain/places_repository.dart';
 
 class ExploreState {
@@ -15,6 +16,8 @@ class ExploreState {
     this.query = '',
     this.places = const AsyncLoading(),
     this.usedFallback = false,
+    this.limit = feedPageSize,
+    this.loadingMore = false,
   });
 
   final DestinationPreset destination;
@@ -27,6 +30,17 @@ class ExploreState {
   /// True when the personalized feed failed/was empty and popular places show.
   final bool usedFallback;
 
+  /// Page size requested from the API (it has no cursor, only `limit`).
+  final int limit;
+  final bool loadingMore;
+
+  /// More results may exist: the last answer filled the page and the cap
+  /// has not been reached.
+  bool get canLoadMore {
+    final count = places.value?.length ?? 0;
+    return count >= limit && limit < feedMaxLimit;
+  }
+
   bool get isSearching => query.isNotEmpty;
 
   ExploreState copyWith({
@@ -35,14 +49,21 @@ class ExploreState {
     String? query,
     AsyncValue<List<Place>>? places,
     bool? usedFallback,
+    int? limit,
+    bool? loadingMore,
   }) => ExploreState(
     destination: destination ?? this.destination,
     tab: tab ?? this.tab,
     query: query ?? this.query,
     places: places ?? this.places,
     usedFallback: usedFallback ?? this.usedFallback,
+    limit: limit ?? this.limit,
+    loadingMore: loadingMore ?? this.loadingMore,
   );
 }
+
+const feedPageSize = 20;
+const feedMaxLimit = 100;
 
 String _newSessionId() {
   final random = Random.secure();
@@ -67,36 +88,65 @@ class ExploreController extends Notifier<ExploreState> {
 
   void selectDestination(DestinationPreset destination) {
     if (destination.id == state.destination.id) return;
-    state = state.copyWith(destination: destination);
+    state = state.copyWith(destination: destination, limit: feedPageSize);
     _load();
   }
 
   void selectTab(ExploreTab tab) {
     // Picking a tab leaves search mode, like the web chips.
     if (tab == state.tab && !state.isSearching) return;
-    state = state.copyWith(tab: tab, query: '');
+    state = state.copyWith(tab: tab, query: '', limit: feedPageSize);
     _load();
   }
 
   void search(String query) {
     final text = query.trim();
     if (text.isEmpty) return clearSearch();
-    state = state.copyWith(query: text);
+    state = state.copyWith(query: text, limit: feedPageSize);
     _load();
   }
 
   void clearSearch() {
     if (!state.isSearching) return;
-    state = state.copyWith(query: '');
+    state = state.copyWith(query: '', limit: feedPageSize);
     _load();
   }
 
   Future<void> refresh() => _load();
 
+  /// Asks for a bigger page and swaps the list in place (no loading flash).
+  /// Failures keep the current list.
+  Future<void> loadMore() async {
+    if (state.loadingMore || !state.canLoadMore) return;
+    final next = state.copyWith(
+      limit: nextFeedLimit(state.limit, step: feedPageSize, max: feedMaxLimit),
+    );
+    final id = ++_request;
+    state = state.copyWith(loadingMore: true);
+    try {
+      final result = await _fetch(next);
+      if (id != _request || !ref.mounted) return;
+      state = state.copyWith(
+        places: AsyncData(result.places),
+        usedFallback: result.usedFallback,
+        limit: next.limit,
+        loadingMore: false,
+      );
+    } on Object {
+      if (id == _request && ref.mounted) {
+        state = state.copyWith(loadingMore: false);
+      }
+    }
+  }
+
   Future<void> _load() async {
     final id = ++_request;
     final current = state;
-    state = current.copyWith(places: const AsyncLoading(), usedFallback: false);
+    state = current.copyWith(
+      places: const AsyncLoading(),
+      usedFallback: false,
+      loadingMore: false,
+    );
 
     final result = await AsyncValue.guard(() => _fetch(current));
     // A newer request started meanwhile: drop this stale answer.
@@ -124,6 +174,7 @@ class ExploreController extends Notifier<ExploreState> {
         query: buildSearchQuery(s.query, s.destination),
         category: s.tab.category,
         near: near,
+        limit: s.limit,
       );
       return (places: places, usedFallback: false);
     }
@@ -133,6 +184,7 @@ class ExploreController extends Notifier<ExploreState> {
         final feed = await _repo.exploreForYou(
           destinationId: s.destination.id,
           sessionId: _sessionId,
+          limit: s.limit,
         );
         if (feed.isNotEmpty) return (places: feed, usedFallback: false);
       } on Object {
@@ -141,6 +193,7 @@ class ExploreController extends Notifier<ExploreState> {
       final places = await _repo.search(
         query: s.destination.defaultQuery,
         near: near,
+        limit: s.limit,
       );
       return (places: places, usedFallback: true);
     }
@@ -149,6 +202,7 @@ class ExploreController extends Notifier<ExploreState> {
       query: buildSearchQuery(s.tab.queryKeyword, s.destination),
       category: s.tab.category,
       near: near,
+      limit: s.limit,
     );
     return (places: places, usedFallback: false);
   }

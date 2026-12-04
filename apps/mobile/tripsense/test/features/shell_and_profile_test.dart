@@ -9,11 +9,13 @@ import 'package:trip/app/routes.dart';
 import 'package:trip/features/auth/data/auth_repository_impl.dart';
 import 'package:trip/features/collections/data/collections_repository_impl.dart';
 import 'package:trip/features/places/data/places_repository_impl.dart';
+import 'package:trip/features/trips/data/trips_repository_impl.dart';
 import 'package:trip/l10n/gen/app_localizations.dart';
 
 import '../support/fake_auth_repository.dart';
 import '../support/fake_collections_repository.dart';
 import '../support/fake_places_repository.dart';
+import '../support/fake_trips_repository.dart';
 import '../support/test_app.dart';
 
 /// Boots the real router (guard + shell + tabs) with a fake backend.
@@ -29,6 +31,7 @@ Future<(FakeAuthRepository, GoRouter)> _pumpApp(
       collectionsRepositoryProvider.overrideWithValue(
         FakeCollectionsRepository(),
       ),
+      tripsRepositoryProvider.overrideWithValue(FakeTripsRepository()),
     ],
   );
   addTearDown(container.dispose);
@@ -77,9 +80,7 @@ void main() {
     }
   });
 
-  testWidgets('every tab opens its page; unfinished ones say "Coming soon"', (
-    tester,
-  ) async {
+  testWidgets('every tab opens its own page', (tester) async {
     final (_, router) = await _pumpApp(tester);
 
     for (final (label, path) in [
@@ -98,13 +99,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(router.state.uri.path, path, reason: label);
-      expect(
-        find.text('Coming soon'),
-        (path == Routes.explore || path == Routes.saved)
-            ? findsNothing
-            : findsOneWidget,
-        reason: label,
-      );
+      expect(find.text('Coming soon'), findsNothing, reason: label);
     }
   });
 
@@ -139,7 +134,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(router.state.uri.path, Routes.community);
-    expect(find.text('Coming soon'), findsOneWidget);
+    expect(find.byKey(const Key('community-compose')), findsOneWidget);
   });
 
   testWidgets('logging out from the user menu returns to login', (

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/brand.dart';
 import '../../../core/ui/failure_message.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -78,24 +79,32 @@ class AuthFormPage extends StatelessWidget {
     this.subtitle,
     required this.children,
     this.showBack = false,
-    this.showHero = false,
+    this.showRoute = false,
   });
 
   final String title;
   final String? subtitle;
   final List<Widget> children;
   final bool showBack;
-  final bool showHero;
+  final bool showRoute;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
     final colors = context.colors;
 
     return Scaffold(
+      // Back lives in a real app bar (system position), not beside the logo.
+      appBar: showBack
+          ? AppBar(
+              backgroundColor: Colors.transparent,
+              scrolledUnderElevation: 0,
+              leading: BackButton(onPressed: () => Navigator.maybePop(context)),
+            )
+          : null,
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.xl,
@@ -108,36 +117,17 @@ class AuthFormPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      if (showBack) ...[
-                        IconButton.outlined(
-                          onPressed: () => Navigator.maybePop(context),
-                          icon: const Icon(Icons.arrow_back, size: 20),
-                          tooltip: l10n.commonBack,
-                          style: IconButton.styleFrom(
-                            side: BorderSide(color: colors.border),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                      ],
-                      const BrandHeader(),
-                    ],
-                  ),
+                  const Center(child: BrandHeader()),
                   const SizedBox(height: AppSpacing.xl),
-                  if (showHero) ...[
-                    BrandHero(
-                      badge: l10n.authHeroBadge,
-                      title: l10n.authHeroTitle,
-                      subtitle: l10n.authHeroSubtitle,
-                    ),
+                  if (showRoute) ...[
+                    const PhotoCollage(),
                     const SizedBox(height: AppSpacing.xl),
                   ],
                   Text(
                     title,
                     style: theme.textTheme.headlineSmall?.copyWith(
-                      fontSize: 28,
-                      letterSpacing: -0.6,
+                      fontSize: 26,
+                      letterSpacing: -0.2,
                     ),
                   ),
                   if (subtitle != null) ...[
@@ -200,5 +190,49 @@ class SubmitButton extends StatelessWidget {
             ),
           )
         : Text(label),
+  );
+}
+
+/// Password input with a show/hide toggle.
+class PasswordField extends StatefulWidget {
+  const PasswordField({
+    super.key,
+    required this.controller,
+    required this.labelText,
+    this.validator,
+    this.autofillHints,
+    this.textInputAction,
+    this.onFieldSubmitted,
+  });
+
+  final TextEditingController controller;
+  final String labelText;
+  final FormFieldValidator<String>? validator;
+  final Iterable<String>? autofillHints;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onFieldSubmitted;
+
+  @override
+  State<PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<PasswordField> {
+  bool _obscure = true;
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+    controller: widget.controller,
+    obscureText: _obscure,
+    autofillHints: widget.autofillHints,
+    textInputAction: widget.textInputAction,
+    validator: widget.validator,
+    onFieldSubmitted: widget.onFieldSubmitted,
+    decoration: InputDecoration(
+      labelText: widget.labelText,
+      suffixIcon: IconButton(
+        icon: Icon(_obscure ? AppIcons.eye : AppIcons.eyeSlash),
+        onPressed: () => setState(() => _obscure = !_obscure),
+      ),
+    ),
   );
 }

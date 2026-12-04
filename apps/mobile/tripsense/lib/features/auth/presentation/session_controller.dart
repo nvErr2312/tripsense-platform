@@ -19,6 +19,12 @@ final class SessionChecking extends SessionState {
   const SessionChecking();
 }
 
+/// The server could not be reached while restoring: the stored session may
+/// still be valid, so offer a retry instead of the login screen.
+final class SessionOffline extends SessionState {
+  const SessionOffline();
+}
+
 final class SessionAuthenticated extends SessionState {
   const SessionAuthenticated(this.user);
   final AppUser user;
@@ -42,8 +48,8 @@ class SessionController extends Notifier<SessionState> {
     return const SessionChecking();
   }
 
-  /// Never leaves the app on the splash: any failure (network, storage,
-  /// parsing) or a stalled request ends in the signed-out state.
+  /// Never leaves the app spinning: an unreachable server ends in
+  /// [SessionOffline], any other failure in the signed-out state.
   Future<void> _restore() async {
     try {
       final user = await ref
@@ -53,10 +59,25 @@ class SessionController extends Notifier<SessionState> {
       state = user == null
           ? const SessionUnauthenticated()
           : await _accept(user);
+    } on TimeoutException {
+      state = const SessionOffline();
+    } on AppFailure catch (e) {
+      state =
+          e.type == AppFailureType.network || e.type == AppFailureType.timeout
+          ? const SessionOffline()
+          : const SessionUnauthenticated();
     } catch (_) {
       state = const SessionUnauthenticated();
     }
   }
+
+  Future<void> retryRestore() {
+    state = const SessionChecking();
+    return _restore();
+  }
+
+  /// Leaves the offline screen for the login screen.
+  void giveUpRestore() => state = const SessionUnauthenticated();
 
   /// Throws [AppFailure] on bad credentials / network problems.
   Future<void> login({required String email, required String password}) async {
@@ -80,9 +101,29 @@ class SessionController extends Notifier<SessionState> {
     );
   }
 
+  /// Mirrors a saved profile into the signed-in user (header, greeting).
+  void profileUpdated({String? displayName, String? avatarUrl}) {
+    final current = state;
+    if (current is! SessionAuthenticated) return;
+    final user = current.user;
+    state = SessionAuthenticated(
+      user.withProfile(
+        name: displayName,
+        avatarUrl: avatarUrl ?? user.avatarUrl,
+        onboardingRequired: user.onboardingRequired,
+      ),
+    );
+  }
+
   Future<void> logout() async {
     state = const SessionUnauthenticated();
     await ref.read(authRepositoryProvider).logout();
+  }
+
+  /// Signs the user out of every device; stays signed in if it fails.
+  Future<void> logoutAll() async {
+    await ref.read(authRepositoryProvider).logoutAll();
+    state = const SessionUnauthenticated();
   }
 
   /// Applies the traveler-only rule; blocked roles are signed out again.

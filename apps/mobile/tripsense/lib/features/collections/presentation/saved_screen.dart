@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../places/domain/place_tools.dart';
 import '../../places/presentation/widgets/place_card.dart';
 import 'collections_controller.dart';
 import 'widgets/save_button.dart';
@@ -13,10 +15,18 @@ import 'widgets/save_button.dart';
 /// Saved places list (optionally for one collection), with pull to refresh
 /// and infinite scroll.
 class SavedPlacesList extends ConsumerWidget {
-  const SavedPlacesList({super.key, this.collectionId, this.header});
+  const SavedPlacesList({
+    super.key,
+    this.collectionId,
+    this.header,
+    this.query = '',
+  });
 
   final String? collectionId;
   final Widget? header;
+
+  /// Client-side filter over the loaded places (diacritic-insensitive).
+  final String query;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,7 +39,8 @@ class SavedPlacesList extends ConsumerWidget {
       loading: () => const LoadingView(),
       error: (e, _) => ErrorView(error: e, onRetry: notifier.refresh),
       data: (list) {
-        if (list.items.isEmpty) {
+        final items = filterSaved(list.items, query);
+        if (items.isEmpty) {
           return RefreshIndicator(
             onRefresh: notifier.refresh,
             child: ListView(
@@ -46,8 +57,10 @@ class SavedPlacesList extends ConsumerWidget {
                   ),
                 const SizedBox(height: AppSpacing.xxl),
                 EmptyView(
-                  icon: Icons.bookmark_border,
-                  message: '${l10n.savedEmptyTitle}\n${l10n.savedEmptyHint}',
+                  icon: AppIcons.bookmarkSimple,
+                  message: list.items.isEmpty
+                      ? '${l10n.savedEmptyTitle}\n${l10n.savedEmptyHint}'
+                      : l10n.savedSearchEmpty,
                 ),
               ],
             ),
@@ -63,11 +76,11 @@ class SavedPlacesList extends ConsumerWidget {
             child: ListView.separated(
               key: const Key('saved-list'),
               padding: const EdgeInsets.all(AppSpacing.page),
-              itemCount: list.items.length + (header == null ? 0 : 1),
+              itemCount: items.length + (header == null ? 0 : 1),
               separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.lg),
               itemBuilder: (context, i) {
                 if (header != null && i == 0) return header!;
-                final item = list.items[i - (header == null ? 0 : 1)];
+                final item = items[i - (header == null ? 0 : 1)];
                 return PlaceCard(
                   place: item.place,
                   trailing: SaveButton(place: item.place),
@@ -95,6 +108,7 @@ class SavedScreen extends ConsumerStatefulWidget {
 
 class _SavedScreenState extends ConsumerState<SavedScreen> {
   String? _collectionId;
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
@@ -111,15 +125,15 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
               child: Text(
                 l10n.savedTitle,
                 style: theme.textTheme.headlineSmall?.copyWith(
-                  fontSize: 28,
-                  letterSpacing: -0.6,
+                  fontSize: 26,
+                  letterSpacing: -0.2,
                 ),
               ),
             ),
             IconButton(
               key: const Key('manage-collections'),
               tooltip: l10n.savedManageCollections,
-              icon: const Icon(Icons.folder_outlined),
+              icon: const Icon(AppIcons.folderSimple),
               onPressed: () => context.push(Routes.collections),
             ),
           ],
@@ -128,6 +142,16 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
           l10n.savedDescription,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: context.colors.mutedForeground,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          key: const Key('saved-search'),
+          textInputAction: TextInputAction.search,
+          onChanged: (v) => setState(() => _query = v),
+          decoration: InputDecoration(
+            hintText: l10n.savedSearchHint,
+            prefixIcon: const Icon(AppIcons.magnifyingGlass),
           ),
         ),
         if (collections.isNotEmpty) ...[
@@ -150,6 +174,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
     return SavedPlacesList(
       key: ValueKey(_collectionId),
       collectionId: _collectionId,
+      query: _query,
       header: header,
     );
   }

@@ -4,6 +4,16 @@ import 'access_token_store.dart';
 
 const refreshPath = '/api/auth/refresh';
 
+/// True when a request failed without any answer from the server.
+bool isUnreachable(DioException e) =>
+    e.response == null &&
+    const {
+      DioExceptionType.connectionTimeout,
+      DioExceptionType.sendTimeout,
+      DioExceptionType.receiveTimeout,
+      DioExceptionType.connectionError,
+    }.contains(e.type);
+
 /// Exchanges the refresh cookie for a new access token.
 ///
 /// Single-flight: concurrent callers share one request. The result is dropped
@@ -35,8 +45,14 @@ class TokenRefresher {
       }
       _store.set(token);
       return token;
+    } on DioException catch (e) {
+      // The server was not reached: that says nothing about the session, so
+      // let the caller report a network problem instead of signing out.
+      if (isUnreachable(e)) rethrow;
+      _store.clear();
+      return null;
     } catch (_) {
-      // Network, storage or malformed-response failures all mean "no session".
+      // Storage or malformed-response failures mean "no session".
       _store.clear();
       return null;
     }

@@ -12,6 +12,7 @@ import 'collections_controller.dart';
 
 Future<void> showSaveToCollectionSheet(BuildContext context, Place place) =>
     showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

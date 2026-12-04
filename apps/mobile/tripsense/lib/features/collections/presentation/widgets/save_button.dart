@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/design/app_tokens.dart';
+import '../../../../core/ui/app_icons.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../places/domain/place.dart';
 import '../collections_controller.dart';
@@ -30,7 +31,7 @@ class SaveButton extends ConsumerWidget {
         key: Key('save-${place.id}'),
         tooltip: saved ? l10n.saveButtonSaved : l10n.saveButtonSave,
         icon: Icon(
-          saved ? Icons.favorite : Icons.favorite_border,
+          saved ? AppIcons.heartFill : AppIcons.heart,
           color: saved ? colors.rose : colors.foreground,
         ),
         onPressed: () => showSaveToCollectionSheet(context, place),

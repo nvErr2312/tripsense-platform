@@ -26,7 +26,11 @@ void main() {
     final service = AnalyticsService();
     expect(service.navigatorObserver, isNull);
     await service.logLogin(method: 'email');
-    await service.logViewPlace(placeId: 'p1', category: 'cafe', city: 'Da Nang');
+    await service.logViewPlace(
+      placeId: 'p1',
+      category: 'cafe',
+      city: 'Da Nang',
+    );
   });
 
   test('dispatches standardized non-PII events to backend', () async {
@@ -42,15 +46,20 @@ void main() {
     );
     await service.logCreateTrip(source: 'manual');
 
-    expect(backend.events, [
-      ('login', {'method': 'email'}),
-      ('sign_up', {'method': 'email'}),
-      (
-        'view_place',
+    // Records compare their maps by identity, so check each part on its own.
+    expect(
+      [for (final event in backend.events) event.$1],
+      ['login', 'sign_up', 'view_place', 'create_trip'],
+    );
+    expect(
+      [for (final event in backend.events) event.$2],
+      [
+        {'method': 'email'},
+        {'method': 'email'},
         {'place_id': 'place_1', 'category': 'restaurant', 'city': 'Da Nang'},
-      ),
-      ('create_trip', {'source': 'manual'}),
-    ]);
+        {'source': 'manual'},
+      ],
+    );
   });
 
   test('swallows backend errors so user flows never break', () async {
@@ -60,4 +69,3 @@ void main() {
     await expectLater(service.logLogin(method: 'google'), completes);
   });
 }
-

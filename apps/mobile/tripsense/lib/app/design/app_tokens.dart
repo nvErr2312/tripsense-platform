@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
-/// Design tokens ported 1:1 from the web (`apps/web/tripsense/src/app/globals.css`).
-/// Keep both in sync: change a token on web -> change it here.
+/// Mobile design tokens. Orange is the brand colour of the app (the web keeps
+/// its monochrome palette), with sea teal as the supporting accent.
 abstract final class AppRadius {
   static const double sm = 6; // radius - 4px
   static const double md = 8; // radius - 2px
   static const double lg = 10; // --radius (0.625rem)
   static const double xl = 14; // radius + 4px
-  static const double xxl = 24; // rounded-3xl (cards, modals)
+  static const double xxl = 24; // rounded-3xl (modals, sheets)
+  static const double card = 20; // content cards (places, trips)
   static const double hero = 32; // hero banners
   static const double pill = 999;
 }
@@ -72,47 +73,47 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color rose;
 
   static const light = AppColors(
-    background: Color(0xFFFFFFFF),
-    foreground: Color(0xFF0A0A0A),
+    background: Color(0xFFFFFCFA),
+    foreground: Color(0xFF2B1A12),
     card: Color(0xFFFFFFFF),
-    primary: Color(0xFF171717),
-    primaryForeground: Color(0xFFFAFAFA),
-    secondary: Color(0xFFF5F5F5),
-    muted: Color(0xFFF5F5F5),
-    mutedForeground: Color(0xFF737373),
-    accent: Color(0xFFF5F5F5),
-    border: Color(0xFFE5E5E5),
-    input: Color(0xFFE5E5E5),
-    ring: Color(0xFFA1A1A1),
-    destructive: Color(0xFFE7000B),
-    emerald: Color(0xFF10B981), // emerald-500
-    emeraldSoft: Color(0xFFECFDF5), // emerald-50
-    amber: Color(0xFFF59E0B), // amber-500
-    amberSoft: Color(0xFFFFFBEB), // amber-50
-    blue: Color(0xFF2563EB), // blue-600
-    rose: Color(0xFFF43F5E), // rose-500
+    primary: Color(0xFFD9480F),
+    primaryForeground: Color(0xFFFFFFFF),
+    secondary: Color(0xFFFFF1E8),
+    muted: Color(0xFFF7F0EB),
+    mutedForeground: Color(0xFF7A6A62),
+    accent: Color(0xFFFFE4D1),
+    border: Color(0xFFF0E3DA),
+    input: Color(0xFFF0E3DA),
+    ring: Color(0xFFC9A996),
+    destructive: Color(0xFFD4183D),
+    emerald: Color(0xFF0E8F6E),
+    emeraldSoft: Color(0xFFE7F7F1),
+    amber: Color(0xFFF59F0B),
+    amberSoft: Color(0xFFFFF6E0),
+    blue: Color(0xFF0E7C9B),
+    rose: Color(0xFFF0445A),
   );
 
   static const dark = AppColors(
-    background: Color(0xFF0A0A0A),
-    foreground: Color(0xFFFAFAFA),
-    card: Color(0xFF171717),
-    primary: Color(0xFFE5E5E5),
-    primaryForeground: Color(0xFF171717),
-    secondary: Color(0xFF262626),
-    muted: Color(0xFF262626),
-    mutedForeground: Color(0xFFA1A1A1),
-    accent: Color(0xFF404040),
-    border: Color(0xFF282828),
-    input: Color(0xFF343434),
-    ring: Color(0xFF737373),
-    destructive: Color(0xFFFF6467),
-    emerald: Color(0xFF34D399), // emerald-400
-    emeraldSoft: Color(0xFF052E22),
-    amber: Color(0xFFFBBF24), // amber-400
-    amberSoft: Color(0xFF2A1F05),
-    blue: Color(0xFF60A5FA),
-    rose: Color(0xFFFB7185),
+    background: Color(0xFF17110E),
+    foreground: Color(0xFFFBF1EB),
+    card: Color(0xFF221A15),
+    primary: Color(0xFFFF8A3D),
+    primaryForeground: Color(0xFF2B1000),
+    secondary: Color(0xFF35241A),
+    muted: Color(0xFF2A201A),
+    mutedForeground: Color(0xFFBBA89D),
+    accent: Color(0xFF45301F),
+    border: Color(0xFF35281F),
+    input: Color(0xFF45342A),
+    ring: Color(0xFF8A6E5E),
+    destructive: Color(0xFFFF6B7F),
+    emerald: Color(0xFF4FD1AE),
+    emeraldSoft: Color(0xFF0E2A22),
+    amber: Color(0xFFFBBF3A),
+    amberSoft: Color(0xFF2E2208),
+    blue: Color(0xFF5BC0DE),
+    rose: Color(0xFFFF7A8B),
   );
 
   @override
@@ -129,6 +130,12 @@ extension AppColorsContext on BuildContext {
 
 /// Shadows: --shadow-card / --shadow-float.
 abstract final class AppShadows {
+  /// Soft lift for content cards: replaces heavy outlines on photo cards.
+  static const soft = [
+    BoxShadow(color: Color(0x1FB4531B), blurRadius: 20, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x0A000000), blurRadius: 3, offset: Offset(0, 1)),
+  ];
+
   static const card = [
     BoxShadow(color: Color(0x0D000000), blurRadius: 3, offset: Offset(0, 1)),
   ];
@@ -148,13 +155,12 @@ abstract final class AppShadows {
   ];
 }
 
-/// Brand gradient of the web landing hero
-/// (`from-amber-500/90 via-orange-500/80 to-amber-600`).
+/// Brand sunset gradient (hero headers, photo fallbacks, logo).
 abstract final class AppGradients {
   static const hero = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFF3AA2B), Color(0xFFF58F3F), Color(0xFFDB7A0C)],
+    colors: [Color(0xFFFF9A3D), Color(0xFFF76A12), Color(0xFFD9480F)],
   );
 
   /// Soft white glow at the top-right + dark fade, as on the web hero.
