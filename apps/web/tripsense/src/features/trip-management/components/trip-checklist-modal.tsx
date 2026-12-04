@@ -3,16 +3,14 @@
 import * as React from "react";
 import {
   Check,
-  CheckCircle2,
+  HardDrive,
   ListTodo,
   Plus,
   RotateCcw,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -25,22 +23,75 @@ import { useTranslation } from "@/i18n";
 export interface ChecklistItem {
   id: string;
   text: string;
+  presetKey?: string;
   category: "DOCUMENTS" | "CLOTHING" | "MEDICAL" | "TODO";
   completed: boolean;
 }
 
-const DEFAULT_PRESETS: Omit<ChecklistItem, "id" | "completed">[] = [
-  { text: "Hộ chiếu / CCCD / Giấy tờ tùy thân", category: "DOCUMENTS" },
-  { text: "Vé máy bay / Xác nhận đặt phòng khách sạn", category: "DOCUMENTS" },
-  { text: "Bảo hiểm du lịch", category: "DOCUMENTS" },
-  { text: "Quần áo phù hợp thời tiết & đồ bơi", category: "CLOTHING" },
-  { text: "Áo khoác gió & ô/dù che mưa", category: "CLOTHING" },
-  { text: "Kem chống nắng & thuốc xịt côn trùng", category: "MEDICAL" },
-  { text: "Thuốc cảm, tiêu hóa, urgo cứu thương", category: "MEDICAL" },
-  { text: "Sạc dự phòng & củ sạc điện thoại", category: "TODO" },
-  { text: "Khóa van gas & tắt thiết bị điện ở nhà", category: "TODO" },
-  { text: "Đổi tiền mặt hoặc kích hoạt thanh toán QR", category: "TODO" },
+const DEFAULT_PRESETS: Array<{
+  presetKey: string;
+  category: ChecklistItem["category"];
+}> = [
+  { presetKey: "trip.checklist.presetPassport", category: "DOCUMENTS" },
+  { presetKey: "trip.checklist.presetTickets", category: "DOCUMENTS" },
+  { presetKey: "trip.checklist.presetInsurance", category: "DOCUMENTS" },
+  { presetKey: "trip.checklist.presetClothes", category: "CLOTHING" },
+  { presetKey: "trip.checklist.presetJacket", category: "CLOTHING" },
+  { presetKey: "trip.checklist.presetSunscreen", category: "MEDICAL" },
+  { presetKey: "trip.checklist.presetMedicine", category: "MEDICAL" },
+  { presetKey: "trip.checklist.presetCharger", category: "TODO" },
+  { presetKey: "trip.checklist.presetHomeCheck", category: "TODO" },
+  { presetKey: "trip.checklist.presetCash", category: "TODO" },
 ];
+
+function createDefaultChecklistItems(
+  t: (key: string) => string,
+  idPrefix: string,
+): ChecklistItem[] {
+  return DEFAULT_PRESETS.map((preset, idx) => ({
+    id: `${idPrefix}-${idx}`,
+    presetKey: preset.presetKey,
+    text: t(preset.presetKey),
+    category: preset.category,
+    completed: false,
+  }));
+}
+
+function readStoredChecklist(
+  storageKey: string,
+  t: (key: string) => string,
+): ChecklistItem[] {
+  if (
+    typeof window !== "undefined" &&
+    typeof window.localStorage?.getItem === "function"
+  ) {
+    try {
+      const stored = window.localStorage.getItem(storageKey);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          return parsed as ChecklistItem[];
+        }
+      }
+    } catch {
+      // Ignore malformed storage entries and fall back to defaults
+    }
+  }
+  return createDefaultChecklistItems(t, "item-preset");
+}
+
+function writeStoredChecklist(storageKey: string, items: ChecklistItem[]) {
+  if (
+    typeof window !== "undefined" &&
+    typeof window.localStorage?.setItem === "function"
+  ) {
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(items));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+}
 
 export function TripChecklistModal({
   open,
@@ -56,48 +107,22 @@ export function TripChecklistModal({
   const { t } = useTranslation();
   const storageKey = `tripsense:checklist:${tripId}`;
 
+  const [loadedKey, setLoadedKey] = React.useState(storageKey);
   const [items, setItems] = React.useState<ChecklistItem[]>(() =>
-    DEFAULT_PRESETS.map((p, idx) => ({
-      id: `item-preset-${idx}`,
-      ...p,
-      completed: false,
-    }))
+    readStoredChecklist(storageKey, t),
   );
   const [newItemText, setNewItemText] = React.useState("");
   const [newCategory, setNewCategory] =
     React.useState<ChecklistItem["category"]>("TODO");
 
-  // Load from localStorage
-  React.useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const stored = localStorage.getItem(storageKey);
-      if (stored) {
-        setItems(JSON.parse(stored));
-      } else {
-        // Load default presets for fresh trip
-        const initial = DEFAULT_PRESETS.map((p, idx) => ({
-          id: `item-${Date.now()}-${idx}`,
-          ...p,
-          completed: false,
-        }));
-        setItems(initial);
-        localStorage.setItem(storageKey, JSON.stringify(initial));
-      }
-    } catch {
-      // Ignore
-    }
-  }, [storageKey]);
+  if (loadedKey !== storageKey) {
+    setLoadedKey(storageKey);
+    setItems(readStoredChecklist(storageKey, t));
+  }
 
   const saveItems = (updated: ChecklistItem[]) => {
     setItems(updated);
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(updated));
-      } catch {
-        // Ignore
-      }
-    }
+    writeStoredChecklist(storageKey, updated);
   };
 
   const toggleItem = (id: string) => {
@@ -128,12 +153,7 @@ export function TripChecklistModal({
   };
 
   const resetToPresets = () => {
-    const initial = DEFAULT_PRESETS.map((p, idx) => ({
-      id: `item-${Date.now()}-${idx}`,
-      ...p,
-      completed: false,
-    }));
-    saveItems(initial);
+    saveItems(createDefaultChecklistItems(t, `item-${Date.now()}`));
   };
 
   const completedCount = items.filter((it) => it.completed).length;
@@ -144,37 +164,44 @@ export function TripChecklistModal({
     id: ChecklistItem["category"];
     label: string;
   }[] = [
-    { id: "DOCUMENTS", label: "Giấy tờ & Vé" },
-    { id: "CLOTHING", label: "Trang phục & Hành lý" },
-    { id: "MEDICAL", label: "Y tế & Sức khỏe" },
-    { id: "TODO", label: "Việc cần làm" },
+    { id: "DOCUMENTS", label: t("trip.checklist.categoryDocuments") },
+    { id: "CLOTHING", label: t("trip.checklist.categoryClothing") },
+    { id: "MEDICAL", label: t("trip.checklist.categoryMedical") },
+    { id: "TODO", label: t("trip.checklist.categoryTodo") },
   ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl rounded-3xl p-6 max-h-[85vh] flex flex-col">
         <DialogHeader className="pb-3 border-b border-border/60">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ListTodo className="h-5 w-5 text-primary" />
-              <DialogTitle className="text-lg font-bold">
-                {t("trip.checklistTitle", { defaultValue: "Danh sách chuẩn bị hành lý" })}
+          <div className="flex items-center justify-between gap-2 pr-6">
+            <div className="flex items-center gap-2 min-w-0">
+              <ListTodo className="h-5 w-5 text-primary shrink-0" />
+              <DialogTitle className="text-lg font-bold truncate">
+                {t("trip.checklistTitle")}
               </DialogTitle>
             </div>
             <Button
               variant="ghost"
               size="sm"
               onClick={resetToPresets}
-              className="h-7 px-2 text-micro text-muted-foreground hover:text-foreground gap-1"
-              title="Đặt lại mẫu chuẩn bị"
+              className="h-7 px-2 text-micro text-muted-foreground hover:text-foreground gap-1 shrink-0"
+              title={t("trip.checklist.resetTooltip")}
             >
               <RotateCcw className="h-3 w-3" />
-              <span>{t("trip.resetPresets", { defaultValue: "Mẫu gợi ý" })}</span>
+              <span>{t("trip.resetPresets")}</span>
             </Button>
           </div>
-          <DialogDescription className="text-xs">
-            {tripName} · {completedCount}/{items.length} {t("trip.itemsPacked", { defaultValue: "mục hoàn thành" })} ({progressPercent}%)
-          </DialogDescription>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <DialogDescription className="text-xs">
+              {tripName} · {completedCount}/{items.length} {t("trip.itemsPacked")}{" "}
+              ({progressPercent}%)
+            </DialogDescription>
+            <span className="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2 py-0.5 text-micro text-muted-foreground">
+              <HardDrive className="size-3" />
+              <span>{t("trip.localDeviceNotice")}</span>
+            </span>
+          </div>
 
           {/* Progress bar */}
           <div className="w-full bg-muted rounded-full h-1.5 mt-2 overflow-hidden">
@@ -194,44 +221,51 @@ export function TripChecklistModal({
             return (
               <div key={cat.id} className="space-y-2">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  {cat.label} ({catItems.filter((i) => i.completed).length}/{catItems.length})
+                  {cat.label} ({catItems.filter((i) => i.completed).length}/
+                  {catItems.length})
                 </h4>
                 <div className="space-y-1.5">
-                  {catItems.map((item) => (
-                    <div
-                      key={item.id}
-                      onClick={() => toggleItem(item.id)}
-                      className={`flex items-center justify-between p-2.5 rounded-xl border transition-all cursor-pointer text-xs ${
-                        item.completed
-                          ? "border-emerald-500/20 bg-emerald-500/5 text-muted-foreground line-through"
-                          : "border-border/60 bg-card hover:border-primary/40 text-foreground"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <div
-                          className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-md border ${
-                            item.completed
-                              ? "bg-primary border-primary text-primary-foreground"
-                              : "border-muted-foreground/40"
-                          }`}
-                        >
-                          {item.completed && <Check className="h-3 w-3" />}
-                        </div>
-                        <span className="truncate">{item.text}</span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteItem(item.id);
-                        }}
-                        className="text-muted-foreground/50 hover:text-destructive p-1 rounded-md transition-colors"
+                  {catItems.map((item) => {
+                    const label = item.presetKey
+                      ? t(item.presetKey)
+                      : item.text;
+                    return (
+                      <div
+                        key={item.id}
+                        className={`flex items-center justify-between p-2.5 rounded-xl border transition-all text-xs ${
+                          item.completed
+                            ? "border-emerald-500/20 bg-emerald-500/5 text-muted-foreground line-through"
+                            : "border-border/60 bg-card hover:border-primary/40 text-foreground"
+                        }`}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
+                        <button
+                          type="button"
+                          onClick={() => toggleItem(item.id)}
+                          className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+                        >
+                          <span
+                            className={`flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-md border ${
+                              item.completed
+                                ? "bg-primary border-primary text-primary-foreground"
+                                : "border-muted-foreground/40"
+                            }`}
+                          >
+                            {item.completed && <Check className="h-3 w-3" />}
+                          </span>
+                          <span className="truncate">{label}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => deleteItem(item.id)}
+                          aria-label={t("trip.checklist.deleteItem")}
+                          className="text-muted-foreground/50 hover:text-destructive p-1 rounded-md transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             );
@@ -239,16 +273,21 @@ export function TripChecklistModal({
         </div>
 
         {/* Add new item form */}
-        <form onSubmit={handleAddItem} className="pt-3 border-t border-border/60 flex gap-2">
+        <form
+          onSubmit={handleAddItem}
+          className="pt-3 border-t border-border/60 flex gap-2"
+        >
           <Input
             value={newItemText}
             onChange={(e) => setNewItemText(e.target.value)}
-            placeholder={t("trip.addChecklistPlaceholder", { defaultValue: "Thêm đồ cần mang hoặc việc cần làm..." })}
+            placeholder={t("trip.addChecklistPlaceholder")}
             className="h-9 text-xs flex-1"
           />
           <select
             value={newCategory}
-            onChange={(e) => setNewCategory(e.target.value as ChecklistItem["category"])}
+            onChange={(e) =>
+              setNewCategory(e.target.value as ChecklistItem["category"])
+            }
             className="h-9 rounded-xl border border-input bg-background px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
           >
             {categories.map((c) => (
@@ -257,9 +296,13 @@ export function TripChecklistModal({
               </option>
             ))}
           </select>
-          <Button type="submit" size="sm" className="h-9 gap-1 text-xs shrink-0 font-medium">
+          <Button
+            type="submit"
+            size="sm"
+            className="h-9 gap-1 text-xs shrink-0 font-medium"
+          >
             <Plus className="h-4 w-4" />
-            <span>{t("common.add", { defaultValue: "Thêm" })}</span>
+            <span>{t("common.add")}</span>
           </Button>
         </form>
       </DialogContent>

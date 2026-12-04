@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dialog";
 import { useTranslation } from "@/i18n";
 import { useAuthStore } from "@/features/auth/store/use-auth-store";
+import { resolveUserDisplayName } from "@/features/auth/utils/user-display";
 import { getSafeErrorMessage } from "@/services/error-sanitizer";
 import { chatApi } from "@/features/chat/services/chat-api";
 import { createRestaurantReservation } from "../services/partner-api";
@@ -66,7 +67,10 @@ export function RestaurantReservationDialog({
   React.useEffect(() => {
     if (open && user) {
       if (!fullName) {
-        setFullName(user.name || (user.email ? user.email.split("@")[0] : ""));
+        const resolvedName = resolveUserDisplayName(user);
+        if (resolvedName) {
+          setFullName(resolvedName);
+        }
       }
     }
   }, [open, user, fullName]);

@@ -7,6 +7,33 @@ import {
   MindtripItineraryView,
 } from "../mindtrip-itinerary-view";
 import type { ItineraryResponse, TripResponse } from "../../types";
+import type { PublicHotelListingDto } from "@/features/partner/types";
+
+const mockHotelReservationDialog = vi.fn();
+
+vi.mock("@/features/partner/components/hotel-reservation-dialog", () => ({
+  HotelReservationDialog: (props: Record<string, unknown>) => {
+    mockHotelReservationDialog(props);
+    return props.open ? (
+      <div data-testid="mock-hotel-reservation-dialog">
+        {String((props.hotel as PublicHotelListingDto | undefined)?.displayName ?? "")}
+      </div>
+    ) : null;
+  },
+}));
+
+vi.mock("../../services/trip-management-api", () => ({
+  getBookableTripStays: () => Promise.resolve({}),
+  getTripItineraryEngagement: () => Promise.resolve({}),
+  listItineraryItemComments: () =>
+    Promise.resolve({
+      content: [],
+      page: 0,
+      size: 20,
+      totalElements: 0,
+      totalPages: 0,
+    }),
+}));
 
 vi.mock("@/i18n", () => ({
   useTranslation: () => ({
@@ -198,6 +225,187 @@ describe("MindtripItineraryView", () => {
     expect(
       container.querySelector('[data-testid="edit-time-trigger-item-morning"]'),
     ).toBeNull();
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("hides book CTA for meals, activities, and unverified hotels, and opens inline booking modal for verified partner hotels", async () => {
+    mockHotelReservationDialog.mockClear();
+    const mixedItinerary: ItineraryResponse = {
+      tripId: "trip-dn",
+      revision: 8,
+      days: [
+        {
+          id: "day-1",
+          dayNumber: 1,
+          date: "2026-11-26",
+          version: 1,
+          items: [
+            {
+              id: "item-meal",
+              dayId: "day-1",
+              placeId: null,
+              placeRef: "place-miquang",
+              type: "MEAL",
+              title: "Mì Quảng Thi",
+              startTime: "08:00:00",
+              endTime: "09:15:00",
+              durationMinutes: 75,
+              notes: null,
+              status: "PLANNED",
+              sortOrder: 100,
+              placeNameSnapshot: "Mì Quảng Thi",
+              placeAddressSnapshot: "Đà Nẵng",
+              latSnapshot: null,
+              lngSnapshot: null,
+              version: 1,
+              warnings: [],
+            },
+            {
+              id: "item-external-hotel",
+              dayId: "day-1",
+              placeId: null,
+              placeRef: "place-m-hotel",
+              type: "HOTEL",
+              title: "M Hotel Da Nang",
+              startTime: "14:00:00",
+              endTime: "15:00:00",
+              durationMinutes: 60,
+              notes: null,
+              status: "PLANNED",
+              sortOrder: 200,
+              placeNameSnapshot: "M Hotel Da Nang",
+              placeAddressSnapshot: "Đà Nẵng",
+              latSnapshot: null,
+              lngSnapshot: null,
+              version: 1,
+              warnings: [],
+            },
+            {
+              id: "item-partner-hotel",
+              dayId: "day-1",
+              placeId: "place-ibiza",
+              placeRef: "place-ibiza",
+              type: "HOTEL",
+              title: "Ibiza Riverfront Hotel",
+              startTime: "15:30:00",
+              endTime: "16:30:00",
+              durationMinutes: 60,
+              notes: null,
+              status: "PLANNED",
+              sortOrder: 300,
+              placeNameSnapshot: "Ibiza Riverfront Hotel",
+              placeAddressSnapshot: "205 Trần Hưng Đạo, Đà Nẵng",
+              latSnapshot: null,
+              lngSnapshot: null,
+              version: 1,
+              warnings: [],
+            },
+          ],
+        },
+      ],
+    };
+
+    const partnerHotel: PublicHotelListingDto = {
+      id: "partner-biz-1",
+      ownerUserId: "owner-1",
+      displayName: "Ibiza Riverfront Hotel",
+      address: "205 Trần Hưng Đạo, Đà Nẵng",
+      destination: "Da Nang",
+      placeId: "place-ibiza",
+      verifiedPartner: true,
+      acceptingNew: true,
+      hasDirectInventory: true,
+      minPricePerNight: 850000,
+    };
+
+    const container = document.createElement("div");
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <MindtripItineraryView
+          trip={sampleTrip}
+          itinerary={mixedItinerary}
+          photoUrls={{}}
+          bookableHotelsByItemId={{ "item-partner-hotel": partnerHotel }}
+          onReorderItems={vi.fn()}
+          onUpdateItemTime={vi.fn()}
+        />,
+      );
+    });
+
+    // Neither meal nor third-party hotel gets a book CTA or legacy /hotels?q= link
+    expect(container.querySelector('[data-testid="book-stay-cta-item-meal"]')).toBeNull();
+    expect(
+      container.querySelector('[data-testid="book-stay-cta-item-external-hotel"]'),
+    ).toBeNull();
+    expect(container.innerHTML).not.toContain("/hotels?q=");
+    expect(container.innerHTML).not.toContain("/services?q=");
+
+    // Only partner-registered stay displays book CTA
+    const bookBtn = container.querySelector(
+      '[data-testid="book-stay-cta-item-partner-hotel"]',
+    ) as HTMLButtonElement | null;
+    expect(bookBtn).not.toBeNull();
+    expect(container.querySelector('[data-testid="mock-hotel-reservation-dialog"]')).toBeNull();
+
+    await act(async () => {
+      bookBtn?.click();
+    });
+
+    const modal = container.querySelector('[data-testid="mock-hotel-reservation-dialog"]');
+    expect(modal?.textContent).toContain("Ibiza Riverfront Hotel");
+    expect(mockHotelReservationDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        hotel: partnerHotel,
+        open: true,
+        defaultCheckIn: "2026-11-26",
+        defaultCheckOut: "2026-11-28",
+        defaultGuests: 2,
+      }),
+    );
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("renders engagement reaction bar and comment counter per itinerary card", async () => {
+    const container = document.createElement("div");
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <MindtripItineraryView
+          trip={sampleTrip}
+          itinerary={sampleItinerary}
+          photoUrls={{}}
+          initialEngagement={{
+            "item-morning": {
+              itemId: "item-morning",
+              commentCount: 2,
+              viewerReaction: "HEART",
+              reactionCounts: { HEART: 3 },
+            },
+          }}
+          onReorderItems={vi.fn()}
+          onUpdateItemTime={vi.fn()}
+        />,
+      );
+    });
+
+    expect(
+      container.querySelector('[data-testid="reaction-chip-item-morning-HEART"]')?.textContent,
+    ).toContain("3");
+    expect(
+      container.querySelector('[data-testid="comment-toggle-item-morning"]')?.textContent,
+    ).toContain("2");
+    expect(
+      container.querySelector('[data-testid="reaction-picker-trigger-item-afternoon"]'),
+    ).not.toBeNull();
 
     await act(async () => {
       root.unmount();

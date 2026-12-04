@@ -121,6 +121,55 @@ export interface CollaborationChangeEvent {
   payload: Record<string, unknown>;
 }
 
+export type ItineraryReactionType =
+  | "HEART"
+  | "HAHA"
+  | "WOW"
+  | "LIKE"
+  | "SAD"
+  | "FIRE";
+
+export type ItineraryEngagementEventType =
+  | "REACTION_UPDATED"
+  | "COMMENT_ADDED"
+  | "COMMENT_UPDATED"
+  | "COMMENT_DELETED";
+
+export interface ItineraryItemEngagementSummary {
+  itemId: string;
+  commentCount: number;
+  viewerReaction: ItineraryReactionType | null;
+  reactionCounts: Partial<Record<ItineraryReactionType, number>>;
+}
+
+export interface ItineraryItemComment {
+  id: string;
+  tripId: string;
+  itemId: string;
+  authorUserId: string;
+  authorDisplayName: string | null;
+  authorAvatarUrl: string | null;
+  content: string;
+  canEdit: boolean;
+  canDelete: boolean;
+  editedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TripItemEngagementEvent {
+  eventId: string;
+  tripId: string;
+  itemId: string;
+  kind: ItineraryEngagementEventType;
+  actorUserId: string;
+  occurredAt: string;
+  commentCount: number;
+  reactionCounts: Partial<Record<ItineraryReactionType, number>>;
+  comment: ItineraryItemComment | null;
+  deletedCommentId: string | null;
+}
+
 export interface CreateTripRequest {
   name: string;
   destinationName: string;

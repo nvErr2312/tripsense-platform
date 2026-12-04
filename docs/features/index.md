@@ -4,6 +4,9 @@ Track every feature that enters the multi-agent workflow.
 
 | Feature | Status | Affected Services | Documentation |
 | --- | --- | --- | --- |
+| `trip-detail-ui-ux-overhaul` | DONE | `apps/web/tripsense` | [Docs](./trip-detail-ui-ux-overhaul.md) |
+| `itinerary-item-comments-and-reactions` | DONE | `services/trip-service`, `apps/web/tripsense` | [Docs](./itinerary-item-comments-and-reactions.md) |
+| `trip-detail-user-name-and-bookable-stays` | DONE | `apps/web/tripsense`, `services/user-service`, `services/trip-service` | [Docs](./trip-detail-user-name-and-bookable-stays.md) |
 | `recommendation-feedback-batching-and-deduplication` | IMPLEMENTING; code and automated checks complete, manual before/after evidence pending | `services/recommendation-service`, `apps/web/tripsense`, `services/api-gateway`; Recommendation PostgreSQL | [Docs](./recommendation-feedback-batching-and-deduplication.md) |
 | `recommendation-indexing-before-after-demo` | WAITING_FOR_APPROVAL | `services/place-service`, `services/recommendation-service`; local benchmark/demo tooling | [Docs](./recommendation-indexing-before-after-demo.md) |
 | `hotel-request-confirm-without-payos` | DONE | `services/trip-service`, `apps/web/tripsense` | [Docs](./hotel-request-confirm-without-payos.md) |

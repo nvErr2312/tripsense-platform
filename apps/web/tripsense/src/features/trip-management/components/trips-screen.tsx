@@ -606,7 +606,7 @@ function TripPoster({
 
   const dateOrDurationSubtitle = isUnscheduled
     ? `${destination} · ${durationLabel}`
-    : `${destination} · ${formatShortRange(trip.startDate, trip.endDate)}`;
+    : `${destination} · ${formatShortRange(trip.startDate, trip.endDate, locale)}`;
 
   return (
     <article className="group relative aspect-[16/10] sm:aspect-[4/3] w-full overflow-hidden rounded-3xl bg-muted shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5">

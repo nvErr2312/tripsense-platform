@@ -2,17 +2,13 @@
 
 import * as React from "react";
 import {
-  AlertTriangle,
+  Flame,
+  HeartPulse,
   PhoneCall,
   Shield,
   ShieldAlert,
-  SunMedium,
-  HeartPulse,
-  Flame,
-  Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -23,23 +19,70 @@ import {
 import { useTranslation } from "@/i18n";
 
 const EMERGENCY_HOTLINES = [
-  { number: "113", label: "Cảnh sát phản ứng nhanh", icon: ShieldAlert, color: "text-blue-600 bg-blue-500/10 border-blue-500/20" },
-  { number: "115", label: "Cấp cứu y tế", icon: HeartPulse, color: "text-red-600 bg-red-500/10 border-red-500/20" },
-  { number: "114", label: "Cứu nạn & Cứu hỏa", icon: Flame, color: "text-amber-600 bg-amber-500/10 border-amber-500/20" },
-];
+  {
+    number: "113",
+    labelKey: "trip.safety.emergencyPolice",
+    icon: ShieldAlert,
+    color: "text-blue-600 bg-blue-500/10 border-blue-500/20",
+  },
+  {
+    number: "115",
+    labelKey: "trip.safety.emergencyMedical",
+    icon: HeartPulse,
+    color: "text-red-600 bg-red-500/10 border-red-500/20",
+  },
+  {
+    number: "114",
+    labelKey: "trip.safety.emergencyFire",
+    icon: Flame,
+    color: "text-amber-600 bg-amber-500/10 border-amber-500/20",
+  },
+] as const;
 
 const TOURIST_SUPPORT_LINES = [
-  { city: "Đà Nẵng", phone: "0236.3550.111", desc: "Trung tâm Hỗ trợ Du khách Đà Nẵng (24/7)" },
-  { city: "Hà Nội", phone: "024.3825.2222", desc: "Tổng đài Thông tin & Trợ giúp Du lịch Hà Nội" },
-  { city: "TP. Hồ Chí Minh", phone: "1022", desc: "Tổng đài Tiếp nhận phản ánh du khách (nhánh 8)" },
-  { city: "Khánh Hòa", phone: "0258.3528.000", desc: "Đường dây nóng Hỗ trợ du lịch Nha Trang" },
-];
+  {
+    id: "danang",
+    cityKey: "trip.safety.cityDaNang",
+    phone: "0236.3550.111",
+    descKey: "trip.safety.cityDaNangDesc",
+  },
+  {
+    id: "hanoi",
+    cityKey: "trip.safety.cityHanoi",
+    phone: "024.3825.2222",
+    descKey: "trip.safety.cityHanoiDesc",
+  },
+  {
+    id: "hcmc",
+    cityKey: "trip.safety.cityHcmc",
+    phone: "1022",
+    descKey: "trip.safety.cityHcmcDesc",
+  },
+  {
+    id: "khanhhoa",
+    cityKey: "trip.safety.cityKhanhHoa",
+    phone: "0258.3528.000",
+    descKey: "trip.safety.cityKhanhHoaDesc",
+  },
+] as const;
 
 const SAFETY_TIPS = [
-  { title: "Bảo quản tài sản cá nhân", desc: "Để hộ chiếu và giấy tờ gốc tại két an toàn khách sạn, mang theo bản sao hoặc ảnh chụp trên điện thoại." },
-  { title: "An toàn giao thông & Di chuyển", desc: "Ưu tiên đặt xe qua các ứng dụng gọi xe có biển số và giá cước hiển thị minh bạch." },
-  { title: "Lưu ý thời tiết & Biển", desc: "Luôn chú ý cờ báo động tại các bãi biển (cờ đỏ: cấm tắm) và kiểm tra dự báo mưa bão theo mùa." },
-];
+  {
+    id: "belongings",
+    titleKey: "trip.safety.tipBelongingsTitle",
+    descKey: "trip.safety.tipBelongingsDesc",
+  },
+  {
+    id: "transport",
+    titleKey: "trip.safety.tipTransportTitle",
+    descKey: "trip.safety.tipTransportDesc",
+  },
+  {
+    id: "weather",
+    titleKey: "trip.safety.tipWeatherTitle",
+    descKey: "trip.safety.tipWeatherDesc",
+  },
+] as const;
 
 export function TripSafetyGuideModal({
   open,
@@ -59,11 +102,11 @@ export function TripSafetyGuideModal({
           <div className="flex items-center gap-2">
             <Shield className="h-5 w-5 text-primary" />
             <DialogTitle className="text-lg font-bold">
-              {t("trip.safetyTitle", { defaultValue: "Cẩm nang An toàn & Số khẩn cấp" })}
+              {t("trip.safetyTitle")}
             </DialogTitle>
           </div>
           <DialogDescription className="text-xs">
-            {t("trip.safetyDesc", { defaultValue: "Thông tin liên hệ khẩn cấp và lưu ý an toàn cho chuyến đi đến" })} {destination}.
+            {t("trip.safetyDesc")} {destination}.
           </DialogDescription>
         </DialogHeader>
 
@@ -71,7 +114,7 @@ export function TripSafetyGuideModal({
           {/* Emergency Hotlines */}
           <div className="space-y-2.5">
             <h4 className="font-bold uppercase tracking-wider text-muted-foreground text-micro">
-              {t("trip.nationalEmergency", { defaultValue: "Số điện thoại khẩn cấp quốc gia" })}
+              {t("trip.nationalEmergency")}
             </h4>
             <div className="grid grid-cols-3 gap-2.5">
               {EMERGENCY_HOTLINES.map((item) => {
@@ -83,8 +126,12 @@ export function TripSafetyGuideModal({
                     className={`flex flex-col items-center justify-center p-3 rounded-2xl border text-center transition-all hover:scale-[1.02] shadow-2xs ${item.color}`}
                   >
                     <Icon className="h-5 w-5 mb-1" />
-                    <span className="text-base font-bold font-mono">{item.number}</span>
-                    <span className="text-[11px] leading-tight mt-0.5 font-medium">{item.label}</span>
+                    <span className="text-base font-bold font-mono">
+                      {item.number}
+                    </span>
+                    <span className="text-micro leading-tight mt-0.5 font-medium">
+                      {t(item.labelKey)}
+                    </span>
                   </a>
                 );
               })}
@@ -94,17 +141,21 @@ export function TripSafetyGuideModal({
           {/* Local Tourist Support */}
           <div className="space-y-2">
             <h4 className="font-bold uppercase tracking-wider text-muted-foreground text-micro">
-              {t("trip.touristHotlines", { defaultValue: "Đường dây nóng hỗ trợ du khách" })}
+              {t("trip.touristHotlines")}
             </h4>
             <div className="space-y-1.5">
               {TOURIST_SUPPORT_LINES.map((item) => (
                 <div
-                  key={item.city}
+                  key={item.id}
                   className="flex items-center justify-between p-2.5 rounded-xl border border-border/60 bg-card"
                 >
                   <div>
-                    <span className="font-bold text-foreground mr-1.5">{item.city}:</span>
-                    <span className="text-muted-foreground text-micro">{item.desc}</span>
+                    <span className="font-bold text-foreground mr-1.5">
+                      {t(item.cityKey)}:
+                    </span>
+                    <span className="text-muted-foreground text-micro">
+                      {t(item.descKey)}
+                    </span>
                   </div>
                   <a
                     href={`tel:${item.phone.replace(/[^0-9]/g, "")}`}
@@ -121,13 +172,20 @@ export function TripSafetyGuideModal({
           {/* Practical safety tips */}
           <div className="space-y-2 pt-1 border-t border-border/50">
             <h4 className="font-bold uppercase tracking-wider text-muted-foreground text-micro">
-              {t("trip.safetyTipsTitle", { defaultValue: "Lưu ý an toàn quan trọng" })}
+              {t("trip.safetyTipsTitle")}
             </h4>
             <div className="space-y-2">
-              {SAFETY_TIPS.map((tip, idx) => (
-                <div key={idx} className="p-3 rounded-xl bg-muted/40 border border-border/40 space-y-0.5">
-                  <p className="font-semibold text-foreground text-xs">{tip.title}</p>
-                  <p className="text-muted-foreground text-micro leading-relaxed">{tip.desc}</p>
+              {SAFETY_TIPS.map((tip) => (
+                <div
+                  key={tip.id}
+                  className="p-3 rounded-xl bg-muted/40 border border-border/40 space-y-0.5"
+                >
+                  <p className="font-semibold text-foreground text-xs">
+                    {t(tip.titleKey)}
+                  </p>
+                  <p className="text-muted-foreground text-micro leading-relaxed">
+                    {t(tip.descKey)}
+                  </p>
                 </div>
               ))}
             </div>
@@ -135,8 +193,12 @@ export function TripSafetyGuideModal({
         </div>
 
         <div className="pt-2 border-t border-border/50 flex justify-end">
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-            {t("common.close", { defaultValue: "Đóng" })}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onOpenChange(false)}
+          >
+            {t("common.close")}
           </Button>
         </div>
       </DialogContent>

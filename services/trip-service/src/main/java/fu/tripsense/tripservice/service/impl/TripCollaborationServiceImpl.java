@@ -1,6 +1,8 @@
 package fu.tripsense.tripservice.service.impl;
 
 import fu.tripsense.tripservice.client.TripInvitationEmailClient;
+import fu.tripsense.tripservice.client.UserPublicProfileClient;
+import fu.tripsense.tripservice.client.UserPublicProfileClient.PublicProfileSummary;
 import fu.tripsense.tripservice.dto.request.InviteTripMemberRequest;
 import fu.tripsense.tripservice.dto.request.UpdateMemberRoleRequest;
 import fu.tripsense.tripservice.dto.response.TripCollaborationSummaryResponse;
@@ -26,14 +28,13 @@ import fu.tripsense.tripservice.service.TripCollaborationService;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class TripCollaborationServiceImpl implements TripCollaborationService {
 
@@ -44,6 +45,38 @@ public class TripCollaborationServiceImpl implements TripCollaborationService {
   private final TripInvitationRepository tripInvitationRepository;
   private final CollaborationChangeService collaborationChangeService;
   private final TripInvitationEmailClient invitationEmailClient;
+  private final UserPublicProfileClient userPublicProfileClient;
+
+  public TripCollaborationServiceImpl(
+      TripRepository tripRepository,
+      TripMemberRepository tripMemberRepository,
+      TripInvitationRepository tripInvitationRepository,
+      CollaborationChangeService collaborationChangeService,
+      TripInvitationEmailClient invitationEmailClient) {
+    this(
+        tripRepository,
+        tripMemberRepository,
+        tripInvitationRepository,
+        collaborationChangeService,
+        invitationEmailClient,
+        null);
+  }
+
+  @Autowired
+  public TripCollaborationServiceImpl(
+      TripRepository tripRepository,
+      TripMemberRepository tripMemberRepository,
+      TripInvitationRepository tripInvitationRepository,
+      CollaborationChangeService collaborationChangeService,
+      TripInvitationEmailClient invitationEmailClient,
+      UserPublicProfileClient userPublicProfileClient) {
+    this.tripRepository = tripRepository;
+    this.tripMemberRepository = tripMemberRepository;
+    this.tripInvitationRepository = tripInvitationRepository;
+    this.collaborationChangeService = collaborationChangeService;
+    this.invitationEmailClient = invitationEmailClient;
+    this.userPublicProfileClient = userPublicProfileClient;
+  }
 
   @Override
   @Transactional(readOnly = true)
@@ -215,7 +248,7 @@ public class TripCollaborationServiceImpl implements TripCollaborationService {
 
     ensureOwnerMembership(trip);
 
-    return tripMemberRepository.findByTripId(tripId).stream().map(this::toMemberResponse).toList();
+    return toMemberResponses(tripMemberRepository.findByTripId(tripId));
   }
 
   @Override
@@ -226,8 +259,7 @@ public class TripCollaborationServiceImpl implements TripCollaborationService {
 
     ensureOwnerMembership(trip);
 
-    List<TripMemberResponse> members =
-        tripMemberRepository.findByTripId(tripId).stream().map(this::toMemberResponse).toList();
+    List<TripMemberResponse> members = toMemberResponses(tripMemberRepository.findByTripId(tripId));
 
     List<TripInvitationResponse> pendingInvites =
         tripInvitationRepository
@@ -546,13 +578,35 @@ public class TripCollaborationServiceImpl implements TripCollaborationService {
   }
 
   private TripMemberResponse toMemberResponse(TripMember member) {
-    return TripMemberResponse.builder()
-        .id(member.getId())
-        .tripId(member.getTrip().getId())
-        .userId(member.getUserId())
-        .role(member.getRole())
-        .joinedAt(member.getJoinedAt())
-        .build();
+    return toMemberResponses(List.of(member)).getFirst();
+  }
+
+  private List<TripMemberResponse> toMemberResponses(List<TripMember> members) {
+    if (members == null || members.isEmpty()) {
+      return List.of();
+    }
+    Map<UUID, PublicProfileSummary> profilesByUserId = Collections.emptyMap();
+    if (userPublicProfileClient != null) {
+      List<UUID> userIds =
+          members.stream().map(TripMember::getUserId).filter(Objects::nonNull).distinct().toList();
+      profilesByUserId = userPublicProfileClient.fetchPublicProfiles(userIds);
+    }
+    Map<UUID, PublicProfileSummary> resolvedProfiles = profilesByUserId;
+    return members.stream()
+        .map(
+            member -> {
+              PublicProfileSummary profile = resolvedProfiles.get(member.getUserId());
+              return TripMemberResponse.builder()
+                  .id(member.getId())
+                  .tripId(member.getTrip().getId())
+                  .userId(member.getUserId())
+                  .displayName(profile != null ? profile.displayName() : null)
+                  .avatarUrl(profile != null ? profile.avatarUrl() : null)
+                  .role(member.getRole())
+                  .joinedAt(member.getJoinedAt())
+                  .build();
+            })
+        .toList();
   }
 
   private TripInvitationResponse toInvitationResponse(TripInvitation inv, Trip trip) {

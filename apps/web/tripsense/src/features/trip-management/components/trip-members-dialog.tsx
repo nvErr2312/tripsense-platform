@@ -21,10 +21,13 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from '@/i18n';
+import { getDisplayInitials, resolveUserDisplayName } from '@/features/auth/utils/user-display';
 import { useTripCollaboration } from '../hooks/use-trip-collaboration';
 import type { TripMemberRole } from '../types/collaboration';
 
@@ -41,6 +44,7 @@ export function TripMembersDialog({
   tripId,
   tripName,
 }: TripMembersDialogProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const {
     members,
@@ -168,66 +172,75 @@ export function TripMembersDialog({
           {/* Tab 1: Members (TF-79, TF-80, TF-81) */}
           <TabsContent value="members" className="mt-4 space-y-4">
             <div className="max-h-[300px] overflow-y-auto space-y-2 pr-1">
-              {members.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between rounded-2xl border border-border bg-card p-3 shadow-2xs transition-all hover:bg-muted/30"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">
-                      {m.displayName
-                        ? m.displayName.charAt(0).toUpperCase()
-                        : m.email
-                          ? m.email.charAt(0).toUpperCase()
-                          : 'U'}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-bold text-sm truncate">
-                        {m.displayName || m.email || `User (${m.userId.substring(0, 8)})`}
-                      </p>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        {m.role === 'OWNER' && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-400">
-                            <Crown className="h-3 w-3" /> Owner
-                          </span>
-                        )}
-                        {m.role === 'EDITOR' && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2 py-0.5 text-xs font-bold text-blue-600 dark:text-blue-400">
-                            <Shield className="h-3 w-3" /> Editor
-                          </span>
-                        )}
-                        {m.role === 'VIEWER' && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">
-                            Viewer
-                          </span>
-                        )}
+              {members.map((m) => {
+                const memberName = resolveUserDisplayName(
+                  { displayName: m.displayName },
+                  t('trip.memberFallback'),
+                );
+                const memberInitial = getDisplayInitials(
+                  { displayName: m.displayName },
+                  'T',
+                ).charAt(0);
+                return (
+                  <div
+                    key={m.id}
+                    className="flex items-center justify-between rounded-2xl border border-border bg-card p-3 shadow-2xs transition-all hover:bg-muted/30"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Avatar className="h-10 w-10 shrink-0">
+                        <AvatarImage src={m.avatarUrl} alt={memberName} />
+                        <AvatarFallback className="bg-primary/10 text-primary font-bold text-sm">
+                          {memberInitial}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm truncate">
+                          {memberName}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          {m.role === 'OWNER' && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-400">
+                              <Crown className="h-3 w-3" /> Owner
+                            </span>
+                          )}
+                          {m.role === 'EDITOR' && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2 py-0.5 text-xs font-bold text-blue-600 dark:text-blue-400">
+                              <Shield className="h-3 w-3" /> Editor
+                            </span>
+                          )}
+                          {m.role === 'VIEWER' && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">
+                              Viewer
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Actions (TF-80: Kick Member) */}
-                  <div className="flex items-center gap-2">
-                    {isOwner && m.role !== 'OWNER' && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-destructive hover:bg-destructive/10 rounded-full"
-                        onClick={() =>
-                          setConfirmAction({
-                            type: 'REMOVE',
-                            memberId: m.id,
-                            memberName: m.displayName || m.email || 'this member',
-                          })
-                        }
-                        disabled={isRemovingMember}
-                        title="Remove member"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    )}
+                    {/* Actions (TF-80: Kick Member) */}
+                    <div className="flex items-center gap-2">
+                      {isOwner && m.role !== 'OWNER' && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive hover:bg-destructive/10 rounded-full"
+                          onClick={() =>
+                            setConfirmAction({
+                              type: 'REMOVE',
+                              memberId: m.id,
+                              memberName,
+                            })
+                          }
+                          disabled={isRemovingMember}
+                          title="Remove member"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {actionError && (

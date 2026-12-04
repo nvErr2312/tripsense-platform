@@ -11,6 +11,7 @@ public record PublicHotelListingDto(
     String displayName,
     String address,
     String destination,
+    String placeId,
     String checkInTime,
     String checkOutTime,
     String publicEmail,

@@ -16,6 +16,7 @@ import { Suggestion } from "../ai-elements/suggestion";
 import { CheckCircle2, Clock, User as UserIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuthStore } from "@/features/auth";
+import { getDisplayInitials, resolveUserDisplayName } from "@/features/auth/utils/user-display";
 import { useTranslation } from "@/i18n";
 
 import {
@@ -285,12 +286,8 @@ const PurePreviewMessage = ({
 
   const authUser = useAuthStore((state) => state.user);
   const displayAvatar = authUser?.avatar;
-  const displayName = authUser?.name || authUser?.email || "User";
-  const initials = authUser?.name
-    ? authUser.name.slice(0, 2).toUpperCase()
-    : authUser?.email
-    ? authUser.email.slice(0, 2).toUpperCase()
-    : "TS";
+  const displayName = resolveUserDisplayName(authUser, t("common.guestUser"));
+  const initials = getDisplayInitials(authUser, "TS");
 
   // Group parts into deterministic slots:
   // 1) weather -> 2) AI text intro & tips -> 3) itinerary proposal -> 4) mutation confirmations -> 5) intake card -> 6) suggested place carousel

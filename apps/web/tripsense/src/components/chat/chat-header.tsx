@@ -124,26 +124,27 @@ export function ChatHeader({
   if (tripPreferences?.budget && typeof tripPreferences.budget === "object") {
     budgetLabel =
       tripPreferences.budget.mode === "FLEXIBLE"
-        ? "Flexible"
+        ? t("aiPlanner.intake.budgetFlexible")
         : typeof tripPreferences.budget.amount === "number"
-        ? new Intl.NumberFormat(undefined, {
+        ? new Intl.NumberFormat(locale === "vi" ? "vi-VN" : "en-US", {
             style: "currency",
             currency: tripPreferences.budget.currency || "VND",
             maximumFractionDigits: 0,
           }).format(tripPreferences.budget.amount)
         : t("trip.budget");
-  } else if (
-    typeof tripPreferences?.budget === "string" &&
-    tripPreferences.budget !== "any"
-  ) {
-    const budgetMap = {
-      budget: "$",
-      sensible: "$$",
-      upscale: "$$$",
-      luxury: "$$$$",
-    };
-    budgetLabel =
-      budgetMap[tripPreferences.budget as keyof typeof budgetMap] || t("trip.budget");
+  } else if (typeof tripPreferences?.budget === "string") {
+    if (tripPreferences.budget === "any") {
+      budgetLabel = t("aiPlanner.intake.budgetFlexible");
+    } else {
+      const budgetMap = {
+        budget: "$",
+        sensible: "$$",
+        upscale: "$$$",
+        luxury: "$$$$",
+      };
+      budgetLabel =
+        budgetMap[tripPreferences.budget as keyof typeof budgetMap] || t("trip.budget");
+    }
   }
 
   return (
@@ -222,7 +223,7 @@ export function ChatHeader({
             type="button"
             onClick={onOpenBudget}
             className={`px-3.5 py-1 hover:text-foreground transition-colors font-medium cursor-pointer ${
-              tripPreferences?.budget && tripPreferences.budget !== "any" ? "text-foreground font-semibold" : ""
+              tripPreferences?.budget ? "text-foreground font-semibold" : ""
             }`}
           >
             {budgetLabel}

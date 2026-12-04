@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth, useChangePassword } from "@/features/auth";
+import { resolveUserDisplayName } from "@/features/auth/utils/user-display";
 import { useUserProfile, useUpdateProfile } from "@/features/profile";
 import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -254,7 +255,10 @@ function ProfileSettingsPanel() {
           </div>
           <div>
             <p className="text-xs font-bold text-foreground">
-              @{user?.email ? user.email.split("@")[0] : "user"}
+              {resolveUserDisplayName(
+                { displayName: profile?.displayName, name: user?.name },
+                t("common.guestUser"),
+              )}
             </p>
             <p className="text-micro text-muted-foreground">
               {profile?.email || user?.email}

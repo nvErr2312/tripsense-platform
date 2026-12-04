@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import {
   ArrowDown,
   ArrowUp,
@@ -39,8 +38,10 @@ import { Switch } from "@/components/ui/switch";
 import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useAuthStore } from "@/features/auth/store/use-auth-store";
 import type {
   ItineraryDayResponse,
+  ItineraryItemEngagementSummary,
   ItineraryItemResponse,
   ItineraryResponse,
   TripResponse,
@@ -57,6 +58,11 @@ import {
   resolveInstantPhoto,
   useItineraryPlacePhotos,
 } from "../hooks/use-itinerary-place-photos";
+import { useBookableTripStays } from "../hooks/use-bookable-trip-stays";
+import { useTripItemEngagement } from "../hooks/use-trip-item-engagement";
+import { ItineraryItemEngagement } from "./itinerary-item-engagement";
+import { HotelReservationDialog } from "@/features/partner/components/hotel-reservation-dialog";
+import type { PublicHotelListingDto } from "@/features/partner/types";
 
 export interface UpdateItemTimePayload {
   startTime: string | null;
@@ -73,6 +79,8 @@ export interface MindtripItineraryViewProps {
   dayThemes?: Record<number, string>;
   knownPlacePhotos?: Record<string, string>;
   photoUrls?: Record<string, string>;
+  bookableHotelsByItemId?: Record<string, PublicHotelListingDto>;
+  initialEngagement?: Record<string, ItineraryItemEngagementSummary>;
   selectedItemId?: string | null;
   showIdeasSection?: boolean;
   showInspirationBanner?: boolean;
@@ -205,18 +213,34 @@ function getItemCategoryIcon(type: string, title?: string) {
   return <MapPin className="size-3.5 text-rose-500 shrink-0" />;
 }
 
-function isHotelStop(item: ItineraryItemResponse): boolean {
-  const lower = (item.title || "").toLowerCase();
-  return (
-    item.type === "HOTEL" ||
-    lower.includes("hotel") ||
-    lower.includes("khách sạn") ||
-    lower.includes("resort")
-  );
+function addOneDayIso(isoDate: string): string | undefined {
+  const parts = isoDate.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
+    return undefined;
+  }
+  const next = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + 1));
+  return next.toISOString().slice(0, 10);
 }
 
-function isBookableStop(item: ItineraryItemResponse): boolean {
-  return isHotelStop(item) || item.type === "MEAL" || item.type === "ACTIVITY";
+function computeDefaultStayDates(
+  trip: TripResponse,
+  day?: ItineraryDayResponse,
+): { checkIn?: string; checkOut?: string } {
+  const rawCheckIn = day?.date || trip.startDate;
+  const checkIn =
+    typeof rawCheckIn === "string" && rawCheckIn.length >= 10
+      ? rawCheckIn.slice(0, 10)
+      : undefined;
+  if (!checkIn) {
+    return {};
+  }
+  const tripEnd =
+    typeof trip.endDate === "string" && trip.endDate.length >= 10
+      ? trip.endDate.slice(0, 10)
+      : undefined;
+  const checkOut =
+    tripEnd && tripEnd > checkIn ? tripEnd : addOneDayIso(checkIn);
+  return { checkIn, checkOut };
 }
 
 function formatDayDateHeader(dateStr: string, locale: string): string {
@@ -471,6 +495,8 @@ export function MindtripItineraryView({
   dayThemes,
   knownPlacePhotos,
   photoUrls: externalPhotoUrls,
+  bookableHotelsByItemId: externalBookableHotels,
+  initialEngagement,
   selectedItemId,
   showIdeasSection = true,
   showInspirationBanner: showInspirationBannerProp = false,
@@ -493,7 +519,12 @@ export function MindtripItineraryView({
   className,
 }: MindtripItineraryViewProps) {
   const { locale, t } = useTranslation();
+  const currentUser = useAuthStore((state) => state.user);
   const canEdit = canEditProp ?? itinerary?.capabilities?.canEdit !== false;
+  const isTripOwner = Boolean(
+    itinerary?.capabilities?.canManageMembers ||
+      (currentUser?.id && trip.ownerId === currentUser.id),
+  );
 
   const internalPhotoUrls = useItineraryPlacePhotos({
     tripId: externalPhotoUrls ? null : trip.id,
@@ -502,6 +533,52 @@ export function MindtripItineraryView({
     knownPlacePhotos,
   });
   const resolvedPhotoUrls = externalPhotoUrls ?? internalPhotoUrls;
+  const internalBookableHotels = useBookableTripStays({
+    tripId: externalBookableHotels ? null : trip.id,
+    revision: itinerary?.revision ?? null,
+    enabled: Boolean(itinerary?.days?.length),
+  });
+  const resolvedBookableHotels =
+    externalBookableHotels ?? internalBookableHotels;
+
+  const engagement = useTripItemEngagement({
+    tripId: initialEngagement ? null : trip.id,
+    revision: itinerary?.revision ?? null,
+    currentUserId: currentUser?.id ?? null,
+    isTripOwner,
+    enabled: Boolean(itinerary?.days?.length),
+  });
+  const resolvedEngagementSummaries =
+    initialEngagement ?? engagement.summariesByItemId;
+
+  const [expandedCommentItemIds, setExpandedCommentItemIds] = React.useState<
+    Record<string, boolean>
+  >({});
+  const [commentFocusedItemId, setCommentFocusedItemId] = React.useState<
+    string | null
+  >(null);
+
+  const toggleCommentThread = React.useCallback(
+    (itemId: string) => {
+      setExpandedCommentItemIds((prev) => {
+        const nextOpen = !prev[itemId];
+        if (nextOpen) {
+          engagement.ensureCommentsLoaded(itemId);
+        }
+        return {
+          ...prev,
+          [itemId]: nextOpen,
+        };
+      });
+    },
+    [engagement],
+  );
+
+  const [bookingState, setBookingState] = React.useState<{
+    hotel: PublicHotelListingDto;
+    checkIn?: string;
+    checkOut?: string;
+  } | null>(null);
 
   const [isIdeasSectionOpen, setIsIdeasSectionOpen] = React.useState(true);
   const [showDistances, setShowDistances] = React.useState(true);
@@ -989,8 +1066,7 @@ export function MindtripItineraryView({
                               dragOverTarget?.dayId === day.id &&
                               dragOverTarget?.itemId === item.id &&
                               dragState?.itemId !== item.id;
-                            const hotelStop = isHotelStop(item);
-                            const showBookCta = isBookableStop(item);
+                            const bookableHotel = resolvedBookableHotels[item.id];
 
                             const timeBadgeButton = canEdit && onUpdateItemTime ? (
                               <InlineTimeEditorPopover
@@ -1029,12 +1105,23 @@ export function MindtripItineraryView({
                               </div>
                             ) : null;
 
+                            const isCommentExpanded = Boolean(
+                              expandedCommentItemIds[item.id],
+                            );
+                            const isCardDraggable =
+                              canReorderDay &&
+                              !isCommentExpanded &&
+                              commentFocusedItemId !== item.id;
+
                             return (
                               <React.Fragment key={item.id}>
                                 <div
-                                  draggable={canReorderDay}
+                                  draggable={isCardDraggable}
                                   onDragStart={(e) => {
-                                    if (!canReorderDay) return;
+                                    if (!isCardDraggable) {
+                                      e.preventDefault();
+                                      return;
+                                    }
                                     setDragState({ dayId: day.id, itemId: item.id });
                                     e.dataTransfer.effectAllowed = "move";
                                     e.dataTransfer.setData("text/plain", item.id);
@@ -1062,14 +1149,15 @@ export function MindtripItineraryView({
                                   }}
                                   onClick={() => onSelectItem?.(item)}
                                   className={cn(
-                                    "group relative flex items-center justify-between gap-3 rounded-2xl border border-border/75 bg-card p-3 transition-all duration-200 hover:border-border hover:shadow-xs",
+                                    "group relative flex flex-col rounded-2xl border border-border/75 bg-card p-3 transition-all duration-200 hover:border-border hover:shadow-xs",
                                     isSelected && "border-primary/70 ring-2 ring-primary/20",
                                     isDragging && "opacity-50",
                                     isDropTarget && "border-t-2 border-t-primary ring-1 ring-primary/30",
                                     !showDistances && idx > 0 && "mt-2.5",
                                   )}
                                 >
-                                  {/* Left: Drag Handle + Thumbnail + Info */}
+                                  <div className="flex items-center justify-between gap-3">
+                                    {/* Left: Drag Handle + Thumbnail + Info */}
                                   <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
                                     {canReorderDay && (
                                       <div
@@ -1148,39 +1236,24 @@ export function MindtripItineraryView({
                                     </div>
                                   </div>
 
-                                  {/* Right: Book Pill CTA + Actions Menu */}
+                                  {/* Right: Strict Partner Hotel Book Pill CTA + Actions Menu */}
                                   <div className="flex items-center gap-1.5 shrink-0">
-                                    {showBookCta &&
-                                      (hotelStop ? (
-                                        <Link
-                                          href={`/hotels?q=${encodeURIComponent(item.placeNameSnapshot || item.title)}`}
-                                          onClick={(e) => e.stopPropagation()}
-                                          className="inline-flex h-8 items-center gap-1 rounded-full bg-foreground px-3.5 text-xs font-semibold text-background hover:bg-foreground/90 transition-colors cursor-pointer"
-                                        >
-                                          <span>{t("trip.bookAction")}</span>
-                                          <ExternalLink className="size-3" />
-                                        </Link>
-                                      ) : onOpenPlaceDetail ? (
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            onOpenPlaceDetail(item, photoUrl);
-                                          }}
-                                          className="hidden sm:inline-flex h-8 items-center gap-1 rounded-full bg-foreground px-3.5 text-xs font-semibold text-background hover:bg-foreground/90 transition-colors cursor-pointer"
-                                        >
-                                          <span>{t("trip.bookAction")}</span>
-                                        </button>
-                                      ) : (
-                                        <Link
-                                          href={`/services?q=${encodeURIComponent(item.placeNameSnapshot || item.title)}`}
-                                          onClick={(e) => e.stopPropagation()}
-                                          className="hidden sm:inline-flex h-8 items-center gap-1 rounded-full bg-foreground px-3.5 text-xs font-semibold text-background hover:bg-foreground/90 transition-colors cursor-pointer"
-                                        >
-                                          <span>{t("trip.bookAction")}</span>
-                                          <ExternalLink className="size-3" />
-                                        </Link>
-                                      ))}
+                                    {bookableHotel ? (
+                                      <button
+                                        type="button"
+                                        data-testid={`book-stay-cta-${item.id}`}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setBookingState({
+                                            hotel: bookableHotel,
+                                            ...computeDefaultStayDates(trip, day),
+                                          });
+                                        }}
+                                        className="inline-flex h-8 items-center gap-1 rounded-full bg-foreground px-3.5 text-xs font-semibold text-background hover:bg-foreground/90 transition-colors cursor-pointer"
+                                      >
+                                        <span>{t("trip.bookAction")}</span>
+                                      </button>
+                                    ) : null}
 
                                     <DropdownMenu>
                                       <DropdownMenuTrigger asChild>
@@ -1287,6 +1360,31 @@ export function MindtripItineraryView({
                                       </DropdownMenuContent>
                                     </DropdownMenu>
                                   </div>
+                                  </div>
+
+                                  <ItineraryItemEngagement
+                                    itemId={item.id}
+                                    summary={resolvedEngagementSummaries[item.id]}
+                                    thread={engagement.getThread(item.id)}
+                                    expanded={isCommentExpanded}
+                                    onToggleExpand={() => toggleCommentThread(item.id)}
+                                    onToggleReaction={(reactionType) =>
+                                      void engagement.toggleReaction(item.id, reactionType)
+                                    }
+                                    onLoadMore={() => engagement.loadMoreComments(item.id)}
+                                    onCreateComment={(content) =>
+                                      engagement.addComment(item.id, content)
+                                    }
+                                    onEditComment={(commentId, content) =>
+                                      engagement.editComment(item.id, commentId, content)
+                                    }
+                                    onDeleteComment={(commentId) =>
+                                      engagement.removeComment(item.id, commentId)
+                                    }
+                                    onInteractiveFocusChange={(focused) =>
+                                      setCommentFocusedItemId(focused ? item.id : null)
+                                    }
+                                  />
                                 </div>
 
                                 {/* Dashed Distance Connector */}
@@ -1353,6 +1451,21 @@ export function MindtripItineraryView({
           </div>
         ) : null}
       </div>
+      {bookingState ? (
+        <HotelReservationDialog
+          key={`${bookingState.hotel.id}-${bookingState.checkIn ?? ""}-${bookingState.checkOut ?? ""}`}
+          hotel={bookingState.hotel}
+          open={true}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) {
+              setBookingState(null);
+            }
+          }}
+          defaultCheckIn={bookingState.checkIn}
+          defaultCheckOut={bookingState.checkOut}
+          defaultGuests={Math.max(1, trip.travelerCount || 2)}
+        />
+      ) : null}
     </div>
   );
 }

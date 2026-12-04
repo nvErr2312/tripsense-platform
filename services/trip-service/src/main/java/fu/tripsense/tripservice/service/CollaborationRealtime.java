@@ -2,6 +2,7 @@ package fu.tripsense.tripservice.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fu.tripsense.tripservice.dto.response.CollaborationChangeEventResponse;
+import fu.tripsense.tripservice.dto.response.TripItemEngagementEventResponse;
 import fu.tripsense.tripservice.entity.CollaborationChangeEvent;
 import fu.tripsense.tripservice.exception.EventCursorExpiredException;
 import fu.tripsense.tripservice.exception.NotFoundException;
@@ -37,6 +38,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @Slf4j
 public class CollaborationRealtime implements MessageListener {
   static final String CHANNEL = "tripsense:trip-collaboration:events";
+  static final String ENGAGEMENT_PREFIX = "engagement:";
   private static final int MAX_REPLAY = 500;
   private static final int MAX_USER_TRIP_SESSIONS = 3;
 
@@ -110,7 +112,7 @@ public class CollaborationRealtime implements MessageListener {
   }
 
   public void afterCommit(UUID eventId) {
-    Runnable publish =
+    runAfterCommit(
         () -> {
           try {
             redis.convertAndSend(CHANNEL, eventId.toString());
@@ -118,25 +120,53 @@ public class CollaborationRealtime implements MessageListener {
             eventRepository.findById(eventId).ifPresent(this::broadcast);
             log.warn("Collaboration fan-out unavailable; durable replay remains available");
           }
-        };
+        });
+  }
+
+  /** Publishes an item comment or reaction update after DB commit without altering revision. */
+  public void publishEngagementAfterCommit(TripItemEngagementEventResponse event) {
+    if (event == null) {
+      return;
+    }
+    runAfterCommit(
+        () -> {
+          try {
+            String message = ENGAGEMENT_PREFIX + objectMapper.writeValueAsString(event);
+            redis.convertAndSend(CHANNEL, message);
+          } catch (Exception exception) {
+            broadcastEngagement(event);
+            log.warn("Collaboration engagement Redis fan-out unavailable; broadcasting locally");
+          }
+        });
+  }
+
+  private void runAfterCommit(Runnable action) {
     if (TransactionSynchronizationManager.isSynchronizationActive()) {
       TransactionSynchronizationManager.registerSynchronization(
           new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-              publish.run();
+              action.run();
             }
           });
     } else {
-      publish.run();
+      action.run();
     }
   }
 
   @Override
   public void onMessage(Message message, byte[] pattern) {
     try {
-      UUID eventId =
-          UUID.fromString(new String(message.getBody(), java.nio.charset.StandardCharsets.UTF_8));
+      String raw = new String(message.getBody(), java.nio.charset.StandardCharsets.UTF_8);
+      if (raw.startsWith(ENGAGEMENT_PREFIX)) {
+        TripItemEngagementEventResponse engagement =
+            objectMapper.readValue(
+                raw.substring(ENGAGEMENT_PREFIX.length()),
+                TripItemEngagementEventResponse.class);
+        broadcastEngagement(engagement);
+        return;
+      }
+      UUID eventId = UUID.fromString(raw);
       eventRepository.findById(eventId).ifPresent(this::broadcast);
     } catch (Exception exception) {
       log.warn("Dropped malformed collaboration event notification");
@@ -157,6 +187,28 @@ public class CollaborationRealtime implements MessageListener {
     Set<Session> group = sessions.get(event.getTripId());
     if (group == null) return;
     group.forEach(session -> send(session, event));
+  }
+
+  private void broadcastEngagement(TripItemEngagementEventResponse event) {
+    Set<Session> group = sessions.get(event.tripId());
+    if (group == null) return;
+    group.forEach(session -> sendEngagement(session, event));
+  }
+
+  private void sendEngagement(Session session, TripItemEngagementEventResponse event) {
+    synchronized (session) {
+      try {
+        session
+            .emitter()
+            .send(
+                SseEmitter.event()
+                    .id(event.eventId().toString())
+                    .name("trip-engagement")
+                    .data(objectMapper.writeValueAsString(event)));
+      } catch (IOException exception) {
+        complete(session);
+      }
+    }
   }
 
   private void send(Session session, CollaborationChangeEvent event) {

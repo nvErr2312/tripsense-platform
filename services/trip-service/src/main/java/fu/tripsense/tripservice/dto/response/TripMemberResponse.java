@@ -7,4 +7,10 @@ import lombok.Builder;
 
 @Builder
 public record TripMemberResponse(
-    UUID id, UUID tripId, UUID userId, TripMemberRole role, Instant joinedAt) {}
+    UUID id,
+    UUID tripId,
+    UUID userId,
+    String displayName,
+    String avatarUrl,
+    TripMemberRole role,
+    Instant joinedAt) {}

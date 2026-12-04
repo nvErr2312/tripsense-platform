@@ -521,6 +521,7 @@ export interface PublicHotelListingDto {
   acceptingNew: boolean;
   badgeLabel?: string | null;
   propertyId?: string;
+  placeId?: string | null;
   hasDirectInventory: boolean;
   minPricePerNight?: number | null;
 }
