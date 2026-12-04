@@ -91,6 +91,10 @@ public class PublicHotelService {
     String destination = (String) snapshot.getOrDefault("destination", "Đà Nẵng");
     String address = (String) snapshot.getOrDefault("address", business.getDisplayName());
     String email = (String) snapshot.getOrDefault("email", "partner@tripsense.vn");
+    String placeId =
+        snapshot.get("placeId") instanceof String rawPlaceId && !rawPlaceId.isBlank()
+            ? rawPlaceId.trim()
+            : null;
 
     // Auto-provision or retrieve hotel_property
     UUID propertyId = ensureHotelProperty(business, destination, address, email);
@@ -137,6 +141,7 @@ public class PublicHotelService {
         .displayName(business.getDisplayName())
         .address(address)
         .destination(destination)
+        .placeId(placeId)
         .checkInTime(checkInTime)
         .checkOutTime(checkOutTime)
         .publicEmail(publicEmail)

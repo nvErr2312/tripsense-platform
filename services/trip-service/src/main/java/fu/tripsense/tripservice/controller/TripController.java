@@ -3,6 +3,7 @@ package fu.tripsense.tripservice.controller;
 import fu.tripsense.tripservice.dto.request.*;
 import fu.tripsense.tripservice.dto.response.*;
 import fu.tripsense.tripservice.enums.TripStatus;
+import fu.tripsense.tripservice.hotel.BookableTripStayService;
 import fu.tripsense.tripservice.security.CurrentUserProvider;
 import fu.tripsense.tripservice.service.CommunityTripImportService;
 import fu.tripsense.tripservice.service.ItineraryBatchService;
@@ -27,6 +28,7 @@ public class TripController {
   private final ItineraryBatchService itineraryBatchService;
   private final TripCollaborationService tripCollaborationService;
   private final CommunityTripImportService communityTripImportService;
+  private final BookableTripStayService bookableTripStayService;
 
   @PostMapping("/imports/community-shares/{postId}")
   public ResponseEntity<ApiResponse<ImportedTripResponse>> importCommunityShare(
@@ -106,6 +108,12 @@ public class TripController {
   @GetMapping("/{tripId}/itinerary")
   public ApiResponse<ItineraryResponse> getItinerary(@PathVariable UUID tripId) {
     return ApiResponse.success(tripService.getItinerary(currentUserProvider.userId(), tripId));
+  }
+
+  @GetMapping("/{tripId}/itinerary/bookable-stays")
+  public ApiResponse<BookableTripStaysResponse> getBookableStays(@PathVariable UUID tripId) {
+    return ApiResponse.success(
+        bookableTripStayService.getBookableStaysForTrip(currentUserProvider.userId(), tripId));
   }
 
   @GetMapping("/{tripId}/itinerary/days/{dayId}")

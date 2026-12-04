@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAuthStore } from "@/features/auth/store/use-auth-store";
+import { resolveUserDisplayName } from "@/features/auth/utils/user-display";
 import { chatApi } from "@/features/chat/services/chat-api";
 import { notifyBookingActivityChanged } from "@/features/reservations/services/reservations-activity-api";
 import { getSafeErrorMessage } from "@/services/error-sanitizer";
@@ -116,7 +117,10 @@ export function HotelReservationDialog({
   React.useEffect(() => {
     if (open && user) {
       if (!customerName) {
-        setCustomerName(user.name || (user.email ? user.email.split("@")[0] : ""));
+        const resolvedName = resolveUserDisplayName(user);
+        if (resolvedName) {
+          setCustomerName(resolvedName);
+        }
       }
       if (!customerEmail && user.email) {
         setCustomerEmail(user.email);

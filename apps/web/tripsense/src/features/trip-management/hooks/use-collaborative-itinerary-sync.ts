@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import { streamCollaborationEvents } from "../services/collaboration-events";
-import type { CollaborationChangeEvent } from "../types";
+import type {
+  CollaborationChangeEvent,
+  TripItemEngagementEvent,
+} from "../types";
 
 export type CollaborationConnectionState =
   | "connecting"
@@ -14,6 +17,7 @@ interface CollaborativeItinerarySyncOptions {
   revision: number;
   onRefresh: () => Promise<number | void>;
   onMemberChange?: () => void;
+  onEngagementEvent?: (event: TripItemEngagementEvent) => void;
 }
 
 const MEMBER_EVENT_TYPES = new Set([
@@ -28,11 +32,13 @@ export function useCollaborativeItinerarySync({
   revision,
   onRefresh,
   onMemberChange,
+  onEngagementEvent,
 }: CollaborativeItinerarySyncOptions): CollaborationConnectionState {
   const [state, setState] = React.useState<CollaborationConnectionState>("connecting");
   const revisionRef = React.useRef(revision);
   const refreshRef = React.useRef(onRefresh);
   const memberChangeRef = React.useRef(onMemberChange);
+  const engagementEventRef = React.useRef(onEngagementEvent);
 
   React.useEffect(() => {
     revisionRef.current = Math.max(revisionRef.current, revision);
@@ -40,7 +46,8 @@ export function useCollaborativeItinerarySync({
   React.useEffect(() => {
     refreshRef.current = onRefresh;
     memberChangeRef.current = onMemberChange;
-  }, [onRefresh, onMemberChange]);
+    engagementEventRef.current = onEngagementEvent;
+  }, [onRefresh, onMemberChange, onEngagementEvent]);
 
   React.useEffect(() => {
     if (!tripId) return;
@@ -77,11 +84,27 @@ export function useCollaborativeItinerarySync({
           revisionRef.current,
           {
             onConnected: (connectedRevision) => {
+              const wasReconnect = retryAttempt > 0;
               revisionRef.current = Math.max(revisionRef.current, connectedRevision);
               retryAttempt = 0;
               setState("connected");
+              if (wasReconnect && typeof window !== "undefined") {
+                window.dispatchEvent(
+                  new CustomEvent("tripsense:trip-engagement-resync", {
+                    detail: { tripId },
+                  }),
+                );
+              }
             },
             onEvent: (event) => void enqueueRefresh(event),
+            onEngagementEvent: (event) => {
+              engagementEventRef.current?.(event);
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(
+                  new CustomEvent("tripsense:trip-engagement", { detail: event }),
+                );
+              }
+            },
             onResyncRequired: () => enqueueRefresh(),
           },
           controller.signal,

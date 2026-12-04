@@ -42,6 +42,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { UserRole, LogoutModal, useAuthStore, isUserPartner } from "@/features/auth";
+import { resolveUserDisplayName, getDisplayInitials } from "@/features/auth/utils/user-display";
+import { useUserProfile } from "@/features/profile";
 import { useChatUnreadCount } from "@/features/chat";
 import { useBookingActivitySummary } from "@/features/reservations";
 import { useTranslation } from "@/i18n";
@@ -141,6 +143,18 @@ export function UserSidebar({
   const { t } = useTranslation();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
+  const { data: userProfile } = useUserProfile(
+    isAuthenticated && user?.id ? user.id : "",
+  );
+  const displayAvatar = userProfile?.avatarUrl || user?.avatar;
+  const resolvedDisplayName = resolveUserDisplayName(
+    { displayName: userProfile?.displayName, name: user?.name },
+    t("common.guestUser"),
+  );
+  const displayInitials = getDisplayInitials(
+    { displayName: userProfile?.displayName, name: user?.name },
+    "U",
+  );
   const [tripCount, setTripCount] = React.useState<number | null>(null);
   const { unreadConversationsCount } = useChatUnreadCount();
   const { userBadgeCount, partnerPendingCount } = useBookingActivitySummary({
@@ -652,17 +666,15 @@ export function UserSidebar({
                     <button
                       type="button"
                       className="w-10 h-10 flex items-center justify-center hover:opacity-80 transition-opacity mx-auto shrink-0 outline-none rounded-full cursor-pointer focus-visible:ring-2 focus-visible:ring-primary"
-                      title={user.name || user.email || "User menu"}
+                      title={resolvedDisplayName}
                     >
                       <Avatar className="h-8 w-8 shrink-0 ring-1 ring-border">
                         <AvatarImage
-                          src={user.avatar}
-                          alt={user.name || user.email || "User"}
+                          src={displayAvatar}
+                          alt={resolvedDisplayName}
                         />
                         <AvatarFallback className="text-micro font-bold bg-primary/10 text-primary border border-primary/20">
-                          {(user.name || user.email || "U")
-                            .charAt(0)
-                            .toUpperCase()}
+                          {displayInitials.charAt(0)}
                         </AvatarFallback>
                       </Avatar>
                     </button>
@@ -671,11 +683,13 @@ export function UserSidebar({
                     <DropdownMenuLabel className="font-normal">
                       <div className="flex flex-col space-y-1">
                         <p className="text-sm font-medium leading-none text-foreground truncate">
-                          {user.name || user.email?.split("@")[0]}
+                          {resolvedDisplayName}
                         </p>
-                        <p className="text-micro leading-none text-muted-foreground truncate">
-                          @{user.email ? user.email.split("@")[0] : "user"}
-                        </p>
+                        {user.email ? (
+                          <p className="text-micro leading-none text-muted-foreground truncate">
+                            {user.email}
+                          </p>
+                        ) : null}
                       </div>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
@@ -722,26 +736,26 @@ export function UserSidebar({
                     <button
                       type="button"
                       className="flex items-center gap-2.5 min-w-0 flex-1 hover:bg-muted/70 p-1.5 -ml-1 rounded-xl transition-all text-left outline-none group cursor-pointer focus-visible:ring-2 focus-visible:ring-primary"
-                      title={user.name || user.email || "Profile"}
+                      title={resolvedDisplayName}
                     >
                       <Avatar className="h-8 w-8 shrink-0 ring-1 ring-border">
                         <AvatarImage
-                          src={user.avatar}
-                          alt={user.name || user.email || "User"}
+                          src={displayAvatar}
+                          alt={resolvedDisplayName}
                         />
                         <AvatarFallback className="text-micro font-bold bg-primary/10 text-primary border border-primary/20">
-                          {(user.name || user.email || "U")
-                            .charAt(0)
-                            .toUpperCase()}
+                          {displayInitials.charAt(0)}
                         </AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 flex-1">
                         <p className="text-[13px] font-bold text-foreground truncate leading-tight">
-                          {user.name || user.email?.split("@")[0]}
+                          {resolvedDisplayName}
                         </p>
-                        <p className="text-micro text-muted-foreground truncate leading-tight mt-0.5">
-                          @{user.email ? user.email.split("@")[0] : "user"}
-                        </p>
+                        {user.email ? (
+                          <p className="text-micro text-muted-foreground truncate leading-tight mt-0.5">
+                            {user.email}
+                          </p>
+                        ) : null}
                       </div>
                       <MoreHorizontal className="h-4 w-4 text-muted-foreground/70 group-hover:text-foreground shrink-0 transition-colors" />
                     </button>
@@ -750,11 +764,13 @@ export function UserSidebar({
                     <DropdownMenuLabel className="font-normal">
                       <div className="flex flex-col space-y-1">
                         <p className="text-sm font-medium leading-none text-foreground truncate">
-                          {user.name || user.email?.split("@")[0]}
+                          {resolvedDisplayName}
                         </p>
-                        <p className="text-micro leading-none text-muted-foreground truncate">
-                          @{user.email ? user.email.split("@")[0] : "user"}
-                        </p>
+                        {user.email ? (
+                          <p className="text-micro leading-none text-muted-foreground truncate">
+                            {user.email}
+                          </p>
+                        ) : null}
                       </div>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />

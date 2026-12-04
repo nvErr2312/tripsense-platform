@@ -1,10 +1,14 @@
 import { apiClient } from "@/services/api-client";
+import type { PublicHotelListingDto } from "@/features/partner/types";
 import type {
   ApiResponse,
   CreateItineraryItemRequest,
   CreateTripRequest,
   ItineraryDayResponse,
+  ItineraryItemComment,
+  ItineraryItemEngagementSummary,
   ItineraryItemResponse,
+  ItineraryReactionType,
   ItineraryResponse,
   PageResponse,
   ReorderItemsRequest,
@@ -203,6 +207,111 @@ export async function deleteItineraryItem(
   await apiClient<ApiResponse<void>>(
     `/api/trips/${tripId}/itinerary/items/${itemId}${query}`,
     { method: "DELETE" },
+  );
+}
+
+export interface BookableTripStaysResponse {
+  items: Record<string, PublicHotelListingDto>;
+}
+
+export async function getBookableTripStays(
+  tripId: string,
+): Promise<Record<string, PublicHotelListingDto>> {
+  const data = await unwrap(
+    apiClient<ApiResponse<BookableTripStaysResponse>>(
+      `/api/trips/${tripId}/itinerary/bookable-stays`,
+    ),
+  );
+  return data?.items ?? {};
+}
+
+export interface TripItineraryEngagementResponse {
+  items: Record<string, ItineraryItemEngagementSummary>;
+}
+
+export async function getTripItineraryEngagement(
+  tripId: string,
+): Promise<Record<string, ItineraryItemEngagementSummary>> {
+  const data = await unwrap(
+    apiClient<ApiResponse<TripItineraryEngagementResponse>>(
+      `/api/trips/${tripId}/itinerary/engagement`,
+    ),
+  );
+  return data?.items ?? {};
+}
+
+export function upsertItineraryItemReaction(
+  tripId: string,
+  itemId: string,
+  reactionType: ItineraryReactionType,
+): Promise<ItineraryItemEngagementSummary> {
+  return unwrap(
+    apiClient<ApiResponse<ItineraryItemEngagementSummary>>(
+      `/api/trips/${tripId}/itinerary/items/${itemId}/reaction`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ reactionType }),
+      },
+    ),
+  );
+}
+
+export function listItineraryItemComments(
+  tripId: string,
+  itemId: string,
+  page = 0,
+  size = 20,
+): Promise<PageResponse<ItineraryItemComment>> {
+  return unwrap(
+    apiClient<ApiResponse<PageResponse<ItineraryItemComment>>>(
+      `/api/trips/${tripId}/itinerary/items/${itemId}/comments?page=${page}&size=${size}`,
+    ),
+  );
+}
+
+export function createItineraryItemComment(
+  tripId: string,
+  itemId: string,
+  content: string,
+): Promise<ItineraryItemComment> {
+  return unwrap(
+    apiClient<ApiResponse<ItineraryItemComment>>(
+      `/api/trips/${tripId}/itinerary/items/${itemId}/comments`,
+      {
+        method: "POST",
+        body: JSON.stringify({ content }),
+      },
+    ),
+  );
+}
+
+export function updateItineraryItemComment(
+  tripId: string,
+  itemId: string,
+  commentId: string,
+  content: string,
+): Promise<ItineraryItemComment> {
+  return unwrap(
+    apiClient<ApiResponse<ItineraryItemComment>>(
+      `/api/trips/${tripId}/itinerary/items/${itemId}/comments/${commentId}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ content }),
+      },
+    ),
+  );
+}
+
+export async function deleteItineraryItemComment(
+  tripId: string,
+  itemId: string,
+  commentId: string,
+): Promise<void> {
+  await apiClient<void>(
+    `/api/trips/${tripId}/itinerary/items/${itemId}/comments/${commentId}`,
+    {
+      method: "DELETE",
+    },
   );
 }
 

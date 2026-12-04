@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import {
   Briefcase,
-  Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -14,14 +13,13 @@ import {
   Copy,
   Edit3,
   FileDown,
-  FileText,
+  Image as ImageIcon,
   Info,
   Lightbulb,
   Link2,
-  Loader2,
+  ListTodo,
   Luggage,
   Map as MapIcon,
-  MessageSquare,
   Mic,
   MoreHorizontal,
   Plus,
@@ -30,8 +28,8 @@ import {
   Sparkles,
   Trash2,
   Users,
-  X,
 } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -46,18 +44,32 @@ import { useTranslation } from "@/i18n";
 import { toast } from "sonner";
 import { useTripAiChatSessions } from "@/hooks/use-ai-chats";
 import { getSafeErrorMessage } from "@/services/error-sanitizer";
+import { getDisplayInitials, resolveUserDisplayName } from "@/features/auth/utils/user-display";
 import { TripMembersDialog } from "./trip-members-dialog";
 import { PrintItineraryDialog } from "./print-itinerary-dialog";
 import { TripChecklistModal } from "./trip-checklist-modal";
-import { TripActivityPollModal } from "./trip-activity-poll-modal";
 import { TripSafetyGuideModal } from "./trip-safety-guide-modal";
 import { TripReminderModal } from "./trip-reminder-modal";
 import {
   MindtripItineraryView,
   type UpdateItemTimePayload,
 } from "./mindtrip-itinerary-view";
+import {
+  TripBookingsPanel,
+  TripIdeasPanel,
+  TripLinkedChatsPanel,
+  TripMediaGalleryPanel,
+  TripPreferencesPanel,
+  collectTripMediaPhotos,
+  countConfiguredTripPreferences,
+} from "./panels";
+import { PlaceDetailOverlay } from "@/features/places/components/place-detail-overlay";
+import type { CollaborationConnectionState } from "../hooks/use-collaborative-itinerary-sync";
 import { useItineraryPlacePhotos } from "../hooks/use-itinerary-place-photos";
+import { useTripBookings } from "../hooks/use-trip-bookings";
+import { useTripCollaboration } from "../hooks/use-trip-collaboration";
 import { useTripIdeas } from "../hooks/use-trip-ideas";
+import { useTripPlaceDetail } from "../hooks/use-trip-place-detail";
 import {
   createItineraryItem,
   isUuid,
@@ -101,21 +113,13 @@ const MapVinaContainer = dynamic(
   },
 );
 
-type TripDetailRightPanel = "overview" | "itinerary";
-
-function formatChatDate(dateStr?: string | null, locale: string = "vi"): string {
-  if (!dateStr) return "";
-  const parsed = new Date(dateStr);
-  if (Number.isNaN(parsed.getTime())) return "";
-  if (locale === "vi") {
-    return `${parsed.getDate()} thg ${parsed.getMonth() + 1}, ${parsed.getFullYear()}`;
-  }
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(parsed);
-}
+type TripDetailRightPanel =
+  | "overview"
+  | "itinerary"
+  | "ideas"
+  | "bookings"
+  | "media"
+  | "preferences";
 
 export function TripDetailScreen({
   trip,
@@ -123,6 +127,7 @@ export function TripDetailScreen({
   loading,
   error,
   submitting,
+  collaborationState,
   chatText,
   onChatTextChange,
   onEditTrip,
@@ -140,6 +145,7 @@ export function TripDetailScreen({
   loading: boolean;
   error: string | null;
   submitting: boolean;
+  collaborationState?: CollaborationConnectionState;
   chatText: string;
   chatMessages: string[];
   onChatTextChange: (value: string) => void;
@@ -179,13 +185,11 @@ export function TripDetailScreen({
 
   const [bannerDismissed, setBannerDismissed] = React.useState(false);
   const [coachIndex, setCoachIndex] = React.useState(0);
-  const [showAllChats, setShowAllChats] = React.useState(false);
 
   const [copiedInviteLink, setCopiedInviteLink] = React.useState(false);
   const [membersDialogOpen, setMembersDialogOpen] = React.useState(false);
   const [printDialogOpen, setPrintDialogOpen] = React.useState(false);
   const [checklistOpen, setChecklistOpen] = React.useState(false);
-  const [pollOpen, setPollOpen] = React.useState(false);
   const [safetyOpen, setSafetyOpen] = React.useState(false);
   const [reminderOpen, setReminderOpen] = React.useState(false);
   const [cloning, setCloning] = React.useState(false);
@@ -196,6 +200,15 @@ export function TripDetailScreen({
     destinationName: trip?.destinationName,
     itinerary,
   });
+  const { members: tripMembers = [] } = useTripCollaboration(trip?.id || "");
+  const primaryMember =
+    tripMembers.find((member) => member.role === "OWNER") ?? tripMembers[0];
+  const primaryMemberName = primaryMember
+    ? resolveUserDisplayName(
+        { displayName: primaryMember.displayName },
+        t("trip.memberFallback"),
+      )
+    : null;
 
   // Live Trip Ideas saved from AI Chat carousels or Explore
   const {
@@ -205,6 +218,25 @@ export function TripDetailScreen({
   } = useTripIdeas({
     tripId: trip?.id ?? null,
   });
+
+  // Real user bookings (hotels, restaurants, rentals) matched to this trip
+  const {
+    tripBookings,
+    otherBookings,
+    loading: loadingBookings,
+    error: bookingsError,
+    refetch: refetchBookings,
+  } = useTripBookings(trip, Boolean(trip?.id));
+
+  // Unified PlaceDetailOverlay state matching AI Planner
+  const {
+    detailPlace,
+    isLoadingDetails,
+    openItemDetail,
+    openIdeaDetail,
+    openMapPlaceDetail,
+    closeDetail,
+  } = useTripPlaceDetail(trip, itinerary);
 
   const handlePromoteIdeaToDay = async (
     idea: TripPlace,
@@ -256,11 +288,6 @@ export function TripDetailScreen({
     if (!trip) return [];
     return linkedTripChats.filter((c) => c.tripId === trip.id);
   }, [linkedTripChats, trip]);
-
-  const visibleChatSessions = React.useMemo(
-    () => (showAllChats ? tripChatSessions : tripChatSessions.slice(0, 5)),
-    [tripChatSessions, showAllChats],
-  );
 
   const handleSendPromptToAi = (promptText: string) => {
     const text = promptText.trim();
@@ -314,6 +341,25 @@ export function TripDetailScreen({
     ? itinerary?.days?.length || countTripDays(trip)
     : 1;
 
+  const tripMediaPhotos = React.useMemo(() => {
+    if (!trip) return [];
+    return collectTripMediaPhotos({
+      trip,
+      itinerary,
+      photoUrls: resolvedPhotoUrls,
+      ideas: tripIdeas,
+      ideaPhotoUrls,
+      dayLabelFn: (dayNumber) => t("trip.day", { number: dayNumber }),
+      ideaLabel: t("trip.ideas"),
+      coverLabel: t("trip.panels.coverPhoto"),
+    });
+  }, [trip, itinerary, resolvedPhotoUrls, tripIdeas, ideaPhotoUrls, t]);
+
+  const configuredPrefsCount = React.useMemo(
+    () => (trip ? countConfiguredTripPreferences(trip) : 0),
+    [trip],
+  );
+
   // Cohesive duration / date range label for metadata segmented pill
   const durationBadgeLabel = React.useMemo(() => {
     if (!trip) return "";
@@ -327,7 +373,7 @@ export function TripDetailScreen({
       });
     }
     if (trip.startDate && trip.endDate) {
-      return formatShortRange(trip.startDate, trip.endDate);
+      return formatShortRange(trip.startDate, trip.endDate, locale);
     }
     return `${daysCount} ${t("trip.daysCount")}`;
   }, [trip, locale, daysCount, t]);
@@ -501,6 +547,82 @@ export function TripDetailScreen({
         </div>
 
         <div className="flex items-center gap-2">
+          {collaborationState && (
+            <span
+              data-testid="trip-sync-status"
+              title={
+                collaborationState === "connected"
+                  ? t("trip.collaborationConnected")
+                  : collaborationState === "connecting"
+                    ? t("trip.collaborationConnecting")
+                    : t("trip.collaborationReconnecting")
+              }
+              className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card px-2.5 h-8 text-xs font-medium text-muted-foreground"
+            >
+              <span
+                className={cn(
+                  "size-2 rounded-full",
+                  collaborationState === "connected"
+                    ? "bg-emerald-500"
+                    : "bg-amber-500 motion-safe:animate-pulse",
+                )}
+              />
+              <span>
+                {collaborationState === "connected"
+                  ? t("trip.collaborationConnected")
+                  : collaborationState === "connecting"
+                    ? t("trip.collaborationConnecting")
+                    : t("trip.collaborationReconnecting")}
+              </span>
+            </span>
+          )}
+          {tripMembers.length > 0 && primaryMemberName && (
+            <button
+              type="button"
+              onClick={() => setMembersDialogOpen(true)}
+              title={tripMembers
+                .map((m) =>
+                  resolveUserDisplayName(
+                    { displayName: m.displayName },
+                    t("trip.memberFallback"),
+                  ),
+                )
+                .join(", ")}
+              className="hidden sm:inline-flex h-9 items-center gap-2 rounded-full border border-border/80 bg-background px-2.5 text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
+            >
+              <span className="flex -space-x-1.5">
+                {tripMembers.slice(0, 3).map((member) => {
+                  const memberName = resolveUserDisplayName(
+                    { displayName: member.displayName },
+                    t("trip.memberFallback"),
+                  );
+                  const memberInitial = getDisplayInitials(
+                    { displayName: member.displayName },
+                    "T",
+                  ).charAt(0);
+                  return (
+                    <Avatar
+                      key={member.id}
+                      className="size-5 shrink-0 ring-2 ring-background"
+                    >
+                      <AvatarImage src={member.avatarUrl} alt={memberName} />
+                      <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">
+                        {memberInitial}
+                      </AvatarFallback>
+                    </Avatar>
+                  );
+                })}
+              </span>
+              <span className="max-w-28 truncate font-semibold">
+                {primaryMemberName}
+              </span>
+              {tripMembers.length > 1 && (
+                <span className="text-muted-foreground">
+                  +{tripMembers.length - 1}
+                </span>
+              )}
+            </button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -569,6 +691,14 @@ export function TripDetailScreen({
                 {copiedInviteLink
                   ? t("trip.copiedInviteLink")
                   : t("trip.copyInviteLink")}
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                className="gap-2.5 rounded-xl px-3 py-2 text-xs font-medium cursor-pointer"
+                onSelect={() => setChecklistOpen(true)}
+              >
+                <ListTodo className="size-4 text-primary" />
+                {t("trip.checklistTitle")}
               </DropdownMenuItem>
 
               <DropdownMenuItem
@@ -676,8 +806,8 @@ export function TripDetailScreen({
                   )}
                 >
                   {trip.budgetAmount
-                    ? `${trip.budgetAmount.toLocaleString()} ${trip.budgetCurrency || "VND"}`
-                    : t("trip.budget")}
+                    ? `${trip.budgetAmount.toLocaleString(locale === "vi" ? "vi-VN" : "en-US")} ${trip.budgetCurrency || "VND"}`
+                    : t("aiPlanner.intake.budgetFlexible")}
                 </button>
               </div>
             </div>
@@ -768,69 +898,12 @@ export function TripDetailScreen({
               </div>
             )}
 
-            {/* Clean Clickable Chats Section (opens AI Planner directly, no raw markdown preview clutter) */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-foreground">
-                  {t("trip.chats")}
-                  <span className="font-normal text-muted-foreground ml-1.5">
-                    {tripChatSessions.length}
-                  </span>
-                </h3>
-                {tripChatSessions.length > 5 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllChats((prev) => !prev)}
-                    className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                  >
-                    {showAllChats
-                      ? t("trip.showLessChats")
-                      : t("trip.showAllChats", {
-                          count: tripChatSessions.length,
-                        })}
-                  </button>
-                )}
-              </div>
-
-              {loadingAiChats ? (
-                <div className="flex items-center justify-center py-6">
-                  <Loader2 className="size-4 animate-spin text-muted-foreground" />
-                </div>
-              ) : tripChatSessions.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-border/80 bg-card/40 p-5 text-center space-y-1.5">
-                  <MessageSquare className="size-5 mx-auto text-muted-foreground" />
-                  <p className="text-xs font-semibold text-foreground">
-                    {t("trip.noChatsYet")}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {t("trip.noChatsDesc")}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-2.5">
-                  {visibleChatSessions.map((session) => (
-                    <Link
-                      key={session.id}
-                      href={`/ai-planner/${session.id}?tripId=${trip.id}`}
-                      className="group flex items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card px-4 py-3.5 transition-all hover:bg-accent/40 hover:border-border cursor-pointer"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <h4 className="text-sm font-semibold text-foreground truncate">
-                          {session.title || t("trip.untitledChat")}
-                        </h4>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {formatChatDate(
-                            session.updatedAt || session.createdAt,
-                            locale,
-                          )}
-                        </p>
-                      </div>
-                      <ChevronRight className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition-all" />
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
+            {/* Clean Clickable Chats Section (reused with AI Planner TripDetailPanel) */}
+            <TripLinkedChatsPanel
+              tripId={trip.id}
+              sessions={tripChatSessions}
+              loading={loadingAiChats}
+            />
           </div>
 
           {/* Spacious Mindtrip 2-Row Bottom Composer */}
@@ -900,24 +973,19 @@ export function TripDetailScreen({
           </div>
         </section>
 
-        {/* Right Column: Overview (2x3 Action Tiles + Clean Map) OR Full Mindtrip Itinerary Pane */}
+        {/* Right Column: PlaceDetailOverlay OR Overview (2x3 Action Tiles + Interactive Map) OR Shared Right-Pane Sub-Panels */}
         <section className="lg:col-span-7 xl:col-span-7 flex flex-col h-full min-h-0 overflow-hidden">
-          {activePanel === "overview" ? (
+          {detailPlace ? (
+            <PlaceDetailOverlay
+              place={detailPlace}
+              isLoadingDetails={isLoadingDetails}
+              onClose={closeDetail}
+              className="h-full w-full"
+            />
+          ) : activePanel === "overview" ? (
             <div className="flex flex-col h-full min-h-0 px-5 sm:px-6 lg:pr-8 pt-2 pb-5 gap-4 overflow-hidden">
-              {/* 2x3 Mindtrip Action Tiles */}
+              {/* Balanced Mindtrip Action Tiles — each wired to its real data panel */}
               <div className="grid grid-cols-2 gap-3 shrink-0">
-                <ActionTile
-                  icon={Lightbulb}
-                  label={t("trip.ideas")}
-                  badge={tripIdeas.length > 0 ? `${tripIdeas.length}` : undefined}
-                  onClick={() => {
-                    if (tripIdeas.length > 0) {
-                      setActivePanel("itinerary");
-                    } else {
-                      setPollOpen(true);
-                    }
-                  }}
-                />
                 <ActionTile
                   icon={Compass}
                   label={t("trip.itinerary")}
@@ -927,41 +995,53 @@ export function TripDetailScreen({
                       : undefined
                   }
                   onClick={() => setActivePanel("itinerary")}
+                  className="col-span-2"
+                />
+                <ActionTile
+                  icon={Lightbulb}
+                  label={t("trip.ideas")}
+                  badge={tripIdeas.length > 0 ? `${tripIdeas.length}` : undefined}
+                  onClick={() => setActivePanel("ideas")}
                 />
                 <ActionTile
                   icon={Luggage}
                   label={t("trip.bookings")}
-                  onClick={() => setChecklistOpen(true)}
+                  badge={
+                    tripBookings.length > 0
+                      ? `${tripBookings.length}`
+                      : undefined
+                  }
+                  onClick={() => setActivePanel("bookings")}
                 />
                 <ActionTile
-                  icon={FileText}
+                  icon={ImageIcon}
                   label={t("trip.media")}
-                  onClick={() => onEditTrip(trip)}
+                  badge={
+                    tripMediaPhotos.length > 0
+                      ? `${tripMediaPhotos.length}`
+                      : undefined
+                  }
+                  onClick={() => setActivePanel("media")}
                 />
                 <ActionTile
                   icon={Info}
                   label={t("trip.preferences")}
-                  badge="1"
-                  onClick={() => onEditTrip(trip)}
-                />
-                <ActionTile
-                  icon={Calendar}
-                  label={t("trip.calendar")}
                   badge={
-                    itineraryPlacesCount > 0
-                      ? `${itineraryPlacesCount}`
+                    configuredPrefsCount > 0
+                      ? `${configuredPrefsCount}`
                       : undefined
                   }
-                  href="/calendar"
+                  onClick={() => setActivePanel("preferences")}
                 />
               </div>
 
-              {/* Clean Interactive Map */}
+              {/* Clean Interactive Map with Marker -> PlaceDetailOverlay wiring */}
               <div className="relative flex-1 min-h-0 w-full overflow-hidden rounded-3xl border border-border/70 bg-muted shadow-xs">
                 <MapVinaContainer
                   places={mapPlaces}
                   selectedPlaceId={selectedPlaceId}
                   onSelectPlace={setSelectedPlaceId}
+                  onViewDetails={openMapPlaceDetail}
                   center={centerCoordinates}
                   zoom={mapPlaces.length > 1 ? 12 : 13}
                   fitBoundsTrigger={fitBoundsTrigger}
@@ -970,90 +1050,202 @@ export function TripDetailScreen({
               </div>
             </div>
           ) : (
-            /* Full Right-Pane Mindtrip Itinerary View (matching Reference Image 3) */
+            /* Shared Right-Pane Sub-Panels with 1-Click Quick Switcher */
             <div className="flex flex-col h-full min-h-0 overflow-hidden bg-background">
-              {/* Itinerary Pane Top Utility Bar */}
-              <div className="flex items-center justify-between px-5 sm:px-7 pt-2 pb-3 shrink-0">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActivePanel("overview")}
-                    aria-label={t("common.close")}
-                    title={t("common.close")}
-                    className="size-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                  >
-                    <X className="size-4" />
-                  </button>
+              {/* Top Utility Bar + Quick Switcher Pills */}
+              <div className="flex items-center justify-between gap-2 px-5 sm:px-7 pt-2 pb-3 shrink-0 border-b border-border/50">
+                <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto scrollbar-none">
                   <button
                     type="button"
                     onClick={() => {
                       setActivePanel("overview");
                       setFitBoundsTrigger((prev) => prev + 1);
                     }}
-                    className="inline-flex items-center gap-1.5 h-8 rounded-full px-3 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                    title={t("aiPlanner.mapToggle")}
+                    aria-label={t("trip.viewMap")}
+                    title={t("trip.viewMap")}
+                    className="inline-flex items-center gap-1.5 h-8 rounded-full border border-border/75 bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
                   >
-                    <MapIcon className="size-3.5" />
+                    <MapIcon className="size-3.5 text-primary" />
                     <span>{t("trip.viewMap")}</span>
                   </button>
+
+                  {(
+                    [
+                      { id: "itinerary", label: t("trip.itinerary") },
+                      { id: "ideas", label: t("trip.ideas") },
+                      { id: "bookings", label: t("trip.bookings") },
+                      { id: "media", label: t("trip.media") },
+                      { id: "preferences", label: t("trip.preferences") },
+                    ] as const
+                  ).map((tab) => {
+                    const isActive = activePanel === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        data-testid={`trip-panel-tab-${tab.id}`}
+                        onClick={() => setActivePanel(tab.id)}
+                        className={cn(
+                          "h-8 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0",
+                          isActive
+                            ? "bg-foreground text-background"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                        )}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
                 </div>
 
-                {itinerary?.days[0] && (
+                {activePanel === "itinerary" && itinerary?.days[0] && (
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={() => onAddItem(itinerary.days[0])}
-                    className="h-8 rounded-full px-3 text-xs font-semibold gap-1.5 border-border/80 cursor-pointer"
+                    className="h-8 rounded-full px-3 text-xs font-semibold gap-1.5 border-border/80 cursor-pointer shrink-0"
                   >
                     <Plus className="size-3.5" />
-                    <span>{t("trip.addSpot")}</span>
+                    <span className="hidden sm:inline">{t("trip.addSpot")}</span>
                   </Button>
                 )}
               </div>
 
-              {/* Scrollable Mindtrip Itinerary Content */}
-              <div className="flex-1 overflow-y-auto px-5 sm:px-7 pb-8">
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-5">
-                  {t("trip.itinerary")}
-                </h2>
+              {/* Scrollable Active Panel Content */}
+              <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-5 space-y-5">
+                {activePanel === "itinerary" && (
+                  <>
+                    {/* Compact Mindtrip Hero Photo Collage */}
+                    {tripMediaPhotos.length > 0 && (
+                      <div
+                        className={cn(
+                          "grid gap-2 overflow-hidden rounded-2xl",
+                          tripMediaPhotos.length === 1
+                            ? "grid-cols-1 h-40"
+                            : tripMediaPhotos.length === 2
+                              ? "grid-cols-2 h-36"
+                              : "grid-cols-3 h-36",
+                        )}
+                      >
+                        {tripMediaPhotos.slice(0, 3).map((photo, index) => (
+                          <button
+                            key={photo.id}
+                            type="button"
+                            onClick={() => setActivePanel("media")}
+                            className="group relative h-full w-full overflow-hidden rounded-xl bg-muted border border-border/50 cursor-pointer"
+                            title={photo.title}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={photo.url}
+                              alt={photo.title}
+                              loading="lazy"
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                            {index === 2 && tripMediaPhotos.length > 3 && (
+                              <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs font-bold text-white">
+                                +{tripMediaPhotos.length - 2} {t("trip.media")}
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
 
-                <MindtripItineraryView
-                  trip={trip}
-                  itinerary={itinerary}
-                  loading={loading}
-                  submitting={submitting}
-                  photoUrls={resolvedPhotoUrls}
-                  selectedItemId={selectedPlaceId}
-                  showIdeasSection={true}
-                  showInspirationBanner={itineraryPlacesCount === 0}
-                  ideas={tripIdeas}
-                  ideaPhotoUrls={ideaPhotoUrls}
-                  onPromoteIdeaToDay={handlePromoteIdeaToDay}
-                  onRemoveIdea={handleRemoveIdea}
-                  onAddItem={onAddItem}
-                  onAddIdea={() => setPollOpen(true)}
-                  onEditItem={onEditItem}
-                  onUpdateItemTime={onUpdateItemTime}
-                  onReorderItems={onReorderItems}
-                  onSortAllDaysByTime={onSortAllDaysByTime}
-                  onDeleteItem={(_day, item) => onDeleteItem(item)}
-                  onSelectItem={(item) => setSelectedPlaceId(item.id)}
-                  onOpenMap={(focusItemId) => {
-                    if (focusItemId) {
-                      setSelectedPlaceId(focusItemId);
+                    <MindtripItineraryView
+                      trip={trip}
+                      itinerary={itinerary}
+                      loading={loading}
+                      submitting={submitting}
+                      photoUrls={resolvedPhotoUrls}
+                      selectedItemId={selectedPlaceId}
+                      showIdeasSection={true}
+                      showInspirationBanner={itineraryPlacesCount === 0}
+                      ideas={tripIdeas}
+                      ideaPhotoUrls={ideaPhotoUrls}
+                      onPromoteIdeaToDay={handlePromoteIdeaToDay}
+                      onRemoveIdea={handleRemoveIdea}
+                      onOpenIdeaDetail={openIdeaDetail}
+                      onOpenPlaceDetail={openItemDetail}
+                      onAddItem={onAddItem}
+                      onAddIdea={() => setActivePanel("ideas")}
+                      onEditItem={onEditItem}
+                      onUpdateItemTime={onUpdateItemTime}
+                      onReorderItems={onReorderItems}
+                      onSortAllDaysByTime={onSortAllDaysByTime}
+                      onDeleteItem={(_day, item) => onDeleteItem(item)}
+                      onSelectItem={(item) => setSelectedPlaceId(item.id)}
+                      onOpenMap={(focusItemId) => {
+                        if (focusItemId) {
+                          setSelectedPlaceId(focusItemId);
+                        }
+                        setActivePanel("overview");
+                        setFitBoundsTrigger((prev) => prev + 1);
+                      }}
+                      onAskAiForDay={(day) =>
+                        handleSendPromptToAi(
+                          locale === "vi"
+                            ? `Gợi ý lịch trình chi tiết cho Ngày ${day.dayNumber} tại ${destination}`
+                            : `Suggest detailed places and schedule for Day ${day.dayNumber} in ${destination}`,
+                        )
+                      }
+                    />
+                  </>
+                )}
+
+                {activePanel === "ideas" && (
+                  <TripIdeasPanel
+                    ideas={tripIdeas}
+                    ideaPhotoUrls={ideaPhotoUrls}
+                    days={itinerary?.days ?? []}
+                    submitting={submitting}
+                    canEdit={itinerary?.capabilities?.canEdit !== false}
+                    onPromoteIdeaToDay={handlePromoteIdeaToDay}
+                    onRemoveIdea={handleRemoveIdea}
+                    onOpenIdeaDetail={openIdeaDetail}
+                    onAskAiForIdeas={() =>
+                      handleSendPromptToAi(
+                        locale === "vi"
+                          ? `Gợi ý thêm các điểm tham quan và quán ăn thú vị cho chuyến đi ${destination}`
+                          : `Suggest more inspiring places and local spots for my ${destination} trip`,
+                      )
                     }
-                    setActivePanel("overview");
-                    setFitBoundsTrigger((prev) => prev + 1);
-                  }}
-                  onAskAiForDay={(day) =>
-                    handleSendPromptToAi(
-                      locale === "vi"
-                        ? `Gợi ý lịch trình chi tiết cho Ngày ${day.dayNumber} tại ${destination}`
-                        : `Suggest detailed places and schedule for Day ${day.dayNumber} in ${destination}`,
-                    )
-                  }
-                />
+                  />
+                )}
+
+                {activePanel === "bookings" && (
+                  <TripBookingsPanel
+                    tripBookings={tripBookings}
+                    otherBookingsCount={otherBookings.length}
+                    loading={loadingBookings}
+                    error={bookingsError}
+                    onRetry={refetchBookings}
+                  />
+                )}
+
+                {activePanel === "media" && (
+                  <TripMediaGalleryPanel
+                    trip={trip}
+                    itinerary={itinerary}
+                    photoUrls={resolvedPhotoUrls}
+                    ideas={tripIdeas}
+                    ideaPhotoUrls={ideaPhotoUrls}
+                    onOpenItemDetail={openItemDetail}
+                    onOpenIdeaDetail={openIdeaDetail}
+                    onOpenMap={(focusItemId) => {
+                      if (focusItemId) {
+                        setSelectedPlaceId(focusItemId);
+                      }
+                      setActivePanel("overview");
+                      setFitBoundsTrigger((prev) => prev + 1);
+                    }}
+                  />
+                )}
+
+                {activePanel === "preferences" && (
+                  <TripPreferencesPanel trip={trip} onEditTrip={onEditTrip} />
+                )}
               </div>
             </div>
           )}
@@ -1080,20 +1272,6 @@ export function TripDetailScreen({
         onOpenChange={setChecklistOpen}
         tripId={trip.id}
         tripName={title}
-      />
-
-      <TripActivityPollModal
-        open={pollOpen}
-        onOpenChange={setPollOpen}
-        tripId={trip.id}
-        tripName={title}
-        itinerary={itinerary}
-        onPinToDay={(dayId) => {
-          const day = itinerary?.days.find((d) => d.id === dayId);
-          if (day) {
-            onAddItem(day);
-          }
-        }}
       />
 
       <TripSafetyGuideModal
@@ -1136,12 +1314,14 @@ function ActionTile({
   badge,
   href,
   onClick,
+  className,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
   badge?: string;
   href?: string;
   onClick?: () => void;
+  className?: string;
 }) {
   const content = (
     <div className="flex h-12 items-center justify-between rounded-2xl border border-border/80 bg-card px-4 text-sm font-semibold shadow-2xs transition-all duration-200 hover:bg-accent/50 hover:border-border cursor-pointer">
@@ -1158,13 +1338,17 @@ function ActionTile({
   );
 
   if (href) {
-    return <Link href={href}>{content}</Link>;
+    return (
+      <Link href={href} className={className}>
+        {content}
+      </Link>
+    );
   }
 
   return (
     <button
       type="button"
-      className="text-left w-full cursor-pointer"
+      className={cn("text-left w-full cursor-pointer", className)}
       onClick={onClick}
     >
       {content}

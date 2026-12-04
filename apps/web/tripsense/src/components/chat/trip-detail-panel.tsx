@@ -6,20 +6,14 @@ import {
   X,
   Share2,
   MoreHorizontal,
-  Calendar,
-  Sparkles,
   Map as MapIcon,
   Pencil,
   Trash2,
-  Luggage,
   Check,
-  Hotel,
   UserPlus,
-  MapPin,
-  Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ConfirmationDialog } from "@/components/shared/confirmation-dialog";
 import { SidebarCollapseButton } from "@/components/layout/shared/sidebar-collapse-button";
 import {
   DropdownMenu,
@@ -35,9 +29,20 @@ import {
   type UpdateItemTimePayload,
 } from "@/features/trip-management/components/mindtrip-itinerary-view";
 import {
+  TripBookingsPanel,
+  TripIdeasPanel,
+  TripLinkedChatsPanel,
+  TripMediaGalleryPanel,
+  type LinkedTripChatSession,
+} from "@/features/trip-management/components/panels";
+import type { TripPreferences } from "@/components/chat/modals/trip-preferences-types";
+import {
   resolveInstantPhoto,
   resolveItemPlaceKey,
+  useItineraryPlacePhotos,
 } from "@/features/trip-management/hooks/use-itinerary-place-photos";
+import { useTripBookings } from "@/features/trip-management/hooks/use-trip-bookings";
+import { fetchTripAiChatsQueryFn } from "@/hooks/use-ai-chats";
 import {
   createItineraryItem,
   deleteItineraryItem,
@@ -48,6 +53,7 @@ import {
   updateItineraryItem,
   updateTrip,
 } from "@/features/trip-management/services/trip-management-api";
+import { useCollaborativeItinerarySync } from "@/features/trip-management/hooks/use-collaborative-itinerary-sync";
 import { useTripIdeas } from "@/features/trip-management/hooks/use-trip-ideas";
 import type { TripPlace } from "@/features/place-actions/types";
 import type {
@@ -57,7 +63,7 @@ import type {
   ItineraryResponse,
   TripResponse,
 } from "@/features/trip-management/types";
-import { formatShortRange, countTripDays } from "@/features/trip-management/utils/format";
+import { formatShortRange } from "@/features/trip-management/utils/format";
 import {
   formatWhenSelection,
   parseFlexiblePreferenceFromNotes,
@@ -78,6 +84,7 @@ export { resolveInstantPhoto, resolveItemPlaceKey };
 
 export interface TripDetailPanelProps {
   trip: TripResponse;
+  tripPreferences?: TripPreferences;
   dayThemes?: Record<number, string>;
   knownPlacePhotos?: Record<string, string>;
   onClose: () => void;
@@ -95,7 +102,7 @@ export interface TripDetailPanelProps {
   className?: string;
 }
 
-export type TripDetailTab = "itinerary" | "ideas" | "bookings" | "calendar" | "chats" | "media";
+export type TripDetailTab = "itinerary" | "ideas" | "bookings" | "chats" | "media";
 
 function newItemDraft(): CreateItineraryItemRequest {
   return {
@@ -108,8 +115,51 @@ function newItemDraft(): CreateItineraryItemRequest {
   };
 }
 
+function TripPanelLinkedChatsTab({ tripId }: { tripId: string }) {
+  const [state, setState] = React.useState<{
+    tripId: string;
+    sessions: LinkedTripChatSession[];
+  } | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    Promise.resolve(
+      typeof fetchTripAiChatsQueryFn === "function"
+        ? fetchTripAiChatsQueryFn(tripId)
+        : [],
+    )
+      .then((sessions) => {
+        if (active) {
+          setState({ tripId, sessions: sessions ?? [] });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setState({ tripId, sessions: [] });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [tripId]);
+
+  const loading = state?.tripId !== tripId;
+  const sessions = state?.tripId === tripId ? state.sessions : [];
+
+  return (
+    <TripLinkedChatsPanel
+      tripId={tripId}
+      sessions={sessions}
+      loading={loading}
+      showStartButton={false}
+    />
+  );
+}
+
 export function TripDetailPanel({
   trip,
+  tripPreferences,
   dayThemes,
   knownPlacePhotos,
   onClose,
@@ -133,8 +183,40 @@ export function TripDetailPanel({
   const isLoadingItinerary = loadedTripId !== trip.id;
   const [isMutating, setIsMutating] = React.useState(false);
   const [isInviteDialogOpen, setIsInviteDialogOpen] = React.useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = React.useState(false);
+  const [isDeletingTrip, setIsDeletingTrip] = React.useState(false);
   const [isEditingTitle, setIsEditingTitle] = React.useState(false);
   const [editedTitle, setEditedTitle] = React.useState(trip.name);
+
+  const resolvedPhotoUrls = useItineraryPlacePhotos({
+    tripId: trip.id,
+    destinationName: trip.destinationName,
+    itinerary,
+    knownPlacePhotos,
+  });
+
+  const mergedPhotoUrls = React.useMemo(() => {
+    const merged: Record<string, string> = { ...resolvedPhotoUrls };
+    for (const day of itinerary?.days ?? []) {
+      for (const item of day.items ?? []) {
+        if (!merged[item.id]) {
+          const instant = resolveInstantPhoto(item, knownPlacePhotos);
+          if (instant) {
+            merged[item.id] = instant;
+          }
+        }
+      }
+    }
+    return merged;
+  }, [resolvedPhotoUrls, itinerary, knownPlacePhotos]);
+
+  const {
+    tripBookings,
+    otherBookings,
+    loading: loadingBookings,
+    error: bookingsError,
+    refetch: refetchBookings,
+  } = useTripBookings(trip, activeTab === "bookings");
 
   // Live Trip Ideas saved from AI Chat carousels or Explore
   const {
@@ -162,6 +244,19 @@ export function TripDetailPanel({
       );
     }
   }, [trip.id]);
+
+  const refreshCollaborativeItinerary = React.useCallback(async () => {
+    const res = await getItinerary(trip.id);
+    setItinerary(res);
+    setLoadedTripId(trip.id);
+    return res.revision ?? 0;
+  }, [trip.id]);
+
+  useCollaborativeItinerarySync({
+    tripId: trip.id,
+    revision: itinerary?.revision ?? 0,
+    onRefresh: refreshCollaborativeItinerary,
+  });
 
   // Load itinerary from trip-service
   React.useEffect(() => {
@@ -207,8 +302,27 @@ export function TripDetailPanel({
     };
   }, [trip.id]);
 
-  // Format date range
+  // Format date range (syncing with ChatHeader's tripPreferences.when when available)
+  const prefWhen = tripPreferences?.when;
+  const prefWho = tripPreferences?.who;
+  const prefBudget = tripPreferences?.budget;
+
   const dateRangeStr = React.useMemo(() => {
+    if (
+      prefWhen &&
+      (prefWhen.type === "flexible" ||
+        prefWhen.startDate ||
+        prefWhen.durationDays)
+    ) {
+      return formatWhenSelection({
+        type: prefWhen.type,
+        startDate: prefWhen.startDate,
+        endDate: prefWhen.endDate,
+        durationDays: prefWhen.durationDays,
+        flexibleMonths: prefWhen.flexibleMonths,
+        locale,
+      });
+    }
     const flexInfo = parseFlexiblePreferenceFromNotes(trip.notes);
     if (flexInfo) {
       return formatWhenSelection({
@@ -221,10 +335,64 @@ export function TripDetailPanel({
     if (!trip.startDate || !trip.endDate) {
       return locale === "vi" ? "Chưa chọn ngày" : "Dates not selected";
     }
-    return formatShortRange(trip.startDate, trip.endDate);
-  }, [trip.notes, trip.startDate, trip.endDate, locale]);
+    return formatShortRange(trip.startDate, trip.endDate, locale);
+  }, [prefWhen, trip.notes, trip.startDate, trip.endDate, locale]);
 
-  const daysCount = itinerary?.days?.length || countTripDays(trip);
+  const effectiveTravelerCount = React.useMemo(() => {
+    if (prefWho) {
+      const total = prefWho.adults + prefWho.children + prefWho.infants;
+      if (total > 0) return total;
+    }
+    return trip.travelerCount ?? 0;
+  }, [prefWho, trip.travelerCount]);
+
+  const budgetDisplay = React.useMemo(() => {
+    const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
+    if (trip.budgetAmount != null && trip.budgetAmount > 0) {
+      return {
+        label: `${trip.budgetAmount.toLocaleString(numberLocale)} ${trip.budgetCurrency || "VND"}`,
+        configured: true,
+      };
+    }
+    if (prefBudget && typeof prefBudget === "object") {
+      if (prefBudget.mode === "FLEXIBLE") {
+        return {
+          label: t("aiPlanner.intake.budgetFlexible"),
+          configured: true,
+        };
+      }
+      if (typeof prefBudget.amount === "number") {
+        return {
+          label: new Intl.NumberFormat(numberLocale, {
+            style: "currency",
+            currency: prefBudget.currency || "VND",
+            maximumFractionDigits: 0,
+          }).format(prefBudget.amount),
+          configured: true,
+        };
+      }
+    } else if (typeof prefBudget === "string") {
+      if (prefBudget === "any") {
+        return {
+          label: t("aiPlanner.intake.budgetFlexible"),
+          configured: true,
+        };
+      }
+      const tierMap: Record<string, string> = {
+        budget: "$",
+        sensible: "$$",
+        upscale: "$$$",
+        luxury: "$$$$",
+      };
+      if (tierMap[prefBudget]) {
+        return { label: tierMap[prefBudget], configured: true };
+      }
+    }
+    return {
+      label: t("aiPlanner.intake.budgetFlexible"),
+      configured: false,
+    };
+  }, [trip.budgetAmount, trip.budgetCurrency, prefBudget, locale, t]);
 
   const handleSaveTitle = async () => {
     if (!editedTitle.trim() || editedTitle.trim() === trip.name) {
@@ -252,16 +420,8 @@ export function TripDetailPanel({
     }
   };
 
-  const handleDelete = async () => {
-    if (
-      !confirm(
-        locale === "vi"
-          ? "Bạn có chắc chắn muốn xoá chuyến đi này?"
-          : "Are you sure you want to delete this trip?",
-      )
-    ) {
-      return;
-    }
+  const handleConfirmDelete = async () => {
+    setIsDeletingTrip(true);
     try {
       await deleteTrip(trip.id);
       toast.success(locale === "vi" ? "Đã xoá chuyến đi" : "Trip deleted");
@@ -269,6 +429,8 @@ export function TripDetailPanel({
       onClose();
     } catch (err) {
       toast.error(getSafeErrorMessage(err));
+    } finally {
+      setIsDeletingTrip(false);
     }
   };
 
@@ -749,7 +911,8 @@ export function TripDetailPanel({
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="my-1" />
                   <DropdownMenuItem
-                    onClick={handleDelete}
+                    data-testid="trip-panel-delete-action"
+                    onClick={() => setIsDeleteConfirmOpen(true)}
                     className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-destructive focus:text-destructive rounded-xl cursor-pointer"
                   >
                     <Trash2 className="size-3.5" />
@@ -808,7 +971,9 @@ export function TripDetailPanel({
                   onClick={onOpenWhere}
                   className="px-3 py-1.5 font-semibold text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
                 >
-                  {trip.destinationName || t("trip.destination")}
+                  {trip.destinationName ||
+                    tripPreferences?.where?.location ||
+                    t("trip.destination")}
                 </button>
                 <button
                   type="button"
@@ -822,16 +987,16 @@ export function TripDetailPanel({
                   onClick={onOpenWho}
                   className={cn(
                     "px-3 py-1.5 hover:bg-muted/60 transition-colors cursor-pointer",
-                    trip.travelerCount
+                    effectiveTravelerCount > 0
                       ? "font-semibold text-foreground"
                       : "font-medium text-muted-foreground",
                   )}
                 >
-                  {trip.travelerCount
-                    ? trip.travelerCount === 1
+                  {effectiveTravelerCount > 0
+                    ? effectiveTravelerCount === 1
                       ? t("trip.travelerCountOne")
                       : t("trip.travelerCountMultiple", {
-                          count: trip.travelerCount,
+                          count: effectiveTravelerCount,
                         })
                     : t("trip.intakeWho")}
                 </button>
@@ -840,14 +1005,12 @@ export function TripDetailPanel({
                   onClick={onOpenBudget}
                   className={cn(
                     "px-3 py-1.5 hover:bg-muted/60 transition-colors cursor-pointer",
-                    trip.budgetAmount
+                    budgetDisplay.configured
                       ? "font-semibold text-foreground"
                       : "font-medium text-muted-foreground",
                   )}
                 >
-                  {trip.budgetAmount
-                    ? `${trip.budgetAmount.toLocaleString()} ${trip.budgetCurrency || "VND"}`
-                    : t("trip.budget")}
+                  {budgetDisplay.label}
                 </button>
               </div>
             </div>
@@ -860,7 +1023,6 @@ export function TripDetailPanel({
                     { id: "itinerary", label: t("trip.itinerary") },
                     { id: "ideas", label: t("trip.ideas") },
                     { id: "bookings", label: t("trip.bookings") },
-                    { id: "calendar", label: t("trip.calendar") },
                     { id: "chats", label: t("trip.chats") },
                     { id: "media", label: t("trip.media") },
                   ] as const
@@ -870,6 +1032,7 @@ export function TripDetailPanel({
                     <button
                       key={tab.id}
                       type="button"
+                      data-testid={`trip-panel-tab-${tab.id}`}
                       onClick={() => setActiveTab(tab.id)}
                       className={cn(
                         "py-3 text-xs sm:text-sm font-semibold transition-colors relative cursor-pointer whitespace-nowrap",
@@ -916,6 +1079,7 @@ export function TripDetailPanel({
                   submitting={isMutating}
                   dayThemes={dayThemes}
                   knownPlacePhotos={knownPlacePhotos}
+                  photoUrls={resolvedPhotoUrls}
                   showIdeasSection={true}
                   showInspirationBanner={true}
                   ideas={tripIdeas}
@@ -954,197 +1118,43 @@ export function TripDetailPanel({
               )}
 
               {activeTab === "ideas" && (
-                tripIdeas.length === 0 ? (
-                  <div className="py-8 text-center space-y-3">
-                    <div className="size-12 rounded-full bg-amber-500/10 text-amber-600 flex items-center justify-center mx-auto">
-                      <Sparkles className="size-6" />
-                    </div>
-                    <h3 className="font-bold text-sm text-foreground">
-                      {t("trip.ideas")}
-                    </h3>
-                    <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                      {t("trip.askAiIdeasHint")}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-3" data-testid="trip-panel-ideas-list">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-bold text-foreground">
-                        {t("trip.savedTripIdeasTitle")}
-                      </h3>
-                      <span className="text-xs text-muted-foreground">
-                        {t("trip.ideasItemCount", { count: tripIdeas.length })}
-                      </span>
-                    </div>
-                    <div className="space-y-2.5">
-                      {tripIdeas.map((idea) => {
-                        const photoUrl = ideaPhotoUrls[idea.placeRef] || null;
-                        const days = itinerary?.days ?? [];
-                        return (
-                          <div
-                            key={idea.id}
-                            className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card p-2.5 shadow-2xs hover:border-primary/40 transition-colors"
-                          >
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onOpenIdeaDetail?.(idea, photoUrl || undefined)
-                              }
-                              className="size-14 shrink-0 overflow-hidden rounded-xl border border-border/50 bg-muted flex items-center justify-center cursor-pointer"
-                            >
-                              {photoUrl ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={photoUrl}
-                                  alt={idea.placeNameSnapshot}
-                                  loading="lazy"
-                                  className="size-full object-cover"
-                                />
-                              ) : (
-                                <MapPin className="size-5 text-muted-foreground/60" />
-                              )}
-                            </button>
-
-                            <div className="min-w-0 flex-1">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onOpenIdeaDetail?.(idea, photoUrl || undefined)
-                                }
-                                className="text-left text-sm font-semibold text-foreground hover:text-primary transition-colors line-clamp-1 cursor-pointer"
-                              >
-                                {idea.placeNameSnapshot}
-                              </button>
-                              {idea.placeAddressSnapshot && (
-                                <p className="mt-0.5 text-xs text-muted-foreground truncate">
-                                  {idea.placeAddressSnapshot}
-                                </p>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              {days.length > 0 && (
-                                <Popover>
-                                  <PopoverTrigger asChild>
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      size="sm"
-                                      disabled={isMutating}
-                                      className="h-8 rounded-full px-2.5 text-xs gap-1 cursor-pointer"
-                                    >
-                                      <Plus className="size-3.5" />
-                                      <span>{t("trip.addToDay")}</span>
-                                    </Button>
-                                  </PopoverTrigger>
-                                  <PopoverContent
-                                    align="end"
-                                    side="bottom"
-                                    className="w-44 p-1.5 text-xs"
-                                  >
-                                    <div className="space-y-0.5 max-h-44 overflow-y-auto">
-                                      {days.map((day) => (
-                                        <button
-                                          key={day.id}
-                                          type="button"
-                                          disabled={isMutating}
-                                          onClick={() =>
-                                            void handlePromoteIdeaToDay(idea, day)
-                                          }
-                                          className="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-muted font-medium text-foreground flex items-center justify-between cursor-pointer"
-                                        >
-                                          <span>
-                                            {locale === "vi"
-                                              ? `Ngày ${day.dayNumber}`
-                                              : `Day ${day.dayNumber}`}
-                                          </span>
-                                          <Plus className="size-3 text-muted-foreground" />
-                                        </button>
-                                      ))}
-                                    </div>
-                                  </PopoverContent>
-                                </Popover>
-                              )}
-
-                              <button
-                                type="button"
-                                disabled={isMutating}
-                                title={t("trip.removeIdea")}
-                                aria-label={t("trip.removeIdea")}
-                                onClick={() => void handleRemoveIdea(idea)}
-                                className="size-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
-                              >
-                                <Trash2 className="size-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )
+                <TripIdeasPanel
+                  ideas={tripIdeas}
+                  ideaPhotoUrls={ideaPhotoUrls}
+                  days={itinerary?.days ?? []}
+                  submitting={isMutating}
+                  canEdit={itinerary?.capabilities?.canEdit !== false}
+                  onPromoteIdeaToDay={handlePromoteIdeaToDay}
+                  onRemoveIdea={handleRemoveIdea}
+                  onOpenIdeaDetail={onOpenIdeaDetail}
+                />
               )}
 
               {activeTab === "bookings" && (
-                <div className="py-8 text-center space-y-3">
-                  <div className="size-12 rounded-full bg-blue-500/10 text-blue-600 flex items-center justify-center mx-auto">
-                    <Hotel className="size-6" />
-                  </div>
-                  <h3 className="font-bold text-sm text-foreground">
-                    {t("trip.bookings")}
-                  </h3>
-                  <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                    {locale === "vi"
-                      ? "Quản lý xác nhận đặt phòng khách sạn, vé tham quan và dịch vụ tại đây."
-                      : "Keep your reservation confirmations and hotel bookings organized here."}
-                  </p>
-                </div>
-              )}
-
-              {activeTab === "calendar" && (
-                <div className="py-8 text-center space-y-3">
-                  <div className="size-12 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center mx-auto">
-                    <Calendar className="size-6" />
-                  </div>
-                  <h3 className="font-bold text-sm text-foreground">
-                    {t("trip.calendar")}
-                  </h3>
-                  <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                    {dateRangeStr} ({daysCount} {t("trip.daysCount")})
-                  </p>
-                </div>
+                <TripBookingsPanel
+                  tripBookings={tripBookings}
+                  otherBookingsCount={otherBookings.length}
+                  loading={loadingBookings}
+                  error={bookingsError}
+                  onRetry={refetchBookings}
+                />
               )}
 
               {activeTab === "chats" && (
-                <div className="py-8 text-center space-y-3">
-                  <div className="size-12 rounded-full bg-purple-500/10 text-purple-600 flex items-center justify-center mx-auto">
-                    <Sparkles className="size-6" />
-                  </div>
-                  <h3 className="font-bold text-sm text-foreground">
-                    {t("trip.chats")}
-                  </h3>
-                  <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                    {locale === "vi"
-                      ? "Tất cả cuộc trò chuyện lập kế hoạch AI cho chuyến đi này đều được liên kết tự động."
-                      : "All AI planning threads for this trip are automatically linked to your trip history."}
-                  </p>
-                </div>
+                <TripPanelLinkedChatsTab tripId={trip.id} />
               )}
 
               {activeTab === "media" && (
-                <div className="py-8 text-center space-y-3">
-                  <div className="size-12 rounded-full bg-rose-500/10 text-rose-600 flex items-center justify-center mx-auto">
-                    <Luggage className="size-6" />
-                  </div>
-                  <h3 className="font-bold text-sm text-foreground">
-                    {t("trip.media")}
-                  </h3>
-                  <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                    {locale === "vi"
-                      ? "Lưu giữ hình ảnh và khoảnh khắc trong chuyến đi của bạn."
-                      : "Share photos and moments captured during your journey."}
-                  </p>
-                </div>
+                <TripMediaGalleryPanel
+                  trip={trip}
+                  itinerary={itinerary}
+                  photoUrls={mergedPhotoUrls}
+                  ideas={tripIdeas}
+                  ideaPhotoUrls={ideaPhotoUrls}
+                  onOpenItemDetail={onOpenPlaceDetail}
+                  onOpenIdeaDetail={onOpenIdeaDetail}
+                  onOpenMap={onOpenMap}
+                />
               )}
             </div>
           </div>
@@ -1157,6 +1167,19 @@ export function TripDetailPanel({
         onOpenChange={setIsInviteDialogOpen}
         tripId={trip.id}
         tripName={trip.name}
+      />
+
+      {/* Delete Trip Confirmation Dialog (replaces window.confirm) */}
+      <ConfirmationDialog
+        open={isDeleteConfirmOpen}
+        onOpenChange={setIsDeleteConfirmOpen}
+        title={t("trip.deleteTrip")}
+        description={t("trip.panels.deleteTripConfirmDesc", { name: trip.name })}
+        confirmText={t("common.delete")}
+        cancelText={t("common.cancel")}
+        variant="destructive"
+        loading={isDeletingTrip}
+        onConfirm={handleConfirmDelete}
       />
 
       {/* Add Place Dialog directly inside AI Chat TripDetailPanel */}

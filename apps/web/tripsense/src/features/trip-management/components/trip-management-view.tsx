@@ -204,7 +204,7 @@ export function TripManagementView({
     return nextItinerary.revision ?? 0;
   }, [activeTripId]);
 
-  useCollaborativeItinerarySync({
+  const collaborationState = useCollaborativeItinerarySync({
     tripId: activeTripId,
     revision: itinerary?.revision ?? 0,
     onRefresh: refreshCollaborativeItinerary,
@@ -507,6 +507,7 @@ export function TripManagementView({
           loading={loadingDetail}
           error={error}
           submitting={submitting}
+          collaborationState={collaborationState}
           chatText={chatText}
           chatMessages={chatMessages}
           onChatTextChange={setChatText}
