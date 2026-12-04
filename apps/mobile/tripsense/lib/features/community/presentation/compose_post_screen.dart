@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/network/uuid.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
@@ -251,7 +252,7 @@ class _ComposePostScreenState extends ConsumerState<ComposePostScreen> {
                             radius: 11,
                             backgroundColor: Colors.black54,
                             child: Icon(
-                              Icons.close,
+                              AppIcons.x,
                               size: 14,
                               color: Colors.white,
                             ),
@@ -266,7 +267,7 @@ class _ComposePostScreenState extends ConsumerState<ComposePostScreen> {
             OutlinedButton.icon(
               key: const Key('compose-add-photos'),
               onPressed: _busy ? null : _pickImages,
-              icon: const Icon(Icons.add_photo_alternate_outlined),
+              icon: const Icon(AppIcons.imageSquare),
               label: Text(l10n.composeAddPhotos),
             ),
           ],

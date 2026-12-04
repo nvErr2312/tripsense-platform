@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../collections/presentation/collections_controller.dart';
@@ -41,14 +42,14 @@ class ConversationsScreen extends ConsumerWidget {
               key: const Key('chat-blocked'),
               tooltip: l10n.chatBlockedUsers,
               onPressed: () => context.push(Routes.chatBlocked),
-              icon: const Icon(Icons.block_outlined),
+              icon: const Icon(AppIcons.prohibit),
             ),
             IconButton.filled(
               key: const Key('chat-new'),
               tooltip: l10n.chatNew,
               style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: () => context.push(Routes.chatNew),
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(AppIcons.pencilSimple),
             ),
           ],
         ),
@@ -84,7 +85,7 @@ class ConversationsScreen extends ConsumerWidget {
                 header,
                 const SizedBox(height: AppSpacing.xxl),
                 EmptyView(
-                  icon: Icons.chat_bubble_outline,
+                  icon: AppIcons.chatCircle,
                   message: '${l10n.chatEmptyTitle}\n${l10n.chatEmptyHint}',
                 ),
               ],
@@ -181,7 +182,7 @@ class ConversationTile extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.only(right: 4),
                           child: Icon(
-                            Icons.notifications_off_outlined,
+                            AppIcons.bellSlash,
                             size: 14,
                             color: colors.mutedForeground,
                           ),

@@ -4,13 +4,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../auth/presentation/session_controller.dart';
 import '../../collections/presentation/widgets/save_button.dart';
 import '../../map/presentation/places_map.dart';
 import '../domain/destinations.dart';
 import '../domain/place.dart';
 import 'explore_controller.dart';
+import 'widgets/explore_header.dart';
 import 'widgets/place_card.dart';
 
 String _tabLabel(AppLocalizations l10n, ExploreTab tab) => switch (tab) {
@@ -76,7 +79,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               ListTile(
                 key: Key('destination-${d.id}'),
                 title: Text(d.name),
-                trailing: d.id == current.id ? const Icon(Icons.check) : null,
+                trailing: d.id == current.id
+                    ? const Icon(AppIcons.check)
+                    : null,
                 onTap: () => Navigator.of(context).pop(d),
               ),
           ],
@@ -93,104 +98,60 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final suggestions = ref.watch(autocompleteControllerProvider).value ?? [];
     final showSuggestions = _focus.hasFocus && suggestions.isNotEmpty;
 
+    final session = ref.watch(sessionControllerProvider);
+    final userName = session is SessionAuthenticated
+        ? session.user.displayName
+        : null;
+
     final header = KeyedSubtree(
       key: _headerKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.sm,
-              AppSpacing.page,
-              AppSpacing.sm,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    ActionChip(
-                      key: const Key('destination-pill'),
-                      avatar: const Icon(Icons.place_outlined, size: 18),
-                      label: Text(state.destination.name),
-                      onPressed: _pickDestination,
-                    ),
-                    const Spacer(),
-                    ActionChip(
-                      key: const Key('map-toggle'),
-                      avatar: Icon(
-                        _mapMode
-                            ? Icons.view_list_outlined
-                            : Icons.map_outlined,
-                        size: 18,
-                      ),
-                      label: Text(
-                        _mapMode ? l10n.exploreShowList : l10n.exploreShowMap,
-                      ),
-                      onPressed: () => setState(() => _mapMode = !_mapMode),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  key: const Key('explore-search'),
-                  controller: _controller,
-                  focusNode: _focus,
-                  textInputAction: TextInputAction.search,
-                  onChanged: (value) {
-                    setState(() {});
-                    ref
-                        .read(autocompleteControllerProvider.notifier)
-                        .onQueryChanged(value, state.destination);
-                  },
-                  onSubmitted: _submit,
-                  decoration: InputDecoration(
-                    hintText: l10n.exploreSearchHint,
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _controller.text.isEmpty
-                        ? null
-                        : IconButton(
-                            key: const Key('explore-clear'),
-                            tooltip: l10n.exploreClearSearch,
-                            icon: const Icon(Icons.close),
-                            onPressed: _clear,
-                          ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(
-            height: 44,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-              itemCount: ExploreTab.values.length,
-              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-              itemBuilder: (context, i) {
-                final tab = ExploreTab.values[i];
-                final selected = tab == state.tab;
-                return ChoiceChip(
-                  key: Key('tab-${tab.name}'),
-                  label: Text(_tabLabel(l10n, tab)),
-                  showCheckmark: false,
-                  labelStyle: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: selected
-                        ? context.colors.primaryForeground
-                        : context.colors.foreground,
-                  ),
-                  selected: selected,
-                  onSelected: (_) {
-                    _controller.clear();
-                    ref.read(exploreControllerProvider.notifier).selectTab(tab);
-                  },
-                );
+          ExploreHero(
+            name: userName,
+            compact: _mapMode || showSuggestions,
+            destination: state.destination.name,
+            onPickDestination: _pickDestination,
+            mapMode: _mapMode,
+            onToggleMap: () => setState(() => _mapMode = !_mapMode),
+            search: TextField(
+              key: const Key('explore-search'),
+              controller: _controller,
+              focusNode: _focus,
+              textInputAction: TextInputAction.search,
+              onChanged: (value) {
+                setState(() {});
+                ref
+                    .read(autocompleteControllerProvider.notifier)
+                    .onQueryChanged(value, state.destination);
               },
+              onSubmitted: _submit,
+              decoration: InputDecoration(
+                hintText: l10n.exploreSearchHint,
+                fillColor: context.colors.card,
+                prefixIcon: const Icon(AppIcons.magnifyingGlass),
+                suffixIcon: _controller.text.isEmpty
+                    ? null
+                    : IconButton(
+                        key: const Key('explore-clear'),
+                        tooltip: l10n.exploreClearSearch,
+                        icon: const Icon(AppIcons.x),
+                        onPressed: _clear,
+                      ),
+              ),
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.xs),
+          ExploreCategories(
+            selected: state.tab,
+            label: (tab) => _tabLabel(l10n, tab),
+            onSelected: (tab) {
+              _controller.clear();
+              ref.read(exploreControllerProvider.notifier).selectTab(tab);
+            },
+          ),
+          const SizedBox(height: AppSpacing.md),
         ],
       ),
     );
@@ -231,7 +192,7 @@ class _Suggestions extends StatelessWidget {
     children: [
       for (final s in suggestions)
         ListTile(
-          leading: const Icon(Icons.search),
+          leading: const Icon(AppIcons.magnifyingGlass),
           title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: s.subtitle == null
               ? null
@@ -269,7 +230,7 @@ class _Results extends ConsumerWidget {
         if (places.isEmpty) {
           return _fixed(
             EmptyView(
-              icon: Icons.search_off,
+              icon: AppIcons.magnifyingGlass,
               message: '${l10n.exploreEmptyTitle}\n${l10n.exploreEmptyHint}',
             ),
           );

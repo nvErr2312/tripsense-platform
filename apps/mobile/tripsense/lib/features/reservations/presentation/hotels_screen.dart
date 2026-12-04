@@ -6,6 +6,7 @@ import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/network/uuid.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -108,12 +109,12 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
     children: [
       Expanded(child: Text(label)),
       IconButton(
-        icon: const Icon(Icons.remove_circle_outline),
+        icon: const Icon(AppIcons.minusCircle),
         onPressed: value > min ? () => onChanged(value - 1) : null,
       ),
       SizedBox(width: 24, child: Center(child: Text('$value'))),
       IconButton(
-        icon: const Icon(Icons.add_circle_outline),
+        icon: const Icon(AppIcons.plusCircle),
         onPressed: value < max ? () => onChanged(value + 1) : null,
       ),
     ],
@@ -135,12 +136,39 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.page),
         children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: BoxDecoration(
+              gradient: AppGradients.hero,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  AppIcons.buildingsFill,
+                  color: Colors.white,
+                  size: 36,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    l10n.hotelsBanner,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
           TextField(
             key: const Key('hotel-destination'),
             controller: _destination,
             decoration: InputDecoration(
               labelText: l10n.hotelsDestination,
-              prefixIcon: const Icon(Icons.place_outlined),
+              prefixIcon: const Icon(AppIcons.mapPin),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -151,7 +179,7 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
               minimumSize: const Size.fromHeight(52),
             ),
             onPressed: _pickDates,
-            icon: const Icon(Icons.event_outlined),
+            icon: const Icon(AppIcons.calendarCheck),
             label: Text(
               '${formatDateRange(context, _range.start, _range.end)}'
               ' · ${l10n.hotelsNights(_range.duration.inDays)}',
@@ -179,7 +207,7 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
             AsyncError(:final error) => ErrorView(error: error, onRetry: _find),
             AsyncData(:final value) when value.isEmpty => EmptyView(
               message: l10n.hotelsNone,
-              icon: Icons.hotel_outlined,
+              icon: AppIcons.buildings,
             ),
             AsyncData(:final value) => Column(
               children: [
@@ -205,7 +233,7 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 const Icon(
-                                  Icons.hotel,
+                                  AppIcons.buildingsFill,
                                   color: Colors.white,
                                   size: 28,
                                 ),
@@ -238,18 +266,12 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
                             children: [
                               Chip(
                                 visualDensity: VisualDensity.compact,
-                                avatar: const Icon(
-                                  Icons.bed_outlined,
-                                  size: 16,
-                                ),
+                                avatar: const Icon(AppIcons.bed, size: 16),
                                 label: Text(offer.roomName),
                               ),
                               Chip(
                                 visualDensity: VisualDensity.compact,
-                                avatar: const Icon(
-                                  Icons.group_outlined,
-                                  size: 16,
-                                ),
+                                avatar: const Icon(AppIcons.users, size: 16),
                                 label: Text('${offer.capacity}'),
                               ),
                             ],

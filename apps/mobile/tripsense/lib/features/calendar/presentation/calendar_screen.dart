@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../trips/domain/trips.dart';
@@ -95,7 +96,7 @@ class _MonthGrid extends ConsumerWidget {
                   tooltip: l10n.calendarPrevMonth,
                   onPressed: () =>
                       ref.read(calendarMonthProvider.notifier).shift(-1),
-                  icon: const Icon(Icons.chevron_left),
+                  icon: const Icon(AppIcons.caretLeft),
                 ),
                 Expanded(
                   child: Text(
@@ -114,7 +115,7 @@ class _MonthGrid extends ConsumerWidget {
                   tooltip: l10n.calendarNextMonth,
                   onPressed: () =>
                       ref.read(calendarMonthProvider.notifier).shift(1),
-                  icon: const Icon(Icons.chevron_right),
+                  icon: const Icon(AppIcons.caretRight),
                 ),
               ],
             ),
@@ -351,7 +352,7 @@ class _TripRow extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Row(
             children: [
-              Icon(Icons.luggage_outlined, color: colors.primary),
+              Icon(AppIcons.suitcaseRolling, color: colors.primary),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(

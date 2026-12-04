@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/color_tiles.dart';
+import '../../../core/ui/destination_cover.dart';
 import '../../../core/ui/failure_message.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/planner.dart';
@@ -20,6 +23,11 @@ class AssistantText extends StatelessWidget {
   /// Group 1 is bold, group 2 italic. A lone `*` (as in `2 * 3`) stays text.
   static final _emphasis = RegExp(
     r'\*\*(.+?)\*\*|(?<![*\w])\*(?![*\s])([^*]+?)(?<!\s)\*(?![*\w])',
+  );
+  static final _dayTitle = RegExp(
+    r'^[^\p{L}]*(ngày|day)\s*\d+\b',
+    caseSensitive: false,
+    unicode: true,
   );
   static final _link = RegExp(r'\[([^\]]+)\]\(([^)]*)\)');
 
@@ -64,7 +72,10 @@ class AssistantText extends StatelessWidget {
       }
       final heading = RegExp(r'^#{1,6}\s+(.*)$').firstMatch(line.trim());
       final bullet = RegExp(r'^\s*[-*•]\s+(.*)$').firstMatch(line);
-      if (heading != null) {
+      final plain = (heading?.group(1) ?? line.trim()).replaceAll('*', '');
+      if (bullet == null && _dayTitle.hasMatch(plain)) {
+        children.add(_DayHeading(plain));
+      } else if (heading != null) {
         children.add(
           Padding(
             padding: const EdgeInsets.only(top: 2),
@@ -83,7 +94,13 @@ class AssistantText extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: Text('•', style: base),
+                  child: Text(
+                    '•',
+                    style: base?.copyWith(
+                      color: context.colors.primary,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                 ),
                 Expanded(
                   child: Text.rich(
@@ -105,6 +122,88 @@ class AssistantText extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: children,
+    );
+  }
+}
+
+/// A reply that repeats its plan day by day opens with the introduction only.
+class _Reply extends StatefulWidget {
+  const _Reply(this.text, {required this.collapsible});
+
+  final String text;
+  final bool collapsible;
+
+  @override
+  State<_Reply> createState() => _ReplyState();
+}
+
+class _ReplyState extends State<_Reply> {
+  bool _open = false;
+
+  /// Everything before the first "Day N" line; null when there is none.
+  String? get _intro {
+    final lines = widget.text.split('\n');
+    final first = lines.indexWhere(
+      (line) => AssistantText._dayTitle.hasMatch(
+        line.replaceAll(RegExp(r'[#*]'), '').trim(),
+      ),
+    );
+    if (first <= 0) return null;
+    final intro = lines.take(first).join('\n').trim();
+    return intro.isEmpty ? null : intro;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final intro = widget.collapsible ? _intro : null;
+    if (intro == null) return AssistantText(widget.text);
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AssistantText(_open ? widget.text : intro),
+        TextButton.icon(
+          key: const Key('reply-toggle'),
+          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+          icon: Icon(_open ? AppIcons.caretUp : AppIcons.caretDown, size: 16),
+          label: Text(_open ? l10n.plannerReplyLess : l10n.plannerReplyMore),
+          onPressed: () => setState(() => _open = !_open),
+        ),
+      ],
+    );
+  }
+}
+
+class _DayHeading extends StatelessWidget {
+  const _DayHeading(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: AppSpacing.sm, bottom: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: colors.accent,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+      ),
+      child: Row(
+        children: [
+          Icon(AppIcons.calendarCheckFill, size: 18, color: colors.primary),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              title,
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -170,7 +269,13 @@ class PlannerBubble extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (message.text.isNotEmpty) AssistantText(message.text),
+                if (message.text.isNotEmpty)
+                  _Reply(
+                    message.text,
+                    // The card below already shows the days.
+                    collapsible:
+                        !message.streaming && message.proposals.isNotEmpty,
+                  ),
                 if (message.streaming && toolName != null)
                   Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.sm),
@@ -200,7 +305,7 @@ class PlannerBubble extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.error_outline,
+                    AppIcons.warningCircle,
                     size: 16,
                     color: colors.destructive,
                   ),
@@ -332,49 +437,46 @@ class _ProposalCardState extends ConsumerState<ProposalCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            color: colors.accent,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  p.title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.place_outlined,
-                      size: 16,
-                      color: colors.mutedForeground,
+          DestinationCover(
+            destination: p.destination,
+            height: 170,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    p.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
                     ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        '${p.destination} · ${l10n.plannerProposalMeta(p.durationDays, p.activityCount)}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.mutedForeground,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      GlassChip(AppIcons.mapPinFill, p.destination),
+                      GlassChip(
+                        AppIcons.calendarDots,
+                        l10n.plannerProposalMeta(
+                          p.durationDays,
+                          p.activityCount,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                if (p.estimatedBudget != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      _groupDigits(p.estimatedBudget!),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                      if (p.estimatedBudget != null)
+                        GlassChip(
+                          AppIcons.wallet,
+                          _groupDigits(p.estimatedBudget!),
+                        ),
+                    ],
                   ),
-              ],
+                ],
+              ),
             ),
           ),
           if (p.summary != null)
@@ -387,13 +489,15 @@ class _ProposalCardState extends ConsumerState<ProposalCard> {
               ),
               child: Text(
                 p.summary!,
-                maxLines: _expanded ? null : 3,
+                maxLines: _expanded ? null : 2,
                 overflow: _expanded ? null : TextOverflow.ellipsis,
                 style: theme.textTheme.bodyMedium,
               ),
             ),
           if (_expanded)
-            for (final day in p.days) _DayBlock(day: day),
+            for (final day in p.days) _DayBlock(day: day)
+          else
+            _DayStrip(days: p.days),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Column(
@@ -405,15 +509,12 @@ class _ProposalCardState extends ConsumerState<ProposalCard> {
                     key: Key('proposal-toggle-${p.id}'),
                     onPressed: () => setState(() => _expanded = !_expanded),
                     icon: Icon(
-                      _expanded ? Icons.expand_less : Icons.expand_more,
+                      _expanded ? AppIcons.caretUp : AppIcons.caretDown,
                     ),
                     label: Text(
                       _expanded
                           ? MaterialLocalizations.of(context).closeButtonLabel
-                          : l10n.plannerProposalMeta(
-                              p.durationDays,
-                              p.activityCount,
-                            ),
+                          : l10n.plannerProposalDetails,
                     ),
                   ),
                 ),
@@ -427,7 +528,7 @@ class _ProposalCardState extends ConsumerState<ProposalCard> {
                       ),
                       onPressed: () =>
                           context.push(Routes.trip(p.appliedTripId!)),
-                      icon: const Icon(Icons.check_circle_outline),
+                      icon: const Icon(AppIcons.checkCircle),
                       label: Text(l10n.plannerOpenTrip),
                     ),
                   )
@@ -463,19 +564,90 @@ class _ProposalCardState extends ConsumerState<ProposalCard> {
   }
 }
 
+IconData _activityIcon(String? category) => switch (category) {
+  'FOOD' => AppIcons.forkKnife,
+  'CAFE' => AppIcons.coffee,
+  'STAY' => AppIcons.buildings,
+  'BEACH' => AppIcons.umbrella,
+  'ATTRACTION' => AppIcons.camera,
+  _ => AppIcons.ticket,
+};
+
+Color _activityColor(String? category) => switch (category) {
+  'FOOD' => AppTileColors.rose,
+  'CAFE' => AppTileColors.brown,
+  'STAY' => AppTileColors.teal,
+  'BEACH' => AppTileColors.teal,
+  'ATTRACTION' => AppTileColors.green,
+  _ => AppTileColors.orange,
+};
+
+/// The plan at a glance: one tile per day showing what kind of stops it has.
+class _DayStrip extends StatelessWidget {
+  const _DayStrip({required this.days});
+
+  final List<ProposalDay> days;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        0,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final day in days)
+            Container(
+              width: 112,
+              margin: const EdgeInsets.only(right: AppSpacing.sm),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: colors.secondary,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.tripDayLabel(day.dayNumber),
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 5,
+                    runSpacing: 6,
+                    children: [
+                      for (final a in day.activities.take(6))
+                        Icon(
+                          _activityIcon(a.category),
+                          size: 18,
+                          color: _activityColor(a.category),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DayBlock extends StatelessWidget {
   const _DayBlock({required this.day});
 
   final ProposalDay day;
-
-  IconData _icon(String? category) => switch (category) {
-    'FOOD' => Icons.restaurant_outlined,
-    'CAFE' => Icons.local_cafe_outlined,
-    'STAY' => Icons.hotel_outlined,
-    'BEACH' => Icons.beach_access_outlined,
-    'ATTRACTION' => Icons.photo_camera_outlined,
-    _ => Icons.local_activity_outlined,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -492,39 +664,61 @@ class _DayBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.plannerDayTitle(day.dayNumber, day.theme),
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: colors.accent,
+              borderRadius: BorderRadius.circular(AppRadius.xl),
+            ),
+            child: Text(
+              l10n.plannerDayTitle(day.dayNumber, day.theme),
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          for (final a in day.activities)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
+          for (final (i, a) in day.activities.indexed)
+            IntrinsicHeight(
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(_icon(a.category), size: 18, color: colors.primary),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          a.title,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                  Column(
+                    children: [
+                      IconBadge(
+                        _activityIcon(a.category),
+                        _activityColor(a.category),
+                        size: 36,
+                      ),
+                      if (i < day.activities.length - 1)
+                        Expanded(
+                          child: Container(width: 2, color: colors.border),
                         ),
-                        if (a.timeSlot != null || a.estimatedCost != null)
+                    ],
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            [?a.timeSlot, ?a.estimatedCost].join(' · '),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.mutedForeground,
+                            a.title,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                      ],
+                          if (a.timeSlot != null || a.estimatedCost != null)
+                            Text(
+                              [?a.timeSlot, ?a.estimatedCost].join(' · '),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.mutedForeground,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ],

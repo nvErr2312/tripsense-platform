@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/design/app_tokens.dart';
 import '../../../../app/routes.dart';
 import '../../../../core/network/gateway_client.dart';
+import '../../../../core/ui/app_icons.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../data/place_json.dart';
 import '../../domain/place.dart';
@@ -58,7 +59,7 @@ class NearbyPlaces extends ConsumerWidget {
                         key: Key('nearby-${item.id}'),
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(
-                          Icons.place_outlined,
+                          AppIcons.mapPin,
                           color: context.colors.mutedForeground,
                         ),
                         title: Text(
@@ -73,7 +74,7 @@ class NearbyPlaces extends ConsumerWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: const Icon(AppIcons.caretRight),
                         onTap: () =>
                             context.push(Routes.place(item.id), extra: item),
                       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/snack.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../trips/presentation/trips_controller.dart';
@@ -62,7 +63,7 @@ class PlannerChatMenu extends ConsumerWidget {
               for (final trip in page.items)
                 ListTile(
                   key: Key('link-trip-${trip.id}'),
-                  leading: const Icon(Icons.luggage_outlined),
+                  leading: const Icon(AppIcons.suitcaseRolling),
                   title: Text(trip.name),
                   onTap: () => Navigator.pop(sheet, trip.id),
                 ),

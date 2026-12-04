@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../collections/presentation/collections_controller.dart';
@@ -67,7 +68,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: l10n.chatSearchHint,
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(AppIcons.magnifyingGlass),
               ),
               onChanged: (v) => setState(() => _value = v),
             ),
@@ -98,7 +99,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
                       ];
                       if (list.isEmpty) {
                         return EmptyView(
-                          icon: Icons.person_search_outlined,
+                          icon: AppIcons.userFocus,
                           message: l10n.chatNoResults,
                         );
                       }
@@ -155,10 +156,7 @@ class BlockedUsersScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(blockedUsersProvider),
         ),
         data: (people) => people.isEmpty
-            ? EmptyView(
-                icon: Icons.verified_user_outlined,
-                message: l10n.chatNoBlocked,
-              )
+            ? EmptyView(icon: AppIcons.shieldCheck, message: l10n.chatNoBlocked)
             : ListView.builder(
                 padding: const EdgeInsets.all(AppSpacing.page),
                 itemCount: people.length,

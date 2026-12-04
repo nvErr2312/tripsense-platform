@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../l10n/gen/app_localizations.dart';
 
 /// Static help page: the backend has no support/ticket API, so this only
@@ -63,7 +64,7 @@ class SupportScreen extends StatelessWidget {
           OutlinedButton.icon(
             key: const Key('support-cases'),
             onPressed: () => context.push(Routes.supportCases),
-            icon: const Icon(Icons.support_agent_outlined),
+            icon: const Icon(AppIcons.headset),
             label: Text(l10n.supportCases),
           ),
         ],

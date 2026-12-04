@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -149,7 +150,7 @@ class _HotelBookingScreenState extends ConsumerState<HotelBookingScreen> {
                     resourceType: 'HOTEL_BOOKING',
                     resourceId: b.id,
                   ),
-                  icon: const Icon(Icons.support_agent_outlined),
+                  icon: const Icon(AppIcons.headset),
                   label: Text(l10n.reservationsGetHelp),
                 ),
               ],
@@ -178,7 +179,7 @@ class InlineBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.check_circle_outline, color: colors.emerald),
+          Icon(AppIcons.checkCircle, color: colors.emerald),
           const SizedBox(width: AppSpacing.sm),
           Expanded(child: Text(text)),
         ],
@@ -222,7 +223,7 @@ class _VoucherTile extends ConsumerWidget {
               for (final v in vouchers)
                 ListTile(
                   key: Key('voucher-${v.code}'),
-                  leading: const Icon(Icons.local_offer_outlined),
+                  leading: const Icon(AppIcons.tag),
                   title: Text('${v.code} · ${v.title}'),
                   subtitle: v.description == null ? null : Text(v.description!),
                   onTap: () => Navigator.pop(sheetContext, v.code),
@@ -262,7 +263,7 @@ class _VoucherTile extends ConsumerWidget {
           minimumSize: const Size.fromHeight(52),
         ),
         onPressed: () => applied ? _remove(context, ref) : _pick(context, ref),
-        icon: Icon(applied ? Icons.close : Icons.local_offer_outlined),
+        icon: Icon(applied ? AppIcons.x : AppIcons.tag),
         label: Text(
           applied
               ? '${booking.voucherCode} · ${l10n.voucherRemove}'

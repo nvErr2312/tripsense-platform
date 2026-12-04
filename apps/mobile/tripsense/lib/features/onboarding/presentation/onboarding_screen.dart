@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/brand.dart';
 import '../../../core/ui/failure_message.dart';
 import '../../../core/ui/state_views.dart';
@@ -64,11 +65,7 @@ class _Wizard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const BrandMark(
-                  size: 48,
-                  icon: Icons.explore_outlined,
-                  round: true,
-                ),
+                const BrandMark(size: 48, icon: AppIcons.compass, round: true),
                 const SizedBox(height: AppSpacing.xl),
                 Text(
                   copy.title,
@@ -159,7 +156,7 @@ class _TopBar extends StatelessWidget {
                         key: const Key('onboarding-back'),
                         tooltip: l10n.commonBack,
                         onPressed: state.saving ? null : controller.back,
-                        icon: const Icon(Icons.arrow_back_rounded),
+                        icon: const Icon(AppIcons.arrowLeft),
                       )
                     : null,
               ),

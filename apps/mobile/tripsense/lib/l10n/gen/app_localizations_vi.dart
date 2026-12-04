@@ -2769,7 +2769,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String exploreGreeting(String name) {
-    return 'Xin chào, $name';
+    return 'Chào $name!';
   }
 
   @override
@@ -2857,4 +2857,39 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get tripItemEdit => 'Sửa mục';
+
+  @override
+  String get exploreHeroTitle => 'Hôm nay mình đi đâu?';
+
+  @override
+  String get hotelsBanner => 'Gửi yêu cầu giữ phòng, trả tiền tại khách sạn.';
+
+  @override
+  String get profileSectionAbout => 'Thông tin cá nhân';
+
+  @override
+  String get bookingFrom => 'Nhận';
+
+  @override
+  String get bookingTo => 'Trả';
+
+  @override
+  String get tripToolsShort => 'Checklist';
+
+  @override
+  String get tripShareShort => 'Chia sẻ';
+
+  @override
+  String tripStopsCount(int count) {
+    return '$count điểm';
+  }
+
+  @override
+  String get plannerProposalDetails => 'Xem chi tiết từng ngày';
+
+  @override
+  String get plannerReplyMore => 'Đọc toàn bộ câu trả lời';
+
+  @override
+  String get plannerReplyLess => 'Thu gọn';
 }

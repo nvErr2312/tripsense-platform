@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import 'reservations_controllers.dart';
@@ -41,7 +42,7 @@ class SupportCasesScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.xxl),
                     EmptyView(
                       message: l10n.supportCasesNone,
-                      icon: Icons.support_agent_outlined,
+                      icon: AppIcons.headset,
                     ),
                   ],
                 )

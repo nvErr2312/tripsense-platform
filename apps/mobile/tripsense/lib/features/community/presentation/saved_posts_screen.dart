@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import 'community_controllers.dart';
@@ -55,7 +56,7 @@ class _SavedPostsScreenState extends ConsumerState<SavedPostsScreen> {
                     const SizedBox(height: AppSpacing.xxl),
                     EmptyView(
                       message: l10n.communityEmpty,
-                      icon: Icons.bookmark_border,
+                      icon: AppIcons.bookmarkSimple,
                     ),
                   ],
                 )

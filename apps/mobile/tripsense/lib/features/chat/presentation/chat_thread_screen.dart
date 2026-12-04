@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/failure_message.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/state_views.dart';
@@ -83,10 +86,13 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         .read(threadControllerProvider(widget.conversationId).notifier)
         .send(text);
     if (_scroll.hasClients) {
-      _scroll.animateTo(
-        0,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
+      // Fire and forget: nothing waits for the scroll to finish.
+      unawaited(
+        _scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        ),
       );
     }
   }
@@ -241,11 +247,11 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             ),
           if (conversation != null && conversation.isOutgoingRequest)
             _Notice(
-              icon: Icons.hourglass_empty,
+              icon: AppIcons.hourglass,
               text: l10n.chatWaitingFor(conversation.peer.displayName),
             ),
           if (conversation?.state == ConversationState.declined)
-            _Notice(icon: Icons.block, text: l10n.chatDeclinedNotice),
+            _Notice(icon: AppIcons.prohibit, text: l10n.chatDeclinedNotice),
           Expanded(
             child: thread.when(
               loading: () => const LoadingView(),
@@ -423,7 +429,7 @@ class _MessageBubble extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.luggage_outlined, size: 16, color: fg),
+                Icon(AppIcons.suitcaseRolling, size: 16, color: fg),
                 const SizedBox(width: 6),
                 Text(
                   l10n.chatSharedTrip,
@@ -451,7 +457,7 @@ class _MessageBubble extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.receipt_long_outlined, size: 16, color: fg),
+                Icon(AppIcons.receipt, size: 16, color: fg),
                 const SizedBox(width: 6),
                 Text(
                   l10n.chatOffer,
@@ -584,7 +590,7 @@ class _Composer extends StatelessWidget {
               tooltip: l10n.chatSend,
               style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: onSend,
-              icon: const Icon(Icons.send_rounded),
+              icon: const Icon(AppIcons.paperPlaneTiltFill),
             ),
           ],
         ),

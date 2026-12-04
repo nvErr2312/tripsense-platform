@@ -8,6 +8,7 @@ import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/network/uuid.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
@@ -66,7 +67,7 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
               onChanged: _onChanged,
               decoration: InputDecoration(
                 hintText: l10n.restaurantsSearch,
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(AppIcons.magnifyingGlass),
               ),
             ),
           ),
@@ -80,7 +81,7 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
               data: (items) => items.isEmpty
                   ? EmptyView(
                       message: l10n.restaurantsNone,
-                      icon: Icons.restaurant_outlined,
+                      icon: AppIcons.forkKnife,
                     )
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(
@@ -222,12 +223,12 @@ class _RestaurantDetailScreenState
     children: [
       Expanded(child: Text(label)),
       IconButton(
-        icon: const Icon(Icons.remove_circle_outline),
+        icon: const Icon(AppIcons.minusCircle),
         onPressed: value > min ? () => onChanged(value - 1) : null,
       ),
       SizedBox(width: 24, child: Center(child: Text('$value'))),
       IconButton(
-        icon: const Icon(Icons.add_circle_outline),
+        icon: const Icon(AppIcons.plusCircle),
         onPressed: value < max ? () => onChanged(value + 1) : null,
       ),
     ],
@@ -268,7 +269,7 @@ class _RestaurantDetailScreenState
             OutlinedButton.icon(
               key: const Key('restaurant-date'),
               onPressed: _pickDate,
-              icon: const Icon(Icons.event_outlined),
+              icon: const Icon(AppIcons.calendarCheck),
               label: Text(
                 '${l10n.restaurantDate}: ${formatDate(context, _date)}',
               ),

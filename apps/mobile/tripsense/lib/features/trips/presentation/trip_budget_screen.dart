@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/trips.dart';
@@ -48,10 +49,7 @@ class _Breakdown extends StatelessWidget {
     final budget = trip.budgetAmount;
 
     if (budget == null || budget <= 0) {
-      return EmptyView(
-        icon: Icons.account_balance_wallet_outlined,
-        message: l10n.budgetNotSet,
-      );
+      return EmptyView(icon: AppIcons.wallet, message: l10n.budgetNotSet);
     }
     final days = trip.dayCount < 1 ? 1 : trip.dayCount;
     final travelers = trip.travelerCount;

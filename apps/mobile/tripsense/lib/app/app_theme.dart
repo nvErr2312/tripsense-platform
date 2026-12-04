@@ -19,6 +19,10 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
     onPrimary: c.primaryForeground,
     secondary: c.secondary,
     onSecondary: c.primary,
+    secondaryContainer: c.accent,
+    onSecondaryContainer: c.foreground,
+    tertiary: c.blue,
+    onTertiary: Colors.white,
     error: c.destructive,
     onError: Colors.white,
     surface: c.background,
@@ -61,8 +65,26 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: textTheme.titleLarge,
+      titleTextStyle: textTheme.titleLarge?.copyWith(
+        fontWeight: FontWeight.w800,
+      ),
     ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: c.primary,
+      foregroundColor: c.primaryForeground,
+      shape: const StadiumBorder(),
+      elevation: 4,
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: c.primary),
+    tabBarTheme: TabBarThemeData(
+      labelColor: c.primary,
+      unselectedLabelColor: c.mutedForeground,
+      indicatorColor: c.primary,
+      dividerColor: c.border,
+      labelStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+      unselectedLabelStyle: textTheme.labelLarge,
+    ),
+    listTileTheme: ListTileThemeData(iconColor: c.primary),
     dividerTheme: DividerThemeData(color: c.border, space: 1, thickness: 1),
     cardTheme: CardThemeData(
       color: c.card,
@@ -82,7 +104,7 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
       border: inputBorder(Colors.transparent),
       enabledBorder: inputBorder(Colors.transparent),
       disabledBorder: inputBorder(Colors.transparent),
-      focusedBorder: inputBorder(c.foreground, 1.5),
+      focusedBorder: inputBorder(c.primary, 1.8),
       errorBorder: inputBorder(c.destructive),
       focusedErrorBorder: inputBorder(c.destructive, 1.5),
       labelStyle: textTheme.bodyMedium?.copyWith(color: c.mutedForeground),
@@ -90,7 +112,7 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
         color: c.mutedForeground,
       ),
       hintStyle: textTheme.bodyMedium?.copyWith(color: c.mutedForeground),
-      prefixIconColor: c.mutedForeground,
+      prefixIconColor: c.primary,
       suffixStyle: textTheme.bodyMedium?.copyWith(
         color: c.mutedForeground,
         fontWeight: FontWeight.w600,
@@ -131,7 +153,7 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: c.foreground,
+        foregroundColor: c.primary,
         shape: pill,
         textStyle: buttonText,
       ),
@@ -152,9 +174,7 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       height: 68,
-      // No pill behind the active tab (it read like a stuck hover state):
-      // the active tab is shown by a filled brand-colour icon and label.
-      indicatorColor: Colors.transparent,
+      indicatorColor: c.accent,
       overlayColor: WidgetStateProperty.all(Colors.transparent),
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       iconTheme: WidgetStateProperty.resolveWith(

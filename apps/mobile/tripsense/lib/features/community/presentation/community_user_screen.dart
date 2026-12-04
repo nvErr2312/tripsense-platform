@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -114,7 +115,7 @@ class _CommunityUserScreenState extends ConsumerState<CommunityUserScreen> {
               if (state.items.isEmpty)
                 EmptyView(
                   message: l10n.userPostsEmpty,
-                  icon: Icons.forum_outlined,
+                  icon: AppIcons.chatsCircle,
                 ),
               for (final post in state.items)
                 Padding(

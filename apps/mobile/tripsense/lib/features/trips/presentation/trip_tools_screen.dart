@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/network/uuid.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/snack.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/trips.dart';
@@ -228,7 +229,7 @@ class _ChecklistTabState extends ConsumerState<_ChecklistTab> {
                   alignment: Alignment.centerRight,
                   padding: const EdgeInsets.only(right: AppSpacing.lg),
                   color: theme.colorScheme.error,
-                  child: const Icon(Icons.delete_outline, color: Colors.white),
+                  child: const Icon(AppIcons.trash, color: Colors.white),
                 ),
                 onDismissed: (_) {
                   setState(() => items.remove(item));
@@ -274,7 +275,7 @@ class _ChecklistTabState extends ConsumerState<_ChecklistTab> {
             hintText: l10n.checklistAdd,
             suffixIcon: IconButton(
               key: const Key('checklist-add'),
-              icon: const Icon(Icons.add_circle),
+              icon: const Icon(AppIcons.plusCircleFill),
               onPressed: _add,
             ),
           ),
@@ -426,7 +427,7 @@ class _IdeasTabState extends ConsumerState<_IdeasTab> {
             hintText: l10n.ideasAdd,
             suffixIcon: IconButton(
               key: const Key('idea-add'),
-              icon: const Icon(Icons.add_circle),
+              icon: const Icon(AppIcons.plusCircleFill),
               onPressed: _add,
             ),
           ),
@@ -450,7 +451,7 @@ class _IdeasTabState extends ConsumerState<_IdeasTab> {
                       key: Key('idea-up-${idea.id}'),
                       visualDensity: VisualDensity.compact,
                       icon: Icon(
-                        Icons.thumb_up,
+                        AppIcons.thumbsUpFill,
                         size: 20,
                         color: idea.myVote == 1 ? colors.emerald : null,
                       ),
@@ -460,7 +461,7 @@ class _IdeasTabState extends ConsumerState<_IdeasTab> {
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       icon: Icon(
-                        Icons.thumb_down,
+                        AppIcons.thumbsDownFill,
                         size: 20,
                         color: idea.myVote == -1 ? colors.rose : null,
                       ),
@@ -491,7 +492,7 @@ class _IdeasTabState extends ConsumerState<_IdeasTab> {
                 ),
                 IconButton(
                   tooltip: l10n.ideasDelete,
-                  icon: const Icon(Icons.close),
+                  icon: const Icon(AppIcons.x),
                   onPressed: () {
                     setState(() => ideas.remove(idea));
                     _save();
@@ -588,19 +589,9 @@ class _SafetyTab extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = context.colors;
     final hotlines = [
-      ('113', l10n.safetyPolice, Icons.local_police_outlined, colors.blue),
-      (
-        '115',
-        l10n.safetyAmbulance,
-        Icons.medical_services_outlined,
-        colors.rose,
-      ),
-      (
-        '114',
-        l10n.safetyFire,
-        Icons.local_fire_department_outlined,
-        colors.amber,
-      ),
+      ('113', l10n.safetyPolice, AppIcons.shieldStar, colors.blue),
+      ('115', l10n.safetyAmbulance, AppIcons.firstAid, colors.rose),
+      ('114', l10n.safetyFire, AppIcons.fire, colors.amber),
     ];
     final tips = [
       (l10n.safetyTip1Title, l10n.safetyTip1Body),

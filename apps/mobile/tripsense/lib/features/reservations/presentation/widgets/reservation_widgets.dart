@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/design/app_tokens.dart';
+import '../../../../core/ui/app_icons.dart';
 import '../../../../core/ui/snack.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../data/reservations_repository_impl.dart';
@@ -37,6 +38,189 @@ class ReservationCard extends StatelessWidget {
           child: Padding(padding: padding, child: child),
         ),
       ),
+    ),
+  );
+}
+
+/// One booking: a coloured banner naming it, then its details.
+class BookingCard extends StatelessWidget {
+  const BookingCard({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.status,
+    required this.children,
+    this.subtitle,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String? subtitle;
+  final String status;
+  final VoidCallback? onTap;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ReservationCard(
+      onTap: onTap,
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color.lerp(color, Colors.white, 0.18)!, color],
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.22),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                  ),
+                  child: Icon(icon, color: Colors.white),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.9),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: context.colors.card,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: StatusPill(status),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Start and end dates facing each other.
+class DateSpan extends StatelessWidget {
+  const DateSpan({
+    super.key,
+    required this.fromLabel,
+    required this.from,
+    required this.toLabel,
+    required this.to,
+  });
+
+  final String fromLabel;
+  final String from;
+  final String toLabel;
+  final String to;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.colors;
+    Widget side(String label, String value, CrossAxisAlignment align) =>
+        Expanded(
+          child: Column(
+            crossAxisAlignment: align,
+            children: [
+              Text(
+                label,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: colors.mutedForeground,
+                ),
+              ),
+              Text(
+                value,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        );
+    return Row(
+      children: [
+        side(fromLabel, from, CrossAxisAlignment.start),
+        Icon(AppIcons.arrowRight, size: 18, color: colors.primary),
+        side(toLabel, to, CrossAxisAlignment.end),
+      ],
+    );
+  }
+}
+
+class PriceText extends StatelessWidget {
+  const PriceText(this.value, {super.key});
+
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    value,
+    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+      color: context.colors.primary,
+      fontWeight: FontWeight.w900,
+    ),
+  );
+}
+
+class InfoLine extends StatelessWidget {
+  const InfoLine(this.icon, this.text, {super.key});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: context.colors.mutedForeground),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(child: Text(text)),
+      ],
     ),
   );
 }

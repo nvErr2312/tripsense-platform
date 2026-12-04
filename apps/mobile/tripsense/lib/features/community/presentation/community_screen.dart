@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -73,7 +74,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
           IconButton(
             key: const Key('community-saved'),
             tooltip: l10n.communitySaved,
-            icon: const Icon(Icons.bookmark_border),
+            icon: const Icon(AppIcons.bookmarkSimple),
             onPressed: () => context.push(Routes.communitySaved),
           ),
         ],
@@ -84,7 +85,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
           final created = await context.push<bool>(Routes.communityCompose);
           if (created == true) unawaited(notifier.refresh());
         },
-        icon: const Icon(Icons.edit_outlined),
+        icon: const Icon(AppIcons.pencilSimple),
         label: Text(l10n.communityNewPost),
       ),
       body: RefreshIndicator(
@@ -141,7 +142,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
               if (state.items.isEmpty)
                 EmptyView(
                   message: l10n.communityEmpty,
-                  icon: Icons.forum_outlined,
+                  icon: AppIcons.chatsCircle,
                 ),
               for (final post in state.items)
                 Padding(

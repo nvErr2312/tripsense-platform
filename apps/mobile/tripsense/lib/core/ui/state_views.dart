@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../errors/app_failure.dart';
+import 'app_icons.dart';
 import 'failure_message.dart';
 
 class LoadingView extends StatelessWidget {
@@ -13,7 +14,7 @@ class LoadingView extends StatelessWidget {
 }
 
 class EmptyView extends StatelessWidget {
-  const EmptyView({super.key, this.message, this.icon = Icons.inbox_outlined});
+  const EmptyView({super.key, this.message, this.icon = AppIcons.tray});
 
   final String? message;
   final IconData icon;
@@ -75,7 +76,7 @@ class ErrorView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.cloud_off_outlined,
+              AppIcons.cloudSlash,
               size: 48,
               color: Theme.of(context).colorScheme.error,
             ),

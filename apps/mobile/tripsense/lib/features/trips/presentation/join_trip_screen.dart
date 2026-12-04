@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -49,12 +50,12 @@ class JoinTripScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.tripJoinTitle)),
       body: preview == null
-          ? EmptyView(message: l10n.tripJoinInvalid, icon: Icons.link_off)
+          ? EmptyView(message: l10n.tripJoinInvalid, icon: AppIcons.linkBreak)
           : preview.when(
               loading: () => const LoadingView(),
               error: (e, _) => EmptyView(
                 message: l10n.tripJoinInvalid,
-                icon: Icons.link_off,
+                icon: AppIcons.linkBreak,
               ),
               data: (data) => Padding(
                 padding: const EdgeInsets.all(AppSpacing.page),

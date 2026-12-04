@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/ui/app_icons.dart';
 import '../core/ui/state_views.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
@@ -91,7 +92,7 @@ class NotFoundScreen extends StatelessWidget {
           children: [
             EmptyView(
               message: l10n.errNotFound,
-              icon: Icons.search_off_outlined,
+              icon: AppIcons.magnifyingGlass,
             ),
             TextButton(
               onPressed: () => context.go(Routes.explore),

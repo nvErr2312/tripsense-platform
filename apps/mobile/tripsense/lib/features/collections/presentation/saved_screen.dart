@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../places/domain/place_tools.dart';
@@ -56,7 +57,7 @@ class SavedPlacesList extends ConsumerWidget {
                   ),
                 const SizedBox(height: AppSpacing.xxl),
                 EmptyView(
-                  icon: Icons.bookmark_border,
+                  icon: AppIcons.bookmarkSimple,
                   message: list.items.isEmpty
                       ? '${l10n.savedEmptyTitle}\n${l10n.savedEmptyHint}'
                       : l10n.savedSearchEmpty,
@@ -132,7 +133,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
             IconButton(
               key: const Key('manage-collections'),
               tooltip: l10n.savedManageCollections,
-              icon: const Icon(Icons.folder_outlined),
+              icon: const Icon(AppIcons.folderSimple),
               onPressed: () => context.push(Routes.collections),
             ),
           ],
@@ -150,7 +151,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
           onChanged: (v) => setState(() => _query = v),
           decoration: InputDecoration(
             hintText: l10n.savedSearchHint,
-            prefixIcon: const Icon(Icons.search),
+            prefixIcon: const Icon(AppIcons.magnifyingGlass),
           ),
         ),
         if (collections.isNotEmpty) ...[

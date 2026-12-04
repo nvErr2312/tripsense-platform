@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/snack.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/reviews_repository_impl.dart';
@@ -92,7 +93,7 @@ class CommunityReviewsSection extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.star_rounded, color: colors.amber),
+              Icon(AppIcons.starFill, color: colors.amber),
               const SizedBox(width: 4),
               Text(
                 page.reviewCount == 0
@@ -106,7 +107,7 @@ class CommunityReviewsSection extends ConsumerWidget {
                 TextButton.icon(
                   key: const Key('review-write'),
                   onPressed: () => _write(context, ref),
-                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  icon: const Icon(AppIcons.pencilSimple, size: 18),
                   label: Text(l10n.reviewWrite),
                 ),
             ],
@@ -160,7 +161,7 @@ class _ReviewCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Icon(Icons.star_rounded, size: 16, color: colors.amber),
+              Icon(AppIcons.starFill, size: 16, color: colors.amber),
               Text('${review.rating}'),
               if (review.isMine)
                 PopupMenuButton<bool>(
@@ -243,9 +244,7 @@ class _ReviewEditorState extends State<_ReviewEditor> {
                   iconSize: 36,
                   onPressed: () => setState(() => _rating = star),
                   icon: Icon(
-                    star <= _rating
-                        ? Icons.star_rounded
-                        : Icons.star_outline_rounded,
+                    star <= _rating ? AppIcons.starFill : AppIcons.star,
                     color: colors.amber,
                   ),
                 ),

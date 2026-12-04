@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/ui/app_icons.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 
 /// Full-screen, pinch-to-zoom viewer with swipe between photos.
@@ -56,7 +57,7 @@ class _ImageLightboxState extends State<ImageLightbox> {
         ),
         leading: IconButton(
           key: const Key('lightbox-close'),
-          icon: const Icon(Icons.close),
+          icon: const Icon(AppIcons.x),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
@@ -73,7 +74,7 @@ class _ImageLightboxState extends State<ImageLightbox> {
               placeholder: (_, _) =>
                   const Center(child: CircularProgressIndicator()),
               errorWidget: (_, _, _) =>
-                  const Icon(Icons.broken_image_outlined, color: Colors.white),
+                  const Icon(AppIcons.imageBroken, color: Colors.white),
             ),
           ),
         ),

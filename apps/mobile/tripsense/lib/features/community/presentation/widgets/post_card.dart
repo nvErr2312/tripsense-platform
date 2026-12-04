@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/design/app_tokens.dart';
 import '../../../../app/routes.dart';
 import '../../../../core/format/formatters.dart';
+import '../../../../core/ui/app_icons.dart';
 import '../../../../core/ui/snack.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../auth/presentation/session_controller.dart';
@@ -314,7 +315,7 @@ class PostCard extends ConsumerWidget {
             children: [
               _Action(
                 key: Key('like-${post.id}'),
-                icon: post.isLiked ? Icons.favorite : Icons.favorite_border,
+                icon: post.isLiked ? AppIcons.heartFill : AppIcons.heart,
                 color: post.isLiked ? colors.rose : null,
                 label: '${post.likeCount}',
                 tooltip: l10n.postLike,
@@ -322,7 +323,7 @@ class PostCard extends ConsumerWidget {
               ),
               _Action(
                 key: Key('comment-${post.id}'),
-                icon: Icons.mode_comment_outlined,
+                icon: AppIcons.chatCircleText,
                 label: '${post.commentCount}',
                 tooltip: l10n.postComment,
                 onTap: () =>
@@ -333,7 +334,9 @@ class PostCard extends ConsumerWidget {
                 key: Key('save-${post.id}'),
                 tooltip: l10n.postSave,
                 icon: Icon(
-                  post.isSaved ? Icons.bookmark : Icons.bookmark_border,
+                  post.isSaved
+                      ? AppIcons.bookmarkSimpleFill
+                      : AppIcons.bookmarkSimple,
                 ),
                 onPressed: () => _save(context, ref),
               ),
@@ -400,7 +403,7 @@ class _TripShareCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.luggage_outlined, color: colors.emerald),
+              Icon(AppIcons.suitcaseRolling, color: colors.emerald),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(

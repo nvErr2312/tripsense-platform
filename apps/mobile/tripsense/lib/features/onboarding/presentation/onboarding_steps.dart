@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/onboarding_catalog.dart';
 import '../domain/onboarding_draft.dart';
@@ -106,7 +107,7 @@ class OptionRow extends StatelessWidget {
                   radius: 18,
                   child: Padding(
                     padding: const EdgeInsets.all(4),
-                    child: Icon(Icons.close, size: 18, color: foreground),
+                    child: Icon(AppIcons.x, size: 18, color: foreground),
                   ),
                 ),
               const SizedBox(width: AppSpacing.sm),
@@ -120,7 +121,7 @@ class OptionRow extends StatelessWidget {
                   border: selected ? null : Border.all(color: colors.border),
                 ),
                 child: selected
-                    ? Icon(Icons.check, size: 16, color: colors.foreground)
+                    ? Icon(AppIcons.check, size: 16, color: colors.foreground)
                     : null,
               ),
             ],
@@ -156,7 +157,7 @@ class _SearchField extends StatelessWidget {
     textInputAction: TextInputAction.search,
     decoration: InputDecoration(
       hintText: hint,
-      prefixIcon: const Icon(Icons.search),
+      prefixIcon: const Icon(AppIcons.magnifyingGlass),
     ),
   );
 }
@@ -262,7 +263,7 @@ class _HomeCityStepState extends ConsumerState<HomeCityStep> {
               ),
             if (canAdd)
               ActionChip(
-                avatar: const Icon(Icons.add, size: 18),
+                avatar: const Icon(AppIcons.plus, size: 18),
                 label: Text(l10n.onbPlacesAdd(typed)),
                 onPressed: () {
                   _notifier(ref).setHomeCity(typed);
@@ -368,7 +369,7 @@ class _PlacesStepState extends ConsumerState<PlacesStep> {
               ),
             if (canAdd)
               ActionChip(
-                avatar: const Icon(Icons.add, size: 18),
+                avatar: const Icon(AppIcons.plus, size: 18),
                 label: Text(l10n.onbPlacesAdd(typed)),
                 onPressed: () {
                   _notifier(ref).addCustomPlace(typed);

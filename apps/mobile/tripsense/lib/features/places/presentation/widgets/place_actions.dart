@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/design/app_tokens.dart';
 import '../../../../app/routes.dart';
+import '../../../../core/ui/app_icons.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../trips/data/trips_repository_impl.dart';
 import '../../../trips/domain/trips.dart';
@@ -70,7 +71,7 @@ class PlaceDistance extends ConsumerWidget {
         child: Row(
           children: [
             Icon(
-              Icons.near_me_outlined,
+              AppIcons.navigationArrow,
               size: 18,
               color: colors.mutedForeground,
             ),
@@ -205,7 +206,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
         leading: IconButton(
           key: const Key('photo-viewer-close'),
           tooltip: l10n.placeClose,
-          icon: const Icon(Icons.close),
+          icon: const Icon(AppIcons.x),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
@@ -222,7 +223,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
               imageUrl: widget.photos[i],
               fit: BoxFit.contain,
               errorWidget: (_, _, _) =>
-                  const Icon(Icons.broken_image_outlined, color: Colors.white),
+                  const Icon(AppIcons.imageBroken, color: Colors.white),
             ),
           ),
         ),
@@ -336,7 +337,7 @@ class _AddToTripSheetState extends ConsumerState<_AddToTripSheet> {
             ),
             ListTile(
               key: const Key('add-to-new-trip'),
-              leading: const CircleAvatar(child: Icon(Icons.add)),
+              leading: const CircleAvatar(child: Icon(AppIcons.plus)),
               title: Text(l10n.placeNewTrip),
               onTap: () {
                 Navigator.of(context).pop();
@@ -373,7 +374,7 @@ class _AddToTripSheetState extends ConsumerState<_AddToTripSheet> {
                       for (final trip in page.items)
                         ListTile(
                           key: Key('add-to-trip-${trip.id}'),
-                          leading: const Icon(Icons.luggage_outlined),
+                          leading: const Icon(AppIcons.suitcaseRolling),
                           title: Text(
                             trip.name,
                             maxLines: 1,
@@ -390,11 +391,11 @@ class _AddToTripSheetState extends ConsumerState<_AddToTripSheet> {
                                 )
                               : (member.contains(trip.id)
                                     ? Icon(
-                                        Icons.check_circle,
+                                        AppIcons.checkCircleFill,
                                         key: Key('in-trip-${trip.id}'),
                                         color: context.colors.emerald,
                                       )
-                                    : const Icon(Icons.add_circle_outline)),
+                                    : const Icon(AppIcons.plusCircle)),
                           onTap: () => _toggle(trip),
                         ),
                     ],

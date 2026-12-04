@@ -8,6 +8,7 @@ import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/network/uuid.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
@@ -124,7 +125,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                         FilledButton.icon(
                           key: const Key('post-import'),
                           onPressed: () => _import(post),
-                          icon: const Icon(Icons.download_outlined),
+                          icon: const Icon(AppIcons.downloadSimple),
                           label: Text(l10n.postImportTrip),
                         ),
                       ],
@@ -238,7 +239,7 @@ class _CommentComposer extends StatelessWidget {
                   ),
                   IconButton(
                     key: const Key('comment-cancel-reply'),
-                    icon: const Icon(Icons.close, size: 18),
+                    icon: const Icon(AppIcons.x, size: 18),
                     onPressed: onCancelReply,
                   ),
                 ],
@@ -267,7 +268,7 @@ class _CommentComposer extends StatelessWidget {
                   key: const Key('comment-send'),
                   tooltip: l10n.commentsSend,
                   onPressed: sending ? null : onSend,
-                  icon: const Icon(Icons.arrow_upward),
+                  icon: const Icon(AppIcons.arrowUp),
                 ),
               ],
             ),
@@ -393,9 +394,7 @@ class _CommentTileState extends ConsumerState<_CommentTile> {
                         child: Row(
                           children: [
                             Icon(
-                              c.isLiked
-                                  ? Icons.favorite
-                                  : Icons.favorite_border,
+                              c.isLiked ? AppIcons.heartFill : AppIcons.heart,
                               size: 16,
                               color: c.isLiked ? colors.rose : null,
                             ),
@@ -412,7 +411,7 @@ class _CommentTileState extends ConsumerState<_CommentTile> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Icon(
-                          Icons.flag_outlined,
+                          AppIcons.flag,
                           size: 16,
                           color: colors.mutedForeground,
                         ),
@@ -506,7 +505,7 @@ class _ImportSheetState extends State<_ImportSheet> {
           OutlinedButton.icon(
             key: const Key('import-dates'),
             onPressed: _pick,
-            icon: const Icon(Icons.event_outlined),
+            icon: const Icon(AppIcons.calendarCheck),
             label: Text(
               range == null
                   ? l10n.tripFormPickDates

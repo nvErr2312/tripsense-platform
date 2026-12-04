@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../app/design/app_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
+import 'app_icons.dart';
 
-/// Black round logo mark (compass), as in the web header.
+/// Sunset logo mark (compass).
 class BrandMark extends StatelessWidget {
   const BrandMark({
     super.key,
     this.size = 40,
-    this.icon = Icons.explore_outlined,
+    this.icon = AppIcons.compass,
     this.round = false,
   });
 
@@ -20,18 +21,16 @@ class BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        // Same near-black as the web logo tile, in both themes.
-        color: colors.foreground,
+        gradient: AppGradients.hero,
         shape: round ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: round ? null : BorderRadius.circular(size * 0.32),
         boxShadow: AppShadows.card,
       ),
-      child: Icon(icon, size: size * 0.58, color: colors.background),
+      child: Icon(icon, size: size * 0.58, color: Colors.white),
     );
   }
 }
@@ -248,7 +247,7 @@ class InlineAlert extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.error_outline, size: 18, color: colors.destructive),
+          Icon(AppIcons.warningCircle, size: 18, color: colors.destructive),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(

@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/safe_pop.dart';
+import '../../../core/ui/sections.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_form_support.dart';
 import '../../auth/presentation/session_controller.dart';
@@ -16,21 +18,30 @@ import 'profile_controller.dart';
 const profileNameMax = 50;
 const profileBioMax = 300;
 
-/// Pill borders look odd on tall fields; use the card radius instead.
-InputDecoration _multilineDecoration(BuildContext context, String label) {
-  final theme = Theme.of(context).inputDecorationTheme;
-  OutlineInputBorder? soften(InputBorder? border) =>
-      (border as OutlineInputBorder?)?.copyWith(
-        borderRadius: BorderRadius.circular(AppRadius.xxl),
+/// Soft filled field used on this form.
+InputDecoration _field(
+  BuildContext context,
+  String label,
+  IconData icon, {
+  bool tall = false,
+}) {
+  final colors = context.colors;
+  OutlineInputBorder border(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xl + 2),
+        borderSide: BorderSide(color: color, width: width),
       );
   return InputDecoration(
     labelText: label,
-    alignLabelWithHint: true,
-    border: soften(theme.border),
-    enabledBorder: soften(theme.enabledBorder),
-    focusedBorder: soften(theme.focusedBorder),
-    errorBorder: soften(theme.errorBorder),
-    focusedErrorBorder: soften(theme.focusedErrorBorder),
+    alignLabelWithHint: tall,
+    filled: true,
+    fillColor: colors.muted.withValues(alpha: 0.5),
+    prefixIcon: Icon(icon, size: 20, color: colors.primary),
+    border: border(Colors.transparent),
+    enabledBorder: border(Colors.transparent),
+    focusedBorder: border(colors.primary, 1.6),
+    errorBorder: border(colors.destructive),
+    focusedErrorBorder: border(colors.destructive, 1.6),
   );
 }
 
@@ -159,6 +170,29 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen>
     final profile = ref.watch(profileProvider).value;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.profileEdit)),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.sm,
+            AppSpacing.page,
+            AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FormError(errorText),
+              SubmitButton(
+                key: const Key('edit-save'),
+                label: l10n.commonSave,
+                busy: busy,
+                onPressed: () => _save(l10n),
+              ),
+            ],
+          ),
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.page),
@@ -181,67 +215,81 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen>
                   onAvatar: () => _changeImage(avatar: true),
                 ),
                 const SizedBox(height: AppSpacing.xl),
-                TextFormField(
-                  key: const Key('edit-name'),
-                  controller: _name,
-                  maxLength: profileNameMax,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(labelText: l10n.profileName),
-                  validator: (v) =>
-                      (v ?? '').trim().isEmpty ? l10n.validationRequired : null,
+                SectionCard(
+                  title: l10n.profileSectionAbout,
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  children: [
+                    TextFormField(
+                      key: const Key('edit-name'),
+                      controller: _name,
+                      maxLength: profileNameMax,
+                      textInputAction: TextInputAction.next,
+                      decoration: _field(
+                        context,
+                        l10n.profileName,
+                        AppIcons.user,
+                      ),
+                      validator: (v) => (v ?? '').trim().isEmpty
+                          ? l10n.validationRequired
+                          : null,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextFormField(
+                      key: const Key('edit-location'),
+                      controller: _location,
+                      textInputAction: TextInputAction.next,
+                      decoration: _field(
+                        context,
+                        l10n.profileLocation,
+                        AppIcons.mapPin,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      key: const Key('edit-bio'),
+                      controller: _bio,
+                      maxLength: profileBioMax,
+                      minLines: 3,
+                      maxLines: 6,
+                      decoration: _field(
+                        context,
+                        l10n.profileBio,
+                        AppIcons.note,
+                        tall: true,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  key: const Key('edit-location'),
-                  controller: _location,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(labelText: l10n.profileLocation),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  key: const Key('edit-bio'),
-                  controller: _bio,
-                  maxLength: profileBioMax,
-                  minLines: 3,
-                  maxLines: 6,
-                  decoration: _multilineDecoration(context, l10n.profileBio),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                Text(
-                  l10n.profileSocialLinks,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  key: const Key('edit-facebook'),
-                  controller: _facebook,
-                  keyboardType: TextInputType.url,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: l10n.profileFacebook,
-                    prefixIcon: const Icon(Icons.facebook),
-                  ),
-                  validator: (v) => _socialValidator(l10n, v),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  key: const Key('edit-instagram'),
-                  controller: _instagram,
-                  keyboardType: TextInputType.url,
-                  textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(
-                    labelText: l10n.profileInstagram,
-                    prefixIcon: const Icon(Icons.camera_alt_outlined),
-                  ),
-                  validator: (v) => _socialValidator(l10n, v),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                FormError(errorText),
-                SubmitButton(
-                  key: const Key('edit-save'),
-                  label: l10n.commonSave,
-                  busy: busy,
-                  onPressed: () => _save(l10n),
+                SectionCard(
+                  title: l10n.profileSocialLinks,
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  children: [
+                    TextFormField(
+                      key: const Key('edit-facebook'),
+                      controller: _facebook,
+                      keyboardType: TextInputType.url,
+                      textInputAction: TextInputAction.next,
+                      decoration: _field(
+                        context,
+                        l10n.profileFacebook,
+                        AppIcons.facebookLogoFill,
+                      ),
+                      validator: (v) => _socialValidator(l10n, v),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextFormField(
+                      key: const Key('edit-instagram'),
+                      controller: _instagram,
+                      keyboardType: TextInputType.url,
+                      textInputAction: TextInputAction.done,
+                      decoration: _field(
+                        context,
+                        l10n.profileInstagram,
+                        AppIcons.camera,
+                      ),
+                      validator: (v) => _socialValidator(l10n, v),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -309,7 +357,7 @@ class _MediaHeader extends StatelessWidget {
             child: IconButton.filledTonal(
               key: const Key('change-cover'),
               tooltip: l10n.profileChangeCover,
-              icon: const Icon(Icons.photo_camera_outlined),
+              icon: const Icon(AppIcons.camera),
               onPressed: onCover,
             ),
           ),
@@ -344,7 +392,7 @@ class _MediaHeader extends StatelessWidget {
                     tooltip: l10n.profileChangeAvatar,
                     visualDensity: VisualDensity.compact,
                     iconSize: 18,
-                    icon: const Icon(Icons.photo_camera_outlined),
+                    icon: const Icon(AppIcons.camera),
                     onPressed: onAvatar,
                   ),
                 ),

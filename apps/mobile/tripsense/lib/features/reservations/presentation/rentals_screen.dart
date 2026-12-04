@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -61,7 +62,7 @@ class _RentalsScreenState extends ConsumerState<RentalsScreen> {
               },
               decoration: InputDecoration(
                 hintText: l10n.rentalsTitle,
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(AppIcons.magnifyingGlass),
               ),
             ),
           ),
@@ -75,7 +76,7 @@ class _RentalsScreenState extends ConsumerState<RentalsScreen> {
               data: (items) => items.isEmpty
                   ? EmptyView(
                       message: l10n.rentalsNone,
-                      icon: Icons.two_wheeler_outlined,
+                      icon: AppIcons.motorcycle,
                     )
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(
@@ -323,14 +324,14 @@ class _RentalSheetState extends ConsumerState<RentalSheet> {
               children: [
                 Expanded(child: Text(l10n.rentalsQuantity)),
                 IconButton(
-                  icon: const Icon(Icons.remove_circle_outline),
+                  icon: const Icon(AppIcons.minusCircle),
                   onPressed: _quantity > 1
                       ? () => setState(() => _quantity--)
                       : null,
                 ),
                 Text('$_quantity'),
                 IconButton(
-                  icon: const Icon(Icons.add_circle_outline),
+                  icon: const Icon(AppIcons.plusCircle),
                   onPressed: () => setState(() => _quantity++),
                 ),
               ],

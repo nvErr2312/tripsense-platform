@@ -1335,7 +1335,7 @@
   "postVisibilityUpdated": "Visibility updated.",
   "guidesArea": "Area",
   "guidesTopic": "Topic",
-  "exploreGreeting": "Hello, {name}",
+  "exploreGreeting": "Hi {name}!",
   "@exploreGreeting": {
     "placeholders": {
       "name": {
@@ -1370,5 +1370,23 @@
   "statusAssigned": "In progress",
   "statusResolved": "Resolved",
   "tripEditTitle": "Edit trip",
-  "tripItemEdit": "Edit item"
+  "tripItemEdit": "Edit item",
+  "exploreHeroTitle": "Where to today?",
+  "hotelsBanner": "Send a request and pay at the property.",
+  "profileSectionAbout": "About you",
+  "bookingFrom": "From",
+  "bookingTo": "To",
+  "tripToolsShort": "Checklist",
+  "tripShareShort": "Share",
+  "tripStopsCount": "{count} stops",
+  "@tripStopsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plannerProposalDetails": "See day by day",
+  "plannerReplyMore": "Read the full reply",
+  "plannerReplyLess": "Show less"
 }

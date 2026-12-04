@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trip/app/app_theme.dart';
 import 'package:trip/features/planner/presentation/planner_widgets.dart';
 
 void main() {
@@ -7,8 +8,9 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Material(
+      MaterialApp(
+        theme: buildTripSenseTheme(),
+        home: const Material(
           child: AssistantText('*Nhẹ nhàng "mood".*\n**Day 1**\n2 * 3 = 6'),
         ),
       ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/design/app_tokens.dart';
 import '../../../../app/routes.dart';
+import '../../../../core/ui/app_icons.dart';
 import '../../../../core/ui/snack.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../data/community_repository_impl.dart';
@@ -52,7 +53,7 @@ class DiscoveryRail extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.wb_sunny_outlined, color: context.colors.amber),
+                  Icon(AppIcons.sun, color: context.colors.amber),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text(
@@ -80,7 +81,7 @@ class DiscoveryRail extends ConsumerWidget {
                     Padding(
                       padding: const EdgeInsets.only(right: AppSpacing.sm),
                       child: Chip(
-                        avatar: const Icon(Icons.trending_up, size: 16),
+                        avatar: const Icon(AppIcons.trendUp, size: 16),
                         label: Text(
                           '${d.name} · ${l10n.communityShares(d.shareCount)}',
                         ),

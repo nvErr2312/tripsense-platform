@@ -182,6 +182,8 @@ void main() {
     await tester.tap(find.byKey(const Key('profile-settings')));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const Key('open-password')));
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('current-password')),
       'oldpass1',
@@ -203,6 +205,8 @@ void main() {
       );
     await _pump(tester, profiles: _FakeProfileRepository(), auth: auth);
     await tester.tap(find.byKey(const Key('profile-settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-password')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('current-password')), 'nope');
     await tester.enterText(find.byKey(const Key('new-password')), 'newpass12');

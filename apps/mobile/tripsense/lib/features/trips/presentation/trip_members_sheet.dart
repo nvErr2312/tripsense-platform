@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../profile/presentation/profile_controller.dart';
@@ -209,7 +210,7 @@ class _TripMembersSheetState extends ConsumerState<TripMembersSheet> {
             for (final invitation in data.pendingInvitations)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.mail_outline),
+                leading: const Icon(AppIcons.envelopeSimple),
                 title: Text(invitation.inviteeEmail),
                 subtitle: Text(roleLabel(l10n, invitation.role)),
               ),

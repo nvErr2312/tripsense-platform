@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/design/app_tokens.dart';
 import '../../app/routes.dart';
+import '../../core/ui/app_icons.dart';
 import '../../core/ui/brand.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/presentation/session_controller.dart';
@@ -49,8 +50,8 @@ class MainShell extends ConsumerWidget {
           ),
           destinations: [
             NavigationDestination(
-              icon: const Icon(Icons.explore_outlined),
-              selectedIcon: const _ActiveTab(Icon(Icons.explore)),
+              icon: const Icon(AppIcons.compass),
+              selectedIcon: const Icon(AppIcons.compassFill),
               label: l10n.navExplore,
             ),
             NavigationDestination(
@@ -58,24 +59,24 @@ class MainShell extends ConsumerWidget {
                 key: const Key('chat-badge'),
                 isLabelVisible: unreadChat > 0,
                 label: Text(unreadChat > 99 ? '99+' : '$unreadChat'),
-                child: const Icon(Icons.chat_bubble_outline),
+                child: const Icon(AppIcons.chatCircle),
               ),
-              selectedIcon: const _ActiveTab(Icon(Icons.chat_bubble)),
+              selectedIcon: const Icon(AppIcons.chatCircleFill),
               label: l10n.navChat,
             ),
             NavigationDestination(
-              icon: const Icon(Icons.place_outlined),
-              selectedIcon: const _ActiveTab(Icon(Icons.place)),
+              icon: const Icon(AppIcons.mapPin),
+              selectedIcon: const Icon(AppIcons.mapPinFill),
               label: l10n.navTrips,
             ),
             NavigationDestination(
-              icon: const Icon(Icons.auto_awesome_outlined),
-              selectedIcon: const _ActiveTab(Icon(Icons.auto_awesome)),
+              icon: const Icon(AppIcons.sparkle),
+              selectedIcon: const Icon(AppIcons.sparkleFill),
               label: l10n.navAiPlanner,
             ),
             NavigationDestination(
-              icon: const Icon(Icons.favorite_border),
-              selectedIcon: const _ActiveTab(Icon(Icons.favorite)),
+              icon: const Icon(AppIcons.heart),
+              selectedIcon: const Icon(AppIcons.heartFill),
               label: l10n.navSaved,
             ),
           ],
@@ -119,24 +120,24 @@ class _UserMenu extends ConsumerWidget {
       itemBuilder: (_) => [
         PopupMenuItem(
           value: _MenuAction.community,
-          child: _MenuRow(Icons.forum_outlined, l10n.navCommunity),
+          child: _MenuRow(AppIcons.chatsCircle, l10n.navCommunity),
         ),
         PopupMenuItem(
           value: _MenuAction.reservations,
-          child: _MenuRow(Icons.receipt_long_outlined, l10n.reservationsTitle),
+          child: _MenuRow(AppIcons.receipt, l10n.reservationsTitle),
         ),
         PopupMenuItem(
           value: _MenuAction.profile,
-          child: _MenuRow(Icons.person_outline, l10n.navProfile),
+          child: _MenuRow(AppIcons.user, l10n.navProfile),
         ),
         PopupMenuItem(
           value: _MenuAction.settings,
-          child: _MenuRow(Icons.settings_outlined, l10n.navSettings),
+          child: _MenuRow(AppIcons.gearSix, l10n.navSettings),
         ),
         const PopupMenuDivider(),
         PopupMenuItem(
           value: _MenuAction.logout,
-          child: _MenuRow(Icons.logout, l10n.commonLogout),
+          child: _MenuRow(AppIcons.signOut, l10n.commonLogout),
         ),
       ],
       child: CircleAvatar(
@@ -168,33 +169,6 @@ class _MenuRow extends StatelessWidget {
       Icon(icon, size: 20),
       const SizedBox(width: AppSpacing.md),
       Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-    ],
-  );
-}
-
-/// Selected tab icon with a short brand-colour bar above it.
-class _ActiveTab extends StatelessWidget {
-  const _ActiveTab(this.icon);
-
-  final Widget icon;
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    clipBehavior: Clip.none,
-    alignment: Alignment.center,
-    children: [
-      icon,
-      Positioned(
-        top: -11,
-        child: Container(
-          width: 22,
-          height: 3,
-          decoration: BoxDecoration(
-            color: context.colors.primary,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-      ),
     ],
   );
 }

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/failure_message.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -29,7 +30,7 @@ class NotificationBell extends ConsumerWidget {
       icon: Badge(
         isLabelVisible: count > 0,
         label: Text(count > 99 ? '99+' : '$count'),
-        child: const Icon(Icons.notifications_none_rounded),
+        child: const Icon(AppIcons.bell),
       ),
     );
   }
@@ -74,7 +75,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             key: const Key('notif-mark-all'),
             tooltip: l10n.notifMarkAllRead,
             onPressed: notifier.markAllRead,
-            icon: const Icon(Icons.done_all),
+            icon: const Icon(AppIcons.checks),
           ),
         ],
       ),
@@ -115,7 +116,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           children: [
                             const SizedBox(height: AppSpacing.xxl),
                             EmptyView(
-                              icon: Icons.notifications_none_rounded,
+                              icon: AppIcons.bell,
                               message: l10n.notifEmpty,
                             ),
                           ],
@@ -203,7 +204,7 @@ class _NotificationCardState extends ConsumerState<_NotificationCard> {
 
     final (IconData icon, String title, String body) = switch (n.kind) {
       NotificationKind.tripInvitation => (
-        Icons.group_add_outlined,
+        AppIcons.userPlus,
         l10n.notifTripInvitationTitle,
         l10n.notifTripInvitationBody(
           n.inviterName ?? l10n.notifSomeone,
@@ -211,12 +212,12 @@ class _NotificationCardState extends ConsumerState<_NotificationCard> {
         ),
       ),
       NotificationKind.chat => (
-        Icons.chat_bubble_outline,
+        AppIcons.chatCircle,
         l10n.notifChatTitle,
         l10n.notifChatBody(n.unreadConversations, n.unreadMessages),
       ),
       NotificationKind.hotel => (
-        Icons.hotel_outlined,
+        AppIcons.buildings,
         _hotelTitle(l10n, n.eventType),
         n.message ?? l10n.notifHotelDetails,
       ),

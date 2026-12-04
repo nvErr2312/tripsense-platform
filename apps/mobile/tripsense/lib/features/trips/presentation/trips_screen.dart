@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/destination_cover.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/trips.dart';
@@ -44,14 +46,14 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
               key: const Key('open-calendar'),
               tooltip: l10n.calendarOpenCalendar,
               onPressed: () => context.push(Routes.calendar),
-              icon: const Icon(Icons.calendar_month_outlined),
+              icon: const Icon(AppIcons.calendarDots),
             ),
             IconButton.filled(
               key: const Key('create-trip'),
               tooltip: l10n.tripCreate,
               style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: () => context.push(Routes.tripNew),
-              icon: const Icon(Icons.add_rounded, size: 26),
+              icon: const Icon(AppIcons.plus, size: 26),
             ),
           ],
         ),
@@ -79,7 +81,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
                 header,
                 const SizedBox(height: AppSpacing.xxl),
                 EmptyView(
-                  icon: Icons.luggage_outlined,
+                  icon: AppIcons.suitcaseRolling,
                   message: '${l10n.tripsEmptyTitle}\n${l10n.tripsEmptyHint}',
                 ),
               ],
@@ -225,70 +227,87 @@ class TripCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DestinationCover(
+                destination: trip.destinationName,
+                imageUrl: trip.coverImageUrl,
+                height: 168,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Align(
+                        alignment: Alignment.topRight,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.card,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                          ),
+                          child: TripChip(
+                            label: displayStatusLabel(l10n, trip.displayStatus),
+                            color: statusColor(colors, trip.displayStatus),
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
                         trip.name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      GlassChip(AppIcons.mapPinFill, trip.destinationName),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Row(
+                  children: [
+                    Icon(
+                      AppIcons.calendarBlank,
+                      size: 18,
+                      color: colors.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '${formatDate(trip.startDate)} – '
+                        '${formatDate(trip.endDate)}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.accent,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Text(
+                        l10n.tripDaysCount(trip.dayCount),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.primary,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    TripChip(
-                      label: displayStatusLabel(l10n, trip.displayStatus),
-                      color: statusColor(colors, trip.displayStatus),
-                    ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.place_outlined,
-                      size: 16,
-                      color: colors.mutedForeground,
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        trip.destinationName,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.mutedForeground,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.calendar_today_outlined,
-                      size: 16,
-                      color: colors.mutedForeground,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${formatDate(trip.startDate)} – ${formatDate(trip.endDate)}'
-                      ' · ${l10n.tripDaysCount(trip.dayCount)}',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.mutedForeground,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

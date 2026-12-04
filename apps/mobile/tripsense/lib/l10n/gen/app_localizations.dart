@@ -5255,7 +5255,7 @@ abstract class AppLocalizations {
   /// No description provided for @exploreGreeting.
   ///
   /// In en, this message translates to:
-  /// **'Hello, {name}'**
+  /// **'Hi {name}!'**
   String exploreGreeting(String name);
 
   /// No description provided for @exploreGreetingGuest.
@@ -5425,6 +5425,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit item'**
   String get tripItemEdit;
+
+  /// No description provided for @exploreHeroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to today?'**
+  String get exploreHeroTitle;
+
+  /// No description provided for @hotelsBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a request and pay at the property.'**
+  String get hotelsBanner;
+
+  /// No description provided for @profileSectionAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About you'**
+  String get profileSectionAbout;
+
+  /// No description provided for @bookingFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get bookingFrom;
+
+  /// No description provided for @bookingTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get bookingTo;
+
+  /// No description provided for @tripToolsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist'**
+  String get tripToolsShort;
+
+  /// No description provided for @tripShareShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get tripShareShort;
+
+  /// No description provided for @tripStopsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} stops'**
+  String tripStopsCount(int count);
+
+  /// No description provided for @plannerProposalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'See day by day'**
+  String get plannerProposalDetails;
+
+  /// No description provided for @plannerReplyMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the full reply'**
+  String get plannerReplyMore;
+
+  /// No description provided for @plannerReplyLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get plannerReplyLess;
 }
 
 class _AppLocalizationsDelegate

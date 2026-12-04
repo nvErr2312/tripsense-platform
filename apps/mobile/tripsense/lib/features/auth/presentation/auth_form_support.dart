@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/brand.dart';
 import '../../../core/ui/failure_message.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -229,9 +230,7 @@ class _PasswordFieldState extends State<PasswordField> {
     decoration: InputDecoration(
       labelText: widget.labelText,
       suffixIcon: IconButton(
-        icon: Icon(
-          _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-        ),
+        icon: Icon(_obscure ? AppIcons.eye : AppIcons.eyeSlash),
         onPressed: () => setState(() => _obscure = !_obscure),
       ),
     ),

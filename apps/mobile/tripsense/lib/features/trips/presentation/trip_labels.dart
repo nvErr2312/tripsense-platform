@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/failure_message.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/trips.dart';
@@ -34,13 +35,13 @@ String itemTypeLabel(AppLocalizations l10n, ItineraryItemType type) =>
     };
 
 IconData itemTypeIcon(ItineraryItemType type) => switch (type) {
-  ItineraryItemType.place => Icons.place_outlined,
-  ItineraryItemType.meal => Icons.restaurant_outlined,
-  ItineraryItemType.hotel => Icons.hotel_outlined,
-  ItineraryItemType.flight => Icons.flight_outlined,
-  ItineraryItemType.transfer => Icons.directions_bus_outlined,
-  ItineraryItemType.activity => Icons.local_activity_outlined,
-  ItineraryItemType.note => Icons.sticky_note_2_outlined,
+  ItineraryItemType.place => AppIcons.mapPin,
+  ItineraryItemType.meal => AppIcons.forkKnife,
+  ItineraryItemType.hotel => AppIcons.buildings,
+  ItineraryItemType.flight => AppIcons.airplaneTilt,
+  ItineraryItemType.transfer => AppIcons.bus,
+  ItineraryItemType.activity => AppIcons.ticket,
+  ItineraryItemType.note => AppIcons.note,
 };
 
 Color statusColor(AppColors colors, TripDisplayStatus status) =>

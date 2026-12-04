@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/color_tiles.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -32,7 +34,7 @@ class ReservationsHubScreen extends ConsumerWidget {
           actions: [
             PopupMenuButton<String>(
               key: const Key('hub-discover'),
-              icon: const Icon(Icons.add),
+              icon: const Icon(AppIcons.plus),
               tooltip: l10n.reservationsDiscover,
               onSelected: (path) => context.push(path),
               itemBuilder: (_) => [
@@ -58,11 +60,28 @@ class ReservationsHubScreen extends ConsumerWidget {
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.sm,
+            ),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+            dividerColor: Colors.transparent,
+            indicatorSize: TabBarIndicatorSize.tab,
+            splashBorderRadius: BorderRadius.circular(AppRadius.pill),
+            indicator: BoxDecoration(
+              gradient: AppGradients.hero,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+            labelColor: Colors.white,
+            unselectedLabelColor: context.colors.foreground,
+            labelStyle: const TextStyle(fontWeight: FontWeight.w800),
             tabs: [
-              Tab(text: l10n.reservationsTabHotels),
-              Tab(text: l10n.reservationsTabRestaurants),
-              Tab(text: l10n.reservationsTabGuides),
-              Tab(text: l10n.reservationsTabRentals),
+              _PillTab(AppIcons.buildings, l10n.reservationsTabHotels),
+              _PillTab(AppIcons.forkKnife, l10n.reservationsTabRestaurants),
+              _PillTab(AppIcons.personSimpleHike, l10n.reservationsTabGuides),
+              _PillTab(AppIcons.motorcycle, l10n.reservationsTabRentals),
             ],
           ),
         ),
@@ -81,7 +100,17 @@ class ReservationsHubScreen extends ConsumerWidget {
 
 /// Shared list scaffold: pull to refresh, loading / error / empty states.
 class _AsyncList<T> extends ConsumerWidget {
-  const _AsyncList({required this.provider, required this.itemBuilder});
+  const _AsyncList({
+    required this.provider,
+    required this.itemBuilder,
+    required this.emptyIcon,
+    required this.emptyColor,
+    required this.discover,
+  });
+
+  final IconData emptyIcon;
+  final Color emptyColor;
+  final String discover;
 
   final FutureProvider<List<T>> provider;
   final Widget Function(BuildContext, WidgetRef, T) itemBuilder;
@@ -104,11 +133,26 @@ class _AsyncList<T> extends ConsumerWidget {
         ),
         data: (items) => items.isEmpty
             ? ListView(
+                padding: const EdgeInsets.all(AppSpacing.page),
                 children: [
                   const SizedBox(height: AppSpacing.xxl),
-                  EmptyView(
-                    message: l10n.reservationsEmpty,
-                    icon: Icons.receipt_long_outlined,
+                  Center(child: IconBadge(emptyIcon, emptyColor, size: 112)),
+                  const SizedBox(height: AppSpacing.lg),
+                  Text(
+                    l10n.reservationsEmpty,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Center(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(200, 46),
+                      ),
+                      icon: const Icon(AppIcons.magnifyingGlass, size: 18),
+                      label: Text(l10n.reservationsDiscover),
+                      onPressed: () => context.push(discover),
+                    ),
                   ),
                 ],
               )
@@ -145,57 +189,83 @@ Future<void> _run(
   }
 }
 
+class _PillTab extends StatelessWidget {
+  const _PillTab(this.icon, this.label);
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Tab(
+    height: 42,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [Icon(icon, size: 18), const SizedBox(width: 6), Text(label)],
+      ),
+    ),
+  );
+}
+
+class _CancelButton extends StatelessWidget {
+  const _CancelButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerRight,
+    child: TextButton.icon(
+      style: TextButton.styleFrom(foregroundColor: context.colors.destructive),
+      icon: const Icon(AppIcons.x, size: 16),
+      label: Text(AppLocalizations.of(context).reservationsCancel),
+      onPressed: onPressed,
+    ),
+  );
+}
+
 class _HotelsTab extends StatelessWidget {
   const _HotelsTab();
 
   @override
   Widget build(BuildContext context) => _AsyncList<HotelBooking>(
     provider: hotelBookingsProvider,
+    emptyIcon: AppIcons.buildingsFill,
+    emptyColor: AppTileColors.orange,
+    discover: Routes.hotels,
     itemBuilder: (context, ref, b) {
       final l10n = AppLocalizations.of(context);
-      return ReservationCard(
+      return BookingCard(
         key: Key('hotel-booking-${b.id}'),
+        icon: AppIcons.buildingsFill,
+        color: AppTileColors.orange,
+        title: b.hotelName,
+        subtitle: b.roomName,
+        status: b.status,
         onTap: () => context.push(Routes.hotelBooking(b.id)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    b.hotelName,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                StatusPill(b.status),
-              ],
-            ),
-            Text(b.roomName),
-            Text(formatDateRange(context, b.checkIn, b.checkOut)),
-            Text(
-              formatVnd(context, b.total),
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            if (b.canCancel)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  key: Key('cancel-hotel-${b.id}'),
-                  onPressed: () => _run(
-                    context,
-                    ref,
-                    () => ref
-                        .read(reservationsRepositoryProvider)
-                        .cancelHotelBooking(b),
-                    () => ref.invalidate(hotelBookingsProvider),
-                  ),
-                  child: Text(l10n.reservationsCancel),
-                ),
+        children: [
+          DateSpan(
+            fromLabel: l10n.bookingFrom,
+            from: formatDate(context, b.checkIn),
+            toLabel: l10n.bookingTo,
+            to: formatDate(context, b.checkOut),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          PriceText(formatVnd(context, b.total)),
+          if (b.canCancel)
+            _CancelButton(
+              key: Key('cancel-hotel-${b.id}'),
+              onPressed: () => _run(
+                context,
+                ref,
+                () => ref
+                    .read(reservationsRepositoryProvider)
+                    .cancelHotelBooking(b),
+                () => ref.invalidate(hotelBookingsProvider),
               ),
-          ],
-        ),
+            ),
+        ],
       );
     },
   );
@@ -207,50 +277,39 @@ class _RestaurantsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _AsyncList<RestaurantRequest>(
     provider: myRestaurantRequestsProvider,
+    emptyIcon: AppIcons.forkKnifeFill,
+    emptyColor: AppTileColors.rose,
+    discover: Routes.restaurants,
     itemBuilder: (context, ref, r) {
       final l10n = AppLocalizations.of(context);
-      return ReservationCard(
+      return BookingCard(
         key: Key('restaurant-request-${r.id}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    r.businessName,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                StatusPill(r.state),
-              ],
-            ),
-            Text(
-              '${formatDate(context, r.startAt.toLocal())} · '
-              '${TimeOfDay.fromDateTime(r.startAt.toLocal()).format(context)}',
-            ),
-            Text(l10n.restaurantParties(r.adults, r.children)),
-            if (r.decisionReason != null) Text(r.decisionReason!),
-            if (r.canCancel)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  key: Key('cancel-restaurant-${r.id}'),
-                  onPressed: () => _run(
-                    context,
-                    ref,
-                    () => ref
-                        .read(reservationsRepositoryProvider)
-                        .cancelRestaurantRequest(r),
-                    () => ref.invalidate(myRestaurantRequestsProvider),
-                  ),
-                  child: Text(l10n.reservationsCancel),
-                ),
+        icon: AppIcons.forkKnifeFill,
+        color: AppTileColors.rose,
+        title: r.businessName,
+        subtitle: l10n.restaurantParties(r.adults, r.children),
+        status: r.state,
+        children: [
+          InfoLine(
+            AppIcons.calendarDots,
+            '${formatDate(context, r.startAt.toLocal())} · '
+            '${TimeOfDay.fromDateTime(r.startAt.toLocal()).format(context)}',
+          ),
+          if (r.decisionReason != null)
+            InfoLine(AppIcons.chatCircleText, r.decisionReason!),
+          if (r.canCancel)
+            _CancelButton(
+              key: Key('cancel-restaurant-${r.id}'),
+              onPressed: () => _run(
+                context,
+                ref,
+                () => ref
+                    .read(reservationsRepositoryProvider)
+                    .cancelRestaurantRequest(r),
+                () => ref.invalidate(myRestaurantRequestsProvider),
               ),
-          ],
-        ),
+            ),
+        ],
       );
     },
   );
@@ -262,28 +321,19 @@ class _GuidesTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _AsyncList<GuideInquiry>(
     provider: myInquiriesProvider,
-    itemBuilder: (context, ref, i) => ReservationCard(
+    emptyIcon: AppIcons.personSimpleHike,
+    emptyColor: AppTileColors.green,
+    discover: Routes.guides,
+    itemBuilder: (context, ref, i) => BookingCard(
       key: Key('inquiry-${i.id}'),
+      icon: AppIcons.personSimpleHike,
+      color: AppTileColors.green,
+      title: i.goals ?? AppLocalizations.of(context).inquiryDetailTitle,
+      status: i.state,
       onTap: () => context.push(Routes.guideInquiry(i.id)),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  i.goals ?? AppLocalizations.of(context).inquiryDetailTitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                Text(formatDate(context, i.createdAt)),
-              ],
-            ),
-          ),
-          StatusPill(i.state),
-        ],
-      ),
+      children: [
+        InfoLine(AppIcons.calendarDots, formatDate(context, i.createdAt)),
+      ],
     ),
   );
 }
@@ -294,50 +344,39 @@ class _RentalsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _AsyncList<RentalBooking>(
     provider: myRentalsProvider,
+    emptyIcon: AppIcons.motorcycle,
+    emptyColor: AppTileColors.teal,
+    discover: Routes.rentals,
     itemBuilder: (context, ref, r) {
       final l10n = AppLocalizations.of(context);
-      return ReservationCard(
+      return BookingCard(
         key: Key('rental-${r.id}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${r.itemName} × ${r.quantity}',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                StatusPill(r.status),
-              ],
-            ),
-            Text(r.code),
-            Text(formatDateRange(context, r.pickupAt, r.returnAt)),
-            Text(
-              formatVnd(context, r.total),
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            if (r.canCancel)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  key: Key('cancel-rental-${r.id}'),
-                  onPressed: () => _run(
-                    context,
-                    ref,
-                    () => ref
-                        .read(reservationsRepositoryProvider)
-                        .cancelRental(r.id),
-                    () => ref.invalidate(myRentalsProvider),
-                  ),
-                  child: Text(l10n.reservationsCancel),
-                ),
+        icon: AppIcons.motorcycle,
+        color: AppTileColors.teal,
+        title: '${r.itemName} × ${r.quantity}',
+        subtitle: r.code,
+        status: r.status,
+        children: [
+          DateSpan(
+            fromLabel: l10n.bookingFrom,
+            from: formatDate(context, r.pickupAt),
+            toLabel: l10n.bookingTo,
+            to: formatDate(context, r.returnAt),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          PriceText(formatVnd(context, r.total)),
+          if (r.canCancel)
+            _CancelButton(
+              key: Key('cancel-rental-${r.id}'),
+              onPressed: () => _run(
+                context,
+                ref,
+                () =>
+                    ref.read(reservationsRepositoryProvider).cancelRental(r.id),
+                () => ref.invalidate(myRentalsProvider),
               ),
-          ],
-        ),
+            ),
+        ],
       );
     },
   );

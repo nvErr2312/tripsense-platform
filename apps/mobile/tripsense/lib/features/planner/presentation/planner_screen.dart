@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/brand.dart';
+import '../../../core/ui/color_tiles.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/planning_brief_repository.dart';
@@ -168,14 +170,14 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                     key: const Key('planner-stop'),
                     tooltip: l10n.plannerStop,
                     onPressed: notifier.stop,
-                    icon: const Icon(Icons.stop_rounded),
+                    icon: const Icon(AppIcons.stopFill),
                   )
                 else
                   IconButton.filled(
                     key: const Key('planner-send'),
                     tooltip: l10n.plannerSend,
                     onPressed: _input.text.trim().isEmpty ? null : _send,
-                    icon: const Icon(Icons.arrow_upward_rounded),
+                    icon: const Icon(AppIcons.arrowUp),
                   ),
               ],
             ),
@@ -222,7 +224,7 @@ class _Header extends ConsumerWidget {
               alignment: Alignment.centerLeft,
               child: ActionChip(
                 key: const Key('planner-model'),
-                avatar: const Icon(Icons.auto_awesome, size: 16),
+                avatar: const Icon(AppIcons.sparkleFill, size: 16),
                 label: Text(name ?? l10n.plannerModel),
                 onPressed: onModels,
               ),
@@ -234,7 +236,7 @@ class _Header extends ConsumerWidget {
               child: Tooltip(
                 message: l10n.plannerLinkedTrip,
                 child: Icon(
-                  Icons.link_rounded,
+                  AppIcons.linkSimple,
                   key: const Key('planner-linked'),
                   size: 20,
                   color: colors.primary,
@@ -245,13 +247,13 @@ class _Header extends ConsumerWidget {
             key: const Key('planner-new'),
             tooltip: l10n.plannerNewChat,
             onPressed: onNew,
-            icon: const Icon(Icons.add_comment_outlined),
+            icon: const Icon(AppIcons.chatCircleDots),
           ),
           IconButton(
             key: const Key('planner-history'),
             tooltip: l10n.plannerHistory,
             onPressed: onHistory,
-            icon: const Icon(Icons.history_rounded),
+            icon: const Icon(AppIcons.clockCounterClockwise),
           ),
         ],
       ),
@@ -278,7 +280,7 @@ class _Welcome extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.page),
       children: [
         const SizedBox(height: AppSpacing.xl),
-        const Center(child: BrandMark(size: 56, icon: Icons.auto_awesome)),
+        const Center(child: BrandMark(size: 56, icon: AppIcons.sparkleFill)),
         const SizedBox(height: AppSpacing.lg),
         Text(
           l10n.plannerWelcomeTitle,
@@ -314,10 +316,17 @@ class _Welcome extends StatelessWidget {
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.north_east_rounded,
-                        size: 18,
-                        color: colors.primary,
+                      IconBadge(
+                        const [
+                          AppIcons.umbrellaFill,
+                          AppIcons.bowlFoodFill,
+                          AppIcons.usersFourFill,
+                        ][i % 3],
+                        const [
+                          AppTileColors.orange,
+                          AppTileColors.rose,
+                          AppTileColors.teal,
+                        ][i % 3],
                       ),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(
@@ -361,7 +370,7 @@ class _HistorySheet extends ConsumerWidget {
               ? Padding(
                   padding: const EdgeInsets.all(AppSpacing.xl),
                   child: EmptyView(
-                    icon: Icons.history_rounded,
+                    icon: AppIcons.clockCounterClockwise,
                     message: l10n.plannerHistoryEmpty,
                   ),
                 )
@@ -374,8 +383,8 @@ class _HistorySheet extends ConsumerWidget {
                       key: Key('planner-chat-${chat.id}'),
                       leading: Icon(
                         chat.tripId == null
-                            ? Icons.chat_bubble_outline
-                            : Icons.luggage_outlined,
+                            ? AppIcons.chatCircle
+                            : AppIcons.suitcaseRolling,
                       ),
                       title: Text(
                         chat.title,
@@ -453,8 +462,8 @@ class _ModelSheet extends ConsumerWidget {
                   key: Key('planner-model-${m.id}'),
                   leading: Icon(
                     m.id == current
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked,
+                        ? AppIcons.radioButtonFill
+                        : AppIcons.circle,
                   ),
                   title: Text(m.name),
                   subtitle: m.description == null ? null : Text(m.description!),

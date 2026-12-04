@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../collections/presentation/widgets/save_button.dart';
 import '../../map/presentation/places_map.dart';
@@ -53,7 +54,7 @@ class PlaceDetailScreen extends ConsumerWidget {
                   key: const Key('place-back'),
                   tooltip: AppLocalizations.of(context).placeBack,
                   color: context.colors.foreground,
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const Icon(AppIcons.arrowLeft),
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ),
@@ -119,7 +120,7 @@ class _Body extends ConsumerWidget {
           RatingRow(place: place),
           if (place.address != null) ...[
             const SizedBox(height: AppSpacing.sm),
-            _InfoLine(icon: Icons.place_outlined, text: place.address!),
+            _InfoLine(icon: AppIcons.mapPin, text: place.address!),
           ],
           PlaceDistance(place: place),
           const SizedBox(height: AppSpacing.lg),
@@ -128,7 +129,7 @@ class _Body extends ConsumerWidget {
               Expanded(
                 child: OutlinedButton.icon(
                   key: const Key('place-directions'),
-                  icon: const Icon(Icons.directions_outlined),
+                  icon: const Icon(AppIcons.navigationArrow),
                   label: Text(l10n.placeDirections),
                   onPressed: () => openDirections(context, ref, place),
                 ),
@@ -137,7 +138,7 @@ class _Body extends ConsumerWidget {
               Expanded(
                 child: FilledButton.icon(
                   key: const Key('place-add-to-trip'),
-                  icon: const Icon(Icons.luggage_outlined),
+                  icon: const Icon(AppIcons.suitcaseRolling),
                   label: Text(l10n.placeAddToTrip),
                   onPressed: () => showAddToTripSheet(context, place),
                 ),
@@ -211,9 +212,12 @@ class _Body extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (place.phone != null)
-                    _InfoLine(icon: Icons.phone_outlined, text: place.phone!),
+                    _InfoLine(icon: AppIcons.phone, text: place.phone!),
                   if (place.website != null)
-                    _InfoLine(icon: Icons.public, text: place.website!),
+                    _InfoLine(
+                      icon: AppIcons.globeHemisphereEast,
+                      text: place.website!,
+                    ),
                 ],
               ),
             ),
@@ -313,7 +317,7 @@ class _ReviewTile extends StatelessWidget {
                   ),
                 ),
                 if (review.rating != null) ...[
-                  Icon(Icons.star_rounded, size: 16, color: colors.amber),
+                  Icon(AppIcons.starFill, size: 16, color: colors.amber),
                   Text(review.rating!.toStringAsFixed(1)),
                 ],
               ],

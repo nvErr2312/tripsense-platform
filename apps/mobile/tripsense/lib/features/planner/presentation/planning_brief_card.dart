@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/snack.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/planning_brief_repository.dart';
@@ -98,7 +99,7 @@ class PlanningBriefCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.map_outlined, size: 18, color: colors.emerald),
+              Icon(AppIcons.mapTrifold, size: 18, color: colors.emerald),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
@@ -121,14 +122,10 @@ class PlanningBriefCard extends ConsumerWidget {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.xs,
             children: [
-              chip(Icons.place_outlined, brief.destination, l10n.briefWhere),
-              chip(Icons.event_outlined, when, l10n.briefWhen),
-              chip(Icons.group_outlined, who, l10n.briefWho),
-              chip(
-                Icons.account_balance_wallet_outlined,
-                budget,
-                l10n.briefBudget,
-              ),
+              chip(AppIcons.mapPin, brief.destination, l10n.briefWhere),
+              chip(AppIcons.calendarCheck, when, l10n.briefWhen),
+              chip(AppIcons.users, who, l10n.briefWho),
+              chip(AppIcons.wallet, budget, l10n.briefBudget),
             ],
           ),
           Row(
@@ -227,12 +224,12 @@ class _BriefSheetState extends State<_BriefSheet> {
     children: [
       Expanded(child: Text(label)),
       IconButton(
-        icon: const Icon(Icons.remove_circle_outline),
+        icon: const Icon(AppIcons.minusCircle),
         onPressed: value > min ? () => onChanged(value - 1) : null,
       ),
       SizedBox(width: 24, child: Center(child: Text('$value'))),
       IconButton(
-        icon: const Icon(Icons.add_circle_outline),
+        icon: const Icon(AppIcons.plusCircle),
         onPressed: value < 20 ? () => onChanged(value + 1) : null,
       ),
     ],
@@ -265,7 +262,7 @@ class _BriefSheetState extends State<_BriefSheet> {
             OutlinedButton.icon(
               key: const Key('brief-dates'),
               onPressed: _pickDates,
-              icon: const Icon(Icons.event_outlined),
+              icon: const Icon(AppIcons.calendarCheck),
               label: Text(
                 _range == null
                     ? l10n.tripFormPickDates

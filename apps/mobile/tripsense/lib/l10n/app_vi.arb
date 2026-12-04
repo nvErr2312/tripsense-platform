@@ -1212,7 +1212,7 @@
   "postVisibilityUpdated": "Đã đổi quyền hiển thị.",
   "guidesArea": "Khu vực",
   "guidesTopic": "Chủ đề",
-  "exploreGreeting": "Xin chào, {name}",
+  "exploreGreeting": "Chào {name}!",
   "@exploreGreeting": {
     "placeholders": {
       "name": {
@@ -1247,5 +1247,23 @@
   "statusAssigned": "Đang xử lý",
   "statusResolved": "Đã giải quyết",
   "tripEditTitle": "Sửa chuyến đi",
-  "tripItemEdit": "Sửa mục"
+  "tripItemEdit": "Sửa mục",
+  "exploreHeroTitle": "Hôm nay mình đi đâu?",
+  "hotelsBanner": "Gửi yêu cầu giữ phòng, trả tiền tại khách sạn.",
+  "profileSectionAbout": "Thông tin cá nhân",
+  "bookingFrom": "Nhận",
+  "bookingTo": "Trả",
+  "tripToolsShort": "Checklist",
+  "tripShareShort": "Chia sẻ",
+  "tripStopsCount": "{count} điểm",
+  "@tripStopsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plannerProposalDetails": "Xem chi tiết từng ngày",
+  "plannerReplyMore": "Đọc toàn bộ câu trả lời",
+  "plannerReplyLess": "Thu gọn"
 }

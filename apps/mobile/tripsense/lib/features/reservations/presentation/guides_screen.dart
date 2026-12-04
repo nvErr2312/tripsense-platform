@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -72,7 +73,7 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
           IconButton(
             key: const Key('guides-my-requests'),
             tooltip: l10n.inquiryMyTitle,
-            icon: const Icon(Icons.assignment_outlined),
+            icon: const Icon(AppIcons.clipboardText),
             onPressed: () => context.push(Routes.guideInquiries),
           ),
         ],
@@ -131,7 +132,7 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
                           const SizedBox(height: AppSpacing.xxl),
                           EmptyView(
                             message: l10n.guidesNone,
-                            icon: Icons.hiking_outlined,
+                            icon: AppIcons.personSimpleHike,
                           ),
                         ],
                       )
@@ -360,12 +361,12 @@ class _InquiryFormSheetState extends ConsumerState<InquiryFormSheet> {
     children: [
       Expanded(child: Text(label)),
       IconButton(
-        icon: const Icon(Icons.remove_circle_outline),
+        icon: const Icon(AppIcons.minusCircle),
         onPressed: value > min ? () => onChanged(value - 1) : null,
       ),
       SizedBox(width: 24, child: Center(child: Text('$value'))),
       IconButton(
-        icon: const Icon(Icons.add_circle_outline),
+        icon: const Icon(AppIcons.plusCircle),
         onPressed: value < max ? () => onChanged(value + 1) : null,
       ),
     ],
@@ -403,7 +404,7 @@ class _InquiryFormSheetState extends ConsumerState<InquiryFormSheet> {
             OutlinedButton.icon(
               key: const Key('inquiry-dates'),
               onPressed: _pickDates,
-              icon: const Icon(Icons.event_outlined),
+              icon: const Icon(AppIcons.calendarCheck),
               label: Text(formatDateRange(context, _range.start, _range.end)),
             ),
             _stepper(
@@ -486,7 +487,7 @@ class GuideInquiriesScreen extends ConsumerWidget {
         data: (items) => items.isEmpty
             ? EmptyView(
                 message: l10n.reservationsEmpty,
-                icon: Icons.assignment_outlined,
+                icon: AppIcons.clipboardText,
               )
             : ListView(
                 padding: const EdgeInsets.all(AppSpacing.page),

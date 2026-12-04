@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/design/app_tokens.dart';
+import '../../core/ui/app_icons.dart';
 import '../../core/ui/state_views.dart';
 import '../../l10n/gen/app_localizations.dart';
 
@@ -33,7 +34,7 @@ class ComingSoonPage extends StatelessWidget {
       Expanded(
         child: EmptyView(
           message: AppLocalizations.of(context).comingSoon,
-          icon: Icons.hourglass_empty_rounded,
+          icon: AppIcons.hourglass,
         ),
       ),
     ],
@@ -51,7 +52,7 @@ class ComingSoonScreen extends StatelessWidget {
     appBar: AppBar(title: Text(title)),
     body: EmptyView(
       message: AppLocalizations.of(context).comingSoon,
-      icon: Icons.hourglass_empty_rounded,
+      icon: AppIcons.hourglass,
     ),
   );
 }

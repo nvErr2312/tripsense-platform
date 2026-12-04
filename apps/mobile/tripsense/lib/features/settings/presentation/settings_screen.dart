@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/color_tiles.dart';
+import '../../../core/ui/sections.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/data/auth_repository_impl.dart';
 import '../../auth/presentation/auth_form_support.dart';
@@ -47,81 +50,216 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final colors = context.colors;
     final session = ref.watch(sessionControllerProvider);
     final user = session is SessionAuthenticated ? session.user : null;
     final current =
         ref.watch(localeProvider)?.languageCode ??
         Localizations.localeOf(context).languageCode;
+    final mode = ref.watch(themeModeProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navSettings)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.page),
         children: [
-          Text(l10n.settingsLanguage, style: theme.textTheme.titleMedium),
-          const SizedBox(height: AppSpacing.md),
-          SegmentedButton<String>(
+          SectionCard(
+            title: l10n.settingsTheme,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            children: [
+              Row(
+                key: const Key('theme-picker'),
+                children: [
+                  for (final option in [
+                    (ThemeMode.system, l10n.settingsThemeSystem),
+                    (ThemeMode.light, l10n.settingsThemeLight),
+                    (ThemeMode.dark, l10n.settingsThemeDark),
+                  ])
+                    Expanded(
+                      child: _ThemeOption(
+                        mode: option.$1,
+                        label: option.$2,
+                        selected: mode == option.$1,
+                        onTap: () => ref
+                            .read(themeModeProvider.notifier)
+                            .select(option.$1),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          SectionCard(
             key: const Key('language-picker'),
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(value: 'vi', label: Text(l10n.settingsLanguageVi)),
-              ButtonSegment(value: 'en', label: Text(l10n.settingsLanguageEn)),
+            title: l10n.settingsLanguage,
+            children: [
+              for (final option in [
+                ('vi', l10n.settingsLanguageVi),
+                ('en', l10n.settingsLanguageEn),
+              ])
+                SettingRow(
+                  icon: AppIcons.globeHemisphereEast,
+                  color: option.$1 == 'vi'
+                      ? AppTileColors.orange
+                      : AppTileColors.teal,
+                  title: option.$2,
+                  trailing: Icon(
+                    current == option.$1
+                        ? AppIcons.checkCircleFill
+                        : AppIcons.circle,
+                    color: current == option.$1
+                        ? colors.primary
+                        : colors.border,
+                  ),
+                  onTap: () => ref
+                      .read(localeProvider.notifier)
+                      .select(Locale(option.$1)),
+                ),
             ],
-            selected: {current},
-            onSelectionChanged: (value) =>
-                ref.read(localeProvider.notifier).select(Locale(value.first)),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          Text(l10n.settingsTheme, style: theme.textTheme.titleMedium),
-          const SizedBox(height: AppSpacing.md),
-          SegmentedButton<ThemeMode>(
-            key: const Key('theme-picker'),
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                value: ThemeMode.system,
-                label: Text(l10n.settingsThemeSystem),
-              ),
-              ButtonSegment(
-                value: ThemeMode.light,
-                label: Text(l10n.settingsThemeLight),
-              ),
-              ButtonSegment(
-                value: ThemeMode.dark,
-                label: Text(l10n.settingsThemeDark),
+          SectionCard(
+            title: l10n.settingsAccount,
+            children: [
+              if (user != null && user.hasPassword)
+                ExpansionTile(
+                  key: const Key('open-password'),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  leading: const IconBadge(
+                    AppIcons.shieldCheck,
+                    AppTileColors.green,
+                    size: 40,
+                  ),
+                  title: Text(
+                    l10n.settingsChangePassword,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  childrenPadding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                  ),
+                  children: const [_ChangePasswordForm()],
+                )
+              else if (user != null)
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Text(
+                    l10n.settingsNoPassword,
+                    key: const Key('no-password-note'),
+                  ),
+                ),
+              if (user != null)
+                SettingRow(
+                  key: const Key('logout-all'),
+                  icon: AppIcons.devices,
+                  color: colors.destructive,
+                  title: l10n.settingsLogoutAll,
+                  onTap: () => _logoutAll(context, ref),
+                ),
+              SettingRow(
+                key: const Key('open-support'),
+                icon: AppIcons.headset,
+                color: AppTileColors.teal,
+                title: l10n.settingsSupport,
+                onTap: () => context.push(Routes.support),
               ),
             ],
-            selected: {ref.watch(themeModeProvider)},
-            onSelectionChanged: (value) =>
-                ref.read(themeModeProvider.notifier).select(value.first),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Text(l10n.settingsAccount, style: theme.textTheme.titleMedium),
-          const SizedBox(height: AppSpacing.md),
-          if (user != null && user.hasPassword)
-            const _ChangePasswordForm()
-          else if (user != null)
-            Text(l10n.settingsNoPassword, key: const Key('no-password-note')),
-          if (user != null) ...[
-            const SizedBox(height: AppSpacing.xl),
-            OutlinedButton.icon(
-              key: const Key('logout-all'),
-              icon: const Icon(Icons.devices_outlined),
-              label: Text(l10n.settingsLogoutAll),
-              onPressed: () => _logoutAll(context, ref),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.xl),
-          ListTile(
-            key: const Key('open-support'),
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.help_outline),
-            title: Text(l10n.settingsSupport),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(Routes.support),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A miniature screen that shows what each theme looks like.
+class _ThemeOption extends StatelessWidget {
+  const _ThemeOption({
+    required this.mode,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ThemeMode mode;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    const light = Color(0xFFFFFCFA);
+    const dark = Color(0xFF221A15);
+    final background = switch (mode) {
+      ThemeMode.light => [light, light],
+      ThemeMode.dark => [dark, dark],
+      ThemeMode.system => [light, dark],
+    };
+    Widget line(double width, Color color) => Container(
+      width: width,
+      height: 6,
+      margin: const EdgeInsets.only(top: 6),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(4),
+      ),
+    );
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        key: Key('theme-${mode.name}'),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Column(
+            children: [
+              Container(
+                height: 78,
+                width: double.infinity,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: background,
+                    stops: const [0.5, 0.5],
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
+                  border: Border.all(
+                    color: selected ? colors.primary : colors.border,
+                    width: selected ? 2.5 : 1,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      height: 24,
+                      decoration: BoxDecoration(
+                        gradient: AppGradients.hero,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    line(44, const Color(0xFF9A8A82)),
+                    line(30, const Color(0xFFC9B9B0)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: selected ? colors.primary : colors.mutedForeground,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

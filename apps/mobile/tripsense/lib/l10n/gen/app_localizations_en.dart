@@ -2796,7 +2796,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String exploreGreeting(String name) {
-    return 'Hello, $name';
+    return 'Hi $name!';
   }
 
   @override
@@ -2884,4 +2884,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tripItemEdit => 'Edit item';
+
+  @override
+  String get exploreHeroTitle => 'Where to today?';
+
+  @override
+  String get hotelsBanner => 'Send a request and pay at the property.';
+
+  @override
+  String get profileSectionAbout => 'About you';
+
+  @override
+  String get bookingFrom => 'From';
+
+  @override
+  String get bookingTo => 'To';
+
+  @override
+  String get tripToolsShort => 'Checklist';
+
+  @override
+  String get tripShareShort => 'Share';
+
+  @override
+  String tripStopsCount(int count) {
+    return '$count stops';
+  }
+
+  @override
+  String get plannerProposalDetails => 'See day by day';
+
+  @override
+  String get plannerReplyMore => 'Read the full reply';
+
+  @override
+  String get plannerReplyLess => 'Show less';
 }

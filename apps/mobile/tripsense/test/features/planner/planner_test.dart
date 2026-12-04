@@ -288,6 +288,24 @@ void main() {
       expect(find.textContaining('**'), findsNothing);
     });
 
+    testWidgets('a long reply with a plan opens on its introduction', (
+      tester,
+    ) async {
+      final fake = FakePlannerRepository()
+        ..events = const [
+          TextDelta('Here is your plan.\n\n## Day 1\n- Marble Mountains'),
+          ProposalReady(sampleProposal),
+        ];
+      await pump(tester, repo: fake);
+      await type(tester, 'Plan');
+      expect(find.textContaining('Here is your plan'), findsOneWidget);
+      expect(find.text('Marble Mountains'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('reply-toggle')));
+      await tester.pumpAndSettle();
+      expect(find.text('Marble Mountains'), findsOneWidget);
+    });
+
     testWidgets('a proposal can be expanded and created as a trip', (
       tester,
     ) async {

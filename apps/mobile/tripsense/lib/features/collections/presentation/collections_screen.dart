@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/failure_message.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -95,7 +96,7 @@ class CollectionsScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('collection-new'),
         onPressed: () => _edit(context, ref),
-        icon: const Icon(Icons.create_new_folder_outlined),
+        icon: const Icon(AppIcons.folderSimplePlus),
         label: Text(l10n.collectionCreate),
       ),
       body: collections.when(
@@ -103,7 +104,7 @@ class CollectionsScreen extends ConsumerWidget {
         error: (e, _) => ErrorView(error: e, onRetry: notifier.refresh),
         data: (items) => items.isEmpty
             ? EmptyView(
-                icon: Icons.folder_outlined,
+                icon: AppIcons.folderSimple,
                 message:
                     '${l10n.collectionsEmptyTitle}\n${l10n.collectionsEmptyHint}',
               )
@@ -120,7 +121,7 @@ class CollectionsScreen extends ConsumerWidget {
                       margin: EdgeInsets.zero,
                       child: ListTile(
                         key: Key('collection-${c.id}'),
-                        leading: const Icon(Icons.folder_outlined),
+                        leading: const Icon(AppIcons.folderSimple),
                         title: Text(
                           c.name,
                           maxLines: 1,
