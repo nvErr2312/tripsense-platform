@@ -59,7 +59,12 @@ public class TripServiceImpl implements TripService {
   private static final int MAX_PUBLIC_PLACE_LABEL_LENGTH = 255;
   private static final String PUBLIC_CONSENT_VERSION = "PUBLIC_TRIP_V1";
   private static final Set<String> APPROVED_PUBLIC_COVER_HOSTS =
-      Set.of("images.unsplash.com", "res.cloudinary.com");
+      Set.of(
+          "images.unsplash.com",
+          "res.cloudinary.com",
+          "lh3.googleusercontent.com",
+          "ziomap-api.socibi.com");
+  private static final int MAX_COVER_CANDIDATES_PER_TRIP = 4;
   private static final int SORT_ORDER_STEP = 1000;
 
   private final TripRepository tripRepository;
@@ -107,13 +112,19 @@ public class TripServiceImpl implements TripService {
     return toTripResponse(saved);
   }
 
-  @Transactional(readOnly = true)
   @Cacheable(
       cacheNames = "trip-list",
-      key = "#userId + ':' + #status + ':' + #from + ':' + #to + ':' + #sort + ':' + #page + ':' + #size")
+      key =
+          "#userId + ':' + #status + ':' + #from + ':' + #to + ':' + #sort + ':' + #page + ':' + #size")
   @Override
   public TripListResponse listTrips(
-      UUID userId, TripStatus status, LocalDate from, LocalDate to, String sort, int page, int size) {
+      UUID userId,
+      TripStatus status,
+      LocalDate from,
+      LocalDate to,
+      String sort,
+      int page,
+      int size) {
     if (from != null && to != null && from.isAfter(to)) {
       throw new ValidationException("INVALID_TRIP_DATE_RANGE", "from must be on or before to");
     }
@@ -128,8 +139,7 @@ public class TripServiceImpl implements TripService {
       sortOrder = Sort.by(Sort.Direction.DESC, "updatedAt", "createdAt");
     }
 
-    PageRequest pageRequest =
-        PageRequest.of(page, Math.min(size, 100), sortOrder);
+    PageRequest pageRequest = PageRequest.of(page, Math.min(size, 100), sortOrder);
 
     Specification<Trip> specification =
         (root, query, criteriaBuilder) -> {
@@ -158,20 +168,25 @@ public class TripServiceImpl implements TripService {
                   : criteriaBuilder.lessThanOrEqualTo(root.get("startDate"), to));
         };
     Page<Trip> trips = tripRepository.findAll(specification, pageRequest);
+    List<Trip> content = trips.getContent();
+    Map<UUID, String> resolvedCovers = resolveAutoCoverImagesForTrips(content);
 
     return new TripListResponse(
-        trips.getContent().stream().map(this::toTripResponse).toList(),
+        content.stream()
+            .map(trip -> toTripResponse(trip, resolvedCovers.get(trip.getId())))
+            .toList(),
         trips.getNumber(),
         trips.getSize(),
         trips.getTotalElements(),
         trips.getTotalPages());
   }
 
-  @Transactional(readOnly = true)
   @Cacheable(cacheNames = "trip-detail", key = "#userId + ':' + #tripId")
   @Override
   public TripResponse getTrip(UUID userId, UUID tripId) {
-    return toTripResponse(getReadableTrip(userId, tripId));
+    Trip trip = getReadableTrip(userId, tripId);
+    Map<UUID, String> resolvedCovers = resolveAutoCoverImagesForTrips(List.of(trip));
+    return toTripResponse(trip, resolvedCovers.get(trip.getId()));
   }
 
   @Transactional
@@ -287,8 +302,7 @@ public class TripServiceImpl implements TripService {
     validateTimeRange(request.startTime(), request.endTime());
 
     String placeRef = request.effectivePlaceRef();
-    PlaceSnapshot snapshot =
-        placeRef == null ? null : placeClient.validatePlace(placeRef);
+    PlaceSnapshot snapshot = placeRef == null ? null : placeClient.validatePlace(placeRef);
     int sortOrder =
         itemRepository.maxSortOrderByTripIdAndDayId(trip.getId(), day.getId()) + SORT_ORDER_STEP;
 
@@ -347,8 +361,13 @@ public class TripServiceImpl implements TripService {
     validateVersion(
         request.version(), item.getVersion(), "Itinerary item was modified concurrently");
 
-    LocalTime nextStart = request.startTime() != null ? request.startTime() : item.getStartTime();
-    LocalTime nextEnd = request.endTime() != null ? request.endTime() : item.getEndTime();
+    boolean clearTimes = Boolean.TRUE.equals(request.clearTimes());
+    LocalTime nextStart =
+        clearTimes
+            ? null
+            : (request.startTime() != null ? request.startTime() : item.getStartTime());
+    LocalTime nextEnd =
+        clearTimes ? null : (request.endTime() != null ? request.endTime() : item.getEndTime());
     validateTimeRange(nextStart, nextEnd);
 
     String nextPlaceRef = request.effectivePlaceRef();
@@ -362,6 +381,21 @@ public class TripServiceImpl implements TripService {
       item.setPlaceAddressSnapshot(snapshot == null ? null : snapshot.address());
       item.setLatSnapshot(snapshot == null ? null : snapshot.latitude());
       item.setLngSnapshot(snapshot == null ? null : snapshot.longitude());
+    } else if (nextPlaceRef == null && Boolean.TRUE.equals(request.clearPlaceRef())) {
+      item.setPlaceId(null);
+      item.setPlaceRef(null);
+      item.setPlaceNameSnapshot(null);
+      item.setPlaceAddressSnapshot(null);
+      item.setLatSnapshot(null);
+      item.setLngSnapshot(null);
+    }
+    if (request.targetDayId() != null && !request.targetDayId().equals(item.getDayId())) {
+      ItineraryDay targetDay = getTripDay(trip.getId(), request.targetDayId());
+      int targetSortOrder =
+          itemRepository.maxSortOrderByTripIdAndDayId(trip.getId(), targetDay.getId())
+              + SORT_ORDER_STEP;
+      item.setDayId(targetDay.getId());
+      item.setSortOrder(targetSortOrder);
     }
     if (request.type() != null) {
       item.setType(request.type());
@@ -371,7 +405,8 @@ public class TripServiceImpl implements TripService {
     }
     item.setStartTime(nextStart);
     item.setEndTime(nextEnd);
-    item.setDurationMinutes(resolveDurationMinutes(nextStart, nextEnd, request.durationMinutes()));
+    item.setDurationMinutes(
+        clearTimes ? null : resolveDurationMinutes(nextStart, nextEnd, request.durationMinutes()));
     if (request.status() != null) {
       item.setStatus(request.status());
     }
@@ -466,15 +501,18 @@ public class TripServiceImpl implements TripService {
     }
     itemRepository.saveAllAndFlush(items);
 
+    boolean preserveTimes = Boolean.TRUE.equals(request.preserveTimes());
     LocalTime previousEnd = null;
     for (int i = 0; i < request.orderedItemIds().size(); i++) {
       ItineraryItem item = byId.get(request.orderedItemIds().get(i));
-      if (i == 0) {
-        previousEnd = resolveItemEndTime(item);
-      } else if (previousEnd != null) {
-        previousEnd = applyStartKeepingDuration(item, previousEnd);
-      } else {
-        previousEnd = resolveItemEndTime(item);
+      if (!preserveTimes) {
+        if (i == 0) {
+          previousEnd = resolveItemEndTime(item);
+        } else if (previousEnd != null) {
+          previousEnd = applyStartKeepingDuration(item, previousEnd);
+        } else {
+          previousEnd = resolveItemEndTime(item);
+        }
       }
       item.setSortOrder((i + 1) * SORT_ORDER_STEP);
     }
@@ -494,7 +532,208 @@ public class TripServiceImpl implements TripService {
     return response;
   }
 
-  @Transactional(readOnly = true)
+  @Transactional
+  @CacheEvict(
+      cacheNames = {"trip-detail", "trip-list", "trip-itinerary"},
+      allEntries = true)
+  @Override
+  public ItineraryDayResponse replaceDayItems(
+      UUID userId, UUID tripId, UUID dayId, ReplaceDayItemsRequest request) {
+    Trip trip = getEditableTrip(userId, tripId);
+    ensureNotArchived(trip);
+    validateAggregateRevision(request.expectedTripRevision(), trip);
+    ItineraryDay day =
+        dayRepository
+            .findByIdAndTripIdForUpdate(dayId, trip.getId())
+            .orElseThrow(
+                () -> new NotFoundException("ITINERARY_DAY_NOT_FOUND", "Itinerary day not found"));
+    validateVersion(request.version(), day.getVersion(), "Itinerary day was modified concurrently");
+
+    List<CreateItineraryItemRequest> incoming =
+        request.items() == null ? List.of() : request.items();
+    List<PlaceSnapshot> snapshots = new ArrayList<>(incoming.size());
+    for (CreateItineraryItemRequest reqItem : incoming) {
+      validateTimeRange(reqItem.startTime(), reqItem.endTime());
+      String placeRef = reqItem.effectivePlaceRef();
+      snapshots.add(placeRef == null ? null : placeClient.validatePlace(placeRef));
+    }
+
+    itemRepository.deleteByTripIdAndDayIdIn(trip.getId(), List.of(day.getId()));
+    itemRepository.flush();
+
+    List<ItineraryItem> toSave = new ArrayList<>(incoming.size());
+    for (int i = 0; i < incoming.size(); i++) {
+      CreateItineraryItemRequest reqItem = incoming.get(i);
+      PlaceSnapshot snapshot = snapshots.get(i);
+      String placeRef = reqItem.effectivePlaceRef();
+      toSave.add(
+          ItineraryItem.builder()
+              .tripId(trip.getId())
+              .dayId(day.getId())
+              .placeId(reqItem.placeId())
+              .placeRef(placeRef)
+              .type(reqItem.type())
+              .title(reqItem.title().trim())
+              .startTime(reqItem.startTime())
+              .endTime(reqItem.endTime())
+              .durationMinutes(
+                  resolveDurationMinutes(
+                      reqItem.startTime(), reqItem.endTime(), reqItem.durationMinutes()))
+              .sortOrder((i + 1) * SORT_ORDER_STEP)
+              .status(ItineraryItemStatus.PLANNED)
+              .notes(normalize(reqItem.notes()))
+              .placeNameSnapshot(snapshot == null ? null : snapshot.name())
+              .placeAddressSnapshot(snapshot == null ? null : snapshot.address())
+              .latSnapshot(snapshot == null ? null : snapshot.latitude())
+              .lngSnapshot(snapshot == null ? null : snapshot.longitude())
+              .build());
+    }
+    List<ItineraryItem> saved = toSave.isEmpty() ? List.of() : itemRepository.saveAll(toSave);
+
+    day.setUpdatedAt(Instant.now(clock));
+    dayRepository.save(day);
+    incrementPublicationRevision(trip);
+    tripRepository.save(trip);
+    ItineraryDayResponse response = toDayResponse(day, saved);
+    collaborationChangeService.record(
+        trip,
+        userId,
+        CollaborationChangeType.ITEM_UPDATED,
+        Map.of("day", responsePayload(response), "replacedCount", saved.size()));
+    return response;
+  }
+
+  @Transactional
+  @CacheEvict(
+      cacheNames = {"trip-detail", "trip-list", "trip-itinerary"},
+      allEntries = true)
+  @Override
+  public ItineraryDayResponse clearDayItems(
+      UUID userId, UUID tripId, UUID dayId, Long expectedTripRevision, Long expectedDayVersion) {
+    Trip trip = getEditableTrip(userId, tripId);
+    ensureNotArchived(trip);
+    validateAggregateRevision(expectedTripRevision, trip);
+    ItineraryDay day =
+        dayRepository
+            .findByIdAndTripIdForUpdate(dayId, trip.getId())
+            .orElseThrow(
+                () -> new NotFoundException("ITINERARY_DAY_NOT_FOUND", "Itinerary day not found"));
+    validateVersion(
+        expectedDayVersion, day.getVersion(), "Itinerary day was modified concurrently");
+
+    itemRepository.deleteByTripIdAndDayIdIn(trip.getId(), List.of(day.getId()));
+    itemRepository.flush();
+    day.setUpdatedAt(Instant.now(clock));
+    dayRepository.save(day);
+    incrementPublicationRevision(trip);
+    tripRepository.save(trip);
+    ItineraryDayResponse response = toDayResponse(day, List.of());
+    collaborationChangeService.record(
+        trip,
+        userId,
+        CollaborationChangeType.ITEM_DELETED,
+        Map.of("dayId", day.getId().toString(), "cleared", true));
+    return response;
+  }
+
+  @Transactional
+  @CacheEvict(
+      cacheNames = {"trip-detail", "trip-list", "trip-itinerary"},
+      allEntries = true)
+  @Override
+  public ItineraryResponse swapDays(UUID userId, UUID tripId, SwapDaysRequest request) {
+    if (Objects.equals(request.firstDayNumber(), request.secondDayNumber())) {
+      throw new ValidationException(
+          "INVALID_SWAP_DAYS", "firstDayNumber and secondDayNumber must be different");
+    }
+    Trip trip = getEditableTrip(userId, tripId);
+    ensureNotArchived(trip);
+    validateAggregateRevision(request.expectedTripRevision(), trip);
+
+    List<ItineraryDay> allDays = dayRepository.findByTripIdOrderByDayNumberAsc(trip.getId());
+    ItineraryDay firstDay =
+        allDays.stream()
+            .filter(d -> Objects.equals(d.getDayNumber(), request.firstDayNumber()))
+            .findFirst()
+            .orElseThrow(
+                () ->
+                    new NotFoundException(
+                        "ITINERARY_DAY_NOT_FOUND",
+                        "Day " + request.firstDayNumber() + " not found"));
+    ItineraryDay secondDay =
+        allDays.stream()
+            .filter(d -> Objects.equals(d.getDayNumber(), request.secondDayNumber()))
+            .findFirst()
+            .orElseThrow(
+                () ->
+                    new NotFoundException(
+                        "ITINERARY_DAY_NOT_FOUND",
+                        "Day " + request.secondDayNumber() + " not found"));
+
+    // Lock in deterministic UUID order to prevent deadlocks
+    UUID lowId =
+        firstDay.getId().compareTo(secondDay.getId()) < 0 ? firstDay.getId() : secondDay.getId();
+    UUID highId = lowId.equals(firstDay.getId()) ? secondDay.getId() : firstDay.getId();
+    dayRepository.findByIdAndTripIdForUpdate(lowId, trip.getId());
+    dayRepository.findByIdAndTripIdForUpdate(highId, trip.getId());
+
+    List<ItineraryItem> firstItems =
+        itemRepository.findByTripIdAndDayIdForUpdate(trip.getId(), firstDay.getId());
+    List<ItineraryItem> secondItems =
+        itemRepository.findByTripIdAndDayIdForUpdate(trip.getId(), secondDay.getId());
+
+    int tempOrder = -1;
+    for (ItineraryItem item : firstItems) {
+      item.setSortOrder(tempOrder--);
+    }
+    for (ItineraryItem item : secondItems) {
+      item.setSortOrder(tempOrder--);
+    }
+    List<ItineraryItem> combined = new ArrayList<>(firstItems.size() + secondItems.size());
+    combined.addAll(firstItems);
+    combined.addAll(secondItems);
+    if (!combined.isEmpty()) {
+      itemRepository.saveAllAndFlush(combined);
+      for (int i = 0; i < firstItems.size(); i++) {
+        ItineraryItem item = firstItems.get(i);
+        item.setDayId(secondDay.getId());
+        item.setSortOrder((i + 1) * SORT_ORDER_STEP);
+      }
+      for (int i = 0; i < secondItems.size(); i++) {
+        ItineraryItem item = secondItems.get(i);
+        item.setDayId(firstDay.getId());
+        item.setSortOrder((i + 1) * SORT_ORDER_STEP);
+      }
+      itemRepository.saveAllAndFlush(combined);
+    }
+
+    Instant now = Instant.now(clock);
+    firstDay.setUpdatedAt(now);
+    secondDay.setUpdatedAt(now);
+    dayRepository.saveAll(List.of(firstDay, secondDay));
+    incrementPublicationRevision(trip);
+    tripRepository.save(trip);
+    var event =
+        collaborationChangeService.record(
+            trip,
+            userId,
+            CollaborationChangeType.ITEM_REORDERED,
+            Map.of("swappedDays", List.of(request.firstDayNumber(), request.secondDayNumber())));
+
+    return new ItineraryResponse(
+        trip.getId(),
+        event.getRevision(),
+        itineraryCapabilities(userId, trip),
+        allDays.stream()
+            .map(
+                day ->
+                    toDayResponse(
+                        day,
+                        itemRepository.findByTripIdAndDayIdOrderBySortOrderAsc(
+                            trip.getId(), day.getId())))
+            .toList());
+  }
+
   @Override
   public TripShareSnapshotResponse getShareSnapshot(UUID userId, UUID tripId) {
     Trip trip = getOwnedTrip(userId, tripId);
@@ -506,12 +745,13 @@ public class TripServiceImpl implements TripService {
             ? Math.max(1, (int) ChronoUnit.DAYS.between(trip.getStartDate(), trip.getEndDate()) + 1)
             : days.size();
 
+    Map<UUID, List<ItineraryItem>> itemsByDayId =
+        loadItemsGroupedByDay(trip.getId());
     List<ItineraryItem> publishableItems = new ArrayList<>();
     List<TripShareHighlightResponse> highlights = new ArrayList<>();
 
     for (ItineraryDay day : days) {
-      List<ItineraryItem> dayItems =
-          itemRepository.findByTripIdAndDayIdOrderBySortOrderAsc(trip.getId(), day.getId());
+      List<ItineraryItem> dayItems = itemsByDayId.getOrDefault(day.getId(), List.of());
       List<ItineraryItem> safeItems =
           dayItems.stream()
               .filter(
@@ -534,6 +774,8 @@ public class TripServiceImpl implements TripService {
     }
 
     boolean ended = trip.getEndDate().isBefore(LocalDate.now(clock));
+    String coverImageUrl =
+        resolveCoverImageFromItems(trip.getCoverImageUrl(), publishableItems, false);
 
     return new TripShareSnapshotResponse(
         trip.getId(),
@@ -541,14 +783,13 @@ public class TripServiceImpl implements TripService {
         trip.getDestinationName(),
         ended ? trip.getStartDate() : null,
         ended ? trip.getEndDate() : null,
-        trip.getCoverImageUrl(),
+        coverImageUrl,
         dayCount,
         publishableItems.size(),
         highlights,
         trip.getUpdatedAt());
   }
 
-  @Transactional(readOnly = true)
   @Override
   public PublicTripPublicationResponse getPublicationSnapshot(UUID userId, UUID tripId) {
     Trip trip = getOwnedTrip(userId, tripId);
@@ -562,14 +803,15 @@ public class TripServiceImpl implements TripService {
 
     boolean ended = trip.getEndDate().isBefore(LocalDate.now(clock));
     validatePublicCover(trip.getCoverImageUrl());
+    Map<UUID, List<ItineraryItem>> itemsByDayId = loadItemsGroupedByDay(trip.getId());
     List<PublicTripSnapshotResponse.Day> publicDays = new ArrayList<>();
     List<PublicTripSnapshotResponse.Highlight> highlights = new ArrayList<>();
+    List<ItineraryItem> coverCandidateItems = new ArrayList<>();
     int totalItems = 0;
     boolean privateDetailsRedacted = false;
 
     for (ItineraryDay day : sourceDays) {
-      List<ItineraryItem> sourceItems =
-          itemRepository.findByTripIdAndDayIdOrderBySortOrderAsc(trip.getId(), day.getId());
+      List<ItineraryItem> sourceItems = itemsByDayId.getOrDefault(day.getId(), List.of());
       List<PublicTripSnapshotResponse.Item> publicItems = new ArrayList<>();
       for (ItineraryItem item : sourceItems) {
         PublicTripSnapshotResponse.Item projected =
@@ -582,6 +824,8 @@ public class TripServiceImpl implements TripService {
             || item.getType() == ItineraryItemType.FLIGHT
             || item.getType() == ItineraryItemType.TRANSFER) {
           privateDetailsRedacted = true;
+        } else {
+          coverCandidateItems.add(item);
         }
         publicItems.add(projected);
         if (highlights.size() < 3
@@ -607,6 +851,9 @@ public class TripServiceImpl implements TripService {
           "PUBLICATION_LIMIT_EXCEEDED", "A public trip can contain at most 300 items");
     }
 
+    String publicCoverUrl =
+        resolveCoverImageFromItems(trip.getCoverImageUrl(), coverCandidateItems, true);
+
     PublicTripSnapshotResponse snapshot =
         new PublicTripSnapshotResponse(
             1,
@@ -617,7 +864,7 @@ public class TripServiceImpl implements TripService {
             new PublicTripSnapshotResponse.Summary(
                 trip.getName(),
                 trip.getDestinationName(),
-                trip.getCoverImageUrl(),
+                publicCoverUrl,
                 publicDays.size(),
                 totalItems,
                 List.copyOf(highlights)),
@@ -676,6 +923,17 @@ public class TripServiceImpl implements TripService {
     }
   }
 
+  private Map<UUID, List<ItineraryItem>> loadItemsGroupedByDay(UUID tripId) {
+    List<ItineraryItem> allItems =
+        itemRepository.findByTripIdInOrderByTripIdAscSortOrderAsc(List.of(tripId));
+    if (allItems == null || allItems.isEmpty()) {
+      return Map.of();
+    }
+    return allItems.stream()
+        .filter(item -> item.getDayId() != null)
+        .collect(Collectors.groupingBy(ItineraryItem::getDayId));
+  }
+
   private void validatePublicCover(String coverImageUrl) {
     if (coverImageUrl == null || coverImageUrl.isBlank()) return;
     if (coverImageUrl.length() > MAX_PUBLIC_COVER_URL_LENGTH) {
@@ -689,8 +947,10 @@ public class TripServiceImpl implements TripService {
       throw new ValidationException(
           "TRIP_NOT_PUBLISHABLE", "Trip cover must be a valid approved HTTPS URL");
     }
+    String host = uri.getHost();
     if (!"https".equalsIgnoreCase(uri.getScheme())
-        || !APPROVED_PUBLIC_COVER_HOSTS.contains(uri.getHost())) {
+        || host == null
+        || !APPROVED_PUBLIC_COVER_HOSTS.contains(host.toLowerCase(Locale.ROOT))) {
       throw new ValidationException(
           "TRIP_NOT_PUBLISHABLE", "Trip cover must use an approved HTTPS media host");
     }
@@ -954,7 +1214,147 @@ public class TripServiceImpl implements TripService {
     dayRepository.saveAll(days);
   }
 
+  private boolean isApprovedPublicCoverUrl(String coverImageUrl) {
+    if (coverImageUrl == null || coverImageUrl.isBlank()) return false;
+    if (coverImageUrl.length() > MAX_PUBLIC_COVER_URL_LENGTH) return false;
+    try {
+      URI uri = URI.create(coverImageUrl);
+      return "https".equalsIgnoreCase(uri.getScheme())
+          && uri.getHost() != null
+          && APPROVED_PUBLIC_COVER_HOSTS.contains(uri.getHost().toLowerCase(Locale.ROOT));
+    } catch (IllegalArgumentException ex) {
+      return false;
+    }
+  }
+
+  private Map<UUID, String> resolveAutoCoverImagesForTrips(List<Trip> trips) {
+    if (trips == null || trips.isEmpty()) {
+      return Map.of();
+    }
+    List<UUID> missingCoverTripIds =
+        trips.stream()
+            .filter(t -> t.getId() != null && (t.getCoverImageUrl() == null || t.getCoverImageUrl().isBlank()))
+            .map(Trip::getId)
+            .toList();
+    if (missingCoverTripIds.isEmpty()) {
+      return Map.of();
+    }
+
+    List<ItineraryItem> allItems =
+        itemRepository.findByTripIdInOrderByTripIdAscSortOrderAsc(missingCoverTripIds);
+    if (allItems == null || allItems.isEmpty()) {
+      return Map.of();
+    }
+
+    Map<UUID, List<ItineraryItem>> itemsByTrip =
+        allItems.stream()
+            .collect(
+                Collectors.groupingBy(
+                    ItineraryItem::getTripId, LinkedHashMap::new, Collectors.toList()));
+
+    Map<UUID, List<String>> candidatesByTrip = new LinkedHashMap<>();
+    Set<String> allCandidatePlaceRefs = new LinkedHashSet<>();
+
+    for (UUID tripId : missingCoverTripIds) {
+      List<String> candidates =
+          extractOrderedCoverPlaceRefs(itemsByTrip.getOrDefault(tripId, List.of()));
+      if (!candidates.isEmpty()) {
+        candidatesByTrip.put(tripId, candidates);
+        allCandidatePlaceRefs.addAll(candidates);
+      }
+    }
+
+    if (allCandidatePlaceRefs.isEmpty()) {
+      return Map.of();
+    }
+
+    Map<String, String> photoUrlsByRef = placeClient.fetchPlacePhotoUrls(allCandidatePlaceRefs);
+    if (photoUrlsByRef == null || photoUrlsByRef.isEmpty()) {
+      return Map.of();
+    }
+
+    Map<UUID, String> resolved = new HashMap<>();
+    for (Map.Entry<UUID, List<String>> entry : candidatesByTrip.entrySet()) {
+      for (String ref : entry.getValue()) {
+        String url = photoUrlsByRef.get(ref);
+        if (url != null && !url.isBlank()) {
+          resolved.put(entry.getKey(), url);
+          break;
+        }
+      }
+    }
+    return resolved;
+  }
+
+  private String resolveCoverImageFromItems(
+      String explicitCoverUrl, List<ItineraryItem> items, boolean requireApprovedPublicHost) {
+    if (explicitCoverUrl != null && !explicitCoverUrl.isBlank()) {
+      return explicitCoverUrl;
+    }
+    List<String> candidates = extractOrderedCoverPlaceRefs(items);
+    if (candidates.isEmpty()) {
+      return null;
+    }
+    Map<String, String> photoUrls = placeClient.fetchPlacePhotoUrls(candidates);
+    if (photoUrls == null || photoUrls.isEmpty()) {
+      return null;
+    }
+    for (String ref : candidates) {
+      String url = photoUrls.get(ref);
+      if (url == null || url.isBlank()) continue;
+      if (!requireApprovedPublicHost || isApprovedPublicCoverUrl(url)) {
+        return url;
+      }
+    }
+    return null;
+  }
+
+  private List<String> extractOrderedCoverPlaceRefs(List<ItineraryItem> items) {
+    if (items == null || items.isEmpty()) {
+      return List.of();
+    }
+    List<ItineraryItem> ordered =
+        items.stream()
+            .sorted(Comparator.comparingInt(item -> coverPriority(item.getType())))
+            .toList();
+    LinkedHashSet<String> refs = new LinkedHashSet<>();
+    for (ItineraryItem item : ordered) {
+      String ref = item.getPlaceRef();
+      if (ref == null || ref.isBlank()) {
+        ref = item.getPlaceId() != null ? item.getPlaceId().toString() : null;
+      }
+      if (ref != null && !ref.isBlank()) {
+        refs.add(ref.trim());
+        if (refs.size() >= MAX_COVER_CANDIDATES_PER_TRIP) {
+          break;
+        }
+      }
+    }
+    return new ArrayList<>(refs);
+  }
+
+  private int coverPriority(ItineraryItemType type) {
+    if (type == null) return 5;
+    return switch (type) {
+      case PLACE -> 0;
+      case ACTIVITY -> 1;
+      case HOTEL -> 2;
+      case MEAL -> 3;
+      case TRANSFER -> 4;
+      case FLIGHT -> 5;
+      case NOTE -> 6;
+    };
+  }
+
   private TripResponse toTripResponse(Trip trip) {
+    return toTripResponse(trip, null);
+  }
+
+  private TripResponse toTripResponse(Trip trip, String autoCoverImageUrl) {
+    String effectiveCover =
+        (trip.getCoverImageUrl() != null && !trip.getCoverImageUrl().isBlank())
+            ? trip.getCoverImageUrl()
+            : autoCoverImageUrl;
     return new TripResponse(
         trip.getId(),
         trip.getName(),
@@ -970,7 +1370,7 @@ public class TripServiceImpl implements TripService {
         trip.getBudgetAmount(),
         trip.getBudgetCurrency(),
         trip.getNotes(),
-        trip.getCoverImageUrl(),
+        effectiveCover,
         trip.getVisibility(),
         trip.getVersion(),
         trip.getAggregateRevision(),

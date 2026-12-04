@@ -16,7 +16,6 @@ import {
   ShieldCheck,
   Store,
   Building2,
-  DollarSign,
   KeyRound,
   LucideIcon,
 } from "lucide-react";
@@ -57,7 +56,6 @@ const adminNavGroups: AdminNavGroup[] = [
         defaultTitle: "User Accounts",
         href: "/admin/users",
         icon: Users,
-        badge: "12",
       },
       { titleKey: "admin.sidebar.destinationsPlaces", defaultTitle: "Destinations & Places", href: "/admin/places", icon: MapPin },
       { titleKey: "admin.sidebar.tripsItineraries", defaultTitle: "Trips & Itineraries", href: "/admin/trips", icon: Route },
@@ -74,12 +72,6 @@ const adminNavGroups: AdminNavGroup[] = [
         defaultTitle: "Hotel Listings",
         href: "/admin/hotels",
         icon: Building2,
-      },
-      {
-        titleKey: "admin.sidebar.financePayouts",
-        defaultTitle: "Finance & Payouts",
-        href: "/admin/finance",
-        icon: DollarSign,
       },
     ],
   },
@@ -173,22 +165,6 @@ export function AdminSidebar({
                     if (!pathname) return false;
                     if (pathname === item.href) return true;
                     if (item.href === "/admin") return false;
-
-                    // Match legacy finance route if navigated directly
-                    if (
-                      item.href === "/admin/finance" &&
-                      (pathname === "/admin/hotels/commerce" || pathname.startsWith("/admin/hotels/commerce/"))
-                    ) {
-                      return true;
-                    }
-
-                    // Prevent /admin/hotels from highlighting on legacy finance route
-                    if (
-                      item.href === "/admin/hotels" &&
-                      (pathname === "/admin/hotels/commerce" || pathname.startsWith("/admin/hotels/commerce/"))
-                    ) {
-                      return false;
-                    }
 
                     // If another more specific menu item matches the current pathname, don't highlight this parent item
                     const hasMoreSpecificMatch = allHrefs.some(

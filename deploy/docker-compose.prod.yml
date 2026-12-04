@@ -33,6 +33,72 @@ services:
       - ./certbot/conf:/etc/letsencrypt
     entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done;'"
 
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: "0.75"
+    environment:
+      POSTGRES_DB: tripsense_user
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./postgres/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  mongodb:
+    image: mongo:7.0
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: "0.75"
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.5"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-tripsense}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?MONGO_INITDB_ROOT_PASSWORD must be set}
+      MONGO_INITDB_DATABASE: ${MONGODB_DATABASE:-tripsense_places}
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'mongosh --quiet --eval "db.getSiblingDB(''admin'').auth(process.env.MONGO_INITDB_ROOT_USERNAME, process.env.MONGO_INITDB_ROOT_PASSWORD); db.adminCommand({ ping: 1 }).ok" | grep -q 1',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  redis:
+    # Persistent/shared Redis for Gateway rate-limit, Place, Trip, Social, and Recommendation caches.
+    # Kept separate from disposable context-cache (which uses allkeys-lfu and tmpfs).
+    image: redis:7-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: "0.25"
+    command:
+      [
+        "sh",
+        "-c",
+        'exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes',
+      ]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+
   web:
     image: ${IMAGE_REGISTRY}/${IMAGE_OWNER}/${IMAGE_PROJECT}-web:${IMAGE_TAG}
     restart: unless-stopped
@@ -53,6 +119,7 @@ services:
       NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:-}
       NEXT_PUBLIC_FIREBASE_APP_ID: ${NEXT_PUBLIC_FIREBASE_APP_ID:-}
       NEXT_PUBLIC_FIREBASE_VAPID_KEY: ${NEXT_PUBLIC_FIREBASE_VAPID_KEY:-}
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
       NEXT_PUBLIC_PLACE_PHOTOS_ENABLED: "true"
       NEXT_PUBLIC_EXPLORE_SECTION_FEED_ENABLED: ${NEXT_PUBLIC_EXPLORE_SECTION_FEED_ENABLED:-true}
     depends_on:
@@ -135,6 +202,7 @@ services:
       PLACE_LAZY_PHOTO_LIMIT: ${PLACE_LAZY_PHOTO_LIMIT:-3}
       RECOMMENDATION_INTERNAL_API_KEY: ${RECOMMENDATION_INTERNAL_API_KEY}
       RECOMMENDATION_SERVICE_URL: http://recommendation-service:8088
+      PLACE_RECOMMENDATION_INDEXING_ENABLED: ${PLACE_RECOMMENDATION_INDEXING_ENABLED:-false}
       API_KEY_ENCRYPTION_SECRET: ${API_KEY_ENCRYPTION_SECRET:-tripsense-default-api-key-encryption-secret-32b}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
       EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
@@ -142,6 +210,10 @@ services:
       EUREKA_REGISTER: "true"
       EUREKA_FETCH: "true"
     depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
       discovery-server:
         condition: service_healthy
 
@@ -164,6 +236,8 @@ services:
       EUREKA_FETCH: "true"
       EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
     depends_on:
+      postgres:
+        condition: service_healthy
       mail-service:
         condition: service_started
 
@@ -197,6 +271,10 @@ services:
       EUREKA_FETCH: "true"
       EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
     depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
       place-service:
         condition: service_started
       discovery-server:
@@ -229,6 +307,10 @@ services:
       EUREKA_FETCH: "true"
       EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
     depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
       user-service:
         condition: service_started
       trip-service:
@@ -282,6 +364,8 @@ services:
       - default
       - context-cache-internal
     depends_on:
+      postgres:
+        condition: service_healthy
       context-cache:
         condition: service_healthy
       discovery-server:
@@ -311,6 +395,8 @@ services:
       RECOMMENDATION_SEMANTIC_ENABLED: ${RECOMMENDATION_SEMANTIC_ENABLED:-false}
       EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
       EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-gemini-embedding-001}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-1536}
       QDRANT_URL: ${QDRANT_URL:-http://localhost:6333}
       QDRANT_API_KEY: ${QDRANT_API_KEY:-}
       QDRANT_PLACE_COLLECTION: ${QDRANT_PLACE_COLLECTION:-tripsense_places}
@@ -318,6 +404,10 @@ services:
       RECOMMENDATION_INTERNAL_API_KEY: ${RECOMMENDATION_INTERNAL_API_KEY:-tripsense-internal-recommendation-key-sec-2026}
       EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
     depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
       discovery-server:
         condition: service_healthy
       place-service:
@@ -360,6 +450,8 @@ services:
       RECOMMENDATION_TIMEOUT_MS: ${RECOMMENDATION_TIMEOUT_MS:-4000}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001,http://localhost:8080,https://tripsense.duckdns.org}
     depends_on:
+      postgres:
+        condition: service_healthy
       discovery-server:
         condition: service_healthy
       place-service:
@@ -396,6 +488,8 @@ services:
       AI_SERVICE_V2_URL: http://ai-service:8089
       TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-127.0.0.1/32,::1/128,172.16.0.0/12,10.0.0.0/8}
     depends_on:
+      redis:
+        condition: service_healthy
       discovery-server:
         condition: service_healthy
       user-service:
@@ -424,6 +518,11 @@ services:
       timeout: 5s
       retries: 25
       start_period: 60s
+
+volumes:
+  postgres_data:
+  mongodb_data:
+  redis_data:
 
 networks:
   context-cache-internal:

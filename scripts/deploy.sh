@@ -28,23 +28,28 @@ get_env_val() {
 }
 
 REQUIRED_VARS=(
-  "USER_DATASOURCE_URL:JDBC URL kết nối database Neon cho user-service"
-  "USER_DB_USER:Username Neon PostgreSQL cho user-service"
+  "POSTGRES_USER:Username quản trị container PostgreSQL nội bộ"
+  "POSTGRES_PASSWORD:Mật khẩu quản trị container PostgreSQL nội bộ"
+  "MONGO_INITDB_ROOT_USERNAME:Username root cho container MongoDB nội bộ"
+  "MONGO_INITDB_ROOT_PASSWORD:Mật khẩu root cho container MongoDB nội bộ"
+  "REDIS_PASSWORD:Mật khẩu cho container Redis nội bộ"
+  "USER_DATASOURCE_URL:JDBC URL kết nối PostgreSQL nội bộ cho user-service"
+  "USER_DB_USER:Username PostgreSQL cho user-service"
   "USER_DB_PASS:Mật khẩu PostgreSQL cho user-service"
-  "TRIP_DATASOURCE_URL:JDBC URL kết nối database Neon cho trip-service"
-  "TRIP_DB_USER:Username Neon PostgreSQL cho trip-service"
+  "TRIP_DATASOURCE_URL:JDBC URL kết nối PostgreSQL nội bộ cho trip-service"
+  "TRIP_DB_USER:Username PostgreSQL cho trip-service"
   "TRIP_DB_PASS:Mật khẩu PostgreSQL cho trip-service"
-  "SOCIAL_DATASOURCE_URL:JDBC URL kết nối database Neon cho social-service"
-  "SOCIAL_DB_USER:Username Neon PostgreSQL cho social-service"
+  "SOCIAL_DATASOURCE_URL:JDBC URL kết nối PostgreSQL nội bộ cho social-service"
+  "SOCIAL_DB_USER:Username PostgreSQL cho social-service"
   "SOCIAL_DB_PASS:Mật khẩu PostgreSQL cho social-service"
-  "CONTEXT_DATASOURCE_URL:JDBC URL kết nối database Neon cho context-service"
-  "CONTEXT_DB_USER:Username Neon PostgreSQL cho context-service"
+  "CONTEXT_DATASOURCE_URL:JDBC URL kết nối PostgreSQL nội bộ cho context-service"
+  "CONTEXT_DB_USER:Username PostgreSQL cho context-service"
   "CONTEXT_DB_PASS:Mật khẩu PostgreSQL cho context-service"
-  "AI_DATABASE_URL:URL kết nối database Neon cho ai-service"
-  "MONGODB_URI:URI kết nối MongoDB Atlas cho place-service"
-  "REDIS_URL:URL kết nối Upstash Redis"
-  "RECOMMENDATION_DATASOURCE_URL:JDBC URL kết nối database Neon cho recommendation-service"
-  "RECOMMENDATION_DB_USER:Username Neon PostgreSQL cho recommendation-service"
+  "AI_DATABASE_URL:URL kết nối PostgreSQL nội bộ cho ai-service"
+  "MONGODB_URI:URI kết nối MongoDB nội bộ cho place-service (dùng host mongodb, không dùng localhost)"
+  "REDIS_URL:URL kết nối Redis nội bộ (redis://:password@redis:6379)"
+  "RECOMMENDATION_DATASOURCE_URL:JDBC URL kết nối PostgreSQL nội bộ cho recommendation-service"
+  "RECOMMENDATION_DB_USER:Username PostgreSQL cho recommendation-service"
   "RECOMMENDATION_DB_PASS:Mật khẩu PostgreSQL cho recommendation-service"
   "JWT_ACCESS_SECRET:Khóa bí mật JWT Access Token"
   "JWT_REFRESH_SECRET:Khóa bí mật JWT Refresh Token"
@@ -81,7 +86,7 @@ if [ ${#MISSING_VARS[@]} -gt 0 ]; then
   done
   echo ""
   echo "👉 HƯỚNG DẪN KHẮC PHỤC:"
-  echo "1. SSH vào máy chủ VPS Azure."
+  echo "1. SSH vào máy chủ VPS."
   echo "2. Mở và chỉnh sửa file: nano ${ENV_FILE}"
   echo "3. Bổ sung các biến trên với giá trị cấu hình tương ứng."
   echo "4. Kích hoạt lại quá trình Deploy."
@@ -295,35 +300,41 @@ trap rollback_deployment EXIT ERR
 
 echo "=== Start containers in waves (Prevent CPU Starvation & Dependency Cascade) ==="
 
-# Wave 1: Service Discovery
-echo "--> [Wave 1/6] Starting Discovery Server..."
+# Wave 1: Local Databases & Caches
+echo "--> [Wave 1/7] Starting Local Databases & Caches (PostgreSQL, MongoDB, Redis, Context Cache)..."
+docker compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" up -d --no-deps \
+  postgres mongodb redis context-cache
+wait_for_services 150 postgres mongodb redis context-cache
+
+# Wave 2: Service Discovery
+echo "--> [Wave 2/7] Starting Discovery Server..."
 docker compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" up -d --no-deps discovery-server
 wait_for_services 90 discovery-server
 
-# Wave 2: Core Data Services & AI
-echo "--> [Wave 2/6] Starting Core Backend & AI Services..."
+# Wave 3: Core Data Services & AI
+echo "--> [Wave 3/7] Starting Core Backend & AI Services..."
 docker compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" up -d --no-deps \
   place-service mail-service user-service context-service trip-service ai-service
 wait_for_services 120 place-service mail-service user-service context-service trip-service ai-service
 
-# Wave 3: Heavy Composite Services (Recommendation & Social)
-echo "--> [Wave 3/6] Starting Social & Recommendation Services..."
+# Wave 4: Heavy Composite Services (Recommendation & Social)
+echo "--> [Wave 4/7] Starting Social & Recommendation Services..."
 docker compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" up -d --no-deps \
   social-service recommendation-service
 wait_for_services 180 social-service recommendation-service
 
-# Wave 4: API Gateway
-echo "--> [Wave 4/6] Starting API Gateway..."
+# Wave 5: API Gateway
+echo "--> [Wave 5/7] Starting API Gateway..."
 docker compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" up -d --no-deps api-gateway
 wait_for_services 120 api-gateway
 
-# Wave 5: Web Frontend
-echo "--> [Wave 5/6] Starting Web Frontend..."
+# Wave 6: Web Frontend
+echo "--> [Wave 6/7] Starting Web Frontend..."
 docker compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" up -d --no-deps web
 wait_for_services 120 web
 
-# Wave 6: Ingress Reverse Proxy (Nginx) & SSL Management
-echo "--> [Wave 6/6] Configuring Ingress Reverse Proxy & SSL (Nginx & Certbot)..."
+# Wave 7: Ingress Reverse Proxy (Nginx) & SSL Management
+echo "--> [Wave 7/7] Configuring Ingress Reverse Proxy & SSL (Nginx & Certbot)..."
 
 SSL_DOMAIN="$(get_env_val "SSL_DOMAIN")"
 # Tự động chuẩn hóa domain (loại bỏ http://, https://, dấu gạch chéo cuối nếu vô tình nhập vào .env)
@@ -378,7 +389,7 @@ if [ ! -f "$CERT_FILE" ]; then
   echo ""
   echo "================================================================================"
   echo "🔒 [SSL BOOTSTRAP] Không tìm thấy chứng chỉ SSL cho domain: $SSL_DOMAIN"
-  echo "   Tiến hành Bootstrap 2 giai đoạn trên EC2 mới..."
+  echo "   Tiến hành Bootstrap 2 giai đoạn trên VPS mới..."
   echo "================================================================================"
 
   # Giai đoạn 1: Kích hoạt cấu hình HTTP tạm thời (chỉ mở port 80 phục vụ ACME challenge)

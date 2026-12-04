@@ -15,6 +15,8 @@ public interface ItineraryItemRepository extends JpaRepository<ItineraryItem, UU
 
   List<ItineraryItem> findByTripIdAndDayIdOrderBySortOrderAsc(UUID tripId, UUID dayId);
 
+  List<ItineraryItem> findByTripIdInOrderByTripIdAscSortOrderAsc(Collection<UUID> tripIds);
+
   List<ItineraryItem> findByDayIdOrderBySortOrderAsc(UUID dayId);
 
   Optional<ItineraryItem> findByIdAndTripId(UUID id, UUID tripId);
@@ -29,6 +31,8 @@ public interface ItineraryItemRepository extends JpaRepository<ItineraryItem, UU
 
   boolean existsByTripIdAndDayIdIn(UUID tripId, Collection<UUID> dayIds);
 
+  boolean existsByTripId(UUID tripId);
+
   @Query(
       "select coalesce(max(i.sortOrder), 0) from ItineraryItem i where i.tripId = :tripId and i.dayId = :dayId")
   int maxSortOrderByTripIdAndDayId(@Param("tripId") UUID tripId, @Param("dayId") UUID dayId);
@@ -38,4 +42,11 @@ public interface ItineraryItemRepository extends JpaRepository<ItineraryItem, UU
       "select i from ItineraryItem i where i.tripId = :tripId and i.dayId = :dayId order by i.sortOrder asc")
   List<ItineraryItem> findByTripIdAndDayIdForUpdate(
       @Param("tripId") UUID tripId, @Param("dayId") UUID dayId);
+
+  Optional<ItineraryItem> findFirstByTripIdAndDayIdAndPlaceRef(
+      UUID tripId, UUID dayId, String placeRef);
+
+  void deleteByTripId(UUID tripId);
+
+  void deleteByTripIdAndDayIdIn(UUID tripId, Collection<UUID> dayIds);
 }

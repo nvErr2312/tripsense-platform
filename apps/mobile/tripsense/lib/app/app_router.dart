@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/analytics/analytics_service.dart';
 import '../core/ui/app_icons.dart';
 import '../core/ui/state_views.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
@@ -108,11 +109,15 @@ class NotFoundScreen extends StatelessWidget {
 final appRouterProvider = Provider<GoRouter>((ref) {
   final sessionChanged = ValueNotifier<int>(0);
   ref.listen(sessionControllerProvider, (_, _) => sessionChanged.value++);
+  final analyticsObserver = ref
+      .read(analyticsServiceProvider)
+      .navigatorObserver;
   String? pendingLocation;
 
   final router = GoRouter(
     initialLocation: Routes.splash,
     refreshListenable: sessionChanged,
+    observers: [?analyticsObserver],
     // Never show the router exception for a bad or outdated link.
     errorBuilder: (_, _) => const NotFoundScreen(),
     redirect: (context, state) {
