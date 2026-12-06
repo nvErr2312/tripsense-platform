@@ -1,0 +1,235 @@
+"use client";
+
+import * as React from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  apiErrorCode,
+  isFeatureDisabledError,
+  liveLocationService,
+} from "../services/live-location-service";
+import { toPositionPayload } from "../utils/position";
+import { recordSamples, shouldAnnounceMeetup, type History } from "../utils/members";
+import type {
+  LiveMeetup,
+  LiveSnapshot,
+  MeetupPayload,
+  PositionPayload,
+  SharingDuration,
+} from "../types";
+
+export const liveLocationKey = (tripId: string) =>
+  ["trip-live-location", tripId] as const;
+
+/** The group is asked for fresh positions this often while the dialog is open. */
+export const POLL_MS = 5_000;
+
+/** The browser's own position is sent at most this often. */
+export const SEND_EVERY_MS = 5_000;
+
+/** A still device sends its last position again after this long, so it never goes stale. */
+const HEARTBEAT_MS = 10_000;
+
+export function useLiveSnapshot(tripId: string, enabled: boolean) {
+  return useQuery<LiveSnapshot>({
+    queryKey: liveLocationKey(tripId),
+    queryFn: () => liveLocationService.getSnapshot(tripId),
+    enabled: enabled && !!tripId,
+    // Keep polling through short outages; stop when the feature is off or the trip is gone.
+    refetchInterval: (query) => {
+      const error = query.state.error as { status?: number } | null;
+      return isFeatureDisabledError(error) || error?.status === 404 ? false : POLL_MS;
+    },
+    retry: (count, error) => !isFeatureDisabledError(error) && count < 1,
+    staleTime: 0,
+  });
+}
+
+export function useLiveLocationActions(tripId: string) {
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: liveLocationKey(tripId) });
+
+  const startSharing = useMutation({
+    mutationFn: (minutes: SharingDuration) =>
+      liveLocationService.startSharing(tripId, minutes),
+    onSuccess: refresh,
+  });
+  const stopSharing = useMutation({
+    mutationFn: () => liveLocationService.stopSharing(tripId),
+    onSuccess: refresh,
+  });
+  const setMeetup = useMutation({
+    mutationFn: (payload: MeetupPayload) => liveLocationService.setMeetup(tripId, payload),
+    onSuccess: refresh,
+  });
+  const clearMeetup = useMutation({
+    mutationFn: () => liveLocationService.clearMeetup(tripId),
+    onSuccess: refresh,
+  });
+  return { startSharing, stopSharing, setMeetup, clearMeetup };
+}
+
+export type SenderStatus = "idle" | "watching" | "denied" | "unavailable" | "unsupported";
+
+/** True when this browser has no geolocation at all. */
+function lacksGeolocation(): boolean {
+  return typeof navigator === "undefined" || !navigator.geolocation;
+}
+
+/**
+ * Sends the browser's position while [active]. It stops when the tab is hidden and resumes when
+ * it is shown again; nothing is sent when [active] is false.
+ */
+export function useLocationSender(options: {
+  tripId: string;
+  active: boolean;
+  onSessionLost: () => void;
+}) {
+  const { tripId, active } = options;
+  const [outcome, setOutcome] = React.useState<Exclude<SenderStatus, "idle" | "unsupported"> | null>(null);
+  const lostRef = React.useRef(options.onSessionLost);
+  React.useEffect(() => {
+    lostRef.current = options.onSessionLost;
+  }, [options.onSessionLost]);
+
+  React.useEffect(() => {
+    if (!active || lacksGeolocation()) return;
+
+    let watchId: number | null = null;
+    let lastSentAt = 0;
+    let lastPayload: PositionPayload | null = null;
+
+    const send = (payload: PositionPayload) => {
+      lastSentAt = Date.now();
+      liveLocationService.sendPosition(tripId, payload).catch((error: unknown) => {
+        if (apiErrorCode(error) === "LIVE_LOCATION_NOT_SHARING") lostRef.current();
+        // Rate limits and short outages are ignored: the next position follows in seconds.
+      });
+    };
+
+    const onPosition = (position: GeolocationPosition) => {
+      const payload = toPositionPayload(position.coords);
+      if (!payload) return;
+      lastPayload = payload;
+      setOutcome("watching");
+      if (Date.now() - lastSentAt >= SEND_EVERY_MS) send(payload);
+    };
+
+    const stopWatching = () => {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+    };
+
+    const startWatching = () => {
+      if (watchId !== null || document.hidden) return;
+      watchId = navigator.geolocation.watchPosition(
+        onPosition,
+        (error) => {
+          if (error.code === 1) {
+            stopWatching();
+            setOutcome("denied");
+          } else {
+            setOutcome("unavailable");
+          }
+        },
+        { enableHighAccuracy: true, maximumAge: 5_000, timeout: 20_000 },
+      );
+    };
+
+    const onVisibility = () => (document.hidden ? stopWatching() : startWatching());
+    document.addEventListener("visibilitychange", onVisibility);
+    startWatching();
+
+    const heartbeat = window.setInterval(() => {
+      if (!document.hidden && lastPayload && Date.now() - lastSentAt >= HEARTBEAT_MS) {
+        send(lastPayload);
+      }
+    }, HEARTBEAT_MS / 2);
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.clearInterval(heartbeat);
+      stopWatching();
+      setOutcome(null);
+    };
+  }, [active, tripId]);
+
+  const status: SenderStatus = !active
+    ? "idle"
+    : lacksGeolocation()
+      ? "unsupported"
+      : (outcome ?? "idle");
+  return { status };
+}
+
+const lastSeenKey = (tripId: string) => `tripsense:live-location:meetup:${tripId}`;
+
+/**
+ * Tells the viewer when someone plants a new flag. The first look only records the flag already
+ * there; a flag is announced once per device, and never to the person who planted it.
+ */
+export function useMeetupAnnouncer(args: {
+  tripId: string;
+  ready: boolean;
+  meetup: LiveMeetup | null;
+  selfId: string | null | undefined;
+}) {
+  const { tripId, ready, meetup, selfId } = args;
+  const [announced, setAnnounced] = React.useState<LiveMeetup | null>(null);
+  const firstLook = React.useRef(true);
+
+  React.useEffect(() => {
+    if (!ready) return;
+    let lastSeen: string | null = null;
+    try {
+      lastSeen = window.localStorage.getItem(lastSeenKey(tripId));
+    } catch {
+      // Storage can be blocked; the flag is then announced once per page load.
+    }
+    const announce = shouldAnnounceMeetup(meetup, lastSeen, selfId, firstLook.current);
+    firstLook.current = false;
+    if (meetup) {
+      try {
+        window.localStorage.setItem(lastSeenKey(tripId), meetup.id);
+      } catch {
+        // ignore
+      }
+    }
+    if (announce && meetup) setAnnounced(meetup);
+    // Only a different flag matters here, not every refresh of the same one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, meetup?.id, tripId, selfId]);
+
+  // A removed or replaced flag is no longer announced.
+  const current = announced && meetup && announced.id === meetup.id ? announced : null;
+  return { announced: current, dismiss: () => setAnnounced(null) };
+}
+
+/** A clock that ticks every [everyMs], for "still sharing for 52 min". */
+export function useNow(everyMs = 30_000): number {
+  const [now, setNow] = React.useState(() => Date.now());
+  React.useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), everyMs);
+    return () => window.clearInterval(id);
+  }, [everyMs]);
+  return now;
+}
+
+/**
+ * Rolling position history per member, used for "moving" and "getting closer". It is updated while
+ * rendering, once per new snapshot, and uses the server's clock so it stays pure.
+ */
+export function useMemberHistory(snapshot: LiveSnapshot | undefined): History {
+  const [state, setState] = React.useState<{ source: LiveSnapshot | undefined; history: History }>({
+    source: undefined,
+    history: new Map(),
+  });
+  if (snapshot && snapshot !== state.source) {
+    const next = recordSamples(state.history, snapshot.members, Date.parse(snapshot.serverTime));
+    setState({ source: snapshot, history: next });
+    return next;
+  }
+  return state.history;
+}

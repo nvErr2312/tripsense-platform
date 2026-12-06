@@ -4,6 +4,7 @@ Track every feature that enters the multi-agent workflow.
 
 | Feature | Status | Affected Services | Documentation |
 | --- | --- | --- | --- |
+| `group-live-location` | APPROVED; Phase 1 (`trip-service`) và Phase 2 (`place-service`) xong; Phase 3 (web) và Phase 4–5 (mobile) xong, chờ chạy thử cục bộ | `services/trip-service`, `services/place-service`, `apps/web/tripsense`, `apps/mobile/tripsense` (Phase 6 thêm `services/social-service`); không đụng `services/ai-service` | [Docs](./group-live-location.md) |
 | `trip-partner-restaurants-and-dining-ux` | DONE | `services/trip-service`, `services/ai-service`, `apps/web/tripsense` | [Docs](./trip-partner-restaurants-and-dining-ux.md) |
 | `trip-partner-stays-and-rentals-recommendations` | DONE | `services/trip-service`, `services/ai-service`, `apps/web/tripsense` | [Docs](./trip-partner-stays-and-rentals-recommendations.md) |
 | `trip-detail-ui-ux-overhaul` | DONE | `apps/web/tripsense` | [Docs](./trip-detail-ui-ux-overhaul.md) |

@@ -1,0 +1,862 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/sections.dart';
+import '../../../core/ui/snack.dart';
+import '../../../l10n/gen/app_localizations.dart';
+import '../../collections/presentation/collections_controller.dart';
+import '../../places/domain/place.dart';
+import '../../trips/domain/trips.dart';
+import '../../trips/presentation/trips_controller.dart';
+import '../domain/live_location.dart';
+import '../domain/live_location_logic.dart';
+import 'live_location_controller.dart';
+import 'live_map.dart';
+
+const _durations = [15, 30, 60];
+
+/// Buttons inside a Row must not ask for infinite width (the theme's default).
+final _compactButton = ButtonStyle(
+  minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
+);
+
+/// Where everyone in the trip is, with a flag to meet at.
+class LiveLocationScreen extends ConsumerStatefulWidget {
+  const LiveLocationScreen({super.key, required this.tripId, this.tripName});
+
+  final String tripId;
+  final String? tripName;
+
+  @override
+  ConsumerState<LiveLocationScreen> createState() => _LiveLocationScreenState();
+}
+
+class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
+    with WidgetsBindingObserver {
+  bool _consent = false;
+  int _minutes = 60;
+  bool _picking = false;
+  GeoPoint? _picked;
+  TravelMode _mode = TravelMode.moto;
+  final _label = TextEditingController();
+  String? _selected;
+  LiveFocus? _focus;
+  bool _busy = false;
+  Timer? _clock;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _clock?.cancel();
+    _label.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    ref
+        .read(liveLocationControllerProvider(widget.tripId).notifier)
+        .setForeground(state == AppLifecycleState.resumed);
+  }
+
+  LiveLocationController get _controller =>
+      ref.read(liveLocationControllerProvider(widget.tripId).notifier);
+
+  Future<void> _run(Future<void> Function() action, {String? success}) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+      if (mounted && success != null) showTextSnack(context, success);
+    } on Object catch (error) {
+      if (mounted) showFailureSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _start() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _busy = true);
+    try {
+      final started = await _controller.startSharing(_minutes);
+      if (!mounted) return;
+      if (started) {
+        setState(() => _consent = false);
+        showTextSnack(context, l10n.liveSharingStarted);
+      }
+    } on Object catch (error) {
+      if (mounted) showFailureSnack(context, error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _resetFlagForm() => setState(() {
+    _picking = false;
+    _picked = null;
+    _label.clear();
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(liveLocationControllerProvider(widget.tripId));
+    final selfId = ref.watch(signedInUserIdProvider);
+    final collaboration = ref.watch(
+      collaborationControllerProvider(widget.tripId),
+    );
+    final identities = [
+      for (final m in collaboration.value?.members ?? const <TripMember>[])
+        MemberIdentity(
+          userId: m.userId,
+          displayName: m.displayName,
+          email: m.email,
+          avatarUrl: m.avatarUrl,
+        ),
+    ];
+    final snapshot = state.snapshot;
+    final views = snapshot == null
+        ? const <MemberView>[]
+        : buildMemberViews(
+            snapshot: snapshot,
+            identities: identities,
+            selfId: selfId,
+            history: state.history,
+            fallbackName: l10n.liveMemberFallback,
+          );
+    final meetup = snapshot?.meetup;
+    final self = views.where((v) => v.isSelf).firstOrNull;
+    final recipients = math.max(0, identities.length - 1);
+
+    String nameOf(String userId) {
+      if (userId == selfId) return l10n.liveYou;
+      for (final v in views) {
+        if (v.userId == userId) return v.name;
+      }
+      for (final i in identities) {
+        if (i.userId == userId) {
+          return i.displayName?.trim().isNotEmpty == true
+              ? i.displayName!.trim()
+              : l10n.liveMemberFallback;
+        }
+      }
+      return l10n.liveMemberFallback;
+    }
+
+    final minutesLeft = snapshot?.self.until == null
+        ? 0
+        : math.max(0, snapshot!.self.until!.difference(_now).inMinutes + 1);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.tripName == null || widget.tripName!.isEmpty
+              ? l10n.liveTitle
+              : '${l10n.liveTitle} · ${widget.tripName}',
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (state.announcement case final flag?)
+              _Banner(
+                key: const Key('live-banner'),
+                icon: AppIcons.flag,
+                color: context.colors.primary,
+                text: flag.label == null
+                    ? l10n.liveFlagBanner(nameOf(flag.setByUserId))
+                    : l10n.liveFlagBannerNamed(
+                        nameOf(flag.setByUserId),
+                        flag.label!,
+                      ),
+                action: l10n.liveViewFlag,
+                onAction: () {
+                  setState(
+                    () => _focus = LiveFocus(
+                      GeoPoint(flag.lat, flag.lng),
+                      DateTime.now().microsecondsSinceEpoch,
+                    ),
+                  );
+                  _controller.dismissAnnouncement();
+                },
+                onClose: _controller.dismissAnnouncement,
+              ),
+            if (state.sharing)
+              Container(
+                key: const Key('live-sharing-bar'),
+                margin: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.sm,
+                  AppSpacing.page,
+                  0,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: context.colors.emeraldSoft,
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      AppIcons.radioButtonFill,
+                      size: 14,
+                      color: context.colors.emerald,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        l10n.liveSharingBar(minutesLeft),
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: context.colors.emerald,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      key: const Key('live-stop'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                      ),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(
+                              _controller.stopSharing,
+                              success: l10n.liveSharingStopped,
+                            ),
+                      child: Text(l10n.liveStop),
+                    ),
+                  ],
+                ),
+              ),
+            Expanded(
+              flex: 5,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: ref.watch(liveMapBuilderProvider)(
+                      context,
+                      LiveMapData(
+                        members: views,
+                        meetup: meetup,
+                        youLabel: l10n.liveYou,
+                        selectedUserId: _selected,
+                        pickMode: _picking,
+                        pickedPoint: _picked,
+                        focus: _focus,
+                        onSelectMember: (id) => setState(() => _selected = id),
+                        onPick: (point) => setState(() => _picked = point),
+                      ),
+                    ),
+                  ),
+                  if (_picking)
+                    Align(
+                      alignment: Alignment.topCenter,
+                      child: Container(
+                        margin: const EdgeInsets.only(top: AppSpacing.sm),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                        child: Text(
+                          l10n.livePickHint,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              flex: 6,
+              child: ListView(
+                key: const Key('live-panel'),
+                padding: const EdgeInsets.all(AppSpacing.page),
+                children: [
+                  if (state.featureDisabled)
+                    Text(l10n.liveDisabled)
+                  else if (state.error != null && snapshot == null)
+                    _LoadError(
+                      message: l10n.liveLoadError,
+                      retry: l10n.liveRetry,
+                      onRetry: _controller.refresh,
+                    )
+                  else ...[
+                    if (_senderMessage(l10n, state.sender) case final text?)
+                      _Notice(text: text),
+                    if (!state.sharing && !_consent)
+                      FilledButton.icon(
+                        key: const Key('live-share'),
+                        icon: const Icon(AppIcons.navigationArrow),
+                        label: Text(l10n.liveShare),
+                        onPressed: () => setState(() => _consent = true),
+                      ),
+                    if (!state.sharing && _consent) _consentCard(l10n),
+                    if (meetup != null) _flagCard(l10n, meetup, nameOf),
+                    const SizedBox(height: AppSpacing.sm),
+                    if (!_picking)
+                      OutlinedButton.icon(
+                        key: const Key('live-plant-flag'),
+                        icon: const Icon(AppIcons.flag),
+                        label: Text(l10n.livePlantFlag),
+                        onPressed: () => setState(() => _picking = true),
+                      )
+                    else
+                      _flagForm(l10n, self, recipients),
+                    const SizedBox(height: AppSpacing.lg),
+                    Text(
+                      l10n.liveListTitle,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    if (views.isEmpty)
+                      Text(
+                        l10n.liveEmpty,
+                        key: const Key('live-empty'),
+                        style: TextStyle(color: context.colors.mutedForeground),
+                      )
+                    else
+                      for (final view in views)
+                        _MemberRow(
+                          key: Key('live-member-${view.userId}'),
+                          view: view,
+                          selected: view.userId == _selected,
+                          onTap: () => setState(() => _selected = view.userId),
+                        ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String? _senderMessage(AppLocalizations l10n, SenderStatus status) =>
+      switch (status) {
+        SenderStatus.denied => l10n.livePermissionDenied,
+        SenderStatus.deniedForever => l10n.livePermissionForever,
+        SenderStatus.serviceOff => l10n.liveServiceOff,
+        _ => null,
+      };
+
+  Widget _consentCard(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    return SectionCard(
+      key: const Key('live-consent'),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      children: [
+        Text(
+          l10n.liveConsentTitle,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        for (final line in [
+          l10n.liveConsentWho,
+          l10n.liveConsentDuration,
+          l10n.liveConsentNoHistory,
+          l10n.liveConsentProvider,
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text('• $line', style: theme.textTheme.bodySmall),
+          ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(l10n.liveDurationLabel, style: theme.textTheme.labelLarge),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            for (final minutes in _durations)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    key: Key('live-duration-$minutes'),
+                    label: Text(l10n.liveDurationOption(minutes)),
+                    selected: _minutes == minutes,
+                    onSelected: (_) => setState(() => _minutes = minutes),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton(
+                key: const Key('live-consent-start'),
+                onPressed: _busy ? null : _start,
+                child: Text(l10n.liveStart),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            OutlinedButton(
+              style: _compactButton,
+              onPressed: () => setState(() => _consent = false),
+              child: Text(l10n.commonCancel),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _flagCard(
+    AppLocalizations l10n,
+    LiveMeetup meetup,
+    String Function(String) nameOf,
+  ) {
+    final theme = Theme.of(context);
+    return SectionCard(
+      key: const Key('live-flag-card'),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      children: [
+        Row(
+          children: [
+            Icon(AppIcons.flag, color: context.colors.primary),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                meetup.label ?? l10n.liveFlagTitle,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${l10n.liveFlagBy(nameOf(meetup.setByUserId))} · ${_modeLabel(l10n, meetup.travelMode)}',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: context.colors.mutedForeground,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            OutlinedButton.icon(
+              key: const Key('live-view-flag'),
+              style: _compactButton,
+              icon: const Icon(AppIcons.mapPin, size: 18),
+              label: Text(l10n.liveViewFlag),
+              onPressed: () => setState(
+                () => _focus = LiveFocus(
+                  GeoPoint(meetup.lat, meetup.lng),
+                  DateTime.now().microsecondsSinceEpoch,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            TextButton.icon(
+              key: const Key('live-remove-flag'),
+              style: TextButton.styleFrom(
+                foregroundColor: context.colors.destructive,
+                minimumSize: const Size(0, 44),
+              ),
+              icon: const Icon(AppIcons.trash, size: 18),
+              label: Text(l10n.liveRemoveFlag),
+              onPressed: _busy
+                  ? null
+                  : () => _run(
+                      _controller.removeFlag,
+                      success: l10n.liveFlagRemoved,
+                    ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _flagForm(AppLocalizations l10n, MemberView? self, int recipients) {
+    final theme = Theme.of(context);
+    return SectionCard(
+      key: const Key('live-flag-form'),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      children: [
+        Text(l10n.livePickHint, style: theme.textTheme.bodySmall),
+        const SizedBox(height: AppSpacing.sm),
+        if (self != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const Key('live-use-my-location'),
+              style: _compactButton,
+              icon: const Icon(AppIcons.mapPin, size: 18),
+              label: Text(l10n.liveUseMyLocation),
+              onPressed: () =>
+                  setState(() => _picked = GeoPoint(self.lat, self.lng)),
+            ),
+          ),
+        const SizedBox(height: AppSpacing.sm),
+        TextField(
+          key: const Key('live-flag-label'),
+          controller: _label,
+          maxLength: 60,
+          decoration: InputDecoration(hintText: l10n.liveFlagLabelHint),
+        ),
+        Text(l10n.liveTravelModeLabel, style: theme.textTheme.labelLarge),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            for (final mode in TravelMode.values)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    key: Key('live-mode-${mode.name}'),
+                    label: Text(_modeLabel(l10n, mode)),
+                    selected: _mode == mode,
+                    onSelected: (_) => setState(() => _mode = mode),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton(
+                key: const Key('live-send-flag'),
+                onPressed: _picked == null || _busy
+                    ? null
+                    : () async {
+                        final point = _picked!;
+                        await _run(
+                          () => _controller.plantFlag(
+                            lat: point.lat,
+                            lng: point.lng,
+                            mode: _mode,
+                            label: _label.text,
+                          ),
+                          success: l10n.liveFlagSent,
+                        );
+                        if (mounted) _resetFlagForm();
+                      },
+                child: Text(l10n.liveSendFlag(recipients)),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            OutlinedButton(
+              style: _compactButton,
+              onPressed: _resetFlagForm,
+              child: Text(l10n.commonCancel),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+String _modeLabel(AppLocalizations l10n, TravelMode mode) => switch (mode) {
+  TravelMode.walk => l10n.liveWalk,
+  TravelMode.moto => l10n.liveMoto,
+  TravelMode.car => l10n.liveCar,
+};
+
+class _Banner extends StatelessWidget {
+  const _Banner({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.text,
+    required this.action,
+    required this.onAction,
+    required this.onClose,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String text;
+  final String action;
+  final VoidCallback onAction;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Container(
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.sm,
+        AppSpacing.page,
+        0,
+      ),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.md, 8, 4, 8),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.white),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          TextButton(
+            key: const Key('live-banner-action'),
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.white,
+              minimumSize: const Size(0, 40),
+            ),
+            onPressed: onAction,
+            child: Text(action),
+          ),
+          IconButton(
+            key: const Key('live-banner-close'),
+            color: Colors.white,
+            icon: const Icon(AppIcons.x, size: 18),
+            onPressed: onClose,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const Key('live-notice'),
+    margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+    padding: const EdgeInsets.all(AppSpacing.md),
+    decoration: BoxDecoration(
+      color: context.colors.amberSoft,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(
+        color: context.colors.amber,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+}
+
+class _LoadError extends StatelessWidget {
+  const _LoadError({
+    required this.message,
+    required this.retry,
+    required this.onRetry,
+  });
+
+  final String message;
+  final String retry;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Text(message),
+      TextButton(
+        key: const Key('live-retry'),
+        onPressed: onRetry,
+        child: Text(retry),
+      ),
+    ],
+  );
+}
+
+class _MemberRow extends StatelessWidget {
+  const _MemberRow({
+    super.key,
+    required this.view,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final MemberView view;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = context.colors;
+    final locale = Localizations.localeOf(context);
+    final separator = NumberFormat.decimalPattern(
+      locale.toString(),
+    ).symbols.DECIMAL_SEP;
+
+    final status = view.stale
+        ? l10n.liveLostSignal
+        : view.movement == Movement.moving
+        ? l10n.liveMoving(((view.speedMps ?? 0) * 3.6).round())
+        : l10n.liveStill;
+    final age = !view.stale && view.ageSeconds < 120
+        ? ' · ${l10n.liveAgoSeconds(view.ageSeconds)}'
+        : '';
+
+    return Material(
+      color: selected ? colors.accent : Colors.transparent,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(
+                child: CircleAvatar(
+                  radius: 17,
+                  backgroundColor: Color(view.color),
+                  child: Text(
+                    view.initial,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            view.isSelf ? l10n.liveYou : view.name,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        if (view.arrived) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.emeraldSoft,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                            ),
+                            child: Text(
+                              l10n.liveArrived,
+                              style: TextStyle(
+                                color: colors.emerald,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    Text(
+                      '$status$age',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.mutedForeground,
+                      ),
+                    ),
+                    if (view.distanceM != null && !view.arrived)
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text:
+                                  formatDistance(
+                                    view.distanceM!,
+                                    decimalSeparator: separator,
+                                  ) +
+                                  (view.durationS == null
+                                      ? ''
+                                      : ' · ${formatDuration(view.durationS!, minUnit: l10n.liveMinUnit, hourUnit: l10n.liveHourUnit)}'),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (view.isRoute == false)
+                              TextSpan(
+                                text: ' (${l10n.liveEstimate})',
+                                style: TextStyle(color: colors.mutedForeground),
+                              ),
+                          ],
+                        ),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    if (view.trend == Trend.closer && !view.arrived)
+                      Text(
+                        l10n.liveCloser,
+                        style: TextStyle(
+                          color: colors.emerald,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    if (view.trend == Trend.farther)
+                      Text(
+                        l10n.liveFarther,
+                        style: TextStyle(
+                          color: colors.amber,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

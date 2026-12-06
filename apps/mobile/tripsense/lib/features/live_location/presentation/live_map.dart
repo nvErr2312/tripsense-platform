@@ -1,0 +1,513 @@
+import 'dart:async';
+
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:maplibre_gl/maplibre_gl.dart';
+
+import '../../../core/config/app_config.dart';
+import '../../places/domain/place.dart';
+import '../domain/live_location.dart';
+import '../domain/live_location_logic.dart';
+
+/// Everything the group map needs; free of MapLibre types so tests can swap it.
+class LiveMapData {
+  const LiveMapData({
+    required this.members,
+    required this.meetup,
+    required this.youLabel,
+    required this.selectedUserId,
+    required this.pickMode,
+    required this.pickedPoint,
+    required this.focus,
+    required this.onSelectMember,
+    required this.onPick,
+    this.center = const GeoPoint(16.0544, 108.2022),
+  });
+
+  final List<MemberView> members;
+  final LiveMeetup? meetup;
+  final String youLabel;
+  final String? selectedUserId;
+
+  /// While true a tap on the map picks a point for the flag.
+  final bool pickMode;
+  final GeoPoint? pickedPoint;
+
+  /// Move the camera here when [LiveFocus.nonce] changes.
+  final LiveFocus? focus;
+  final ValueChanged<String> onSelectMember;
+  final ValueChanged<GeoPoint> onPick;
+  final GeoPoint center;
+}
+
+class LiveFocus {
+  const LiveFocus(this.point, this.nonce);
+
+  final GeoPoint point;
+  final int nonce;
+}
+
+typedef LiveMapBuilder =
+    Widget Function(BuildContext context, LiveMapData data);
+
+/// Overridable in widget tests (platform views do not run under `flutter test`).
+final liveMapBuilderProvider = Provider<LiveMapBuilder>(
+  (ref) =>
+      (context, data) => MapLibreLiveMap(
+        key: const Key('live-maplibre-map'),
+        data: data,
+        styleString: _styleFor(ref.read(appConfigProvider)),
+      ),
+);
+
+const _fallbackStyle = {
+  'version': 8,
+  'sources': {
+    'map-tiles': {
+      'type': 'raster',
+      'tiles': [
+        'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+        'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+      ],
+      'tileSize': 256,
+      'attribution': '© OpenStreetMap © CARTO',
+    },
+  },
+  'layers': [
+    {
+      'id': 'map-tiles-layer',
+      'type': 'raster',
+      'source': 'map-tiles',
+      'minzoom': 0,
+      'maxzoom': 20,
+    },
+  ],
+};
+
+String _styleFor(AppConfig config) =>
+    config.mapStyleUrl ?? jsonEncode(_fallbackStyle);
+
+// ---------------------------------------------------------------- marker images
+
+/// How many device pixels one logical pixel of a marker image has.
+const _imageScale = 3.0;
+
+/// Look of one member marker. Two members with equal specs share one image.
+class MemberMarkerSpec {
+  const MemberMarkerSpec({
+    required this.color,
+    required this.initial,
+    required this.label,
+    required this.isSelf,
+    required this.stale,
+    required this.headingDeg,
+  });
+
+  final int color;
+  final String initial;
+  final String label;
+  final bool isSelf;
+  final bool stale;
+
+  /// Arrow direction in degrees clockwise from north; null draws no arrow.
+  final int? headingDeg;
+
+  String get key =>
+      'm|$color|$initial|$label|$isSelf|$stale|${headingDeg ?? '-'}';
+}
+
+const _markerWidth = 120.0;
+const _markerHeight = 96.0;
+
+/// The dot sits at the exact centre of the image so the symbol can be anchored there.
+Future<Uint8List> renderMemberMarker(MemberMarkerSpec spec) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)..scale(_imageScale);
+  const centre = Offset(_markerWidth / 2, _markerHeight / 2);
+  final radius = spec.isSelf ? 21.0 : 18.0;
+  final color = Color(spec.color);
+
+  if (spec.stale) {
+    canvas.saveLayer(
+      const Rect.fromLTWH(0, 0, _markerWidth, _markerHeight),
+      Paint()..color = const Color(0x8CFFFFFF),
+    );
+  }
+
+  canvas.drawCircle(
+    centre.translate(0, 2),
+    radius + 1,
+    Paint()
+      ..color = const Color(0x40000000)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+  );
+  if (spec.isSelf) {
+    canvas.drawCircle(
+      centre,
+      radius + 4,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+  }
+  canvas.drawCircle(centre, radius, Paint()..color = Colors.white);
+  canvas.drawCircle(centre, radius - 3, Paint()..color = color);
+
+  final heading = spec.headingDeg;
+  if (heading != null) {
+    canvas.save();
+    canvas.translate(centre.dx, centre.dy);
+    canvas.rotate(heading * math.pi / 180);
+    final arrow = Path()
+      ..moveTo(0, -(radius + 14))
+      ..lineTo(7, -(radius + 3))
+      ..lineTo(-7, -(radius + 3))
+      ..close();
+    canvas.drawPath(arrow, Paint()..color = color);
+    canvas.restore();
+  }
+
+  final initial = _paint(
+    spec.initial,
+    TextStyle(
+      color: Colors.white,
+      fontSize: spec.isSelf ? 20 : 18,
+      fontWeight: FontWeight.w800,
+      fontFamily: 'Nunito',
+    ),
+    maxWidth: radius * 2,
+  );
+  initial.paint(canvas, centre - Offset(initial.width / 2, initial.height / 2));
+
+  final name = _paint(
+    spec.label,
+    TextStyle(
+      color: const Color(0xFF1F2937),
+      fontSize: 12.5,
+      fontWeight: spec.isSelf ? FontWeight.w800 : FontWeight.w700,
+      fontFamily: 'Nunito',
+    ),
+    maxWidth: 100,
+  );
+  final pillTop = centre.dy + radius + 6;
+  final pill = RRect.fromRectAndRadius(
+    Rect.fromCenter(
+      center: Offset(centre.dx, pillTop + name.height / 2 + 3),
+      width: name.width + 16,
+      height: name.height + 6,
+    ),
+    const Radius.circular(12),
+  );
+  canvas.drawRRect(pill, Paint()..color = const Color(0xF2FFFFFF));
+  name.paint(canvas, Offset(centre.dx - name.width / 2, pillTop + 3));
+
+  if (spec.stale) canvas.restore();
+  return _png(recorder, _markerWidth, _markerHeight);
+}
+
+const _flagWidth = 140.0;
+const _flagHeight = 116.0;
+
+/// The flag's foot is the bottom centre of the image (anchor "bottom").
+Future<Uint8List> renderFlagMarker(String? label) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)..scale(_imageScale);
+  const orange = Color(0xFFE8590C);
+  const foot = Offset(_flagWidth / 2, _flagHeight - 4);
+
+  canvas.drawLine(
+    foot,
+    foot.translate(0, -56),
+    Paint()
+      ..color = const Color(0xFF374151)
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round,
+  );
+  canvas.drawPath(
+    Path()
+      ..moveTo(foot.dx + 2, foot.dy - 56)
+      ..lineTo(foot.dx + 34, foot.dy - 48)
+      ..lineTo(foot.dx + 2, foot.dy - 28)
+      ..close(),
+    Paint()..color = orange,
+  );
+  canvas.drawCircle(foot, 4, Paint()..color = const Color(0xFF374151));
+
+  if (label != null && label.isNotEmpty) {
+    final text = _paint(
+      label,
+      const TextStyle(
+        color: Colors.white,
+        fontSize: 12.5,
+        fontWeight: FontWeight.w800,
+        fontFamily: 'Nunito',
+      ),
+      maxWidth: 120,
+    );
+    final box = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(_flagWidth / 2, 12),
+        width: text.width + 18,
+        height: text.height + 6,
+      ),
+      const Radius.circular(12),
+    );
+    canvas.drawRRect(box, Paint()..color = orange);
+    text.paint(
+      canvas,
+      Offset(_flagWidth / 2 - text.width / 2, 12 - text.height / 2),
+    );
+  }
+  return _png(recorder, _flagWidth, _flagHeight);
+}
+
+TextPainter _paint(String text, TextStyle style, {required double maxWidth}) =>
+    TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+      ellipsis: '…',
+    )..layout(maxWidth: maxWidth);
+
+Future<Uint8List> _png(ui.PictureRecorder recorder, double w, double h) async {
+  final image = await recorder.endRecording().toImage(
+    (w * _imageScale).round(),
+    (h * _imageScale).round(),
+  );
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data!.buffer.asUint8List();
+}
+
+// ---------------------------------------------------------------- the map
+
+class MapLibreLiveMap extends StatefulWidget {
+  const MapLibreLiveMap({
+    super.key,
+    required this.data,
+    required this.styleString,
+  });
+
+  final LiveMapData data;
+  final String styleString;
+
+  @override
+  State<MapLibreLiveMap> createState() => _MapLibreLiveMapState();
+}
+
+class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
+  MapLibreMapController? _controller;
+  bool _styleLoaded = false;
+  bool _syncing = false;
+  bool _dirty = false;
+  bool _fitted = false;
+  final _registered = <String>{};
+  Circle? _pick;
+
+  @override
+  void didUpdateWidget(MapLibreLiveMap old) {
+    super.didUpdateWidget(old);
+    final data = widget.data;
+    unawaited(_sync());
+    if (data.selectedUserId != old.data.selectedUserId &&
+        data.selectedUserId != null) {
+      final member = data.members
+          .where((m) => m.userId == data.selectedUserId)
+          .firstOrNull;
+      if (member != null) _flyTo(GeoPoint(member.lat, member.lng));
+    }
+    if (data.focus != null && data.focus?.nonce != old.data.focus?.nonce) {
+      _flyTo(data.focus!.point);
+    }
+  }
+
+  Future<void> _flyTo(GeoPoint point) async {
+    final controller = _controller;
+    if (controller == null) return;
+    final zoom = math.max(controller.cameraPosition?.zoom ?? 12, 15.0);
+    await controller.animateCamera(
+      CameraUpdate.newLatLngZoom(LatLng(point.lat, point.lng), zoom),
+      duration: const Duration(milliseconds: 500),
+    );
+  }
+
+  void _onCreated(MapLibreMapController controller) {
+    _controller = controller;
+    controller.onSymbolTapped.add((symbol) {
+      final id = symbol.data?['id'];
+      if (id is String) widget.data.onSelectMember(id);
+    });
+  }
+
+  void _onStyleLoaded() {
+    _styleLoaded = true;
+    unawaited(_sync());
+  }
+
+  Future<void> _ensureImage(
+    String key,
+    Future<Uint8List> Function() render,
+  ) async {
+    if (_registered.contains(key)) return;
+    await _controller!.addImage(key, await render());
+    _registered.add(key);
+  }
+
+  /// Redraws everything; coalesces rapid updates into one trailing pass.
+  Future<void> _sync() async {
+    final controller = _controller;
+    if (controller == null || !_styleLoaded) return;
+    if (_syncing) {
+      _dirty = true;
+      return;
+    }
+    _syncing = true;
+    try {
+      do {
+        _dirty = false;
+        await _draw(controller, widget.data);
+      } while (_dirty && mounted);
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  Future<void> _draw(MapLibreMapController controller, LiveMapData data) async {
+    final options = <SymbolOptions>[];
+    final payloads = <Map<String, Object>>[];
+    const baseSize = 1 / _imageScale;
+
+    for (final member in data.members) {
+      final spec = MemberMarkerSpec(
+        color: member.color,
+        initial: member.initial,
+        label: member.isSelf ? data.youLabel : member.name,
+        isSelf: member.isSelf,
+        stale: member.stale,
+        headingDeg:
+            member.movement == Movement.moving && member.headingDeg != null
+            ? ((member.headingDeg! / 15).round() * 15) % 360
+            : null,
+      );
+      await _ensureImage(spec.key, () => renderMemberMarker(spec));
+      options.add(
+        SymbolOptions(
+          geometry: LatLng(member.lat, member.lng),
+          iconImage: spec.key,
+          iconSize:
+              baseSize * (member.userId == data.selectedUserId ? 1.18 : 1),
+          iconAnchor: 'center',
+          zIndex: member.isSelf ? 3 : 2,
+        ),
+      );
+      payloads.add({'id': member.userId});
+    }
+
+    final meetup = data.meetup;
+    if (meetup != null) {
+      final key = 'f|${meetup.label ?? ''}';
+      await _ensureImage(key, () => renderFlagMarker(meetup.label));
+      options.add(
+        SymbolOptions(
+          geometry: LatLng(meetup.lat, meetup.lng),
+          iconImage: key,
+          iconSize: baseSize,
+          iconAnchor: 'bottom',
+          zIndex: 1,
+        ),
+      );
+      payloads.add({'id': 'meetup'});
+    }
+
+    await controller.clearSymbols();
+    if (options.isNotEmpty) await controller.addSymbols(options, payloads);
+
+    final picked = data.pickedPoint;
+    if (_pick != null) {
+      await controller.removeCircle(_pick!);
+      _pick = null;
+    }
+    if (picked != null) {
+      _pick = await controller.addCircle(
+        CircleOptions(
+          geometry: LatLng(picked.lat, picked.lng),
+          circleRadius: 9,
+          circleColor: '#E8590C',
+          circleOpacity: 0.3,
+          circleStrokeColor: '#E8590C',
+          circleStrokeWidth: 3,
+        ),
+      );
+    }
+
+    if (!_fitted && (data.members.isNotEmpty || meetup != null)) {
+      _fitted = true;
+      await _fit(controller, data);
+    }
+  }
+
+  Future<void> _fit(MapLibreMapController controller, LiveMapData data) {
+    final points = <GeoPoint>[
+      for (final m in data.members) GeoPoint(m.lat, m.lng),
+      if (data.meetup != null) GeoPoint(data.meetup!.lat, data.meetup!.lng),
+    ];
+    if (points.length == 1) {
+      return controller.animateCamera(
+        CameraUpdate.newLatLngZoom(
+          LatLng(points.first.lat, points.first.lng),
+          15,
+        ),
+        duration: Duration.zero,
+      );
+    }
+    var south = points.first.lat, north = south;
+    var west = points.first.lng, east = west;
+    for (final p in points) {
+      south = math.min(south, p.lat);
+      north = math.max(north, p.lat);
+      west = math.min(west, p.lng);
+      east = math.max(east, p.lng);
+    }
+    return controller.animateCamera(
+      CameraUpdate.newLatLngBounds(
+        LatLngBounds(
+          southwest: LatLng(south, west),
+          northeast: LatLng(north, east),
+        ),
+        left: 56,
+        top: 56,
+        right: 56,
+        bottom: 56,
+      ),
+      duration: Duration.zero,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.data;
+    return MapLibreMap(
+      styleString: widget.styleString,
+      initialCameraPosition: CameraPosition(
+        target: LatLng(data.center.lat, data.center.lng),
+        zoom: 12,
+      ),
+      onMapCreated: _onCreated,
+      onStyleLoadedCallback: _onStyleLoaded,
+      onMapClick: (_, latLng) {
+        if (widget.data.pickMode) {
+          widget.data.onPick(GeoPoint(latLng.latitude, latLng.longitude));
+        }
+      },
+      compassEnabled: false,
+      rotateGesturesEnabled: false,
+      tiltGesturesEnabled: false,
+    );
+  }
+}

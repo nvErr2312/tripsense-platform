@@ -2892,4 +2892,181 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get plannerReplyLess => 'Thu gọn';
+
+  @override
+  String get liveTitle => 'Vị trí nhóm';
+
+  @override
+  String get liveYou => 'Bạn';
+
+  @override
+  String get liveShare => 'Chia sẻ vị trí của tôi';
+
+  @override
+  String get liveStop => 'Dừng chia sẻ';
+
+  @override
+  String liveSharingBar(int minutes) {
+    return 'Bạn đang chia sẻ vị trí · còn $minutes phút';
+  }
+
+  @override
+  String get liveConsentTitle => 'Chia sẻ vị trí với chuyến đi này?';
+
+  @override
+  String get liveConsentWho => 'Chỉ thành viên của chuyến này nhìn thấy.';
+
+  @override
+  String get liveConsentDuration =>
+      'Việc chia sẻ tự dừng sau khoảng thời gian bạn chọn.';
+
+  @override
+  String get liveConsentNoHistory =>
+      'Lộ trình của bạn không được lưu. Chỉ giữ vị trí mới nhất trong vài giây.';
+
+  @override
+  String get liveConsentProvider =>
+      'Để tính thời gian đi, vị trí được gửi tới nhà cung cấp bản đồ và không kèm tên.';
+
+  @override
+  String get liveDurationLabel => 'Thời gian chia sẻ';
+
+  @override
+  String liveDurationOption(int minutes) {
+    return '$minutes phút';
+  }
+
+  @override
+  String get liveStart => 'Bắt đầu chia sẻ';
+
+  @override
+  String get livePermissionDenied =>
+      'Chưa có quyền vị trí. Hãy cho phép để chia sẻ.';
+
+  @override
+  String get livePermissionForever =>
+      'Quyền vị trí đang bị chặn. Hãy bật lại trong Cài đặt của điện thoại.';
+
+  @override
+  String get liveServiceOff => 'Định vị đang tắt. Hãy bật định vị rồi thử lại.';
+
+  @override
+  String get liveListTitle => 'Ai đang chia sẻ';
+
+  @override
+  String get liveEmpty => 'Hiện chưa ai chia sẻ vị trí.';
+
+  @override
+  String liveMoving(int speed) {
+    return 'Đang đi ~$speed km/h';
+  }
+
+  @override
+  String get liveStill => 'Đứng yên';
+
+  @override
+  String liveAgoSeconds(int seconds) {
+    return '$seconds giây trước';
+  }
+
+  @override
+  String get liveLostSignal => 'Mất tín hiệu';
+
+  @override
+  String get liveArrived => 'Đã tới';
+
+  @override
+  String get liveCloser => 'Đang lại gần';
+
+  @override
+  String get liveFarther => 'Đang xa dần';
+
+  @override
+  String get liveEstimate => 'ước tính';
+
+  @override
+  String get livePlantFlag => 'Cắm cờ tập trung';
+
+  @override
+  String get livePickHint => 'Chạm vào bản đồ để chọn điểm.';
+
+  @override
+  String get liveUseMyLocation => 'Dùng vị trí của tôi';
+
+  @override
+  String get liveFlagLabelHint => 'Đặt tên điểm (không bắt buộc)';
+
+  @override
+  String get liveTravelModeLabel => 'Mọi người sẽ đến bằng gì?';
+
+  @override
+  String get liveWalk => 'Đi bộ';
+
+  @override
+  String get liveMoto => 'Xe máy';
+
+  @override
+  String get liveCar => 'Ô tô';
+
+  @override
+  String liveSendFlag(int count) {
+    return 'Gửi cho $count thành viên';
+  }
+
+  @override
+  String get liveRemoveFlag => 'Xóa cờ';
+
+  @override
+  String liveFlagBanner(String name) {
+    return '$name cắm cờ tập trung';
+  }
+
+  @override
+  String liveFlagBannerNamed(String name, String place) {
+    return '$name cắm cờ tập trung ở $place';
+  }
+
+  @override
+  String get liveViewFlag => 'Xem trên bản đồ';
+
+  @override
+  String get liveDismiss => 'Đóng';
+
+  @override
+  String get liveLoadError => 'Không tải được bản đồ nhóm.';
+
+  @override
+  String get liveDisabled => 'Tính năng vị trí nhóm hiện chưa dùng được.';
+
+  @override
+  String get liveFlagSent => 'Đã gửi cờ cho cả nhóm.';
+
+  @override
+  String get liveFlagRemoved => 'Đã xóa cờ.';
+
+  @override
+  String get liveSharingStarted => 'Bạn đang chia sẻ vị trí.';
+
+  @override
+  String get liveSharingStopped => 'Đã dừng chia sẻ.';
+
+  @override
+  String get liveFlagTitle => 'Cờ tập trung';
+
+  @override
+  String liveFlagBy(String name) {
+    return 'Do $name cắm';
+  }
+
+  @override
+  String get liveMinUnit => 'phút';
+
+  @override
+  String get liveHourUnit => 'giờ';
+
+  @override
+  String get liveRetry => 'Thử lại';
+
+  @override
+  String get liveMemberFallback => 'Thành viên';
 }

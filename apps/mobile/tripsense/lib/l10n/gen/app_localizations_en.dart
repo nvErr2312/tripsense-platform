@@ -2919,4 +2919,182 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plannerReplyLess => 'Show less';
+
+  @override
+  String get liveTitle => 'Group location';
+
+  @override
+  String get liveYou => 'You';
+
+  @override
+  String get liveShare => 'Share my location';
+
+  @override
+  String get liveStop => 'Stop sharing';
+
+  @override
+  String liveSharingBar(int minutes) {
+    return 'You are sharing your location · $minutes min left';
+  }
+
+  @override
+  String get liveConsentTitle => 'Share your location with this trip?';
+
+  @override
+  String get liveConsentWho => 'Only members of this trip can see it.';
+
+  @override
+  String get liveConsentDuration =>
+      'Sharing stops by itself after the time you choose.';
+
+  @override
+  String get liveConsentNoHistory =>
+      'Your route is not saved. Only your latest position is kept, for a few seconds.';
+
+  @override
+  String get liveConsentProvider =>
+      'To work out travel time, positions are sent to our map provider without names.';
+
+  @override
+  String get liveDurationLabel => 'Sharing time';
+
+  @override
+  String liveDurationOption(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get liveStart => 'Start sharing';
+
+  @override
+  String get livePermissionDenied =>
+      'Location access was not allowed. Allow it to share.';
+
+  @override
+  String get livePermissionForever =>
+      'Location access is blocked. Turn it on in your phone\'s settings.';
+
+  @override
+  String get liveServiceOff =>
+      'Location is switched off. Turn it on and try again.';
+
+  @override
+  String get liveListTitle => 'Who is sharing';
+
+  @override
+  String get liveEmpty => 'No one is sharing right now.';
+
+  @override
+  String liveMoving(int speed) {
+    return 'Moving ~$speed km/h';
+  }
+
+  @override
+  String get liveStill => 'Standing still';
+
+  @override
+  String liveAgoSeconds(int seconds) {
+    return '$seconds s ago';
+  }
+
+  @override
+  String get liveLostSignal => 'Signal lost';
+
+  @override
+  String get liveArrived => 'Arrived';
+
+  @override
+  String get liveCloser => 'Getting closer';
+
+  @override
+  String get liveFarther => 'Moving away';
+
+  @override
+  String get liveEstimate => 'estimate';
+
+  @override
+  String get livePlantFlag => 'Plant a meeting flag';
+
+  @override
+  String get livePickHint => 'Tap the map to choose the spot.';
+
+  @override
+  String get liveUseMyLocation => 'Use my location';
+
+  @override
+  String get liveFlagLabelHint => 'Name the spot (optional)';
+
+  @override
+  String get liveTravelModeLabel => 'How will people get there?';
+
+  @override
+  String get liveWalk => 'On foot';
+
+  @override
+  String get liveMoto => 'Motorbike';
+
+  @override
+  String get liveCar => 'Car';
+
+  @override
+  String liveSendFlag(int count) {
+    return 'Send to $count members';
+  }
+
+  @override
+  String get liveRemoveFlag => 'Remove flag';
+
+  @override
+  String liveFlagBanner(String name) {
+    return '$name planted a meeting flag';
+  }
+
+  @override
+  String liveFlagBannerNamed(String name, String place) {
+    return '$name planted a meeting flag at $place';
+  }
+
+  @override
+  String get liveViewFlag => 'View on map';
+
+  @override
+  String get liveDismiss => 'Dismiss';
+
+  @override
+  String get liveLoadError => 'Could not load the group map.';
+
+  @override
+  String get liveDisabled => 'Group location is not available right now.';
+
+  @override
+  String get liveFlagSent => 'Flag sent to the group.';
+
+  @override
+  String get liveFlagRemoved => 'Flag removed.';
+
+  @override
+  String get liveSharingStarted => 'You are sharing your location.';
+
+  @override
+  String get liveSharingStopped => 'Sharing stopped.';
+
+  @override
+  String get liveFlagTitle => 'Meeting flag';
+
+  @override
+  String liveFlagBy(String name) {
+    return 'Planted by $name';
+  }
+
+  @override
+  String get liveMinUnit => 'min';
+
+  @override
+  String get liveHourUnit => 'h';
+
+  @override
+  String get liveRetry => 'Try again';
+
+  @override
+  String get liveMemberFallback => 'Member';
 }
