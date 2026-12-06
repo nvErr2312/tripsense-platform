@@ -96,9 +96,12 @@ workflows:
     #       - team@example.com
 
   # ------------------------------------------------------------------------------------------
-  # iOS: signed release IPA for TestFlight / App Store. Needs an Apple Developer account:
-  # create the App Store Connect integration (API key .p8 + Key ID + Issuer ID) in Codemagic
-  # under Team settings > Integrations, and give it the name used below.
+  # iOS: signed release IPA for TestFlight / App Store. Needs an Apple Developer account.
+  # Signing is automatic: the App Store Connect integration (API key .p8 + Key ID + Issuer ID,
+  # Codemagic > Team settings > Integrations) lets "app-store-connect fetch-signing-files" find or
+  # create the distribution certificate and the App Store profile for the bundle id, so nothing
+  # has to be uploaded by hand. The certificate needs one private key, kept as the secure variable
+  # CERTIFICATE_PRIVATE_KEY in the group below (see the README).
   # The iOS project has a single scheme (Runner) and no flavors, so no --flavor here.
   # ------------------------------------------------------------------------------------------
   ios-release:
@@ -111,13 +114,11 @@ workflows:
       flutter: stable
       xcode: latest
       cocoapods: default
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.tripsense.app
       groups:
         - tripsense_mobile
       vars:
         APP_DIR: apps/mobile/tripsense
+        BUNDLE_ID: com.tripsense.app
         TRIPSENSE_API_BASE_URL: https://tripsense.duckdns.org
         # Optional in the variable group: GOOGLE_SERVICE_INFO_PLIST = base64 of ios/Runner/GoogleService-Info.plist
     cache:
@@ -147,8 +148,15 @@ workflows:
         script: |
           cd "$CM_BUILD_DIR/$APP_DIR/ios"
           pod install
-      - name: Use the signing profiles
+      - name: Set up code signing
         script: |
+          if [ -z "$CERTIFICATE_PRIVATE_KEY" ]; then
+            echo "CERTIFICATE_PRIVATE_KEY is missing. Add it to the tripsense_mobile variable group (see the README)."
+            exit 1
+          fi
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
           cd "$CM_BUILD_DIR/$APP_DIR"
           xcode-project use-profiles
       - name: Build the signed IPA
