@@ -121,6 +121,55 @@ export interface CollaborationChangeEvent {
   payload: Record<string, unknown>;
 }
 
+export type ItineraryReactionType =
+  | "HEART"
+  | "HAHA"
+  | "WOW"
+  | "LIKE"
+  | "SAD"
+  | "FIRE";
+
+export type ItineraryEngagementEventType =
+  | "REACTION_UPDATED"
+  | "COMMENT_ADDED"
+  | "COMMENT_UPDATED"
+  | "COMMENT_DELETED";
+
+export interface ItineraryItemEngagementSummary {
+  itemId: string;
+  commentCount: number;
+  viewerReaction: ItineraryReactionType | null;
+  reactionCounts: Partial<Record<ItineraryReactionType, number>>;
+}
+
+export interface ItineraryItemComment {
+  id: string;
+  tripId: string;
+  itemId: string;
+  authorUserId: string;
+  authorDisplayName: string | null;
+  authorAvatarUrl: string | null;
+  content: string;
+  canEdit: boolean;
+  canDelete: boolean;
+  editedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TripItemEngagementEvent {
+  eventId: string;
+  tripId: string;
+  itemId: string;
+  kind: ItineraryEngagementEventType;
+  actorUserId: string;
+  occurredAt: string;
+  commentCount: number;
+  reactionCounts: Partial<Record<ItineraryReactionType, number>>;
+  comment: ItineraryItemComment | null;
+  deletedCommentId: string | null;
+}
+
 export interface CreateTripRequest {
   name: string;
   destinationName: string;
@@ -163,6 +212,58 @@ export interface ReorderItemsRequest {
   version: number;
   expectedTripRevision?: number;
   preserveTimes?: boolean;
+}
+
+import type {
+  PublicHotelListingDto,
+  PublicRentalListingDto,
+  PublicRestaurantListingDto,
+  RentalItemDto,
+  RestaurantMenuItemDto,
+} from "@/features/partner/types";
+
+export type BudgetFitTier =
+  | "FLEXIBLE"
+  | "VALUE_PICK"
+  | "WITHIN_BUDGET"
+  | "UPGRADE_OPTION";
+
+export interface PartnerHotelRecommendationDto {
+  hotel: PublicHotelListingDto;
+  estimatedTripTotal: number;
+  budgetFit: BudgetFitTier;
+  availableForTripDates: boolean;
+  matchScore: number;
+  matchReasons: string[];
+}
+
+export interface PartnerRentalRecommendationDto {
+  rental: PublicRentalListingDto;
+  featuredItem: RentalItemDto;
+  estimatedTripTotal: number;
+  budgetFit: BudgetFitTier;
+  matchScore: number;
+  matchReasons: string[];
+}
+
+export interface PartnerRestaurantRecommendationDto {
+  restaurant: PublicRestaurantListingDto;
+  featuredDishes: RestaurantMenuItemDto[];
+  minDishPrice?: number | null;
+  maxDishPrice?: number | null;
+  matchScore: number;
+  matchReasons: string[];
+}
+
+export interface TripPartnerRecommendationsResponse {
+  tripId: string;
+  destination: string;
+  nightsCount: number;
+  rentalDaysCount: number;
+  hotels: PartnerHotelRecommendationDto[];
+  rentals: PartnerRentalRecommendationDto[];
+  restaurants?: PartnerRestaurantRecommendationDto[];
+  bookableRestaurantsByItemId?: Record<string, PublicRestaurantListingDto>;
 }
 
 export * from './collaboration';

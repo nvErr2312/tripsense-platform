@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import fu.tripsense.tripservice.client.TripInvitationEmailClient;
+import fu.tripsense.tripservice.client.UserPublicProfileClient;
+import fu.tripsense.tripservice.client.UserPublicProfileClient.PublicProfileSummary;
 import fu.tripsense.tripservice.dto.request.InviteTripMemberRequest;
 import fu.tripsense.tripservice.dto.request.UpdateMemberRoleRequest;
 import fu.tripsense.tripservice.dto.response.TripCollaborationSummaryResponse;
@@ -26,7 +28,9 @@ import fu.tripsense.tripservice.service.impl.TripCollaborationServiceImpl;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -379,5 +383,89 @@ class TripCollaborationServiceTest {
     assertThatThrownBy(() -> collaborationService.leaveTrip(ownerId, tripId))
         .isInstanceOf(ValidationException.class)
         .hasMessageContaining("Owner cannot leave");
+  }
+
+  @Test
+  void getCollaborationSummary_enrichesMembersWithDisplayNameAndAvatar() {
+    UserPublicProfileClient profileClient = mock(UserPublicProfileClient.class);
+    TripCollaborationServiceImpl serviceWithProfiles =
+        new TripCollaborationServiceImpl(
+            tripRepository,
+            tripMemberRepository,
+            tripInvitationRepository,
+            collaborationChangeService,
+            invitationEmailClient,
+            profileClient);
+
+    TripMember ownerMember =
+        TripMember.builder()
+            .id(UUID.randomUUID())
+            .trip(sampleTrip)
+            .userId(ownerId)
+            .role(TripMemberRole.OWNER)
+            .joinedAt(Instant.now())
+            .build();
+    TripMember editorMember =
+        TripMember.builder()
+            .id(UUID.randomUUID())
+            .trip(sampleTrip)
+            .userId(memberUserId)
+            .role(TripMemberRole.EDITOR)
+            .joinedAt(Instant.now())
+            .build();
+
+    when(tripMemberRepository.existsByTripIdAndUserId(tripId, ownerId)).thenReturn(true);
+    when(tripMemberRepository.findByTripId(tripId)).thenReturn(List.of(ownerMember, editorMember));
+    when(tripInvitationRepository.findByTripIdAndStatus(tripId, TripInvitationStatus.PENDING))
+        .thenReturn(List.of());
+    when(profileClient.fetchPublicProfiles(List.of(ownerId, memberUserId)))
+        .thenReturn(
+            Map.of(
+                ownerId,
+                new PublicProfileSummary(ownerId, "Lê Bảo", "https://cdn.example/bao.jpg"),
+                memberUserId,
+                new PublicProfileSummary(memberUserId, "Minh Anh", null)));
+
+    TripCollaborationSummaryResponse summary =
+        serviceWithProfiles.getCollaborationSummary(ownerId, tripId);
+
+    assertThat(summary.members()).hasSize(2);
+    assertThat(summary.members().get(0).displayName()).isEqualTo("Lê Bảo");
+    assertThat(summary.members().get(0).avatarUrl()).isEqualTo("https://cdn.example/bao.jpg");
+    assertThat(summary.members().get(1).displayName()).isEqualTo("Minh Anh");
+    assertThat(summary.members().get(1).avatarUrl()).isNull();
+  }
+
+  @Test
+  void getTripMembers_degradesGracefullyWhenProfileLookupReturnsEmpty() {
+    UserPublicProfileClient profileClient = mock(UserPublicProfileClient.class);
+    TripCollaborationServiceImpl serviceWithProfiles =
+        new TripCollaborationServiceImpl(
+            tripRepository,
+            tripMemberRepository,
+            tripInvitationRepository,
+            collaborationChangeService,
+            invitationEmailClient,
+            profileClient);
+
+    TripMember ownerMember =
+        TripMember.builder()
+            .id(UUID.randomUUID())
+            .trip(sampleTrip)
+            .userId(ownerId)
+            .role(TripMemberRole.OWNER)
+            .joinedAt(Instant.now())
+            .build();
+
+    when(tripMemberRepository.existsByTripIdAndUserId(tripId, ownerId)).thenReturn(true);
+    when(tripMemberRepository.findByTripId(tripId)).thenReturn(List.of(ownerMember));
+    when(profileClient.fetchPublicProfiles(List.of(ownerId)))
+        .thenReturn(Collections.emptyMap());
+
+    List<TripMemberResponse> members = serviceWithProfiles.getTripMembers(ownerId, tripId);
+
+    assertThat(members).hasSize(1);
+    assertThat(members.get(0).userId()).isEqualTo(ownerId);
+    assertThat(members.get(0).displayName()).isNull();
   }
 }

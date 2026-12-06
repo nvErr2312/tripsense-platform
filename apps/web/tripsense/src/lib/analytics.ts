@@ -16,6 +16,33 @@ export type TripSenseAnalyticsEvent =
   | {
       name: "payment_success";
       params: { currency: string; payment_method: "payos" };
+    }
+  | {
+      name: "trip_partner_rec_viewed";
+      params: {
+        surface: string;
+        vertical: "hotel" | "rental" | "restaurant" | "both" | "all";
+        match_count: number;
+      };
+    }
+  | {
+      name: "trip_partner_alt_opened";
+      params: { surface: string; vertical: "hotel" | "rental" | "restaurant" };
+    }
+  | {
+      name: "trip_partner_stay_swapped";
+      params: {
+        surface: string;
+        action: "swap" | "add_day1" | "swap_restaurant" | "add_restaurant";
+      };
+    }
+  | {
+      name: "trip_partner_booking_started";
+      params: { surface: string; vertical: "hotel" | "rental" | "restaurant" };
+    }
+  | {
+      name: "trip_partner_booking_completed";
+      params: { surface: string; vertical: "hotel" | "rental" | "restaurant" };
     };
 
 /**

@@ -40,10 +40,33 @@ export function formatDateRange(startDate: string, endDate: string): string {
   return `${startText} - ${endText}`;
 }
 
-export function formatShortRange(startDate: string, endDate: string): string {
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-  const sameMonth = start.getMonth() === end.getMonth();
+export function formatShortRange(
+  startDate: string,
+  endDate: string,
+  locale?: string,
+): string {
+  const start = new Date(
+    startDate.includes("T") ? startDate : `${startDate}T00:00:00`,
+  );
+  const end = new Date(
+    endDate.includes("T") ? endDate : `${endDate}T00:00:00`,
+  );
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return `${startDate} - ${endDate}`;
+  }
+  const sameMonth =
+    start.getMonth() === end.getMonth() &&
+    start.getFullYear() === end.getFullYear();
+
+  if (locale === "vi") {
+    const startMonth = start.getMonth() + 1;
+    const endMonth = end.getMonth() + 1;
+    if (sameMonth) {
+      return `${start.getDate()} – ${end.getDate()} thg ${startMonth}`;
+    }
+    return `${start.getDate()} thg ${startMonth} – ${end.getDate()} thg ${endMonth}`;
+  }
+
   const startText = new Intl.DateTimeFormat("en", {
     month: "short",
     day: "numeric",

@@ -174,11 +174,15 @@ class UserServiceImplTest {
             .build();
 
     when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userProfileRepository.findById(userId))
+        .thenReturn(
+            Optional.of(UserProfile.builder().userId(userId).displayName("Lê Bảo").build()));
 
     fu.tripsense.userservice.dto.response.UserDto me = userService.getMe(userId);
 
     assertThat(me.id()).isEqualTo(userId);
     assertThat(me.email()).isEqualTo("test@tripsense.app");
+    assertThat(me.name()).isEqualTo("Lê Bảo");
     assertThat(me.role()).isEqualTo("ROLE_USER");
     assertThat(me.roles()).containsExactly("ROLE_USER", "ROLE_PARTNER");
     assertThat(me.partnerEnrolled()).isTrue();

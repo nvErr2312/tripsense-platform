@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAuthStore } from "@/features/auth/store/use-auth-store";
+import { resolveUserDisplayName } from "@/features/auth/utils/user-display";
 import { chatApi } from "@/features/chat/services/chat-api";
 import { notifyBookingActivityChanged } from "@/features/reservations/services/reservations-activity-api";
 import { getSafeErrorMessage } from "@/services/error-sanitizer";
@@ -45,6 +46,48 @@ export interface RentalReservationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess?: (order: RentalBookingOrderDto) => void;
+  defaultPickupAt?: string;
+  defaultReturnAt?: string;
+}
+
+function toLocalDateTimeInput(date: Date): string {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+}
+
+function resolveInitialRentalRange(
+  defaultPickupAt?: string,
+  defaultReturnAt?: string,
+): { pickup: string; ret: string } {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(8, 0, 0, 0);
+
+  const normalize = (raw: string | undefined, fallbackHour: string): Date | null => {
+    if (!raw?.trim()) return null;
+    const trimmed = raw.trim();
+    const candidate = trimmed.includes("T") ? trimmed : `${trimmed}T${fallbackHour}`;
+    const parsed = new Date(candidate);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  };
+
+  let pickupDate = normalize(defaultPickupAt, "08:00");
+  if (!pickupDate || pickupDate.getTime() < Date.now()) {
+    pickupDate = tomorrow;
+  }
+
+  let returnDate = normalize(defaultReturnAt, "18:00");
+  if (!returnDate || returnDate.getTime() <= pickupDate.getTime()) {
+    returnDate = new Date(pickupDate);
+    returnDate.setDate(returnDate.getDate() + 1);
+    returnDate.setHours(18, 0, 0, 0);
+  }
+
+  return {
+    pickup: toLocalDateTimeInput(pickupDate),
+    ret: toLocalDateTimeInput(returnDate),
+  };
 }
 
 export function RentalReservationDialog({
@@ -54,6 +97,8 @@ export function RentalReservationDialog({
   open,
   onOpenChange,
   onSuccess,
+  defaultPickupAt,
+  defaultReturnAt,
 }: RentalReservationDialogProps) {
   const user = useAuthStore((state) => state.user);
 
@@ -95,7 +140,10 @@ export function RentalReservationDialog({
   React.useEffect(() => {
     if (open && user) {
       if (!customerName) {
-        setCustomerName(user.name || (user.email ? user.email.split("@")[0] : ""));
+        const resolvedName = resolveUserDisplayName(user);
+        if (resolvedName) {
+          setCustomerName(resolvedName);
+        }
       }
       if (!customerEmail && user.email) {
         setCustomerEmail(user.email);
@@ -103,26 +151,14 @@ export function RentalReservationDialog({
     }
   }, [open, user, customerName, customerEmail]);
 
-  // Set default dates: pickup tomorrow 08:00, return day after tomorrow 18:00
+  // Set default dates from trip range when provided (fallback: tomorrow 08:00 -> day after 18:00)
   React.useEffect(() => {
-    if (open && !pickupAt) {
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      tomorrow.setHours(8, 0, 0, 0);
-      const isoPickup = new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000)
-        .toISOString()
-        .slice(0, 16);
-      setPickupAt(isoPickup);
-
-      const afterTomorrow = new Date(tomorrow);
-      afterTomorrow.setDate(afterTomorrow.getDate() + 1);
-      afterTomorrow.setHours(18, 0, 0, 0);
-      const isoReturn = new Date(afterTomorrow.getTime() - afterTomorrow.getTimezoneOffset() * 60000)
-        .toISOString()
-        .slice(0, 16);
-      setReturnAt(isoReturn);
+    if (open) {
+      const initial = resolveInitialRentalRange(defaultPickupAt, defaultReturnAt);
+      setPickupAt(initial.pickup);
+      setReturnAt(initial.ret);
     }
-  }, [open, pickupAt]);
+  }, [open, rentalItem.id, defaultPickupAt, defaultReturnAt]);
 
   // Check availability when pickupAt, returnAt, or quantity changes
   React.useEffect(() => {

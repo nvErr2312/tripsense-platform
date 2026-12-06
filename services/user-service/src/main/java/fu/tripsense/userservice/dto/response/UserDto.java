@@ -9,6 +9,7 @@ import lombok.Builder;
 public record UserDto(
     UUID id,
     String email,
+    String name,
     String role,
     List<String> roles,
     boolean partnerEnrolled,

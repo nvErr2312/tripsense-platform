@@ -1,9 +1,13 @@
 import { authenticatedFetch } from "@/services/api-client";
-import type { CollaborationChangeEvent } from "../types";
+import type {
+  CollaborationChangeEvent,
+  TripItemEngagementEvent,
+} from "../types";
 
 export interface CollaborationEventCallbacks {
   onConnected?: (revision: number) => void;
   onEvent: (event: CollaborationChangeEvent) => void;
+  onEngagementEvent?: (event: TripItemEngagementEvent) => void;
   onResyncRequired: () => void | Promise<void>;
 }
 
@@ -72,7 +76,22 @@ export function parseCollaborationEventFrame(
   }
   if (eventName === "trip-change" && isCollaborationEvent(parsed)) {
     callbacks.onEvent(parsed);
+    return;
   }
+  if (eventName === "trip-engagement" && isEngagementEvent(parsed)) {
+    callbacks.onEngagementEvent?.(parsed);
+  }
+}
+
+function isEngagementEvent(value: unknown): value is TripItemEngagementEvent {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<TripItemEngagementEvent>;
+  return (
+    typeof candidate.eventId === "string" &&
+    typeof candidate.tripId === "string" &&
+    typeof candidate.itemId === "string" &&
+    typeof candidate.kind === "string"
+  );
 }
 
 function isCollaborationEvent(value: unknown): value is CollaborationChangeEvent {

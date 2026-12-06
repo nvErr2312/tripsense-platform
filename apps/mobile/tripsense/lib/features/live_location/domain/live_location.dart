@@ -1,0 +1,158 @@
+/// Group live location of one trip (trip-service `/api/trips/{id}/live-location`).
+library;
+
+import '../../../core/errors/app_failure.dart';
+
+enum TravelMode {
+  walk,
+  moto,
+  car;
+
+  String get wire => name;
+}
+
+TravelMode parseTravelMode(Object? value) => switch (value) {
+  'walk' => TravelMode.walk,
+  'car' => TravelMode.car,
+  _ => TravelMode.moto,
+};
+
+/// How far a position may be from the flag to count as "arrived".
+const arrivedMeters = 50.0;
+
+class LiveMember {
+  const LiveMember({
+    required this.userId,
+    required this.lat,
+    required this.lng,
+    required this.updatedAt,
+    required this.sharingUntil,
+    this.accuracyM,
+    this.speedMps,
+    this.headingDeg,
+    this.stale = false,
+  });
+
+  final String userId;
+  final double lat;
+  final double lng;
+  final double? accuracyM;
+  final double? speedMps;
+  final double? headingDeg;
+  final DateTime updatedAt;
+  final DateTime sharingUntil;
+  final bool stale;
+}
+
+class LiveMeetup {
+  const LiveMeetup({
+    required this.id,
+    required this.lat,
+    required this.lng,
+    required this.travelMode,
+    required this.setByUserId,
+    required this.setAt,
+    required this.expiresAt,
+    this.label,
+  });
+
+  final String id;
+  final double lat;
+  final double lng;
+  final String? label;
+  final TravelMode travelMode;
+  final String setByUserId;
+  final DateTime setAt;
+  final DateTime expiresAt;
+}
+
+class TravelMemberInfo {
+  const TravelMemberInfo({
+    required this.userId,
+    required this.distanceM,
+    required this.durationS,
+    required this.isRoute,
+  });
+
+  final String userId;
+  final double distanceM;
+  final double durationS;
+
+  /// True for a road distance, false for a straight-line estimate.
+  final bool isRoute;
+}
+
+class LiveTravel {
+  const LiveTravel({
+    required this.mode,
+    required this.computedAt,
+    required this.members,
+  });
+
+  final TravelMode mode;
+  final DateTime computedAt;
+  final List<TravelMemberInfo> members;
+}
+
+class SelfSharing {
+  const SelfSharing({required this.sharing, this.until});
+
+  final bool sharing;
+  final DateTime? until;
+}
+
+class LiveSnapshot {
+  const LiveSnapshot({
+    required this.serverTime,
+    required this.members,
+    required this.self,
+    this.meetup,
+    this.travel,
+  });
+
+  final DateTime serverTime;
+  final List<LiveMember> members;
+  final SelfSharing self;
+  final LiveMeetup? meetup;
+  final LiveTravel? travel;
+}
+
+class SharingGrant {
+  const SharingGrant({required this.expiresAt, required this.serverTime});
+
+  final DateTime expiresAt;
+  final DateTime serverTime;
+}
+
+/// One position of this device, as sent to the server.
+class PositionReport {
+  const PositionReport({
+    required this.lat,
+    required this.lng,
+    this.accuracyM,
+    this.speedMps,
+    this.headingDeg,
+  });
+
+  final double lat;
+  final double lng;
+  final double? accuracyM;
+  final double? speedMps;
+  final double? headingDeg;
+}
+
+/// An API failure that also carries the server's error code, when it sent one.
+class LiveLocationFailure extends AppFailure {
+  const LiveLocationFailure({
+    required super.type,
+    super.statusCode,
+    super.serverMessage,
+    super.incidentId,
+    this.code,
+  });
+
+  final String? code;
+
+  bool get featureDisabled => code == 'FEATURE_DISABLED';
+  bool get notSharing => code == 'LIVE_LOCATION_NOT_SHARING';
+}

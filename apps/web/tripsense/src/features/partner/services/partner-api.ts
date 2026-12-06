@@ -30,6 +30,7 @@ import type {
   PublicHotelListingDto,
   PublicHotelRoomDto,
   PublicationRequest,
+  RestaurantAvailabilityResponse,
   RestaurantMenuBatchRequest,
   RestaurantMenuImageUploadDto,
   RestaurantMenuItemDto,
@@ -481,6 +482,22 @@ export async function searchPublicRestaurants(
 ): Promise<PublicRestaurantListingDto[]> {
   const q = query ? `?query=${encodeURIComponent(query)}` : "";
   return request<PublicRestaurantListingDto[]>(`/api/public/restaurants${q}`).catch(() => []);
+}
+
+export async function getRestaurantAvailability(
+  businessId: string,
+  date: string,
+  partySize: number,
+  signal?: AbortSignal,
+): Promise<RestaurantAvailabilityResponse | null> {
+  const params = new URLSearchParams({
+    date,
+    partySize: String(Math.max(1, Math.min(20, Math.round(partySize)))),
+  });
+  return request<RestaurantAvailabilityResponse>(
+    `/api/restaurants/${businessId}/availability?${params.toString()}`,
+    signal ? { signal } : {},
+  ).catch(() => null);
 }
 
 export async function getPublicHotel(

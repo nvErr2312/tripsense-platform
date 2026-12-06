@@ -71,9 +71,16 @@ public class UserServiceImpl implements UserService {
   }
 
   private UserDto toUserDto(User user) {
+    String displayName =
+        userProfileRepository
+            .findById(user.getId())
+            .map(UserProfile::getDisplayName)
+            .filter(name -> name != null && !name.isBlank())
+            .orElse(null);
     return UserDto.builder()
         .id(user.getId())
         .email(user.getEmail())
+        .name(displayName)
         .role(user.getRole())
         .roles(user.getRoles())
         .partnerEnrolled(user.isPartnerEnrolled())

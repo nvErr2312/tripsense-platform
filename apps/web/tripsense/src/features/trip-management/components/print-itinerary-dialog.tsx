@@ -95,7 +95,7 @@ export function PrintItineraryDialog({
                 TripSense Itinerary
               </Badge>
               <span className="text-xs text-muted-foreground">
-                {formatShortRange(trip.startDate, trip.endDate)}
+                {formatShortRange(trip.startDate, trip.endDate, locale)}
               </span>
             </div>
 

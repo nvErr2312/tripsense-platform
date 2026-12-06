@@ -242,7 +242,7 @@ class AuthServiceImplTest {
   }
 
   @Test
-  @DisplayName("loginWithGoogle: when new user, should create user and return login result")
+  @DisplayName("loginWithGoogle: when new user, should create user, save Google name, and return login result")
   void testLoginWithGoogle_NewUser() {
     GoogleLoginRequest request = new GoogleLoginRequest("valid-token");
     GoogleIdToken.Payload payload = new GoogleIdToken.Payload();
@@ -250,6 +250,7 @@ class AuthServiceImplTest {
     payload.setSubject("google-sub-12345");
     payload.setEmailVerified(true);
     payload.set("picture", "https://avatar.url/pic.jpg");
+    payload.set("name", "  Lê   Bảo  ");
 
     when(googleTokenVerifier.verify("valid-token")).thenReturn(payload);
     when(userRepository.findByEmail("newuser@gmail.com")).thenReturn(Optional.empty());
@@ -277,8 +278,10 @@ class AuthServiceImplTest {
     assertNotNull(result);
     assertEquals("mock-access-token", result.response().accessToken());
     assertEquals("newuser@gmail.com", result.response().user().email());
+    assertEquals("Lê Bảo", result.response().user().name());
     verify(userRepository).save(any(User.class));
-    verify(userProfileRepository).save(any(UserProfile.class));
+    verify(userProfileRepository)
+        .save(argThat(profile -> "Lê Bảo".equals(profile.getDisplayName())));
   }
 
   @Test
@@ -340,6 +343,51 @@ class AuthServiceImplTest {
 
     assertNotNull(result);
     assertEquals("mock-access-token", result.response().accessToken());
+  }
+
+  @Test
+  @DisplayName(
+      "loginWithGoogle: preserves custom displayName when present and backfills when blank")
+  void testLoginWithGoogle_BackfillsOnlyBlankDisplayName() {
+    UUID googleUserId = UUID.randomUUID();
+    User googleUser =
+        User.builder()
+            .id(googleUserId)
+            .email("googleuser2@gmail.com")
+            .role("ROLE_USER")
+            .status(UserStatus.ACTIVE)
+            .authProvider("GOOGLE")
+            .providerId("google-sub-999")
+            .build();
+
+    GoogleLoginRequest request = new GoogleLoginRequest("valid-token");
+    GoogleIdToken.Payload payload = new GoogleIdToken.Payload();
+    payload.setEmail(googleUser.getEmail());
+    payload.setSubject("google-sub-999");
+    payload.setEmailVerified(true);
+    payload.set("name", "Google Name");
+
+    UserProfile blankProfile = UserProfile.builder().userId(googleUserId).displayName(" ").build();
+
+    when(googleTokenVerifier.verify("valid-token")).thenReturn(payload);
+    when(userRepository.findByEmail(googleUser.getEmail())).thenReturn(Optional.of(googleUser));
+    when(userProfileRepository.findById(googleUserId)).thenReturn(Optional.of(blankProfile));
+    when(userProfileRepository.save(any(UserProfile.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+    when(sessionRepository.save(any(Session.class))).thenReturn(mockSession);
+    when(refreshTokenRepository.save(any(RefreshToken.class))).thenReturn(mockRefreshToken);
+    when(jwtUtils.generateRefreshToken(any(), any(), any())).thenReturn("mock-raw-refresh-token");
+    when(jwtUtils.generateAccessToken(any())).thenReturn("mock-access-token");
+    when(jwtUtils.getAccessTokenExpirationSeconds()).thenReturn(900L);
+    when(cookieUtils.createRefreshTokenCookie(anyString(), anyLong()))
+        .thenReturn(ResponseCookie.from("refreshToken", "mock-raw-refresh-token").build());
+
+    LoginResult result = authService.loginWithGoogle(request);
+    assertEquals("Google Name", result.response().user().name());
+
+    blankProfile.setDisplayName("Custom Name");
+    LoginResult second = authService.loginWithGoogle(request);
+    assertEquals("Custom Name", second.response().user().name());
   }
 
   @Test

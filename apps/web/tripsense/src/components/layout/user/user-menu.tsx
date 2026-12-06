@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth, LogoutModal, UserRole, isUserAdmin, isUserPartner } from "@/features/auth";
+import { resolveUserDisplayName, getDisplayInitials } from "@/features/auth/utils/user-display";
 import { useUserProfile } from "@/features/profile";
 import { useTranslation } from "@/i18n";
 
@@ -34,13 +35,14 @@ export function UserMenu({ user: customUser }: UserMenuProps) {
 
   const { data: userProfile } = useUserProfile(authUser?.id || "");
   const displayAvatar = userProfile?.avatarUrl || activeUser?.avatar;
-  const displayName = userProfile?.email
-    ? userProfile.email.split("@")[0] || activeUser?.name
-    : activeUser?.name;
-
-  const initials = activeUser?.email
-    ? activeUser.email.slice(0, 2).toUpperCase()
-    : "TS";
+  const displayIdentity = customUser
+    ? { displayName: activeUser?.name, name: activeUser?.name }
+    : { displayName: userProfile?.displayName, name: activeUser?.name };
+  const displayName = resolveUserDisplayName(
+    displayIdentity,
+    t("common.guestUser"),
+  );
+  const initials = getDisplayInitials(displayIdentity, "TS");
 
   return (
     <>
@@ -50,7 +52,7 @@ export function UserMenu({ user: customUser }: UserMenuProps) {
             <Avatar className="h-9 w-9">
               <AvatarImage
                 src={displayAvatar}
-                alt={displayName || activeUser?.email || t("common.guestUser")}
+                alt={displayName}
               />
               <AvatarFallback className="bg-primary/10 text-primary font-bold text-xs">
                 {initials}
@@ -62,7 +64,7 @@ export function UserMenu({ user: customUser }: UserMenuProps) {
           <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col space-y-1">
               <p className="text-sm font-medium leading-none text-foreground truncate">
-                {displayName || activeUser?.email || t("common.guestUser")}
+                {displayName}
               </p>
               <p className="text-xs leading-none text-muted-foreground truncate">
                 {activeUser?.email || "guest@tripsense.app"}

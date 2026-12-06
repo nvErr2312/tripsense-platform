@@ -24,6 +24,7 @@ import '../features/community/presentation/community_user_screen.dart';
 import '../features/community/presentation/compose_post_screen.dart';
 import '../features/community/presentation/post_detail_screen.dart';
 import '../features/community/presentation/saved_posts_screen.dart';
+import '../features/live_location/presentation/live_location_screen.dart';
 import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/places/domain/place.dart';
@@ -278,6 +279,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: Routes.rentals, builder: (_, _) => const RentalsScreen()),
+      GoRoute(
+        path: Routes.tripLivePattern,
+        builder: (_, state) => LiveLocationScreen(
+          tripId: state.pathParameters['id'] ?? '',
+          tripName: state.extra is Trip ? (state.extra as Trip).name : null,
+        ),
+      ),
       GoRoute(
         path: Routes.tripBudgetPattern,
         builder: (_, state) => TripBudgetScreen(

@@ -1265,5 +1265,116 @@
   },
   "plannerProposalDetails": "Xem chi tiết từng ngày",
   "plannerReplyMore": "Đọc toàn bộ câu trả lời",
-  "plannerReplyLess": "Thu gọn"
+  "plannerReplyLess": "Thu gọn",
+  "liveTitle": "Vị trí nhóm",
+  "liveYou": "Bạn",
+  "liveShare": "Chia sẻ vị trí của tôi",
+  "liveStop": "Dừng chia sẻ",
+  "liveSharingBar": "Bạn đang chia sẻ vị trí · còn {minutes} phút",
+  "@liveSharingBar": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "liveConsentTitle": "Chia sẻ vị trí với chuyến đi này?",
+  "liveConsentWho": "Chỉ thành viên của chuyến này nhìn thấy.",
+  "liveConsentDuration": "Việc chia sẻ tự dừng sau khoảng thời gian bạn chọn.",
+  "liveConsentNoHistory": "Lộ trình của bạn không được lưu. Chỉ giữ vị trí mới nhất trong vài giây.",
+  "liveConsentProvider": "Để tính thời gian đi, vị trí được gửi tới nhà cung cấp bản đồ và không kèm tên.",
+  "liveDurationLabel": "Thời gian chia sẻ",
+  "liveDurationOption": "{minutes} phút",
+  "@liveDurationOption": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "liveStart": "Bắt đầu chia sẻ",
+  "livePermissionDenied": "Chưa có quyền vị trí. Hãy cho phép để chia sẻ.",
+  "livePermissionForever": "Quyền vị trí đang bị chặn. Hãy bật lại trong Cài đặt của điện thoại.",
+  "liveServiceOff": "Định vị đang tắt. Hãy bật định vị rồi thử lại.",
+  "liveListTitle": "Ai đang chia sẻ",
+  "liveEmpty": "Hiện chưa ai chia sẻ vị trí.",
+  "liveMoving": "Đang đi ~{speed} km/h",
+  "@liveMoving": {
+    "placeholders": {
+      "speed": {
+        "type": "int"
+      }
+    }
+  },
+  "liveStill": "Đứng yên",
+  "liveAgoSeconds": "{seconds} giây trước",
+  "@liveAgoSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "liveLostSignal": "Mất tín hiệu",
+  "liveArrived": "Đã tới",
+  "liveCloser": "Đang lại gần",
+  "liveFarther": "Đang xa dần",
+  "liveEstimate": "ước tính",
+  "livePlantFlag": "Cắm cờ tập trung",
+  "livePickHint": "Chạm vào bản đồ để chọn điểm.",
+  "liveUseMyLocation": "Dùng vị trí của tôi",
+  "liveFlagLabelHint": "Đặt tên điểm (không bắt buộc)",
+  "liveTravelModeLabel": "Mọi người sẽ đến bằng gì?",
+  "liveWalk": "Đi bộ",
+  "liveMoto": "Xe máy",
+  "liveCar": "Ô tô",
+  "liveSendFlag": "Gửi cho {count} thành viên",
+  "@liveSendFlag": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveRemoveFlag": "Xóa cờ",
+  "liveFlagBanner": "{name} cắm cờ tập trung",
+  "@liveFlagBanner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "liveFlagBannerNamed": "{name} cắm cờ tập trung ở {place}",
+  "@liveFlagBannerNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "liveViewFlag": "Xem trên bản đồ",
+  "liveDismiss": "Đóng",
+  "liveLoadError": "Không tải được bản đồ nhóm.",
+  "liveDisabled": "Tính năng vị trí nhóm hiện chưa dùng được.",
+  "liveFlagSent": "Đã gửi cờ cho cả nhóm.",
+  "liveFlagRemoved": "Đã xóa cờ.",
+  "liveSharingStarted": "Bạn đang chia sẻ vị trí.",
+  "liveSharingStopped": "Đã dừng chia sẻ.",
+  "liveFlagTitle": "Cờ tập trung",
+  "liveFlagBy": "Do {name} cắm",
+  "@liveFlagBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "liveMinUnit": "phút",
+  "liveHourUnit": "giờ",
+  "liveRetry": "Thử lại",
+  "liveMemberFallback": "Thành viên"
 }

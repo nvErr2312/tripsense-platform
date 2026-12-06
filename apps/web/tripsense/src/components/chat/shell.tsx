@@ -1530,9 +1530,14 @@ export function ChatShell() {
             : "any"
         }
         onSave={(budget) => {
-          setTripPreferences((prev) => ({ ...prev, budget }));
           if (budget === "any") {
+            setTripPreferences((prev) => ({
+              ...prev,
+              budget: { mode: "FLEXIBLE" },
+            }));
             void persistBriefPatch({ budget: { mode: "FLEXIBLE" } });
+          } else {
+            setTripPreferences((prev) => ({ ...prev, budget }));
           }
         }}
       />
@@ -1620,6 +1625,7 @@ export function ChatShell() {
             activeTrip={
               activeTrip ? { id: activeTrip.id, name: activeTrip.name } : null
             }
+            tripPreferences={tripPreferences}
             messages={messages}
             setMessages={setMessages}
             regenerate={regenerate}
@@ -1741,6 +1747,7 @@ export function ChatShell() {
           >
             <TripDetailPanel
               trip={activeTrip}
+              tripPreferences={tripPreferences}
               dayThemes={dayThemes}
               knownPlacePhotos={knownPlacePhotos}
               onClose={() => setRightPanelMode("closed")}

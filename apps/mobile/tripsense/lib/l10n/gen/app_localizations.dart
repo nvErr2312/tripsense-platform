@@ -5491,6 +5491,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show less'**
   String get plannerReplyLess;
+
+  /// No description provided for @liveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Group location'**
+  String get liveTitle;
+
+  /// No description provided for @liveYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get liveYou;
+
+  /// No description provided for @liveShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my location'**
+  String get liveShare;
+
+  /// No description provided for @liveStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get liveStop;
+
+  /// No description provided for @liveSharingBar.
+  ///
+  /// In en, this message translates to:
+  /// **'You are sharing your location · {minutes} min left'**
+  String liveSharingBar(int minutes);
+
+  /// No description provided for @liveConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your location with this trip?'**
+  String get liveConsentTitle;
+
+  /// No description provided for @liveConsentWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Only members of this trip can see it.'**
+  String get liveConsentWho;
+
+  /// No description provided for @liveConsentDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing stops by itself after the time you choose.'**
+  String get liveConsentDuration;
+
+  /// No description provided for @liveConsentNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Your route is not saved. Only your latest position is kept, for a few seconds.'**
+  String get liveConsentNoHistory;
+
+  /// No description provided for @liveConsentProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'To work out travel time, positions are sent to our map provider without names.'**
+  String get liveConsentProvider;
+
+  /// No description provided for @liveDurationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing time'**
+  String get liveDurationLabel;
+
+  /// No description provided for @liveDurationOption.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String liveDurationOption(int minutes);
+
+  /// No description provided for @liveStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start sharing'**
+  String get liveStart;
+
+  /// No description provided for @livePermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Location access was not allowed. Allow it to share.'**
+  String get livePermissionDenied;
+
+  /// No description provided for @livePermissionForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Location access is blocked. Turn it on in your phone\'s settings.'**
+  String get livePermissionForever;
+
+  /// No description provided for @liveServiceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is switched off. Turn it on and try again.'**
+  String get liveServiceOff;
+
+  /// No description provided for @liveListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is sharing'**
+  String get liveListTitle;
+
+  /// No description provided for @liveEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No one is sharing right now.'**
+  String get liveEmpty;
+
+  /// No description provided for @liveMoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving ~{speed} km/h'**
+  String liveMoving(int speed);
+
+  /// No description provided for @liveStill.
+  ///
+  /// In en, this message translates to:
+  /// **'Standing still'**
+  String get liveStill;
+
+  /// No description provided for @liveAgoSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s ago'**
+  String liveAgoSeconds(int seconds);
+
+  /// No description provided for @liveLostSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal lost'**
+  String get liveLostSignal;
+
+  /// No description provided for @liveArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived'**
+  String get liveArrived;
+
+  /// No description provided for @liveCloser.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting closer'**
+  String get liveCloser;
+
+  /// No description provided for @liveFarther.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving away'**
+  String get liveFarther;
+
+  /// No description provided for @liveEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'estimate'**
+  String get liveEstimate;
+
+  /// No description provided for @livePlantFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'Plant a meeting flag'**
+  String get livePlantFlag;
+
+  /// No description provided for @livePickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map to choose the spot.'**
+  String get livePickHint;
+
+  /// No description provided for @liveUseMyLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my location'**
+  String get liveUseMyLocation;
+
+  /// No description provided for @liveFlagLabelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name the spot (optional)'**
+  String get liveFlagLabelHint;
+
+  /// No description provided for @liveTravelModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'How will people get there?'**
+  String get liveTravelModeLabel;
+
+  /// No description provided for @liveWalk.
+  ///
+  /// In en, this message translates to:
+  /// **'On foot'**
+  String get liveWalk;
+
+  /// No description provided for @liveMoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Motorbike'**
+  String get liveMoto;
+
+  /// No description provided for @liveCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Car'**
+  String get liveCar;
+
+  /// No description provided for @liveSendFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to {count} members'**
+  String liveSendFlag(int count);
+
+  /// No description provided for @liveRemoveFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove flag'**
+  String get liveRemoveFlag;
+
+  /// No description provided for @liveFlagBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} planted a meeting flag'**
+  String liveFlagBanner(String name);
+
+  /// No description provided for @liveFlagBannerNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} planted a meeting flag at {place}'**
+  String liveFlagBannerNamed(String name, String place);
+
+  /// No description provided for @liveViewFlag.
+  ///
+  /// In en, this message translates to:
+  /// **'View on map'**
+  String get liveViewFlag;
+
+  /// No description provided for @liveDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get liveDismiss;
+
+  /// No description provided for @liveLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the group map.'**
+  String get liveLoadError;
+
+  /// No description provided for @liveDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Group location is not available right now.'**
+  String get liveDisabled;
+
+  /// No description provided for @liveFlagSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag sent to the group.'**
+  String get liveFlagSent;
+
+  /// No description provided for @liveFlagRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag removed.'**
+  String get liveFlagRemoved;
+
+  /// No description provided for @liveSharingStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'You are sharing your location.'**
+  String get liveSharingStarted;
+
+  /// No description provided for @liveSharingStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing stopped.'**
+  String get liveSharingStopped;
+
+  /// No description provided for @liveFlagTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting flag'**
+  String get liveFlagTitle;
+
+  /// No description provided for @liveFlagBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Planted by {name}'**
+  String liveFlagBy(String name);
+
+  /// No description provided for @liveMinUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get liveMinUnit;
+
+  /// No description provided for @liveHourUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'h'**
+  String get liveHourUnit;
+
+  /// No description provided for @liveRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get liveRetry;
+
+  /// No description provided for @liveMemberFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get liveMemberFallback;
 }
 
 class _AppLocalizationsDelegate

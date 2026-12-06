@@ -8,6 +8,9 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuthStore } from "@/features/auth/store/use-auth-store";
+import { resolveFirstName } from "@/features/auth/utils/user-display";
+import { useUserProfile } from "@/features/profile";
+import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 import type { CreateTripRequest } from "../types";
 import { titleCaseDestination, tripCoverOptions } from "../utils/format";
@@ -56,8 +59,13 @@ export function CreateTripDialog({
   onDraftChange,
   onSubmit,
 }: CreateTripDialogProps) {
+  const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
-  const firstName = user?.email?.split("@")[0] || "traveler";
+  const { data: userProfile } = useUserProfile(user?.id || "");
+  const firstName = resolveFirstName(
+    { displayName: userProfile?.displayName, name: user?.name },
+    t("common.traveler")
+  );
   const today = todayIso();
   const minEndDate = draft.startDate || today;
   const startsInPast = draft.startDate < today;

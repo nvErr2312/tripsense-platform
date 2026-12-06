@@ -4,6 +4,7 @@ import * as React from "react";
 import { Mic, Loader2, Luggage } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/features/auth";
+import { resolveFirstName } from "@/features/auth/utils/user-display";
 import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { createTrip } from "@/features/trip-management/services/trip-management-api";
@@ -119,14 +120,10 @@ export function CreateTripModal({
   }
 
   // First name extraction for greeting matching Screenshot 8
-  const firstName = React.useMemo(() => {
-    if (!user) return locale === "vi" ? "bạn" : "traveler";
-    if (user.name) {
-      const parts = user.name.trim().split(" ");
-      return parts[parts.length - 1]; // Vietnamese name last word is first name
-    }
-    return user.email?.split("@")[0] || "traveler";
-  }, [user, locale]);
+  const firstName = React.useMemo(
+    () => resolveFirstName(user, locale === "vi" ? "bạn" : "traveler"),
+    [user, locale],
+  );
 
   // Format date range label
   const formattedDates = React.useMemo(() => {

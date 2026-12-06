@@ -30,6 +30,7 @@ import { getWeather } from "../ai/tools/get-weather.js";
 import { getSearchPlacesTool } from "../ai/tools/search-places.js";
 import { getPrepareTripCandidatesTool } from "../ai/tools/prepare-trip-candidates.js";
 import { getRecommendPlacesTool } from "../ai/tools/recommend-places.js";
+import { getSearchPartnerStaysAndRentalsTool } from "../ai/tools/search-partner-services.js";
 import {
   normalizePlaceKey,
   PlaceGroundingStore,
@@ -1483,6 +1484,11 @@ chatRouter.post("/chat", async (c) => {
           tripId: () => planningRuntime.tripId,
           authorization,
           store: placeStore,
+        }),
+        searchPartnerStaysAndRentals: getSearchPartnerStaysAndRentalsTool({
+          destinationHint: () =>
+            planningRuntime.brief?.where?.destinationText || destinationHint,
+          whenHint: () => planningRuntime.brief?.when,
         }),
         updateTripPlanningBrief: getUpdateTripPlanningBriefTool({
           chatId: activeChatId!,

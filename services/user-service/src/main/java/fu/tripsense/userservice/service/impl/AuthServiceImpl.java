@@ -116,10 +116,12 @@ public class AuthServiceImpl implements AuthService {
 
     String googleSub = payload.getSubject();
     String pictureUrl = (String) payload.get("picture");
+    String googleDisplayName = normalizeOptionalDisplayName(payload.get("name"));
 
     // 1. Check if user already exists by email
     Optional<User> userByEmailOpt = userRepository.findByEmail(email);
     User user;
+    String resolvedDisplayName;
 
     if (userByEmailOpt.isPresent()) {
       User existingUser = userByEmailOpt.get();
@@ -144,7 +146,7 @@ public class AuthServiceImpl implements AuthService {
         throw new BadCredentialsException("Account has been deactivated");
       }
 
-      updateAvatarIfEmpty(user.getId(), pictureUrl);
+      resolvedDisplayName = syncGoogleProfileIfEmpty(user.getId(), pictureUrl, googleDisplayName);
     } else {
       // 2. Register new user from Google OAuth
       log.info("Creating new user from Google OAuth: {}", email);
@@ -162,13 +164,15 @@ public class AuthServiceImpl implements AuthService {
       UserProfile profile =
           UserProfile.builder()
               .userId(user.getId())
+              .displayName(googleDisplayName)
               .avatarUrl(pictureUrl)
               .onboardingRequired(true)
               .build();
       userProfileRepository.save(profile);
+      resolvedDisplayName = googleDisplayName;
     }
 
-    return buildLoginResult(user);
+    return buildLoginResult(user, resolvedDisplayName);
   }
 
   @Override
@@ -337,6 +341,16 @@ public class AuthServiceImpl implements AuthService {
   }
 
   private LoginResult buildLoginResult(User user) {
+    String displayName =
+        userProfileRepository
+            .findById(user.getId())
+            .map(UserProfile::getDisplayName)
+            .filter(name -> name != null && !name.isBlank())
+            .orElse(null);
+    return buildLoginResult(user, displayName);
+  }
+
+  private LoginResult buildLoginResult(User user, String displayName) {
     LocalDateTime now = LocalDateTime.now();
     LocalDateTime idleExpiresAt = now.plusDays(idleTimeoutDays);
     LocalDateTime absoluteExpiresAt = now.plusDays(absoluteTimeoutDays);
@@ -385,6 +399,7 @@ public class AuthServiceImpl implements AuthService {
                 UserDto.builder()
                     .id(user.getId())
                     .email(user.getEmail())
+                    .name(displayName)
                     .role(user.getRole())
                     .roles(user.getRoles())
                     .partnerEnrolled(user.isPartnerEnrolled())
@@ -397,21 +412,55 @@ public class AuthServiceImpl implements AuthService {
     return new LoginResult(response, cookie);
   }
 
-  private void updateAvatarIfEmpty(UUID userId, String pictureUrl) {
-    if (pictureUrl == null || pictureUrl.isBlank()) {
-      return;
-    }
+  private String syncGoogleProfileIfEmpty(
+      UUID userId, String pictureUrl, String googleDisplayName) {
+    boolean hasPicture = pictureUrl != null && !pictureUrl.isBlank();
+    boolean hasName = googleDisplayName != null && !googleDisplayName.isBlank();
+
     Optional<UserProfile> profileOpt = userProfileRepository.findById(userId);
     if (profileOpt.isPresent()) {
       UserProfile profile = profileOpt.get();
-      if (profile.getAvatarUrl() == null || profile.getAvatarUrl().isBlank()) {
+      boolean changed = false;
+      if (hasPicture
+          && (profile.getAvatarUrl() == null || profile.getAvatarUrl().isBlank())) {
         profile.setAvatarUrl(pictureUrl);
+        changed = true;
+      }
+      if (hasName
+          && (profile.getDisplayName() == null || profile.getDisplayName().isBlank())) {
+        profile.setDisplayName(googleDisplayName);
+        changed = true;
+      }
+      if (changed) {
         userProfileRepository.save(profile);
       }
-    } else {
-      UserProfile profile = UserProfile.builder().userId(userId).avatarUrl(pictureUrl).build();
-      userProfileRepository.save(profile);
+      return profile.getDisplayName() != null && !profile.getDisplayName().isBlank()
+          ? profile.getDisplayName()
+          : null;
     }
+
+    if (hasPicture || hasName) {
+      UserProfile profile =
+          UserProfile.builder()
+              .userId(userId)
+              .avatarUrl(hasPicture ? pictureUrl : null)
+              .displayName(hasName ? googleDisplayName : null)
+              .build();
+      userProfileRepository.save(profile);
+      return hasName ? googleDisplayName : null;
+    }
+    return null;
+  }
+
+  private static String normalizeOptionalDisplayName(Object rawName) {
+    if (!(rawName instanceof String s)) {
+      return null;
+    }
+    String normalized = s.trim().replaceAll("\\s+", " ");
+    if (normalized.isEmpty()) {
+      return null;
+    }
+    return normalized.length() > 80 ? normalized.substring(0, 80).trim() : normalized;
   }
 
   @Override

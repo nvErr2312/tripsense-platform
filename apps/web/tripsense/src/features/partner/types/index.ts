@@ -498,6 +498,7 @@ export interface PublicRestaurantListingDto {
   address?: string;
   destination?: string;
   openingHours?: string;
+  placeId?: string | null;
   cuisineTags?: string[];
   menu: RestaurantMenuItemDto[];
   publicEmail?: string;
@@ -521,6 +522,7 @@ export interface PublicHotelListingDto {
   acceptingNew: boolean;
   badgeLabel?: string | null;
   propertyId?: string;
+  placeId?: string | null;
   hasDirectInventory: boolean;
   minPricePerNight?: number | null;
 }
@@ -575,6 +577,20 @@ export interface RestaurantReservationDecisionRequest {
 export interface CancelRestaurantReservationRequest {
   expectedVersion: number;
   reason?: string;
+}
+
+export interface RestaurantSlotDto {
+  startsAt: string;
+  endsAt: string;
+  available: boolean;
+}
+
+export interface RestaurantAvailabilityResponse {
+  businessId: string;
+  date: string;
+  timeZone: string;
+  partySize: number;
+  slots: RestaurantSlotDto[];
 }
 
 

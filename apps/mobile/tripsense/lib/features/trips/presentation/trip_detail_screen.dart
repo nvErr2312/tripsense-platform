@@ -267,6 +267,14 @@ class TripDetailScreen extends ConsumerWidget {
                         label: l10n.tripDetailMembers,
                         onTap: () => showTripMembersSheet(context, trip.id),
                       ),
+                      Shortcut(
+                        id: 'live',
+                        icon: AppIcons.broadcast,
+                        color: AppTileColors.brown,
+                        label: l10n.liveTitle,
+                        onTap: () =>
+                            context.push(Routes.tripLive(trip.id), extra: trip),
+                      ),
                       if (data.canManageMembers) ...[
                         Shortcut(
                           id: 'budget',
