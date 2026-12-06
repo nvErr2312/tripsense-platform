@@ -1388,5 +1388,116 @@
   },
   "plannerProposalDetails": "See day by day",
   "plannerReplyMore": "Read the full reply",
-  "plannerReplyLess": "Show less"
+  "plannerReplyLess": "Show less",
+  "liveTitle": "Group location",
+  "liveYou": "You",
+  "liveShare": "Share my location",
+  "liveStop": "Stop sharing",
+  "liveSharingBar": "You are sharing your location · {minutes} min left",
+  "@liveSharingBar": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "liveConsentTitle": "Share your location with this trip?",
+  "liveConsentWho": "Only members of this trip can see it.",
+  "liveConsentDuration": "Sharing stops by itself after the time you choose.",
+  "liveConsentNoHistory": "Your route is not saved. Only your latest position is kept, for a few seconds.",
+  "liveConsentProvider": "To work out travel time, positions are sent to our map provider without names.",
+  "liveDurationLabel": "Sharing time",
+  "liveDurationOption": "{minutes} min",
+  "@liveDurationOption": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "liveStart": "Start sharing",
+  "livePermissionDenied": "Location access was not allowed. Allow it to share.",
+  "livePermissionForever": "Location access is blocked. Turn it on in your phone's settings.",
+  "liveServiceOff": "Location is switched off. Turn it on and try again.",
+  "liveListTitle": "Who is sharing",
+  "liveEmpty": "No one is sharing right now.",
+  "liveMoving": "Moving ~{speed} km/h",
+  "@liveMoving": {
+    "placeholders": {
+      "speed": {
+        "type": "int"
+      }
+    }
+  },
+  "liveStill": "Standing still",
+  "liveAgoSeconds": "{seconds} s ago",
+  "@liveAgoSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "liveLostSignal": "Signal lost",
+  "liveArrived": "Arrived",
+  "liveCloser": "Getting closer",
+  "liveFarther": "Moving away",
+  "liveEstimate": "estimate",
+  "livePlantFlag": "Plant a meeting flag",
+  "livePickHint": "Tap the map to choose the spot.",
+  "liveUseMyLocation": "Use my location",
+  "liveFlagLabelHint": "Name the spot (optional)",
+  "liveTravelModeLabel": "How will people get there?",
+  "liveWalk": "On foot",
+  "liveMoto": "Motorbike",
+  "liveCar": "Car",
+  "liveSendFlag": "Send to {count} members",
+  "@liveSendFlag": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "liveRemoveFlag": "Remove flag",
+  "liveFlagBanner": "{name} planted a meeting flag",
+  "@liveFlagBanner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "liveFlagBannerNamed": "{name} planted a meeting flag at {place}",
+  "@liveFlagBannerNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "liveViewFlag": "View on map",
+  "liveDismiss": "Dismiss",
+  "liveLoadError": "Could not load the group map.",
+  "liveDisabled": "Group location is not available right now.",
+  "liveFlagSent": "Flag sent to the group.",
+  "liveFlagRemoved": "Flag removed.",
+  "liveSharingStarted": "You are sharing your location.",
+  "liveSharingStopped": "Sharing stopped.",
+  "liveFlagTitle": "Meeting flag",
+  "liveFlagBy": "Planted by {name}",
+  "@liveFlagBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "liveMinUnit": "min",
+  "liveHourUnit": "h",
+  "liveRetry": "Try again",
+  "liveMemberFallback": "Member"
 }

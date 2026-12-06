@@ -1,0 +1,22 @@
+import 'live_location.dart';
+
+/// Group live location of a trip (trip-service through the gateway).
+abstract interface class LiveLocationRepository {
+  Future<LiveSnapshot> snapshot(String tripId);
+
+  Future<SharingGrant> startSharing(String tripId, int minutes);
+
+  Future<void> stopSharing(String tripId);
+
+  Future<void> sendPosition(String tripId, PositionReport report);
+
+  Future<LiveMeetup> setMeetup(
+    String tripId, {
+    required double lat,
+    required double lng,
+    required TravelMode mode,
+    String? label,
+  });
+
+  Future<void> clearMeetup(String tripId);
+}

@@ -1,6 +1,6 @@
 # Bản đồ nhóm chia sẻ vị trí tạm thời (web + mobile) — Specification & Implementation Plan
 
-`STATUS: APPROVED` (bản 2, 2026-12-06) — **Phase 1–3 đã viết xong (đã commit cục bộ, chưa push); Phase 3 chưa được xem bằng mắt vì cần backend cục bộ**; các phase sau làm khi bạn kiểm xong phase trước.
+`STATUS: APPROVED` (bản 2, 2026-12-06) — **Phase 1–5 đã viết xong (đã commit cục bộ, chưa push); web và mobile chưa được xem bằng mắt, chờ chạy thử cục bộ**; các phase sau làm khi bạn kiểm xong phase trước.
 
 - **Feature Name**: `group-live-location` (thay thế bản `mobile-group-live-location`, chỉ-mobile)
 - **Owner Service**: `services/trip-service` (sở hữu chuyến đi và thành viên chuyến)
@@ -101,8 +101,8 @@ Mục tiêu demo: một điện thoại (hoặc máy ảo giả vị trí) và m
 - [x] AC-23: Từ chối quyền vị trí hoặc trình duyệt không hỗ trợ cho hướng dẫn rõ ràng; **không** hiện lỗi thô của server (chuẩn zero-leak); `npm run i18n:check`, `lint`, `type-check`, `test` đều xanh; hành vi các trang hiện có không đổi.
 
 **Phase 4–5 — mobile**
-- [ ] AC-24: Các tiêu chí AC-16 đến AC-23 áp dụng tương tự cho app Android (màu cố định cùng bảng màu với web, biểu ngữ, đơn vị, quyền vị trí).
-- [ ] AC-25: App không gửi vị trí khi chưa bật chia sẻ, khi màn hình bản đồ đóng hoặc khi app ở nền; từ chối quyền cho hướng dẫn rõ ràng; `flutter analyze` và `flutter test` xanh, `l10n_parity_test` đạt.
+- [x] AC-24: Các tiêu chí AC-16 đến AC-23 áp dụng tương tự cho app Android (màu cố định cùng bảng màu với web, biểu ngữ, đơn vị, quyền vị trí).
+- [x] AC-25: App không gửi vị trí khi chưa bật chia sẻ, khi màn hình bản đồ đóng hoặc khi app ở nền; từ chối quyền cho hướng dẫn rõ ràng; `flutter analyze` và `flutter test` xanh, `l10n_parity_test` đạt.
 
 **Phase 6 — thông báo đẩy (nếu làm)**
 - [ ] AC-26: Cắm cờ → mọi thành viên khác có thiết bị đã đăng ký nhận thông báo hệ thống ≤ 15 giây kể cả khi app/tab đóng; người cắm không nhận.
@@ -371,19 +371,19 @@ Nhánh làm việc: `nhiby/feature/group-live-location`, tách từ `origin/dev`
 
 ### Phase 4: Mobile — dữ liệu, quyền, vòng gửi
 
-- [ ] Task 4.1: `LiveLocationRepository` (interface + Dio impl), mô hình `LiveMember`, `Meetup`, `Travel`, `SharingState`; ánh xạ lỗi sang `AppFailure`.
-- [ ] Task 4.2: Controller Riverpod: bật/dừng, gửi vị trí theo `getPositionStream` (`distanceFilter` 10 m, ≥ 5 giây), hỏi 5 giây, dừng khi app ở nền hoặc màn hình đóng (`WidgetsBindingObserver`); gửi `speedMps`, `headingDeg`.
-- [ ] Task 4.3: Nhận biết cờ mới bằng `meetup.id` (lưu cục bộ; bỏ qua cờ của chính mình; lần hỏi đầu chỉ ghi nhận); tính "đã tới", khoảng cách dự phòng, "đang đi/đứng yên", xu hướng.
-- [ ] Task 4.4: Xử lý từ chối quyền, dịch vụ vị trí tắt, mất mạng, hết phiên.
-- [ ] Task 4.5: Test bằng repository giả; `dart format`, `flutter analyze`, `flutter test`.
+- [x] Task 4.1: `LiveLocationRepository` (interface + Dio impl), mô hình `LiveMember`, `Meetup`, `Travel`, `SharingState`; ánh xạ lỗi sang `AppFailure`.
+- [x] Task 4.2: Controller Riverpod: bật/dừng, gửi vị trí theo `getPositionStream` (`distanceFilter` 10 m, ≥ 5 giây), hỏi 5 giây, dừng khi app ở nền hoặc màn hình đóng (`WidgetsBindingObserver`); gửi `speedMps`, `headingDeg`.
+- [x] Task 4.3: Nhận biết cờ mới bằng `meetup.id` (lưu cục bộ; bỏ qua cờ của chính mình; lần hỏi đầu chỉ ghi nhận); tính "đã tới", khoảng cách dự phòng, "đang đi/đứng yên", xu hướng.
+- [x] Task 4.4: Xử lý từ chối quyền, dịch vụ vị trí tắt, mất mạng, hết phiên.
+- [x] Task 4.5: Test bằng repository giả; `dart format`, `flutter analyze`, `flutter test`.
 - **Bạn kiểm:** test mobile xanh; (nếu Phase 0 xong) điện thoại thật và web thấy nhau.
 
 ### Phase 5: Mobile — giao diện
 
-- [ ] Task 5.1: Lối vào **Vị trí nhóm** trong hàng lối tắt chi tiết chuyến; ẩn khi cờ tắt.
-- [ ] Task 5.2: Màn bản đồ tái dùng `MapLibrePlacesMap`: chấm thành viên (cùng bảng màu và quy tắc nhận diện với web), ghim cờ, thẻ thông tin, danh sách thành viên.
-- [ ] Task 5.3: Hộp xác nhận chia sẻ, thanh "đang chia sẻ", chạm bản đồ chọn điểm, **Cắm cờ** (chọn phương tiện, xác nhận), **Xóa cờ**, biểu ngữ kèm rung nhẹ; nút phụ **Chỉ đường** mở ứng dụng bản đồ ngoài (có thể bỏ).
-- [ ] Task 5.4: Chuỗi i18n `vi` + `en` (parity), widget test.
+- [x] Task 5.1: Lối vào **Vị trí nhóm** trong hàng lối tắt chi tiết chuyến; ẩn khi cờ tắt.
+- [x] Task 5.2: Màn bản đồ tái dùng `MapLibrePlacesMap`: chấm thành viên (cùng bảng màu và quy tắc nhận diện với web), ghim cờ, thẻ thông tin, danh sách thành viên.
+- [x] Task 5.3: Hộp xác nhận chia sẻ, thanh "đang chia sẻ", chạm bản đồ chọn điểm, **Cắm cờ** (chọn phương tiện, xác nhận), **Xóa cờ**, biểu ngữ kèm rung nhẹ; nút phụ **Chỉ đường** mở ứng dụng bản đồ ngoài (có thể bỏ).
+- [x] Task 5.4: Chuỗi i18n `vi` + `en` (parity), widget test.
 - **Bạn kiểm:** xem trên điện thoại và máy ảo giả vị trí (`adb emu geo fix` hoặc Extended controls), cùng web.
 
 ### Phase 6: Thông báo đẩy (FCM) — làm khi bạn nói rõ, có thể cắt
