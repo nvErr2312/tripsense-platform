@@ -68,3 +68,47 @@ flutter test
 ```
 
 Add UI strings to **both** `app_en.arb` and `app_vi.arb`; never hard-code text.
+
+## Codemagic (CI builds)
+
+`codemagic.yaml` at the repository root defines two workflows. The repo is a monorepo, so each
+script moves into `apps/mobile/tripsense` first. Both run `flutter analyze` and `flutter test`
+before building, and builds are started by hand (Start new build).
+
+| Workflow | Output | Needs |
+| --- | --- | --- |
+| `android-release` | signed `app-prod-release.apk` and `.aab` | an Android keystore in Codemagic |
+| `ios-release` | signed `.ipa` (TestFlight / App Store) | an Apple Developer account and an App Store Connect API key |
+
+### One-time setup in Codemagic
+
+1. Add the repository and choose **Use codemagic.yaml** (the file must be on the branch you build).
+2. **Variable group** `tripsense_mobile` (App > Environment variables):
+   - `MAPVINA_API_KEY` - the map key, marked **Secure**. Without it the map falls back to open tiles.
+   - `TRIPSENSE_API_BASE_URL` - optional, overrides `https://tripsense.duckdns.org`.
+   - `GOOGLE_SERVICES_JSON` / `GOOGLE_SERVICE_INFO_PLIST` - optional, base64 of the Firebase files
+     (analytics only; the app builds and runs without them).
+3. **Android signing**: Team settings > Code signing identities > Android keystores > upload the
+   release keystore (file, keystore password, key alias, key password) and name it
+   `tripsense_release_keystore`.
+4. **iOS** (only for `ios-release`): Team settings > Integrations > App Store Connect > add the API
+   key (`AuthKey_<KEY_ID>.p8`, Key ID and Issuer ID) and name the integration
+   `tripsense_app_store_connect`. The bundle id is `com.tripsense.app`.
+
+Keys, keystores and `.p8` files are never committed: `android/key.properties`, `*.jks` and
+`*.keystore` are git-ignored, and the workflow writes `key.properties` at build time from the
+values Codemagic injects.
+
+A release keystore is created once and kept: an app installed with one key cannot be updated by
+a build signed with another. Back it up outside the repository.
+
+### Build the same APK on your machine
+
+```shell
+flutter build apk --release --flavor prod \
+  --dart-define=TRIPSENSE_API_BASE_URL=https://tripsense.duckdns.org \
+  --dart-define-from-file=dart_defines.local.json
+```
+
+With `android/key.properties` present the APK is signed with the release key; without it Gradle
+falls back to the debug key.
