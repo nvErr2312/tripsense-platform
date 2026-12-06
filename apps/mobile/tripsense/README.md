@@ -91,9 +91,16 @@ before building, and builds are started by hand (Start new build).
 3. **Android signing**: Team settings > Code signing identities > Android keystores > upload the
    release keystore (file, keystore password, key alias, key password) and name it
    `tripsense_release_keystore`.
-4. **iOS** (only for `ios-release`): Team settings > Integrations > App Store Connect > add the API
-   key (`AuthKey_<KEY_ID>.p8`, Key ID and Issuer ID) and name the integration
-   `tripsense_app_store_connect`. The bundle id is `com.tripsense.app`.
+4. **iOS** (only for `ios-release`), signing is automatic:
+   - Team settings > Integrations > App Store Connect: add the API key (`AuthKey_<KEY_ID>.p8`,
+     Key ID and Issuer ID; the key needs the **Admin** or **App Manager** role) and name the
+     integration `tripsense_app_store_connect`.
+   - Create one private key for the distribution certificate and keep it:
+     `ssh-keygen -t rsa -b 2048 -m PEM -f ios_distribution_key -q -N ""`. Paste the whole content of
+     `ios_distribution_key` into the variable `CERTIFICATE_PRIVATE_KEY` (group `tripsense_mobile`,
+     **Secure**). Reuse the same key for every build so Apple does not run out of certificates.
+   - The bundle id is `com.tripsense.app`. The build looks for, or creates, the distribution
+     certificate and the App Store provisioning profile with that key; no file is uploaded by hand.
 
 Keys, keystores and `.p8` files are never committed: `android/key.properties`, `*.jks` and
 `*.keystore` are git-ignored, and the workflow writes `key.properties` at build time from the
