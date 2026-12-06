@@ -3,11 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>TripSense uses your location to show distance and directions to places.</string>
+	<string>TripSense uses your location to show distance and directions to places, and to share your live position with your trip group when you turn sharing on.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>TripSense needs access to your photos to set your avatar and cover.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>TripSense can take a photo for your avatar and cover.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
