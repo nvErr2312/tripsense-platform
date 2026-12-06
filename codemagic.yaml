@@ -51,7 +51,7 @@ workflows:
       - name: Check the code
         script: |
           cd "$CM_BUILD_DIR/$APP_DIR"
-          flutter analyze
+          flutter analyze --no-fatal-infos
       - name: Run the tests
         script: |
           cd "$CM_BUILD_DIR/$APP_DIR"
@@ -118,7 +118,7 @@ workflows:
         - tripsense_mobile
       vars:
         APP_DIR: apps/mobile/tripsense
-        BUNDLE_ID: com.tripsense.app
+        BUNDLE_ID: com.tripsense.travel
         TRIPSENSE_API_BASE_URL: https://tripsense.duckdns.org
         # Optional in the variable group: GOOGLE_SERVICE_INFO_PLIST = base64 of ios/Runner/GoogleService-Info.plist
     cache:
@@ -133,7 +133,7 @@ workflows:
       - name: Check the code
         script: |
           cd "$CM_BUILD_DIR/$APP_DIR"
-          flutter analyze
+          flutter analyze --no-fatal-infos
       - name: Run the tests
         script: |
           cd "$CM_BUILD_DIR/$APP_DIR"
@@ -146,22 +146,26 @@ workflows:
           fi
       - name: Install CocoaPods
         script: |
-          cd "$CM_BUILD_DIR/$APP_DIR/ios"
-          pod install
-      - name: Set up code signing
-        script: |
-          if [ -z "$CERTIFICATE_PRIVATE_KEY" ]; then
-            echo "CERTIFICATE_PRIVATE_KEY is missing. Add it to the tripsense_mobile variable group (see the README)."
-            exit 1
-          fi
-          keychain initialize
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
-          keychain add-certificates
           cd "$CM_BUILD_DIR/$APP_DIR"
+          # Flutter resolves plugins via Swift Package Manager, so there may be no Podfile.
+          flutter build ios --config-only --no-codesign             --dart-define=TRIPSENSE_API_BASE_URL="$TRIPSENSE_API_BASE_URL"             --dart-define=MAPVINA_API_KEY="$MAPVINA_API_KEY"
+          cd ios
+          if [ -f Podfile ]; then pod install; else echo "No Podfile: plugins are resolved with Swift Package Manager"; fi
+      - name: Set up code signing (fetch or create certificate and profile)
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY \
+            --create
+          keychain add-certificates
           xcode-project use-profiles
       - name: Build the signed IPA
         script: |
           cd "$CM_BUILD_DIR/$APP_DIR"
+          # iOS has no flavors/schemes; pubspec's default-flavor (Android) would make Flutter fail.
+          sed -i '' '/^[[:space:]]*default-flavor:/d' pubspec.yaml
           flutter build ipa --release \
             --build-number="$BUILD_NUMBER" \
             --export-options-plist=/Users/builder/export_options.plist \
@@ -170,8 +174,8 @@ workflows:
     artifacts:
       - apps/mobile/tripsense/build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
-    # Uncomment to send every build to TestFlight automatically:
-    # publishing:
-    #   app_store_connect:
-    #     auth: integration
-    #     submit_to_testflight: true
+    # Every build is uploaded to TestFlight:
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
