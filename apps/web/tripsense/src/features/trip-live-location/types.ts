@@ -1,0 +1,71 @@
+/** Group live location (trip-service). Shapes match `data` of the API envelope. */
+
+export type TravelMode = "walk" | "moto" | "car";
+
+export interface LiveMember {
+  userId: string;
+  lat: number;
+  lng: number;
+  accuracyM: number | null;
+  speedMps: number | null;
+  headingDeg: number | null;
+  updatedAt: string;
+  sharingUntil: string;
+  stale: boolean;
+}
+
+export interface LiveMeetup {
+  id: string;
+  lat: number;
+  lng: number;
+  label: string | null;
+  travelMode: TravelMode;
+  setByUserId: string;
+  setAt: string;
+  expiresAt: string;
+}
+
+export interface LiveTravelMember {
+  userId: string;
+  distanceM: number;
+  durationS: number;
+  /** ROUTE = road distance; ESTIMATE = straight line. */
+  source: "ROUTE" | "ESTIMATE";
+}
+
+export interface LiveTravel {
+  mode: TravelMode;
+  computedAt: string;
+  members: LiveTravelMember[];
+}
+
+export interface LiveSnapshot {
+  serverTime: string;
+  members: LiveMember[];
+  self: { sharing: boolean; sharingUntil: string | null };
+  meetup: LiveMeetup | null;
+  travel: LiveTravel | null;
+}
+
+export interface SharingState {
+  sharing: boolean;
+  expiresAt: string;
+  serverTime: string;
+}
+
+export interface PositionPayload {
+  lat: number;
+  lng: number;
+  accuracyM?: number;
+  speedMps?: number;
+  headingDeg?: number;
+}
+
+export interface MeetupPayload {
+  lat: number;
+  lng: number;
+  label?: string;
+  travelMode: TravelMode;
+}
+
+export type SharingDuration = 15 | 30 | 60;

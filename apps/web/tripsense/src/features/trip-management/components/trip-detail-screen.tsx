@@ -23,6 +23,7 @@ import {
   Mic,
   MoreHorizontal,
   Plus,
+  Radio,
   Send,
   Shield,
   Sparkles,
@@ -103,6 +104,12 @@ import {
 import { getDestinationCenter } from "../utils/map";
 
 export { getDestinationCenter };
+
+const LiveLocationDialog = dynamic(
+  () =>
+    import("@/features/trip-live-location").then((mod) => mod.LiveLocationDialog),
+  { ssr: false },
+);
 
 const MapVinaContainer = dynamic(
   () =>
@@ -196,6 +203,7 @@ export function TripDetailScreen({
   const [membersDialogOpen, setMembersDialogOpen] = React.useState(false);
   const [printDialogOpen, setPrintDialogOpen] = React.useState(false);
   const [checklistOpen, setChecklistOpen] = React.useState(false);
+  const [liveLocationOpen, setLiveLocationOpen] = React.useState(false);
   const [safetyOpen, setSafetyOpen] = React.useState(false);
   const [reminderOpen, setReminderOpen] = React.useState(false);
   const [cloning, setCloning] = React.useState(false);
@@ -895,6 +903,14 @@ export function TripDetailScreen({
 
               <DropdownMenuItem
                 className="gap-2.5 rounded-xl px-3 py-2 text-xs font-medium cursor-pointer"
+                onSelect={() => setLiveLocationOpen(true)}
+              >
+                <Radio className="size-4 text-primary" />
+                {t("trip.liveLocation.menu")}
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                className="gap-2.5 rounded-xl px-3 py-2 text-xs font-medium cursor-pointer"
                 onSelect={() => setSafetyOpen(true)}
               >
                 <Shield className="size-4 text-emerald-600" />
@@ -1487,6 +1503,15 @@ export function TripDetailScreen({
         trip={trip}
         itinerary={itinerary}
       />
+
+      {liveLocationOpen && (
+        <LiveLocationDialog
+          open={liveLocationOpen}
+          onOpenChange={setLiveLocationOpen}
+          tripId={trip.id}
+          tripName={title}
+        />
+      )}
 
       <TripChecklistModal
         open={checklistOpen}

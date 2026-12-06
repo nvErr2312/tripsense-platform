@@ -1,6 +1,6 @@
 # Bản đồ nhóm chia sẻ vị trí tạm thời (web + mobile) — Specification & Implementation Plan
 
-`STATUS: APPROVED` (bản 2, 2026-12-06) — **Phase 1 và 2 đã viết xong (đã commit cục bộ, chưa push)**; các phase sau làm khi bạn kiểm xong phase trước.
+`STATUS: APPROVED` (bản 2, 2026-12-06) — **Phase 1–3 đã viết xong (đã commit cục bộ, chưa push); Phase 3 chưa được xem bằng mắt vì cần backend cục bộ**; các phase sau làm khi bạn kiểm xong phase trước.
 
 - **Feature Name**: `group-live-location` (thay thế bản `mobile-group-live-location`, chỉ-mobile)
 - **Owner Service**: `services/trip-service` (sở hữu chuyến đi và thành viên chuyến)
@@ -92,13 +92,13 @@ Mục tiêu demo: một điện thoại (hoặc máy ảo giả vị trí) và m
 
 **Phase 3 — web**
 - [ ] AC-16: Hai trình duyệt (hai tài khoản) cùng chuyến thấy chấm của nhau cập nhật trong tối đa 10 giây.
-- [ ] AC-17: Mỗi thành viên luôn cùng màu trên mọi thiết bị, khác màu nhau (tối đa 12 màu), luôn có chữ cái đầu và nhãn tên (không chỉ dựa vào màu).
+- [x] AC-17: Mỗi thành viên luôn cùng màu trên mọi thiết bị, khác màu nhau (tối đa 12 màu), luôn có chữ cái đầu và nhãn tên (không chỉ dựa vào màu).
 - [ ] AC-18: Chạm/chọn chấm hoặc dòng danh sách dời bản đồ tới người đó ≤ 1 giây và hiện thẻ thông tin; chấm của mình ghi "Bạn".
-- [ ] AC-19: "Đang đi" khi tốc độ ≥ 0,7 m/s, ngược lại "đứng yên"; xu hướng lại gần/xa dần chỉ hiện khi có hai vị trí cách nhau ≥ 10 giây.
-- [ ] AC-20: Cờ mới hiện biểu ngữ ≤ 10 giây cho mọi người khác (không cho người cắm), không báo lại cùng một cờ, xóa cờ không báo.
-- [ ] AC-21: Quãng đường, thời gian, phương tiện hiển thị đúng đơn vị (m dưới 1 km, km một chữ số thập phân); dự phòng ghi "ước tính".
+- [x] AC-19: "Đang đi" khi tốc độ ≥ 0,7 m/s, ngược lại "đứng yên"; xu hướng lại gần/xa dần chỉ hiện khi có hai vị trí cách nhau ≥ 10 giây.
+- [x] AC-20: Cờ mới hiện biểu ngữ ≤ 10 giây cho mọi người khác (không cho người cắm), không báo lại cùng một cờ, xóa cờ không báo.
+- [x] AC-21: Quãng đường, thời gian, phương tiện hiển thị đúng đơn vị (m dưới 1 km, km một chữ số thập phân); dự phòng ghi "ước tính".
 - [ ] AC-22: Trang không gửi vị trí khi chưa bật chia sẻ, khi tab ẩn hoặc khi rời trang; thanh "đang chia sẻ" luôn hiện lúc đang gửi.
-- [ ] AC-23: Từ chối quyền vị trí hoặc trình duyệt không hỗ trợ cho hướng dẫn rõ ràng; **không** hiện lỗi thô của server (chuẩn zero-leak); `npm run i18n:check`, `lint`, `type-check`, `test` đều xanh; hành vi các trang hiện có không đổi.
+- [x] AC-23: Từ chối quyền vị trí hoặc trình duyệt không hỗ trợ cho hướng dẫn rõ ràng; **không** hiện lỗi thô của server (chuẩn zero-leak); `npm run i18n:check`, `lint`, `type-check`, `test` đều xanh; hành vi các trang hiện có không đổi.
 
 **Phase 4–5 — mobile**
 - [ ] AC-24: Các tiêu chí AC-16 đến AC-23 áp dụng tương tự cho app Android (màu cố định cùng bảng màu với web, biểu ngữ, đơn vị, quyền vị trí).
@@ -360,13 +360,13 @@ Nhánh làm việc: `nhiby/feature/group-live-location`, tách từ `origin/dev`
 
 ### Phase 3: Web (`apps/web/tripsense`)
 
-- [ ] Task 3.1: Đọc trước: trang chi tiết chuyến, `mapvina-container`, `apiClient`, hook thành viên chuyến, cơ chế toast và i18n; ghi file nào sẽ sửa.
-- [ ] Task 3.2: Module `features/trip-live-location`: kiểu dữ liệu, API client (`apiClient`), hook react-query hỏi 5 giây (tạm dừng khi tab ẩn), hook gửi vị trí (`watchPosition`, ≥ 5 giây, dừng khi rời trang/tab ẩn).
-- [ ] Task 3.3: Bản đồ MapVina GL: chấm thành viên (màu cố định, chữ cái đầu, nhãn tên, viền đậm cho mình, mũi tên hướng), ghim cờ, thẻ thông tin khi chọn, danh sách thành viên (khoảng cách, trạng thái đi/đứng yên, xu hướng, "đã tới", độ cũ).
-- [ ] Task 3.4: Hộp xác nhận chia sẻ, thanh "đang chia sẻ", chọn điểm trên bản đồ + **Cắm cờ** (chọn phương tiện, xác nhận), **Xóa cờ**, biểu ngữ cờ mới (một lần/cờ, không báo cho người cắm).
-- [ ] Task 3.5: Lối vào ở trang chi tiết chuyến; ẩn khi cờ tắt (`404 FEATURE_DISABLED`).
-- [ ] Task 3.6: i18n `en` + `vi` (giữ parity), thông báo lỗi qua `getSafeErrorMessage`, không `console.log` dữ liệu nhạy cảm.
-- [ ] Task 3.7: Test vitest (hook, tính màu/ khoảng cách/ xu hướng, hộp xác nhận, biểu ngữ), rồi `npm run lint`, `type-check`, `test`, `i18n:check`; xác nhận các test hiện có của web không đổi kết quả.
+- [x] Task 3.1: Đọc trước: trang chi tiết chuyến, `mapvina-container`, `apiClient`, hook thành viên chuyến, cơ chế toast và i18n; ghi file nào sẽ sửa.
+- [x] Task 3.2: Module `features/trip-live-location`: kiểu dữ liệu, API client (`apiClient`), hook react-query hỏi 5 giây (tạm dừng khi tab ẩn), hook gửi vị trí (`watchPosition`, ≥ 5 giây, dừng khi rời trang/tab ẩn).
+- [x] Task 3.3: Bản đồ MapVina GL: chấm thành viên (màu cố định, chữ cái đầu, nhãn tên, viền đậm cho mình, mũi tên hướng), ghim cờ, thẻ thông tin khi chọn, danh sách thành viên (khoảng cách, trạng thái đi/đứng yên, xu hướng, "đã tới", độ cũ).
+- [x] Task 3.4: Hộp xác nhận chia sẻ, thanh "đang chia sẻ", chọn điểm trên bản đồ + **Cắm cờ** (chọn phương tiện, xác nhận), **Xóa cờ**, biểu ngữ cờ mới (một lần/cờ, không báo cho người cắm).
+- [x] Task 3.5: Lối vào ở trang chi tiết chuyến; ẩn khi cờ tắt (`404 FEATURE_DISABLED`).
+- [x] Task 3.6: i18n `en` + `vi` (giữ parity), thông báo lỗi qua `getSafeErrorMessage`, không `console.log` dữ liệu nhạy cảm.
+- [x] Task 3.7: Test vitest (hook, tính màu/ khoảng cách/ xu hướng, hộp xác nhận, biểu ngữ), rồi `npm run lint`, `type-check`, `test`, `i18n:check`; xác nhận các test hiện có của web không đổi kết quả.
 - **Bạn kiểm:** mở web cục bộ bằng hai tài khoản (hai cửa sổ ẩn danh hoặc hai trình duyệt), bật chia sẻ, giả vị trí trong DevTools (Sensors) để chấm di chuyển, cắm cờ, thấy biểu ngữ và quãng đường.
 
 ### Phase 4: Mobile — dữ liệu, quyền, vòng gửi
