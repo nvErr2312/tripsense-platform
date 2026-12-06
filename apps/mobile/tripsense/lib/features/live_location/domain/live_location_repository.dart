@@ -4,6 +4,9 @@ import 'live_location.dart';
 abstract interface class LiveLocationRepository {
   Future<LiveSnapshot> snapshot(String tripId);
 
+  /// The routes of the sharing members to the flag; empty when there is none.
+  Future<LiveRoutes> routes(String tripId);
+
   Future<SharingGrant> startSharing(String tripId, int minutes);
 
   Future<void> stopSharing(String tripId);

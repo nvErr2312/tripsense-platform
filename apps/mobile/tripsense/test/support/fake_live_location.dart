@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:trip/features/live_location/data/position_source.dart';
+import 'package:trip/features/live_location/domain/address_search.dart';
 import 'package:trip/features/live_location/domain/live_location.dart';
 import 'package:trip/features/live_location/domain/live_location_repository.dart';
 
@@ -64,6 +65,11 @@ class FakeLiveLocationRepository implements LiveLocationRepository {
     : data = initial ?? liveSnapshot();
 
   LiveSnapshot data;
+
+  /// What the routes endpoint answers; empty by default.
+  LiveRoutes routesData = const LiveRoutes();
+  Object? routesError;
+  int routesCalls = 0;
   Object? snapshotError;
   Object? sendError;
   int snapshotCalls = 0;
@@ -102,6 +108,14 @@ class FakeLiveLocationRepository implements LiveLocationRepository {
     final error = snapshotError;
     if (error != null) throw error;
     return data;
+  }
+
+  @override
+  Future<LiveRoutes> routes(String tripId) async {
+    routesCalls++;
+    final error = routesError;
+    if (error != null) throw error;
+    return routesData;
   }
 
   @override
@@ -172,5 +186,55 @@ class FakePositionSource implements PositionSource {
   Future<void> emit(double lat, double lng, {double? speed}) async {
     controller.add(PositionReport(lat: lat, lng: lng, speedMps: speed));
     await Future<void>.delayed(Duration.zero);
+  }
+}
+
+/// Answers address searches from a script; records every call.
+class FakeAddressSearchRepository implements AddressSearchRepository {
+  List<AddressSuggestion> suggestions = const [
+    AddressSuggestion(
+      placeId: '1:a',
+      title: '54 Đường Nguyễn Lương Bằng',
+      address: '54 Đường Nguyễn Lương Bằng, Phường Hòa Khánh Bắc, Đà Nẵng',
+    ),
+    AddressSuggestion(
+      placeId: '1:b',
+      title: '56 Đường Nguyễn Lương Bằng',
+      address: '56 Đường Nguyễn Lương Bằng, Phường Hòa Khánh Bắc, Đà Nẵng',
+    ),
+  ];
+  Object? suggestError;
+  Object? resolveError;
+
+  /// When set, a search waits for this before answering (to test late answers).
+  Completer<void>? suggestGate;
+  final queries = <String>[];
+  final resolved = <String>[];
+
+  @override
+  Future<List<AddressSuggestion>> suggest(
+    String query, {
+    ({double lat, double lng})? near,
+  }) async {
+    queries.add(query);
+    await suggestGate?.future;
+    final error = suggestError;
+    if (error != null) throw error;
+    return suggestions;
+  }
+
+  @override
+  Future<ResolvedAddress> resolve(String placeId) async {
+    resolved.add(placeId);
+    final error = resolveError;
+    if (error != null) throw error;
+    final found = suggestions.firstWhere((s) => s.placeId == placeId);
+    return ResolvedAddress(
+      placeId: found.placeId,
+      title: found.title,
+      address: found.address,
+      lat: 16.07358,
+      lng: 108.15013,
+    );
   }
 }

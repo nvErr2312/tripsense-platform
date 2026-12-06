@@ -39,6 +39,25 @@ export interface LiveTravel {
   members: LiveTravelMember[];
 }
 
+/** One member's route to the flag. `path` holds [lng, lat] pairs; null for a straight estimate. */
+export interface LiveRoute {
+  userId: string;
+  source: "ROUTE" | "ESTIMATE";
+  distanceM: number;
+  durationS: number;
+  computedAt: string;
+  originLat: number;
+  originLng: number;
+  path: [number, number][] | null;
+}
+
+export interface LiveRoutes {
+  serverTime: string;
+  meetupId: string | null;
+  mode: TravelMode | null;
+  routes: LiveRoute[];
+}
+
 export interface LiveSnapshot {
   serverTime: string;
   members: LiveMember[];
@@ -69,3 +88,17 @@ export interface MeetupPayload {
 }
 
 export type SharingDuration = 15 | 30 | 60;
+
+/** One result while typing an address; resolve it to get its coordinates. */
+export interface AddressSuggestion {
+  placeId: string;
+  /** Short line: the house number and street, or the name of the place. */
+  title: string;
+  /** The full address, as shown under the title. */
+  address: string;
+}
+
+export interface ResolvedAddress extends AddressSuggestion {
+  lat: number;
+  lng: number;
+}
