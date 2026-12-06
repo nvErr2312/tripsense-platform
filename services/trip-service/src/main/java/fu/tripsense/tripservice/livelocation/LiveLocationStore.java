@@ -2,6 +2,7 @@ package fu.tripsense.tripservice.livelocation;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -32,6 +33,12 @@ public interface LiveLocationStore {
       UUID setByUserId,
       Instant setAt) {}
 
+  /** Road distance and time for one member, as last computed; null values mean not routed. */
+  record EtaMember(UUID userId, Double distanceM, Double durationS) {}
+
+  /** Last route computation for the trip's meetup. */
+  record Eta(UUID meetupId, String mode, Instant computedAt, List<EtaMember> members) {}
+
   void putSession(UUID tripId, UUID userId, Session session, Duration ttl);
 
   Optional<Session> session(UUID tripId, UUID userId);
@@ -56,6 +63,13 @@ public interface LiveLocationStore {
   Optional<Meetup> meetup(UUID tripId);
 
   void deleteMeetup(UUID tripId);
+
+  void putEta(UUID tripId, Eta eta, Duration ttl);
+
+  Optional<Eta> eta(UUID tripId);
+
+  /** True for the one caller allowed to refresh the route data within [window]. */
+  boolean tryAcquireEtaRefresh(UUID tripId, Duration window);
 
   /** True if this ping may proceed; false while the previous one is still inside [window]. */
   boolean tryAcquirePing(UUID tripId, UUID userId, Duration window);

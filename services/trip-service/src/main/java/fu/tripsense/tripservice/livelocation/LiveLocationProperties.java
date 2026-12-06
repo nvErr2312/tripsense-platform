@@ -29,14 +29,29 @@ public class LiveLocationProperties {
 
   public static final int MAX_LABEL_LENGTH = 60;
 
+  /** Route data is reused for this long by everyone watching the same trip. */
+  public static final Duration ETA_FRESH_FOR = Duration.ofSeconds(15);
+
+  /** After a failed refresh the previous route data may still be shown for this long. */
+  public static final Duration ETA_KEEP_FOR = Duration.ofSeconds(60);
+
+  public static final int MAX_ROUTE_SOURCES = 20;
+
   private final boolean enabled;
+  private final boolean routeEtaEnabled;
 
   public LiveLocationProperties(
-      @Value("${tripsense.trip.live-location.enabled:true}") boolean enabled) {
+      @Value("${tripsense.trip.live-location.enabled:true}") boolean enabled,
+      @Value("${tripsense.trip.route-eta.enabled:true}") boolean routeEtaEnabled) {
     this.enabled = enabled;
+    this.routeEtaEnabled = routeEtaEnabled;
   }
 
   public boolean enabled() {
     return enabled;
+  }
+
+  public boolean routeEtaEnabled() {
+    return routeEtaEnabled;
   }
 }

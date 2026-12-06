@@ -56,6 +56,7 @@ class LiveLocationServiceTest {
   private TripMember aliceMember;
   private TripMember bobMember;
   private boolean enabled;
+  private RouteEtaService routeEta;
   private LiveLocationService service;
   private ListAppender<ILoggingEvent> logs;
 
@@ -86,15 +87,16 @@ class LiveLocationServiceTest {
     when(memberRepository.findByTripId(tripId))
         .thenAnswer(call -> new ArrayList<>(List.of(aliceMember, bobMember)));
 
-    LiveLocationProperties properties = new LiveLocationProperties(true) {
+    LiveLocationProperties properties = new LiveLocationProperties(true, true) {
           @Override
           public boolean enabled() {
             return enabled;
           }
         };
+    routeEta = new RouteEtaService(store, new FakeRouteMatrixClient(), new LiveLocationProperties(true, true), clock);
     service =
         new LiveLocationService(
-            store, properties, tripRepository, memberRepository, collaboration, clock);
+            store, properties, tripRepository, memberRepository, collaboration, routeEta, clock);
 
     logs = new ListAppender<>();
     logs.start();
@@ -411,6 +413,24 @@ class LiveLocationServiceTest {
     assertThat(service.snapshot(bob, tripId).members()).isEmpty();
   }
 
+  @Test
+  @DisplayName("the snapshot carries travel data only when there is a flag and someone sharing")
+  void snapshotCarriesTravel() {
+    assertThat(service.snapshot(bob, tripId).travel()).isNull();
+
+    service.setMeetup(bob, tripId, new MeetupRequest(16.0678, 108.2247, "Cho Han", "walk"));
+    assertThat(service.snapshot(bob, tripId).travel()).isNull();
+
+    share(alice, 60);
+    ping(alice, at(16.0614, 108.2272));
+    var travel = service.snapshot(bob, tripId).travel();
+    assertThat(travel).isNotNull();
+    assertThat(travel.mode()).isEqualTo("walk");
+    assertThat(travel.members()).hasSize(1);
+    assertThat(travel.members().get(0).userId()).isEqualTo(alice);
+    assertThat(travel.members().get(0).source()).isEqualTo("ROUTE");
+  }
+
   // ------------------------------------------------------------ resilience
 
   @Test
@@ -420,7 +440,12 @@ class LiveLocationServiceTest {
     when(broken.sharing(any())).thenThrow(new RedisConnectionFailureException("down"));
     LiveLocationService failing =
         new LiveLocationService(
-            broken, new LiveLocationProperties(true), tripRepository, memberRepository, collaboration, clock);
+            broken, new LiveLocationProperties(true, true),
+            tripRepository,
+            memberRepository,
+            collaboration,
+            routeEta,
+            clock);
 
     assertThatThrownBy(() -> failing.snapshot(alice, tripId))
         .isInstanceOfSatisfying(
@@ -451,7 +476,12 @@ class LiveLocationServiceTest {
     when(broken.sharing(any())).thenThrow(new RedisConnectionFailureException("down"));
     LiveLocationService failing =
         new LiveLocationService(
-            broken, new LiveLocationProperties(true), tripRepository, memberRepository, collaboration, clock);
+            broken, new LiveLocationProperties(true, true),
+            tripRepository,
+            memberRepository,
+            collaboration,
+            routeEta,
+            clock);
     try {
       failing.snapshot(bob, tripId);
     } catch (TripServiceException expected) {

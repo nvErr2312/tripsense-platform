@@ -11,6 +11,7 @@ import fu.tripsense.tripservice.livelocation.LiveLocationDtos.PositionRequest;
 import fu.tripsense.tripservice.livelocation.LiveLocationDtos.SelfResponse;
 import fu.tripsense.tripservice.livelocation.LiveLocationDtos.SharingResponse;
 import fu.tripsense.tripservice.livelocation.LiveLocationDtos.SnapshotResponse;
+import fu.tripsense.tripservice.livelocation.LiveLocationDtos.TravelResponse;
 import fu.tripsense.tripservice.livelocation.LiveLocationStore.Meetup;
 import fu.tripsense.tripservice.livelocation.LiveLocationStore.Position;
 import fu.tripsense.tripservice.livelocation.LiveLocationStore.Session;
@@ -48,6 +49,7 @@ public class LiveLocationService {
   private final TripRepository tripRepository;
   private final TripMemberRepository tripMemberRepository;
   private final TripCollaborationService collaborationService;
+  private final RouteEtaService routeEta;
   private final Clock clock;
 
   public LiveLocationService(
@@ -56,12 +58,14 @@ public class LiveLocationService {
       TripRepository tripRepository,
       TripMemberRepository tripMemberRepository,
       TripCollaborationService collaborationService,
+      RouteEtaService routeEta,
       Clock clock) {
     this.store = store;
     this.properties = properties;
     this.tripRepository = tripRepository;
     this.tripMemberRepository = tripMemberRepository;
     this.collaborationService = collaborationService;
+    this.routeEta = routeEta;
     this.clock = clock;
   }
 
@@ -146,8 +150,13 @@ public class LiveLocationService {
           }
           members.sort(Comparator.comparing(m -> m.userId().toString()));
           SelfResponse self = selfState(tripId, userId, currentKeys, now);
-          MeetupResponse meetup = store.meetup(tripId).map(this::toResponse).orElse(null);
-          return new SnapshotResponse(now, members, self, meetup);
+          Optional<Meetup> meetup = store.meetup(tripId);
+          TravelResponse travel =
+              meetup.isPresent() && !members.isEmpty()
+                  ? routeEta.travelFor(tripId, meetup.get(), members)
+                  : null;
+          return new SnapshotResponse(
+              now, members, self, meetup.map(this::toResponse).orElse(null), travel);
         });
   }
 

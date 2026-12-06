@@ -41,9 +41,15 @@ public final class LiveLocationDtos {
 
   public record SelfResponse(boolean sharing, Instant sharingUntil) {}
 
+  /** Distance and time to the meetup; [source] is ROUTE (road) or ESTIMATE (straight line). */
+  public record TravelMember(UUID userId, double distanceM, double durationS, String source) {}
+
+  public record TravelResponse(String mode, Instant computedAt, List<TravelMember> members) {}
+
   public record SnapshotResponse(
       Instant serverTime,
       List<MemberLocationResponse> members,
       SelfResponse self,
-      MeetupResponse meetup) {}
+      MeetupResponse meetup,
+      TravelResponse travel) {}
 }

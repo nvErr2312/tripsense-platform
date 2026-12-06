@@ -128,4 +128,28 @@ class RedisLiveLocationStoreTest {
     verify(redis).delete("trip:" + tripId + ":live:meetup");
     verify(sets).remove("trip:" + tripId + ":live:members", userId.toString());
   }
+
+  @Test
+  @DisplayName("route data and its refresh lock use their own short-lived keys")
+  void etaKeys() {
+    Duration keep = Duration.ofSeconds(60);
+    UUID meetupId = UUID.randomUUID();
+    LiveLocationStore.Eta eta =
+        new LiveLocationStore.Eta(
+            meetupId,
+            "moto",
+            Instant.parse("2026-12-06T10:00:00Z"),
+            java.util.List.of(new LiveLocationStore.EtaMember(userId, 1500.5, 204.9)));
+    org.mockito.ArgumentCaptor<String> json = org.mockito.ArgumentCaptor.forClass(String.class);
+    store.putEta(tripId, eta, keep);
+    verify(values).set(eq("trip:" + tripId + ":live:eta"), json.capture(), eq(keep));
+
+    when(values.get("trip:" + tripId + ":live:eta")).thenReturn(json.getValue());
+    assertThat(store.eta(tripId)).contains(eta);
+
+    Duration window = Duration.ofSeconds(15);
+    when(values.setIfAbsent("trip:" + tripId + ":live:etalock", "1", window)).thenReturn(true, false);
+    assertThat(store.tryAcquireEtaRefresh(tripId, window)).isTrue();
+    assertThat(store.tryAcquireEtaRefresh(tripId, window)).isFalse();
+  }
 }

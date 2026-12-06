@@ -1,6 +1,6 @@
 # Bản đồ nhóm chia sẻ vị trí tạm thời (web + mobile) — Specification & Implementation Plan
 
-`STATUS: APPROVED` (bản 2, 2026-12-06) — **Phase 1 đã viết xong, đang chờ bạn kiểm**; các phase sau làm khi bạn kiểm xong phase trước.
+`STATUS: APPROVED` (bản 2, 2026-12-06) — **Phase 1 và 2 đã viết xong (đã commit cục bộ, chưa push)**; các phase sau làm khi bạn kiểm xong phase trước.
 
 - **Feature Name**: `group-live-location` (thay thế bản `mobile-group-live-location`, chỉ-mobile)
 - **Owner Service**: `services/trip-service` (sở hữu chuyến đi và thành viên chuyến)
@@ -84,11 +84,11 @@ Mục tiêu demo: một điện thoại (hoặc máy ảo giả vị trí) và m
 - [x] AC-10: **Toàn bộ test hiện có của `trip-service` vẫn xanh**, không file hiện có nào ngoài `TripCollaborationServiceImpl` bị sửa.
 
 **Phase 2 — đường đi thật**
-- [ ] AC-11: Mỗi thành viên đang chia sẻ có `distanceM`, `durationS` theo đường thật cho đúng phương tiện của cờ; điểm không tính được dùng `ESTIMATE` (đường chim bay).
-- [ ] AC-12: Đổi phương tiện làm số liệu cả nhóm tính lại trong tối đa 20 giây.
-- [ ] AC-13: Mỗi chuyến gọi MapVina không quá 4 lần/phút bất kể số người xem; MapVina lỗi hoặc chậm thì `GET` vẫn trả bình thường.
-- [ ] AC-14: Lời gọi MapVina chỉ chứa tọa độ, không mã người dùng, tên hay mã chuyến.
-- [ ] AC-15: Toàn bộ test hiện có của `place-service` vẫn xanh; không đổi endpoint hay hành vi tìm kiếm hiện có.
+- [x] AC-11: Mỗi thành viên đang chia sẻ có `distanceM`, `durationS` theo đường thật cho đúng phương tiện của cờ; điểm không tính được dùng `ESTIMATE` (đường chim bay).
+- [x] AC-12: Đổi phương tiện làm số liệu cả nhóm tính lại trong tối đa 20 giây.
+- [x] AC-13: Mỗi chuyến gọi MapVina không quá 4 lần/phút bất kể số người xem; MapVina lỗi hoặc chậm thì `GET` vẫn trả bình thường.
+- [x] AC-14: Lời gọi MapVina chỉ chứa tọa độ, không mã người dùng, tên hay mã chuyến.
+- [x] AC-15: Toàn bộ test hiện có của `place-service` vẫn xanh; không đổi endpoint hay hành vi tìm kiếm hiện có.
 
 **Phase 3 — web**
 - [ ] AC-16: Hai trình duyệt (hai tài khoản) cùng chuyến thấy chấm của nhau cập nhật trong tối đa 10 giây.
@@ -352,10 +352,10 @@ Nhánh làm việc: `nhiby/feature/group-live-location`, tách từ `origin/dev`
 
 ### Phase 2: Đường đi thật (`place-service` + `trip-service`)
 
-- [ ] Task 2.1 (`place-service`): endpoint nội bộ ma trận quãng đường/thời gian bọc MapVina Distance Matrix, dùng bộ gọi MapVina và kho khóa `MAPVINA` có sẵn; giới hạn 20 nguồn; xác thực nội bộ theo mẫu có sẵn; test bằng MapVina giả (kể cả giá trị `null`).
-- [ ] Task 2.2 (`trip-service`): bộ tổng hợp `travel` qua `PlaceClient`: đệm Redis 15 giây, khóa chống gọi dồn, hạn chờ 3 giây, bản dự phòng 60 giây, cờ `tripsense.trip.route-eta.enabled`, `ESTIMATE` bằng haversine.
-- [ ] Task 2.3: Test (trúng/lỡ đệm, MapVina lỗi/chậm, đổi phương tiện, không gửi mã người dùng); chạy toàn bộ test hiện có của `place-service` (AC-15) và `trip-service`.
-- [ ] Task 2.4: Một lần gọi MapVina thật bằng khóa của bạn qua backend cục bộ để xác nhận số liệu.
+- [x] Task 2.1 (`place-service`): endpoint nội bộ ma trận quãng đường/thời gian bọc MapVina Distance Matrix, dùng bộ gọi MapVina và kho khóa `MAPVINA` có sẵn; giới hạn 20 nguồn; xác thực nội bộ theo mẫu có sẵn; test bằng MapVina giả (kể cả giá trị `null`).
+- [x] Task 2.2 (`trip-service`): bộ tổng hợp `travel` qua `PlaceClient`: đệm Redis 15 giây, khóa chống gọi dồn, hạn chờ 3 giây, bản dự phòng 60 giây, cờ `tripsense.trip.route-eta.enabled`, `ESTIMATE` bằng haversine.
+- [x] Task 2.3: Test (trúng/lỡ đệm, MapVina lỗi/chậm, đổi phương tiện, không gửi mã người dùng); chạy toàn bộ test hiện có của `place-service` (AC-15) và `trip-service`.
+- [ ] Task 2.4: Một lần gọi MapVina thật qua backend cục bộ (cần Phase 0). Đã xác nhận định dạng bằng `curl` trực tiếp tới MapVina; chưa chạy qua `place-service` thật.
 - **Bạn kiểm:** báo cáo test, ví dụ phản hồi `travel` với `ROUTE` và `ESTIMATE`.
 
 ### Phase 3: Web (`apps/web/tripsense`)

@@ -112,6 +112,26 @@ class InMemoryLiveLocationStore implements LiveLocationStore {
   }
 
   @Override
+  public void putEta(UUID tripId, Eta eta, Duration ttl) {
+    put("e:" + tripId, eta, ttl);
+  }
+
+  @Override
+  public Optional<Eta> eta(UUID tripId) {
+    return get("e:" + tripId);
+  }
+
+  @Override
+  public boolean tryAcquireEtaRefresh(UUID tripId, Duration window) {
+    String key = "el:" + tripId;
+    if (get(key).isPresent()) {
+      return false;
+    }
+    put(key, "1", window);
+    return true;
+  }
+
+  @Override
   public boolean tryAcquirePing(UUID tripId, UUID userId, Duration window) {
     String key = "r:" + tripId + userId;
     if (get(key).isPresent()) {

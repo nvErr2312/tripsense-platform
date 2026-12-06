@@ -38,6 +38,14 @@ public class RedisLiveLocationStore implements LiveLocationStore {
     return "trip:" + tripId + ":live:meetup";
   }
 
+  static String etaKey(UUID tripId) {
+    return "trip:" + tripId + ":live:eta";
+  }
+
+  static String etaLockKey(UUID tripId) {
+    return "trip:" + tripId + ":live:etalock";
+  }
+
   static String rateKey(UUID tripId, UUID userId) {
     return "trip:" + tripId + ":live:rl:" + userId;
   }
@@ -114,6 +122,22 @@ public class RedisLiveLocationStore implements LiveLocationStore {
   @Override
   public void deleteMeetup(UUID tripId) {
     redis.delete(meetupKey(tripId));
+  }
+
+  @Override
+  public void putEta(UUID tripId, Eta eta, Duration ttl) {
+    write(etaKey(tripId), eta, ttl);
+  }
+
+  @Override
+  public Optional<Eta> eta(UUID tripId) {
+    return read(etaKey(tripId), Eta.class);
+  }
+
+  @Override
+  public boolean tryAcquireEtaRefresh(UUID tripId, Duration window) {
+    Boolean acquired = redis.opsForValue().setIfAbsent(etaLockKey(tripId), "1", window);
+    return Boolean.TRUE.equals(acquired);
   }
 
   @Override

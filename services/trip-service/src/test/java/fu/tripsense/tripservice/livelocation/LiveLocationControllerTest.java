@@ -96,7 +96,7 @@ class LiveLocationControllerTest {
     MeetupResponse meetup =
         new MeetupResponse(UUID.randomUUID(), 16.06, 108.21, "Cong", "moto", userId, now, now.plusSeconds(7200));
     when(service.snapshot(userId, tripId))
-        .thenReturn(new SnapshotResponse(now, List.of(), new SelfResponse(false, null), meetup));
+        .thenReturn(new SnapshotResponse(now, List.of(), new SelfResponse(false, null), meetup, null));
 
     mockMvc
         .perform(get(base))
