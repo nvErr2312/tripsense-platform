@@ -204,6 +204,10 @@ public class RestaurantService {
     String address = (String) snapshot.getOrDefault("address", "");
     String destination = (String) snapshot.getOrDefault("destination", "");
     String openingHours = (String) snapshot.getOrDefault("openingHours", "");
+    String placeId =
+        snapshot.get("placeId") instanceof String rawPlaceId && !rawPlaceId.isBlank()
+            ? rawPlaceId.trim()
+            : null;
 
     List<String> cuisineTags = new ArrayList<>();
     Object tagsObj = snapshot.get("cuisineTags");
@@ -239,6 +243,7 @@ public class RestaurantService {
         .address(address)
         .destination(destination)
         .openingHours(openingHours)
+        .placeId(placeId)
         .cuisineTags(cuisineTags)
         .menu(menu)
         .publicEmail(publicEmail)

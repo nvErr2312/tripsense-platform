@@ -5,4 +5,5 @@ export * from "./use-itinerary-place-photos";
 export * from "./use-trip-bookings";
 export * from "./use-trip-cover-photos";
 export * from "./use-trip-item-engagement";
+export * from "./use-trip-partner-recommendations";
 export * from "./use-trip-place-detail";

@@ -11,6 +11,7 @@ import type { ItineraryResponse, TripResponse } from "@/features/trip-management
 
 const mockGetItinerary = vi.fn();
 const mockGetBookableTripStays = vi.fn();
+const mockGetTripPartnerRecommendations = vi.fn();
 const mockGetTripItineraryEngagement = vi.fn();
 const mockReorderItineraryItems = vi.fn();
 const mockUpdateItineraryItem = vi.fn();
@@ -41,6 +42,8 @@ vi.mock("@/features/trip-management/services/collaboration-events", () => ({
 vi.mock("@/features/trip-management/services/trip-management-api", () => ({
   getItinerary: (...args: unknown[]) => mockGetItinerary(...args),
   getBookableTripStays: (...args: unknown[]) => mockGetBookableTripStays(...args),
+  getTripPartnerRecommendations: (...args: unknown[]) =>
+    mockGetTripPartnerRecommendations(...args),
   getTripItineraryEngagement: (...args: unknown[]) =>
     mockGetTripItineraryEngagement(...args),
   updateTrip: vi.fn(),
@@ -181,6 +184,16 @@ describe("TripDetailPanel canonical photo resolution", () => {
     mockHotelApi.mockResolvedValue([]);
     mockGetMyRestaurantReservations.mockResolvedValue([]);
     mockGetMyRentalBookings.mockResolvedValue([]);
+    mockGetTripPartnerRecommendations.mockResolvedValue({
+      tripId: "trip-1",
+      destination: "Đà Nẵng",
+      nightsCount: 2,
+      rentalDaysCount: 3,
+      hotels: [],
+      rentals: [],
+      restaurants: [],
+      bookableRestaurantsByItemId: {},
+    });
     mockDeleteTrip.mockResolvedValue(undefined);
   });
 

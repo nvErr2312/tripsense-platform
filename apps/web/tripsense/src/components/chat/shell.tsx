@@ -1625,6 +1625,7 @@ export function ChatShell() {
             activeTrip={
               activeTrip ? { id: activeTrip.id, name: activeTrip.name } : null
             }
+            tripPreferences={tripPreferences}
             messages={messages}
             setMessages={setMessages}
             regenerate={regenerate}

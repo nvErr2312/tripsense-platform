@@ -4,6 +4,7 @@ import fu.tripsense.tripservice.dto.request.*;
 import fu.tripsense.tripservice.dto.response.*;
 import fu.tripsense.tripservice.enums.TripStatus;
 import fu.tripsense.tripservice.hotel.BookableTripStayService;
+import fu.tripsense.tripservice.partner.service.TripPartnerRecommendationService;
 import fu.tripsense.tripservice.security.CurrentUserProvider;
 import fu.tripsense.tripservice.service.CommunityTripImportService;
 import fu.tripsense.tripservice.service.ItineraryBatchService;
@@ -29,6 +30,7 @@ public class TripController {
   private final TripCollaborationService tripCollaborationService;
   private final CommunityTripImportService communityTripImportService;
   private final BookableTripStayService bookableTripStayService;
+  private final TripPartnerRecommendationService tripPartnerRecommendationService;
 
   @PostMapping("/imports/community-shares/{postId}")
   public ResponseEntity<ApiResponse<ImportedTripResponse>> importCommunityShare(
@@ -114,6 +116,17 @@ public class TripController {
   public ApiResponse<BookableTripStaysResponse> getBookableStays(@PathVariable UUID tripId) {
     return ApiResponse.success(
         bookableTripStayService.getBookableStaysForTrip(currentUserProvider.userId(), tripId));
+  }
+
+  @GetMapping("/{tripId}/partner-recommendations")
+  public ApiResponse<TripPartnerRecommendationsResponse> getPartnerRecommendations(
+      @PathVariable UUID tripId,
+      @RequestParam(defaultValue = "4") int maxHotels,
+      @RequestParam(defaultValue = "4") int maxRentals,
+      @RequestParam(defaultValue = "4") int maxRestaurants) {
+    return ApiResponse.success(
+        tripPartnerRecommendationService.getRecommendationsForTrip(
+            currentUserProvider.userId(), tripId, maxHotels, maxRentals, maxRestaurants));
   }
 
   @GetMapping("/{tripId}/itinerary/days/{dayId}")

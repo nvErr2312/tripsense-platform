@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useTranslation } from "@/i18n";
 import { Greeting } from "./greeting";
 import { PreviewMessage, ThinkingMessage } from "./message";
+import type { TripPreferences } from "./modals/trip-preferences-types";
 import type {
   OpenPlaceDetailTarget,
   PlaceMentionTarget,
@@ -18,6 +19,7 @@ import { PlaceDetailActionProvider } from "./place-detail-action-context";
 type MessagesProps = {
   chatId?: string;
   activeTrip?: { id: string; name: string } | null;
+  tripPreferences?: TripPreferences;
   status: UseChatHelpers<ChatMessage>["status"];
   messages: ChatMessage[];
   setMessages?: (messages: ChatMessage[] | ((messages: ChatMessage[]) => ChatMessage[])) => void;
@@ -33,6 +35,7 @@ type MessagesProps = {
 export function Messages({
   chatId,
   activeTrip,
+  tripPreferences,
   status,
   messages,
   setMessages,
@@ -100,6 +103,7 @@ export function Messages({
           {messages.map((message, index) => (
             <PreviewMessage
               activeTrip={activeTrip}
+              tripPreferences={tripPreferences}
               chatId={chatId}
               isLoading={
                 (status === "streaming" || status === "submitted") &&
