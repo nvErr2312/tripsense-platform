@@ -42,6 +42,11 @@ import {
   useItineraryPlacePhotos,
 } from "@/features/trip-management/hooks/use-itinerary-place-photos";
 import { useTripBookings } from "@/features/trip-management/hooks/use-trip-bookings";
+import { useTripPartnerRecommendations } from "@/features/trip-management/hooks/use-trip-partner-recommendations";
+import type {
+  PublicHotelListingDto,
+  PublicRestaurantListingDto,
+} from "@/features/partner/types";
 import { fetchTripAiChatsQueryFn } from "@/hooks/use-ai-chats";
 import {
   createItineraryItem,
@@ -216,7 +221,195 @@ export function TripDetailPanel({
     loading: loadingBookings,
     error: bookingsError,
     refetch: refetchBookings,
-  } = useTripBookings(trip, activeTab === "bookings");
+  } = useTripBookings(
+    trip,
+    activeTab === "bookings" || activeTab === "itinerary",
+  );
+
+  const {
+    hotels: partnerHotels,
+    rentals: partnerRentals,
+    restaurants: partnerRestaurants,
+    bookableRestaurantsByItemId,
+    hotelPhotoUrls: partnerHotelPhotoUrls,
+    nightsCount: partnerNightsCount,
+    rentalDaysCount: partnerRentalDaysCount,
+  } = useTripPartnerRecommendations({
+    tripId: trip.id,
+    revision: itinerary?.revision ?? null,
+    enabled:
+      activeTab === "itinerary" ||
+      activeTab === "bookings" ||
+      activeTab === "ideas",
+  });
+
+  const hasHotelBooking = React.useMemo(
+    () =>
+      tripBookings.some(
+        (b) =>
+          b.vertical === "HOTEL" &&
+          !["CANCELLED", "REJECTED", "EXPIRED"].includes(
+            (b.status || "").toUpperCase(),
+          ),
+      ),
+    [tripBookings],
+  );
+
+  const hasRentalBooking = React.useMemo(
+    () =>
+      tripBookings.some(
+        (b) =>
+          b.vertical === "RENTAL" &&
+          !["CANCELLED", "REJECTED", "EXPIRED"].includes(
+            (b.status || "").toUpperCase(),
+          ),
+      ),
+    [tripBookings],
+  );
+
+  const handleSwapHotelItem = async (
+    _day: ItineraryDayResponse,
+    item: ItineraryItemResponse,
+    hotel: PublicHotelListingDto,
+  ) => {
+    setIsMutating(true);
+    try {
+      const placeId = hotel.placeId && isUuid(hotel.placeId) ? hotel.placeId : null;
+      await updateItineraryItem(trip.id, item.id, {
+        placeId,
+        placeRef: hotel.placeId || hotel.id,
+        type: "HOTEL",
+        title: hotel.displayName,
+        notes: hotel.address || undefined,
+        version: item.version,
+        expectedTripRevision: itinerary?.revision,
+      });
+      await refreshCollaborativeItinerary();
+      notifyItineraryChanged();
+      toast.success(
+        t("trip.partnerRecs.staySwappedSuccess", { name: hotel.displayName }),
+      );
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        await refreshCollaborativeItinerary();
+      }
+      toast.error(getSafeErrorMessage(err));
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  const handleAddPartnerHotelToDay = async (
+    day: ItineraryDayResponse,
+    hotel: PublicHotelListingDto,
+  ) => {
+    setIsMutating(true);
+    try {
+      const placeId = hotel.placeId && isUuid(hotel.placeId) ? hotel.placeId : null;
+      await createItineraryItem(trip.id, day.id, {
+        placeId,
+        placeRef: hotel.placeId || hotel.id,
+        type: "HOTEL",
+        title: hotel.displayName,
+        startTime: "14:00",
+        endTime: "15:00",
+        durationMinutes: 60,
+        notes: hotel.address || undefined,
+        expectedTripRevision: itinerary?.revision,
+      });
+      await refreshCollaborativeItinerary();
+      notifyItineraryChanged();
+      toast.success(
+        t("trip.partnerRecs.stayAddedSuccess", {
+          name: hotel.displayName,
+          day: day.dayNumber,
+        }),
+      );
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        await refreshCollaborativeItinerary();
+      }
+      toast.error(getSafeErrorMessage(err));
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  const handleSwapRestaurantItem = async (
+    _day: ItineraryDayResponse,
+    item: ItineraryItemResponse,
+    restaurant: PublicRestaurantListingDto,
+  ) => {
+    setIsMutating(true);
+    try {
+      const placeId =
+        restaurant.placeId && isUuid(restaurant.placeId)
+          ? restaurant.placeId
+          : null;
+      await updateItineraryItem(trip.id, item.id, {
+        placeId,
+        placeRef: restaurant.placeId || restaurant.id,
+        type: "MEAL",
+        title: restaurant.displayName,
+        notes: restaurant.address || undefined,
+        version: item.version,
+        expectedTripRevision: itinerary?.revision,
+      });
+      await refreshCollaborativeItinerary();
+      notifyItineraryChanged();
+      toast.success(
+        t("trip.partnerRecs.restaurantSwappedSuccess", {
+          name: restaurant.displayName,
+        }),
+      );
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        await refreshCollaborativeItinerary();
+      }
+      toast.error(getSafeErrorMessage(err));
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  const handleAddPartnerRestaurantToDay = async (
+    day: ItineraryDayResponse,
+    restaurant: PublicRestaurantListingDto,
+  ) => {
+    setIsMutating(true);
+    try {
+      const placeId =
+        restaurant.placeId && isUuid(restaurant.placeId)
+          ? restaurant.placeId
+          : null;
+      await createItineraryItem(trip.id, day.id, {
+        placeId,
+        placeRef: restaurant.placeId || restaurant.id,
+        type: "MEAL",
+        title: restaurant.displayName,
+        startTime: "19:00",
+        endTime: "20:30",
+        durationMinutes: 90,
+        notes: restaurant.address || undefined,
+        expectedTripRevision: itinerary?.revision,
+      });
+      await refreshCollaborativeItinerary();
+      notifyItineraryChanged();
+      toast.success(
+        t("trip.partnerRecs.restaurantAddedSuccess", {
+          name: restaurant.displayName,
+          day: day.dayNumber,
+        }),
+      );
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        await refreshCollaborativeItinerary();
+      }
+      toast.error(getSafeErrorMessage(err));
+    } finally {
+      setIsMutating(false);
+    }
+  };
 
   // Live Trip Ideas saved from AI Chat carousels or Explore
   const {
@@ -1080,6 +1273,19 @@ export function TripDetailPanel({
                   dayThemes={dayThemes}
                   knownPlacePhotos={knownPlacePhotos}
                   photoUrls={resolvedPhotoUrls}
+                  bookableRestaurantsByItemId={bookableRestaurantsByItemId}
+                  partnerHotels={partnerHotels}
+                  partnerRentals={partnerRentals}
+                  partnerRestaurants={partnerRestaurants}
+                  partnerHotelPhotoUrls={partnerHotelPhotoUrls}
+                  partnerNightsCount={partnerNightsCount}
+                  partnerRentalDaysCount={partnerRentalDaysCount}
+                  hasHotelBooking={hasHotelBooking}
+                  hasRentalBooking={hasRentalBooking}
+                  onSwapHotelItem={handleSwapHotelItem}
+                  onAddHotelToDay={handleAddPartnerHotelToDay}
+                  onSwapRestaurantItem={handleSwapRestaurantItem}
+                  onAddRestaurantToDay={handleAddPartnerRestaurantToDay}
                   showIdeasSection={true}
                   showInspirationBanner={true}
                   ideas={tripIdeas}
@@ -1119,12 +1325,21 @@ export function TripDetailPanel({
 
               {activeTab === "ideas" && (
                 <TripIdeasPanel
+                  trip={trip}
                   ideas={tripIdeas}
                   ideaPhotoUrls={ideaPhotoUrls}
                   days={itinerary?.days ?? []}
                   submitting={isMutating}
                   canEdit={itinerary?.capabilities?.canEdit !== false}
+                  partnerHotels={partnerHotels}
+                  partnerRentals={partnerRentals}
+                  partnerRestaurants={partnerRestaurants}
+                  partnerHotelPhotoUrls={partnerHotelPhotoUrls}
+                  nightsCount={partnerNightsCount}
+                  rentalDaysCount={partnerRentalDaysCount}
                   onPromoteIdeaToDay={handlePromoteIdeaToDay}
+                  onAddPartnerHotelToDay={handleAddPartnerHotelToDay}
+                  onAddPartnerRestaurantToDay={handleAddPartnerRestaurantToDay}
                   onRemoveIdea={handleRemoveIdea}
                   onOpenIdeaDetail={onOpenIdeaDetail}
                 />
@@ -1132,11 +1347,18 @@ export function TripDetailPanel({
 
               {activeTab === "bookings" && (
                 <TripBookingsPanel
+                  trip={trip}
                   tripBookings={tripBookings}
                   otherBookingsCount={otherBookings.length}
                   loading={loadingBookings}
                   error={bookingsError}
                   onRetry={refetchBookings}
+                  partnerHotels={partnerHotels}
+                  partnerRentals={partnerRentals}
+                  partnerRestaurants={partnerRestaurants}
+                  partnerHotelPhotoUrls={partnerHotelPhotoUrls}
+                  nightsCount={partnerNightsCount}
+                  rentalDaysCount={partnerRentalDaysCount}
                 />
               )}
 

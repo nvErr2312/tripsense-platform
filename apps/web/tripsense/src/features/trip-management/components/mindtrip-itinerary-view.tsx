@@ -5,6 +5,8 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  BedDouble,
+  Car,
   ChevronDown,
   Clock,
   Coffee,
@@ -44,6 +46,9 @@ import type {
   ItineraryItemEngagementSummary,
   ItineraryItemResponse,
   ItineraryResponse,
+  PartnerHotelRecommendationDto,
+  PartnerRentalRecommendationDto,
+  PartnerRestaurantRecommendationDto,
   TripResponse,
 } from "../types";
 import type { TripPlace } from "@/features/place-actions/types";
@@ -62,7 +67,21 @@ import { useBookableTripStays } from "../hooks/use-bookable-trip-stays";
 import { useTripItemEngagement } from "../hooks/use-trip-item-engagement";
 import { ItineraryItemEngagement } from "./itinerary-item-engagement";
 import { HotelReservationDialog } from "@/features/partner/components/hotel-reservation-dialog";
-import type { PublicHotelListingDto } from "@/features/partner/types";
+import { RentalReservationDialog } from "@/features/partner/components/rental-reservation-dialog";
+import { RestaurantReservationDialog } from "@/features/partner/components/restaurant-reservation-dialog";
+import type {
+  PublicHotelListingDto,
+  PublicRentalListingDto,
+  PublicRestaurantListingDto,
+  RentalItemDto,
+} from "@/features/partner/types";
+import { trackEvent } from "@/lib/analytics";
+import {
+  PartnerHotelAlternativesDialog,
+  PartnerRentalPickerDialog,
+  PartnerRestaurantPickerDialog,
+  formatVndPrice,
+} from "./partner-recommendations";
 
 export interface UpdateItemTimePayload {
   startTime: string | null;
@@ -80,6 +99,33 @@ export interface MindtripItineraryViewProps {
   knownPlacePhotos?: Record<string, string>;
   photoUrls?: Record<string, string>;
   bookableHotelsByItemId?: Record<string, PublicHotelListingDto>;
+  bookableRestaurantsByItemId?: Record<string, PublicRestaurantListingDto>;
+  partnerHotels?: PartnerHotelRecommendationDto[];
+  partnerRentals?: PartnerRentalRecommendationDto[];
+  partnerRestaurants?: PartnerRestaurantRecommendationDto[];
+  partnerHotelPhotoUrls?: Record<string, string>;
+  partnerNightsCount?: number;
+  partnerRentalDaysCount?: number;
+  hasHotelBooking?: boolean;
+  hasRentalBooking?: boolean;
+  onSwapHotelItem?: (
+    day: ItineraryDayResponse,
+    item: ItineraryItemResponse,
+    hotel: PublicHotelListingDto,
+  ) => Promise<void> | void;
+  onAddHotelToDay?: (
+    day: ItineraryDayResponse,
+    hotel: PublicHotelListingDto,
+  ) => Promise<void> | void;
+  onSwapRestaurantItem?: (
+    day: ItineraryDayResponse,
+    item: ItineraryItemResponse,
+    restaurant: PublicRestaurantListingDto,
+  ) => Promise<void> | void;
+  onAddRestaurantToDay?: (
+    day: ItineraryDayResponse,
+    restaurant: PublicRestaurantListingDto,
+  ) => Promise<void> | void;
   initialEngagement?: Record<string, ItineraryItemEngagementSummary>;
   selectedItemId?: string | null;
   showIdeasSection?: boolean;
@@ -486,6 +532,47 @@ function InlineTimeEditorPopover({
   );
 }
 
+function isAccommodationItineraryItem(item: ItineraryItemResponse): boolean {
+  if (item.type === "HOTEL") return true;
+  const text = `${item.title || ""} ${item.placeNameSnapshot || ""}`
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
+  return /\b(hotel|khach san|resort|homestay|hostel|villa|lodging)\b/.test(text);
+}
+
+function isDiningItineraryItem(item: ItineraryItemResponse): boolean {
+  if (item.type === "MEAL") return true;
+  if (isAccommodationItineraryItem(item)) return false;
+  const text = `${item.title || ""} ${item.placeNameSnapshot || ""}`
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
+  return /\b(nha hang|quan an|restaurant|bistro|eatery|dining|hai san|seafood|bbq|lau|nuong|bun|pho|mi quang|banh xeo|com nieu|am thuc)\b/.test(
+    text,
+  );
+}
+
+function readSessionDismissed(key: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage?.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeSessionDismissed(key: string) {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage?.setItem(key, "1");
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function MindtripItineraryView({
   trip,
   itinerary,
@@ -496,6 +583,19 @@ export function MindtripItineraryView({
   knownPlacePhotos,
   photoUrls: externalPhotoUrls,
   bookableHotelsByItemId: externalBookableHotels,
+  bookableRestaurantsByItemId: externalBookableRestaurants,
+  partnerHotels = [],
+  partnerRentals = [],
+  partnerRestaurants = [],
+  partnerHotelPhotoUrls = {},
+  partnerNightsCount,
+  partnerRentalDaysCount,
+  hasHotelBooking = false,
+  hasRentalBooking = false,
+  onSwapHotelItem,
+  onAddHotelToDay,
+  onSwapRestaurantItem,
+  onAddRestaurantToDay,
   initialEngagement,
   selectedItemId,
   showIdeasSection = true,
@@ -578,7 +678,208 @@ export function MindtripItineraryView({
     hotel: PublicHotelListingDto;
     checkIn?: string;
     checkOut?: string;
+    surface?: string;
   } | null>(null);
+
+  const [rentalBookingState, setRentalBookingState] = React.useState<{
+    rental: PublicRentalListingDto;
+    item: RentalItemDto;
+    surface?: string;
+  } | null>(null);
+
+  const [restaurantBookingState, setRestaurantBookingState] = React.useState<{
+    restaurant: PublicRestaurantListingDto;
+    defaultDate?: string | null;
+    defaultTime?: string | null;
+    surface?: string;
+  } | null>(null);
+
+  const [hotelAltContext, setHotelAltContext] = React.useState<{
+    day: ItineraryDayResponse;
+    item?: ItineraryItemResponse;
+  } | null>(null);
+  const [swappingHotelId, setSwappingHotelId] = React.useState<string | null>(
+    null,
+  );
+  const [restaurantPickerContext, setRestaurantPickerContext] = React.useState<{
+    day: ItineraryDayResponse;
+    item?: ItineraryItemResponse;
+  } | null>(null);
+  const [swappingRestaurantId, setSwappingRestaurantId] = React.useState<
+    string | null
+  >(null);
+  const [rentalPickerOpen, setRentalPickerOpen] = React.useState(false);
+
+  const mobilityDismissKey = `tripsense:dismiss-mobility:${trip.id}`;
+  const stayHintDismissKey = `tripsense:dismiss-stay-hint:${trip.id}`;
+  const [dismissedTripId, setDismissedTripId] = React.useState(trip.id);
+  const [mobilityDismissed, setMobilityDismissed] = React.useState(() =>
+    readSessionDismissed(mobilityDismissKey),
+  );
+  const [stayHintDismissed, setStayHintDismissed] = React.useState(() =>
+    readSessionDismissed(stayHintDismissKey),
+  );
+
+  if (dismissedTripId !== trip.id) {
+    setDismissedTripId(trip.id);
+    setMobilityDismissed(readSessionDismissed(mobilityDismissKey));
+    setStayHintDismissed(readSessionDismissed(stayHintDismissKey));
+  }
+
+  const effectiveNightsCount = React.useMemo(
+    () =>
+      partnerNightsCount && partnerNightsCount > 0
+        ? partnerNightsCount
+        : Math.max(1, (itinerary?.days?.length || countTripDays(trip)) - 1),
+    [partnerNightsCount, itinerary?.days?.length, trip],
+  );
+  const effectiveRentalDaysCount = React.useMemo(
+    () =>
+      partnerRentalDaysCount && partnerRentalDaysCount > 0
+        ? partnerRentalDaysCount
+        : Math.max(1, itinerary?.days?.length || countTripDays(trip)),
+    [partnerRentalDaysCount, itinerary?.days?.length, trip],
+  );
+
+  const lowestHotelPrice = React.useMemo(() => {
+    const prices = partnerHotels
+      .map((h) => h.hotel.minPricePerNight)
+      .filter((p): p is number => typeof p === "number" && p > 0);
+    return prices.length > 0 ? Math.min(...prices) : null;
+  }, [partnerHotels]);
+
+  const lowestRentalPrice = React.useMemo(() => {
+    const prices = partnerRentals
+      .map((r) => r.featuredItem?.pricePerDay ?? r.rental.minPricePerDay)
+      .filter((p): p is number => typeof p === "number" && p > 0);
+    return prices.length > 0 ? Math.min(...prices) : null;
+  }, [partnerRentals]);
+
+  const hasAnyAccommodationItem = React.useMemo(
+    () =>
+      Boolean(
+        itinerary?.days?.some((d) =>
+          (d.items ?? []).some(isAccommodationItineraryItem),
+        ),
+      ),
+    [itinerary?.days],
+  );
+
+  const totalRouteKm = React.useMemo(() => {
+    let totalKm = 0;
+    for (const day of itinerary?.days ?? []) {
+      const items = day.items ?? [];
+      for (let i = 0; i < items.length - 1; i++) {
+        const a = items[i];
+        const b = items[i + 1];
+        if (
+          a.latSnapshot != null &&
+          a.lngSnapshot != null &&
+          b.latSnapshot != null &&
+          b.lngSnapshot != null
+        ) {
+          const R = 6371;
+          const dLat = ((b.latSnapshot - a.latSnapshot) * Math.PI) / 180;
+          const dLon = ((b.lngSnapshot - a.lngSnapshot) * Math.PI) / 180;
+          const lat1 = (a.latSnapshot * Math.PI) / 180;
+          const lat2 = (b.latSnapshot * Math.PI) / 180;
+          const h =
+            Math.sin(dLat / 2) ** 2 +
+            Math.sin(dLon / 2) ** 2 * Math.cos(lat1) * Math.cos(lat2);
+          const dist = R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+          if (Number.isFinite(dist) && dist >= 0.2 && dist <= 300) {
+            totalKm += dist;
+          }
+        }
+      }
+    }
+    return Math.round(totalKm);
+  }, [itinerary?.days]);
+
+  const viewedTrackingRef = React.useRef<Set<string>>(new Set());
+  React.useEffect(() => {
+    if (!hasRentalBooking && !mobilityDismissed && partnerRentals.length > 0) {
+      const key = `${trip.id}:itinerary_mobility`;
+      if (!viewedTrackingRef.current.has(key)) {
+        viewedTrackingRef.current.add(key);
+        trackEvent("trip_partner_rec_viewed", {
+          surface: "itinerary_mobility",
+          vertical: "rental",
+          match_count: partnerRentals.length,
+        });
+      }
+    }
+    if (!hasHotelBooking && partnerHotels.length > 0) {
+      const key = `${trip.id}:itinerary_stay_alt`;
+      if (!viewedTrackingRef.current.has(key)) {
+        viewedTrackingRef.current.add(key);
+        trackEvent("trip_partner_rec_viewed", {
+          surface: "itinerary_stay_alt",
+          vertical: "hotel",
+          match_count: partnerHotels.length,
+        });
+      }
+    }
+  }, [
+    trip.id,
+    hasRentalBooking,
+    mobilityDismissed,
+    partnerRentals.length,
+    hasHotelBooking,
+    partnerHotels.length,
+  ]);
+
+  const handleSwapOrAddHotel = async (hotel: PublicHotelListingDto) => {
+    if (!hotelAltContext) return;
+    setSwappingHotelId(hotel.id);
+    try {
+      if (hotelAltContext.item && onSwapHotelItem) {
+        await onSwapHotelItem(hotelAltContext.day, hotelAltContext.item, hotel);
+        trackEvent("trip_partner_stay_swapped", {
+          surface: "itinerary_stay_alt",
+          action: "swap",
+        });
+      } else if (onAddHotelToDay) {
+        await onAddHotelToDay(hotelAltContext.day, hotel);
+        trackEvent("trip_partner_stay_swapped", {
+          surface: "itinerary_day1_hint",
+          action: "add_day1",
+        });
+      }
+      setHotelAltContext(null);
+    } finally {
+      setSwappingHotelId(null);
+    }
+  };
+
+  const handleSwapOrAddRestaurant = async (
+    restaurant: PublicRestaurantListingDto,
+  ) => {
+    if (!restaurantPickerContext) return;
+    setSwappingRestaurantId(restaurant.id);
+    try {
+      if (restaurantPickerContext.item && onSwapRestaurantItem) {
+        await onSwapRestaurantItem(
+          restaurantPickerContext.day,
+          restaurantPickerContext.item,
+          restaurant,
+        );
+        trackEvent("trip_partner_stay_swapped", {
+          surface: "itinerary_meal_menu",
+          action: "swap_restaurant",
+        });
+      } else if (onAddRestaurantToDay) {
+        await onAddRestaurantToDay(restaurantPickerContext.day, restaurant);
+        trackEvent("trip_partner_stay_swapped", {
+          surface: "itinerary_meal_menu",
+          action: "add_restaurant",
+        });
+      }
+      setRestaurantPickerContext(null);
+    } finally {
+      setSwappingRestaurantId(null);
+    }
+  };
 
   const [isIdeasSectionOpen, setIsIdeasSectionOpen] = React.useState(true);
   const [showDistances, setShowDistances] = React.useState(true);
@@ -958,6 +1259,134 @@ export function MindtripItineraryView({
           </div>
         )}
 
+        {/* Compact Dismissible Vehicle Rental Mobility Strip (Trip-Level Utility) */}
+        {!hasRentalBooking &&
+          !mobilityDismissed &&
+          partnerRentals.length > 0 &&
+          lowestRentalPrice != null && (
+            <div
+              data-testid="itinerary-mobility-strip"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/75 bg-card/90 px-3.5 py-2.5 shadow-2xs"
+            >
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                  <Car className="size-3.5" />
+                </span>
+                <p className="text-xs text-foreground leading-snug">
+                  <span className="font-semibold">
+                    {t("trip.partnerRecs.mobilityStripTitle", {
+                      destination: trip.destinationName,
+                    })}
+                  </span>
+                  {totalRouteKm >= 5 ? (
+                    <span className="text-muted-foreground">
+                      {" "}
+                      ({t("trip.partnerRecs.routeDistanceHint", { km: totalRouteKm })})
+                    </span>
+                  ) : null}
+                  <span className="text-muted-foreground">
+                    {" "}
+                    ·{" "}
+                    {t("trip.partnerRecs.rentalFromPerDay", {
+                      price: formatVndPrice(lowestRentalPrice, locale),
+                    })}
+                  </span>
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="itinerary-mobility-open-btn"
+                  onClick={() => {
+                    trackEvent("trip_partner_alt_opened", {
+                      surface: "itinerary_mobility",
+                      vertical: "rental",
+                    });
+                    setRentalPickerOpen(true);
+                  }}
+                  className="h-7 rounded-full px-3 text-xs font-semibold cursor-pointer"
+                >
+                  {t("trip.partnerRecs.viewVehicles")}
+                </Button>
+                <button
+                  type="button"
+                  data-testid="itinerary-mobility-dismiss-btn"
+                  aria-label={t("common.close")}
+                  onClick={() => {
+                    setMobilityDismissed(true);
+                    writeSessionDismissed(mobilityDismissKey);
+                  }}
+                  className="size-7 rounded-full flex items-center justify-center text-muted-foreground/70 hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+        {/* Day 1 Missing Stay Subtle Suggestion Banner (only for multi-day trips without hotel stop or booking) */}
+        {daysCount >= 2 &&
+          !hasAnyAccommodationItem &&
+          !hasHotelBooking &&
+          !stayHintDismissed &&
+          partnerHotels.length > 0 &&
+          lowestHotelPrice != null &&
+          itinerary?.days?.[0] && (
+            <div
+              data-testid="itinerary-day1-stay-hint"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/25 bg-primary/5 px-3.5 py-2.5"
+            >
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                  <BedDouble className="size-3.5" />
+                </span>
+                <p className="text-xs text-foreground leading-snug">
+                  <span className="font-semibold">
+                    {t("trip.partnerRecs.noStayBannerTitle")}
+                  </span>{" "}
+                  <span className="text-muted-foreground">
+                    {t("trip.partnerRecs.noStayBannerSubtitle", {
+                      count: partnerHotels.length,
+                      price: formatVndPrice(lowestHotelPrice, locale),
+                    })}
+                  </span>
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="itinerary-day1-stay-open-btn"
+                  onClick={() => {
+                    trackEvent("trip_partner_alt_opened", {
+                      surface: "itinerary_day1_hint",
+                      vertical: "hotel",
+                    });
+                    setHotelAltContext({ day: itinerary.days[0] });
+                  }}
+                  className="h-7 rounded-full px-3 text-xs font-semibold border-primary/30 bg-background hover:bg-muted cursor-pointer"
+                >
+                  {t("trip.partnerRecs.viewPartnerStays")}
+                </Button>
+                <button
+                  type="button"
+                  data-testid="itinerary-day1-stay-dismiss-btn"
+                  aria-label={t("common.close")}
+                  onClick={() => {
+                    setStayHintDismissed(true);
+                    writeSessionDismissed(stayHintDismissKey);
+                  }}
+                  className="size-7 rounded-full flex items-center justify-center text-muted-foreground/70 hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
         {/* 3. Day-by-Day Accordions */}
         {loading ? (
           <div className="py-10 flex items-center justify-center gap-2 text-muted-foreground text-xs">
@@ -1067,6 +1496,9 @@ export function MindtripItineraryView({
                               dragOverTarget?.itemId === item.id &&
                               dragState?.itemId !== item.id;
                             const bookableHotel = resolvedBookableHotels[item.id];
+                            const bookableRestaurant =
+                              externalBookableRestaurants?.[item.id];
+                            const isDiningStop = isDiningItineraryItem(item);
 
                             const timeBadgeButton = canEdit && onUpdateItemTime ? (
                               <InlineTimeEditorPopover
@@ -1236,7 +1668,7 @@ export function MindtripItineraryView({
                                     </div>
                                   </div>
 
-                                  {/* Right: Strict Partner Hotel Book Pill CTA + Actions Menu */}
+                                  {/* Right: Strict Partner Book Pill CTA + Actions Menu */}
                                   <div className="flex items-center gap-1.5 shrink-0">
                                     {bookableHotel ? (
                                       <button
@@ -1252,6 +1684,28 @@ export function MindtripItineraryView({
                                         className="inline-flex h-8 items-center gap-1 rounded-full bg-foreground px-3.5 text-xs font-semibold text-background hover:bg-foreground/90 transition-colors cursor-pointer"
                                       >
                                         <span>{t("trip.bookAction")}</span>
+                                      </button>
+                                    ) : bookableRestaurant ? (
+                                      <button
+                                        type="button"
+                                        data-testid={`book-restaurant-cta-${item.id}`}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          trackEvent("trip_partner_booking_started", {
+                                            surface: "itinerary_meal_match",
+                                            vertical: "restaurant",
+                                          });
+                                          setRestaurantBookingState({
+                                            restaurant: bookableRestaurant,
+                                            defaultDate: day.date || trip.startDate,
+                                            defaultTime: item.startTime || "19:00",
+                                            surface: "itinerary_meal_match",
+                                          });
+                                        }}
+                                        className="inline-flex h-8 items-center gap-1.5 rounded-full bg-foreground px-3.5 text-xs font-semibold text-background hover:bg-foreground/90 transition-colors cursor-pointer"
+                                      >
+                                        <Utensils className="size-3" />
+                                        <span>{t("trip.partnerRecs.bookTableAction")}</span>
                                       </button>
                                     ) : null}
 
@@ -1272,6 +1726,32 @@ export function MindtripItineraryView({
                                         className="w-52 rounded-2xl p-1.5"
                                         onClick={(e) => e.stopPropagation()}
                                       >
+                                        {!bookableRestaurant &&
+                                          isDiningStop &&
+                                          partnerRestaurants.length > 0 && (
+                                            <>
+                                              <DropdownMenuItem
+                                                data-testid={`meal-find-partner-restaurants-${item.id}`}
+                                                onClick={() => {
+                                                  trackEvent("trip_partner_alt_opened", {
+                                                    surface: "itinerary_meal_menu",
+                                                    vertical: "restaurant",
+                                                  });
+                                                  setRestaurantPickerContext({
+                                                    day,
+                                                    item,
+                                                  });
+                                                }}
+                                                className="cursor-pointer gap-2 rounded-xl text-xs font-medium"
+                                              >
+                                                <Utensils className="size-3.5 text-amber-600 dark:text-amber-400" />
+                                                <span>
+                                                  {t("trip.partnerRecs.findBookableRestaurantsNearby")}
+                                                </span>
+                                              </DropdownMenuItem>
+                                              <DropdownMenuSeparator />
+                                            </>
+                                          )}
                                         {canEdit && onUpdateItemTime && (
                                           <DropdownMenuItem
                                             onClick={() => setEditingTimeItemId(item.id)}
@@ -1362,6 +1842,44 @@ export function MindtripItineraryView({
                                   </div>
                                   </div>
 
+                                  {/* Subtle 1-line Partner Hotel Alternative Strip under non-bookable hotel stops */}
+                                  {!bookableHotel &&
+                                    !hasHotelBooking &&
+                                    isAccommodationItineraryItem(item) &&
+                                    partnerHotels.length > 0 &&
+                                    lowestHotelPrice != null && (
+                                      <div
+                                        data-testid={`hotel-alt-strip-${item.id}`}
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="mt-2.5 pt-2 border-t border-border/50 flex flex-wrap items-center justify-between gap-2"
+                                      >
+                                        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
+                                          <Sparkles className="size-3.5 text-primary shrink-0" />
+                                          <span className="truncate">
+                                            {t("trip.partnerRecs.hotelAltStripText", {
+                                              count: partnerHotels.length,
+                                              destination: trip.destinationName,
+                                              price: formatVndPrice(lowestHotelPrice, locale),
+                                            })}
+                                          </span>
+                                        </span>
+                                        <button
+                                          type="button"
+                                          data-testid={`hotel-alt-open-${item.id}`}
+                                          onClick={() => {
+                                            trackEvent("trip_partner_alt_opened", {
+                                              surface: "itinerary_stay_alt",
+                                              vertical: "hotel",
+                                            });
+                                            setHotelAltContext({ day, item });
+                                          }}
+                                          className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-muted/40 hover:bg-muted px-2.5 py-1 text-xs font-semibold text-foreground transition-colors cursor-pointer shrink-0"
+                                        >
+                                          {t("trip.partnerRecs.viewAlternatives")}
+                                        </button>
+                                      </div>
+                                    )}
+
                                   <ItineraryItemEngagement
                                     itemId={item.id}
                                     summary={resolvedEngagementSummaries[item.id]}
@@ -1451,6 +1969,58 @@ export function MindtripItineraryView({
           </div>
         ) : null}
       </div>
+      {hotelAltContext ? (
+        <PartnerHotelAlternativesDialog
+          open={true}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setHotelAltContext(null);
+          }}
+          destination={trip.destinationName}
+          nightsCount={effectiveNightsCount}
+          currentStayTitle={hotelAltContext.item?.title ?? null}
+          hotels={partnerHotels}
+          hotelPhotoUrls={partnerHotelPhotoUrls}
+          canEdit={canEdit && Boolean(hotelAltContext.item ? onSwapHotelItem : onAddHotelToDay)}
+          swappingHotelId={swappingHotelId}
+          onSwapOrAddHotel={handleSwapOrAddHotel}
+          onBookHotel={(hotel) => {
+            const surface = hotelAltContext.item
+              ? "itinerary_stay_alt"
+              : "itinerary_day1_hint";
+            trackEvent("trip_partner_booking_started", {
+              surface,
+              vertical: "hotel",
+            });
+            setBookingState({
+              hotel,
+              ...computeDefaultStayDates(trip, hotelAltContext.day),
+              surface,
+            });
+          }}
+        />
+      ) : null}
+
+      {rentalPickerOpen ? (
+        <PartnerRentalPickerDialog
+          open={true}
+          onOpenChange={setRentalPickerOpen}
+          destination={trip.destinationName}
+          rentalDaysCount={effectiveRentalDaysCount}
+          rentals={partnerRentals}
+          onBookRental={(rental, item) => {
+            trackEvent("trip_partner_booking_started", {
+              surface: "itinerary_mobility",
+              vertical: "rental",
+            });
+            setRentalBookingState({
+              rental,
+              item,
+              surface: "itinerary_mobility",
+            });
+          }}
+        />
+      ) : null}
+
       {bookingState ? (
         <HotelReservationDialog
           key={`${bookingState.hotel.id}-${bookingState.checkIn ?? ""}-${bookingState.checkOut ?? ""}`}
@@ -1461,9 +2031,101 @@ export function MindtripItineraryView({
               setBookingState(null);
             }
           }}
+          onSuccess={() => {
+            if (bookingState.surface) {
+              trackEvent("trip_partner_booking_completed", {
+                surface: bookingState.surface,
+                vertical: "hotel",
+              });
+            }
+          }}
           defaultCheckIn={bookingState.checkIn}
           defaultCheckOut={bookingState.checkOut}
           defaultGuests={Math.max(1, trip.travelerCount || 2)}
+        />
+      ) : null}
+
+      {restaurantPickerContext ? (
+        <PartnerRestaurantPickerDialog
+          open={true}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setRestaurantPickerContext(null);
+          }}
+          destination={trip.destinationName}
+          currentMealTitle={restaurantPickerContext.item?.title ?? null}
+          restaurants={partnerRestaurants}
+          canEdit={
+            canEdit &&
+            Boolean(
+              restaurantPickerContext.item
+                ? onSwapRestaurantItem
+                : onAddRestaurantToDay,
+            )
+          }
+          swappingRestaurantId={swappingRestaurantId}
+          onSwapOrAddRestaurant={handleSwapOrAddRestaurant}
+          onBookRestaurant={(restaurant) => {
+            trackEvent("trip_partner_booking_started", {
+              surface: "itinerary_meal_menu",
+              vertical: "restaurant",
+            });
+            setRestaurantBookingState({
+              restaurant,
+              defaultDate: restaurantPickerContext.day.date || trip.startDate,
+              defaultTime: restaurantPickerContext.item?.startTime || "19:00",
+              surface: "itinerary_meal_menu",
+            });
+          }}
+        />
+      ) : null}
+
+      {rentalBookingState ? (
+        <RentalReservationDialog
+          key={rentalBookingState.item.id}
+          rentalItem={rentalBookingState.item}
+          ownerUserId={rentalBookingState.rental.ownerUserId}
+          businessName={rentalBookingState.rental.displayName}
+          open={true}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setRentalBookingState(null);
+          }}
+          onSuccess={() => {
+            if (rentalBookingState.surface) {
+              trackEvent("trip_partner_booking_completed", {
+                surface: rentalBookingState.surface,
+                vertical: "rental",
+              });
+            }
+          }}
+          defaultPickupAt={trip.startDate}
+          defaultReturnAt={trip.endDate}
+        />
+      ) : null}
+
+      {restaurantBookingState ? (
+        <RestaurantReservationDialog
+          key={`${restaurantBookingState.restaurant.id}-${restaurantBookingState.defaultDate ?? ""}-${restaurantBookingState.defaultTime ?? ""}`}
+          businessId={restaurantBookingState.restaurant.id}
+          restaurantName={restaurantBookingState.restaurant.displayName}
+          ownerUserId={restaurantBookingState.restaurant.ownerUserId}
+          open={true}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setRestaurantBookingState(null);
+          }}
+          defaultDate={restaurantBookingState.defaultDate}
+          defaultTime={restaurantBookingState.defaultTime}
+          defaultPartySize={Math.max(1, trip.travelerCount || 2)}
+          menu={restaurantBookingState.restaurant.menu}
+          cuisineTags={restaurantBookingState.restaurant.cuisineTags}
+          openingHours={restaurantBookingState.restaurant.openingHours}
+          onSuccess={() => {
+            if (restaurantBookingState.surface) {
+              trackEvent("trip_partner_booking_completed", {
+                surface: restaurantBookingState.surface,
+                vertical: "restaurant",
+              });
+            }
+          }}
         />
       ) : null}
     </div>

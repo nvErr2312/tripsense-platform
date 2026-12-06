@@ -12,6 +12,7 @@ import type {
   ItineraryResponse,
   PageResponse,
   ReorderItemsRequest,
+  TripPartnerRecommendationsResponse,
   TripResponse,
   UpdateItineraryItemRequest,
   UpdateTripRequest,
@@ -223,6 +224,24 @@ export async function getBookableTripStays(
     ),
   );
   return data?.items ?? {};
+}
+
+export async function getTripPartnerRecommendations(
+  tripId: string,
+  options?: { maxHotels?: number; maxRentals?: number; maxRestaurants?: number },
+): Promise<TripPartnerRecommendationsResponse> {
+  const params = new URLSearchParams();
+  if (options?.maxHotels) params.set("maxHotels", String(options.maxHotels));
+  if (options?.maxRentals) params.set("maxRentals", String(options.maxRentals));
+  if (options?.maxRestaurants) {
+    params.set("maxRestaurants", String(options.maxRestaurants));
+  }
+  const qs = params.size > 0 ? `?${params.toString()}` : "";
+  return unwrap(
+    apiClient<ApiResponse<TripPartnerRecommendationsResponse>>(
+      `/api/trips/${tripId}/partner-recommendations${qs}`,
+    ),
+  );
 }
 
 export interface TripItineraryEngagementResponse {

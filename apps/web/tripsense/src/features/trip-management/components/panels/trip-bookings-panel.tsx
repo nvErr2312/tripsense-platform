@@ -4,28 +4,64 @@ import * as React from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
+  BedDouble,
+  Bike,
   CalendarDays,
   Car,
   Hotel,
   Loader2,
+  MapPin,
   RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Truck,
   Utensils,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
+import { HotelReservationDialog } from "@/features/partner/components/hotel-reservation-dialog";
+import { RentalReservationDialog } from "@/features/partner/components/rental-reservation-dialog";
+import { RestaurantReservationDialog } from "@/features/partner/components/restaurant-reservation-dialog";
+import type {
+  PublicHotelListingDto,
+  PublicRentalListingDto,
+  PublicRestaurantListingDto,
+  RentalItemDto,
+} from "@/features/partner/types";
 import type {
   TripBookingCardItem,
   TripBookingVertical,
 } from "../../hooks/use-trip-bookings";
+import type {
+  PartnerHotelRecommendationDto,
+  PartnerRentalRecommendationDto,
+  PartnerRestaurantRecommendationDto,
+  TripResponse,
+} from "../../types";
+import {
+  RestaurantDishPhotoStrip,
+  classifyRentalFilter,
+  formatRestaurantPriceRange,
+  formatVndPrice,
+  getBudgetFitBadge,
+} from "../partner-recommendations";
 
 export interface TripBookingsPanelProps {
+  trip?: TripResponse | null;
   tripBookings: TripBookingCardItem[];
   otherBookingsCount: number;
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
+  partnerHotels?: PartnerHotelRecommendationDto[];
+  partnerRentals?: PartnerRentalRecommendationDto[];
+  partnerRestaurants?: PartnerRestaurantRecommendationDto[];
+  partnerHotelPhotoUrls?: Record<string, string>;
+  nightsCount?: number;
+  rentalDaysCount?: number;
   className?: string;
 }
 
@@ -71,14 +107,98 @@ function getStatusBadgeTone(status: string): string {
 }
 
 export function TripBookingsPanel({
+  trip,
   tripBookings,
   otherBookingsCount,
   loading = false,
   error = null,
   onRetry,
+  partnerHotels = [],
+  partnerRentals = [],
+  partnerRestaurants = [],
+  partnerHotelPhotoUrls = {},
+  nightsCount = 1,
+  rentalDaysCount = 1,
   className,
 }: TripBookingsPanelProps) {
   const { locale, t } = useTranslation();
+  const [bookingHotel, setBookingHotel] =
+    React.useState<PublicHotelListingDto | null>(null);
+  const [bookingRental, setBookingRental] = React.useState<{
+    rental: PublicRentalListingDto;
+    item: RentalItemDto;
+  } | null>(null);
+  const [bookingRestaurant, setBookingRestaurant] =
+    React.useState<PublicRestaurantListingDto | null>(null);
+
+  const hasHotelBooking = React.useMemo(
+    () =>
+      tripBookings.some(
+        (b) =>
+          b.vertical === "HOTEL" &&
+          !["CANCELLED", "REJECTED", "EXPIRED"].includes(
+            (b.status || "").toUpperCase(),
+          ),
+      ),
+    [tripBookings],
+  );
+
+  const hasRentalBooking = React.useMemo(
+    () =>
+      tripBookings.some(
+        (b) =>
+          b.vertical === "RENTAL" &&
+          !["CANCELLED", "REJECTED", "EXPIRED"].includes(
+            (b.status || "").toUpperCase(),
+          ),
+      ),
+    [tripBookings],
+  );
+
+  const hasRestaurantBooking = React.useMemo(
+    () =>
+      tripBookings.some(
+        (b) =>
+          b.vertical === "RESTAURANT" &&
+          !["CANCELLED", "REJECTED", "EXPIRED"].includes(
+            (b.status || "").toUpperCase(),
+          ),
+      ),
+    [tripBookings],
+  );
+
+  const showHotelReadiness = !hasHotelBooking && partnerHotels.length > 0;
+  const showRentalReadiness = !hasRentalBooking && partnerRentals.length > 0;
+  const showOptionalDining =
+    !hasRestaurantBooking && partnerRestaurants.length > 0;
+  const hasPartnerReadiness = showHotelReadiness || showRentalReadiness;
+
+  const trackedRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const count =
+      (showHotelReadiness ? partnerHotels.length : 0) +
+      (showRentalReadiness ? partnerRentals.length : 0);
+    const key = `${trip?.id ?? "none"}:${showHotelReadiness}:${showRentalReadiness}`;
+    if (count > 0 && trackedRef.current !== key) {
+      trackedRef.current = key;
+      trackEvent("trip_partner_rec_viewed", {
+        surface: "bookings_checklist",
+        vertical:
+          showHotelReadiness && showRentalReadiness
+            ? "both"
+            : showHotelReadiness
+              ? "hotel"
+              : "rental",
+        match_count: count,
+      });
+    }
+  }, [
+    trip?.id,
+    showHotelReadiness,
+    showRentalReadiness,
+    partnerHotels.length,
+    partnerRentals.length,
+  ]);
 
   if (loading) {
     return (
@@ -131,7 +251,7 @@ export function TripBookingsPanel({
         </div>
       )}
 
-      {tripBookings.length === 0 ? (
+      {tripBookings.length === 0 && !hasPartnerReadiness ? (
         <div className="rounded-2xl border border-dashed border-border/80 bg-card/50 p-6 text-center space-y-3">
           <div className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
             <Hotel className="size-5" />
@@ -162,7 +282,7 @@ export function TripBookingsPanel({
             </Button>
           </div>
         </div>
-      ) : (
+      ) : tripBookings.length > 0 ? (
         <div className="space-y-2.5">
           {tripBookings.map((booking) => {
             const meta = getVerticalMeta(booking.vertical);
@@ -233,6 +353,355 @@ export function TripBookingsPanel({
             );
           })}
         </div>
+      ) : null}
+
+      {/* Booking Readiness Checklist: Direct Partner Stays & Rentals for missing trip essentials */}
+      {hasPartnerReadiness && (
+        <div
+          className="space-y-4 pt-1"
+          data-testid="trip-bookings-partner-readiness"
+        >
+          {showHotelReadiness && (
+            <div className="space-y-2.5" data-testid="bookings-readiness-hotels">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <BedDouble className="size-4 text-primary" />
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                    {t("trip.partnerRecs.readinessStayTitle")}
+                  </h4>
+                  <Badge
+                    variant="outline"
+                    className="rounded-full text-micro font-medium bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
+                  >
+                    {t("trip.partnerRecs.notBookedYet")}
+                  </Badge>
+                </div>
+                <Link
+                  href="/hotels"
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
+                  {t("trip.panels.browseHotels")}
+                </Link>
+              </div>
+
+              <div className="space-y-2">
+                {partnerHotels.slice(0, 3).map((entry) => {
+                  const { hotel } = entry;
+                  const photoUrl = partnerHotelPhotoUrls[hotel.id];
+                  const fitBadge = getBudgetFitBadge(entry.budgetFit, t);
+
+                  return (
+                    <div
+                      key={hotel.id}
+                      data-testid={`bookings-rec-hotel-${hotel.id}`}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-border/75 bg-card p-3 shadow-2xs hover:border-border transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="size-12 rounded-xl overflow-hidden bg-muted border border-border/50 shrink-0 flex items-center justify-center">
+                          {photoUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={photoUrl}
+                              alt={hotel.displayName}
+                              loading="lazy"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <BedDouble className="size-4 text-muted-foreground/60" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <p className="text-xs sm:text-sm font-semibold text-foreground truncate">
+                              {hotel.displayName}
+                            </p>
+                            {hotel.verifiedPartner && (
+                              <ShieldCheck className="size-3.5 text-emerald-600 shrink-0" />
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-micro text-muted-foreground">
+                            {hotel.minPricePerNight ? (
+                              <span className="font-semibold text-foreground tabular-nums">
+                                {t("trip.partnerRecs.priceFromPerNight", {
+                                  price: formatVndPrice(
+                                    hotel.minPricePerNight,
+                                    locale,
+                                  ),
+                                })}
+                              </span>
+                            ) : null}
+                            {nightsCount > 1 && entry.estimatedTripTotal > 0 ? (
+                              <span className="tabular-nums">
+                                ·{" "}
+                                {t("trip.partnerRecs.estimatedNightsTotal", {
+                                  nights: nightsCount,
+                                  total: formatVndPrice(
+                                    entry.estimatedTripTotal,
+                                    locale,
+                                  ),
+                                })}
+                              </span>
+                            ) : null}
+                            {fitBadge && (
+                              <span
+                                className={cn(
+                                  "inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0 text-micro font-medium",
+                                  fitBadge.tone,
+                                )}
+                              >
+                                <Sparkles className="size-2.5" />
+                                {fitBadge.label}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        data-testid={`bookings-rec-hotel-book-${hotel.id}`}
+                        onClick={() => {
+                          trackEvent("trip_partner_booking_started", {
+                            surface: "bookings_checklist",
+                            vertical: "hotel",
+                          });
+                          setBookingHotel(hotel);
+                        }}
+                        className="h-8 rounded-full px-3 text-xs font-semibold shrink-0 cursor-pointer"
+                      >
+                        {t("trip.bookAction")}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {showRentalReadiness && (
+            <div className="space-y-2.5" data-testid="bookings-readiness-rentals">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Car className="size-4 text-emerald-600 dark:text-emerald-400" />
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                    {t("trip.partnerRecs.readinessMobilityTitle")}
+                  </h4>
+                  <Badge
+                    variant="outline"
+                    className="rounded-full text-micro font-medium bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
+                  >
+                    {t("trip.partnerRecs.notBookedYet")}
+                  </Badge>
+                </div>
+                <Link
+                  href="/services?category=rentals"
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
+                  {t("trip.panels.browseServices")}
+                </Link>
+              </div>
+
+              <div className="space-y-2">
+                {partnerRentals.slice(0, 3).map((entry) => {
+                  const { rental, featuredItem } = entry;
+                  const thumb =
+                    featuredItem.thumbnailUrl || featuredItem.images?.[0];
+                  const isMotorbike =
+                    classifyRentalFilter(featuredItem.category) === "MOTORBIKE";
+
+                  return (
+                    <div
+                      key={featuredItem.id}
+                      data-testid={`bookings-rec-rental-${featuredItem.id}`}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-border/75 bg-card p-3 shadow-2xs hover:border-border transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="size-12 rounded-xl overflow-hidden bg-muted border border-border/50 shrink-0 flex items-center justify-center">
+                          {thumb ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={thumb}
+                              alt={featuredItem.name}
+                              loading="lazy"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : isMotorbike ? (
+                            <Bike className="size-4 text-muted-foreground/60" />
+                          ) : (
+                            <Car className="size-4 text-muted-foreground/60" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <p className="text-xs sm:text-sm font-semibold text-foreground truncate">
+                              {featuredItem.name}
+                            </p>
+                            {rental.verifiedPartner && (
+                              <ShieldCheck className="size-3.5 text-emerald-600 shrink-0" />
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-micro text-muted-foreground">
+                            <span className="font-semibold text-foreground tabular-nums">
+                              {t("trip.partnerRecs.pricePerDay", {
+                                price: formatVndPrice(
+                                  featuredItem.pricePerDay,
+                                  locale,
+                                ),
+                              })}
+                            </span>
+                            {rentalDaysCount > 1 &&
+                              entry.estimatedTripTotal > 0 && (
+                                <span className="tabular-nums">
+                                  ·{" "}
+                                  {t("trip.partnerRecs.estimatedDaysTotal", {
+                                    days: rentalDaysCount,
+                                    total: formatVndPrice(
+                                      entry.estimatedTripTotal,
+                                      locale,
+                                    ),
+                                  })}
+                                </span>
+                              )}
+                            {featuredItem.deliveryAvailable && (
+                              <span className="inline-flex items-center gap-0.5 text-emerald-700 dark:text-emerald-400">
+                                <Truck className="size-3" />
+                                {t("trip.partnerRecs.deliveryAvailable")}
+                              </span>
+                            )}
+                            {rental.address && !featuredItem.deliveryAvailable && (
+                              <span className="inline-flex items-center gap-0.5 truncate max-w-[160px]">
+                                <MapPin className="size-3 shrink-0" />
+                                <span className="truncate">{rental.displayName}</span>
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        data-testid={`bookings-rec-rental-book-${featuredItem.id}`}
+                        onClick={() => {
+                          trackEvent("trip_partner_booking_started", {
+                            surface: "bookings_checklist",
+                            vertical: "rental",
+                          });
+                          setBookingRental({ rental, item: featuredItem });
+                        }}
+                        className="h-8 rounded-full px-3 text-xs font-semibold shrink-0 cursor-pointer"
+                      >
+                        {t("trip.partnerRecs.bookVehicle")}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Optional Dining Suggestions: zero-pressure bottom section (never "Not booked yet") */}
+      {showOptionalDining && (
+        <div
+          className="space-y-2.5 pt-2 border-t border-border/50"
+          data-testid="bookings-optional-dining"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Utensils className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <h4 className="text-xs font-bold uppercase tracking-wider text-foreground truncate">
+                {t("trip.partnerRecs.optionalDiningTitle")}
+              </h4>
+              <Badge
+                variant="outline"
+                className="rounded-full text-micro font-medium bg-muted text-muted-foreground border-border/70 shrink-0"
+              >
+                {t("trip.partnerRecs.optionalBadge")}
+              </Badge>
+            </div>
+            <Link
+              href="/services?category=restaurants"
+              className="text-xs font-semibold text-primary hover:underline shrink-0"
+            >
+              {t("trip.partnerRecs.browseRestaurants")}
+            </Link>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t("trip.partnerRecs.optionalDiningSubtitle")}
+          </p>
+
+          <div className="space-y-2">
+            {partnerRestaurants.slice(0, 2).map((entry) => {
+              const { restaurant, featuredDishes } = entry;
+              const priceRange = formatRestaurantPriceRange(
+                entry.minDishPrice,
+                entry.maxDishPrice,
+                locale,
+              );
+
+              return (
+                <div
+                  key={restaurant.id}
+                  data-testid={`bookings-rec-restaurant-${restaurant.id}`}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-border/75 bg-card p-3 shadow-2xs hover:border-border transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <RestaurantDishPhotoStrip
+                      dishes={featuredDishes}
+                      restaurantName={restaurant.displayName}
+                      size="sm"
+                    />
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <p className="text-xs sm:text-sm font-semibold text-foreground truncate">
+                          {restaurant.displayName}
+                        </p>
+                        {restaurant.verifiedPartner && (
+                          <ShieldCheck className="size-3.5 text-emerald-600 shrink-0" />
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-micro text-muted-foreground">
+                        {priceRange && (
+                          <span className="font-semibold text-foreground tabular-nums">
+                            {priceRange}
+                          </span>
+                        )}
+                        {(restaurant.cuisineTags ?? []).slice(0, 2).map((tag) => (
+                          <span
+                            key={tag}
+                            className="inline-flex items-center rounded-full border border-border/60 bg-muted/40 px-1.5 py-0 text-micro"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    data-testid={`bookings-rec-restaurant-book-${restaurant.id}`}
+                    onClick={() => {
+                      trackEvent("trip_partner_booking_started", {
+                        surface: "bookings_optional_dining",
+                        vertical: "restaurant",
+                      });
+                      setBookingRestaurant(restaurant);
+                    }}
+                    className="h-8 rounded-full px-3 text-xs font-semibold shrink-0 cursor-pointer"
+                  >
+                    {t("trip.partnerRecs.bookTableAction")}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       )}
 
       {otherBookingsCount > 0 && (
@@ -248,6 +717,72 @@ export function TripBookingsPanel({
           </Link>
         </div>
       )}
+
+      {bookingHotel ? (
+        <HotelReservationDialog
+          key={bookingHotel.id}
+          hotel={bookingHotel}
+          open={true}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setBookingHotel(null);
+          }}
+          onSuccess={() => {
+            trackEvent("trip_partner_booking_completed", {
+              surface: "bookings_checklist",
+              vertical: "hotel",
+            });
+          }}
+          defaultCheckIn={trip?.startDate}
+          defaultCheckOut={trip?.endDate}
+          defaultGuests={Math.max(1, trip?.travelerCount || 2)}
+        />
+      ) : null}
+
+      {bookingRental ? (
+        <RentalReservationDialog
+          key={bookingRental.item.id}
+          rentalItem={bookingRental.item}
+          ownerUserId={bookingRental.rental.ownerUserId}
+          businessName={bookingRental.rental.displayName}
+          open={true}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setBookingRental(null);
+          }}
+          onSuccess={() => {
+            trackEvent("trip_partner_booking_completed", {
+              surface: "bookings_checklist",
+              vertical: "rental",
+            });
+          }}
+          defaultPickupAt={trip?.startDate}
+          defaultReturnAt={trip?.endDate}
+        />
+      ) : null}
+
+      {bookingRestaurant ? (
+        <RestaurantReservationDialog
+          key={bookingRestaurant.id}
+          businessId={bookingRestaurant.id}
+          restaurantName={bookingRestaurant.displayName}
+          ownerUserId={bookingRestaurant.ownerUserId}
+          open={true}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setBookingRestaurant(null);
+          }}
+          defaultDate={trip?.startDate}
+          defaultTime="19:00"
+          defaultPartySize={Math.max(1, trip?.travelerCount || 2)}
+          menu={bookingRestaurant.menu}
+          cuisineTags={bookingRestaurant.cuisineTags}
+          openingHours={bookingRestaurant.openingHours}
+          onSuccess={() => {
+            trackEvent("trip_partner_booking_completed", {
+              surface: "bookings_optional_dining",
+              vertical: "restaurant",
+            });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -214,4 +214,56 @@ export interface ReorderItemsRequest {
   preserveTimes?: boolean;
 }
 
+import type {
+  PublicHotelListingDto,
+  PublicRentalListingDto,
+  PublicRestaurantListingDto,
+  RentalItemDto,
+  RestaurantMenuItemDto,
+} from "@/features/partner/types";
+
+export type BudgetFitTier =
+  | "FLEXIBLE"
+  | "VALUE_PICK"
+  | "WITHIN_BUDGET"
+  | "UPGRADE_OPTION";
+
+export interface PartnerHotelRecommendationDto {
+  hotel: PublicHotelListingDto;
+  estimatedTripTotal: number;
+  budgetFit: BudgetFitTier;
+  availableForTripDates: boolean;
+  matchScore: number;
+  matchReasons: string[];
+}
+
+export interface PartnerRentalRecommendationDto {
+  rental: PublicRentalListingDto;
+  featuredItem: RentalItemDto;
+  estimatedTripTotal: number;
+  budgetFit: BudgetFitTier;
+  matchScore: number;
+  matchReasons: string[];
+}
+
+export interface PartnerRestaurantRecommendationDto {
+  restaurant: PublicRestaurantListingDto;
+  featuredDishes: RestaurantMenuItemDto[];
+  minDishPrice?: number | null;
+  maxDishPrice?: number | null;
+  matchScore: number;
+  matchReasons: string[];
+}
+
+export interface TripPartnerRecommendationsResponse {
+  tripId: string;
+  destination: string;
+  nightsCount: number;
+  rentalDaysCount: number;
+  hotels: PartnerHotelRecommendationDto[];
+  rentals: PartnerRentalRecommendationDto[];
+  restaurants?: PartnerRestaurantRecommendationDto[];
+  bookableRestaurantsByItemId?: Record<string, PublicRestaurantListingDto>;
+}
+
 export * from './collaboration';

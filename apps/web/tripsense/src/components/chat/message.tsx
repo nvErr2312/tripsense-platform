@@ -10,6 +10,11 @@ import { SparklesIcon } from "./icons";
 import { MessageActions } from "./message-actions";
 import { Weather } from "./weather";
 import { PlaceCards } from "./place-cards";
+import {
+  PartnerServiceCards,
+  type PartnerServiceCardsData,
+} from "./partner-service-cards";
+import type { TripPreferences } from "./modals/trip-preferences-types";
 import { ItineraryPreview } from "./itinerary-preview";
 import { TripIntakeCard } from "./trip-intake-card";
 import { Suggestion } from "../ai-elements/suggestion";
@@ -178,6 +183,13 @@ function ActiveAgentStatus({ message }: { message: ChatMessage }) {
       statusText = dest
         ? `Đang tuyển chọn các địa điểm nổi bật tại ${dest}...`
         : "Đang tuyển chọn các địa điểm phù hợp...";
+    } else if (toolName === "searchPartnerStaysAndRentals") {
+      const dest =
+        activeToolPart.input?.destination ||
+        activeToolPart.toolInvocation?.args?.destination;
+      statusText = dest
+        ? t("trip.partnerRecs.searchingPartnerServicesFor", { destination: dest })
+        : t("trip.partnerRecs.searchingPartnerServices");
     } else if (toolName === "searchPlaces") {
       const q =
         activeToolPart.input?.query ||
@@ -254,6 +266,7 @@ function ActiveAgentStatus({ message }: { message: ChatMessage }) {
 const PurePreviewMessage = ({
   chatId,
   activeTrip,
+  tripPreferences,
   message,
   isLoading,
   onEdit,
@@ -262,6 +275,7 @@ const PurePreviewMessage = ({
 }: {
   chatId?: string;
   activeTrip?: { id: string; name: string } | null;
+  tripPreferences?: TripPreferences;
   message: ChatMessage;
   isLoading?: boolean;
   setMessages?: UseChatHelpers<ChatMessage>["setMessages"];
@@ -460,6 +474,35 @@ const PurePreviewMessage = ({
             fallbackSearchPlaces.push(place);
           }
         }
+      }
+      return;
+    }
+
+    // 2c. Direct Bookable Partner Stays & Rentals Tool
+    if (
+      type === "tool-searchPartnerStaysAndRentals" ||
+      (type === "tool-invocation" &&
+        (part as any).toolInvocation?.toolName === "searchPartnerStaysAndRentals")
+    ) {
+      const toolPart = part as any;
+      const partnerData: PartnerServiceCardsData | undefined =
+        toolPart.output || toolPart.result || toolPart.toolInvocation?.result;
+      if (
+        partnerData &&
+        ((Array.isArray(partnerData.hotels) && partnerData.hotels.length > 0) ||
+          (Array.isArray(partnerData.rentals) &&
+            partnerData.rentals.length > 0) ||
+          (Array.isArray(partnerData.restaurants) &&
+            partnerData.restaurants.length > 0))
+      ) {
+        placeCardsParts.push(
+          <PartnerServiceCards
+            key={key}
+            data={partnerData}
+            activeTrip={activeTrip}
+            tripPreferences={tripPreferences}
+          />
+        );
       }
       return;
     }
@@ -775,6 +818,7 @@ export const PreviewMessage = memo(
     if (prevProps.chatId !== nextProps.chatId) return false;
     if (prevProps.activeTrip?.id !== nextProps.activeTrip?.id) return false;
     if (prevProps.activeTrip?.name !== nextProps.activeTrip?.name) return false;
+    if (prevProps.tripPreferences !== nextProps.tripPreferences) return false;
     if (prevProps.message !== nextProps.message) return false;
     if (prevProps.onEdit !== nextProps.onEdit) return false;
     if (prevProps.onQuickReply !== nextProps.onQuickReply) return false;

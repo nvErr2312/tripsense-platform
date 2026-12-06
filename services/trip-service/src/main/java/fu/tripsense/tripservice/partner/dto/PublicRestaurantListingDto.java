@@ -12,6 +12,7 @@ public record PublicRestaurantListingDto(
     String address,
     String destination,
     String openingHours,
+    String placeId,
     List<String> cuisineTags,
     List<RestaurantMenuItemDto> menu,
     String publicEmail,

@@ -4,6 +4,8 @@ Track every feature that enters the multi-agent workflow.
 
 | Feature | Status | Affected Services | Documentation |
 | --- | --- | --- | --- |
+| `trip-partner-restaurants-and-dining-ux` | DONE | `services/trip-service`, `services/ai-service`, `apps/web/tripsense` | [Docs](./trip-partner-restaurants-and-dining-ux.md) |
+| `trip-partner-stays-and-rentals-recommendations` | DONE | `services/trip-service`, `services/ai-service`, `apps/web/tripsense` | [Docs](./trip-partner-stays-and-rentals-recommendations.md) |
 | `trip-detail-ui-ux-overhaul` | DONE | `apps/web/tripsense` | [Docs](./trip-detail-ui-ux-overhaul.md) |
 | `itinerary-item-comments-and-reactions` | DONE | `services/trip-service`, `apps/web/tripsense` | [Docs](./itinerary-item-comments-and-reactions.md) |
 | `trip-detail-user-name-and-bookable-stays` | DONE | `apps/web/tripsense`, `services/user-service`, `services/trip-service` | [Docs](./trip-detail-user-name-and-bookable-stays.md) |
