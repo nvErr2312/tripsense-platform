@@ -46,6 +46,23 @@ public final class LiveLocationDtos {
 
   public record TravelResponse(String mode, Instant computedAt, List<TravelMember> members) {}
 
+  /**
+   * One member's route to the flag. [source] is ROUTE (road, [path] set) or ESTIMATE (straight
+   * line, [path] null). [path] holds {@code [lng, lat]} pairs; the origin is where it started.
+   */
+  public record RouteEntry(
+      UUID userId,
+      String source,
+      double distanceM,
+      double durationS,
+      Instant computedAt,
+      double originLat,
+      double originLng,
+      List<List<Double>> path) {}
+
+  public record RoutesResponse(
+      Instant serverTime, UUID meetupId, String mode, List<RouteEntry> routes) {}
+
   public record SnapshotResponse(
       Instant serverTime,
       List<MemberLocationResponse> members,
