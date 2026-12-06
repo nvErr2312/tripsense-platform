@@ -824,6 +824,19 @@ export function TripDetailScreen({
             </button>
           )}
           <Button
+            size="sm"
+            className="h-9 rounded-full px-3.5 text-xs font-semibold gap-1.5 cursor-pointer"
+            onClick={() => setLiveLocationOpen(true)}
+            title={t("trip.liveLocation.menu")}
+            aria-label={t("trip.liveLocation.menu")}
+          >
+            <Radio className="size-3.5" />
+            <span className="hidden sm:inline">
+              {t("trip.liveLocation.menu")}
+            </span>
+          </Button>
+
+          <Button
             variant="outline"
             size="sm"
             className="h-9 rounded-full px-3.5 text-xs font-semibold gap-1.5 border-border/80 bg-background hover:bg-muted cursor-pointer"
