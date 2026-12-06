@@ -14,6 +14,9 @@ import '../domain/live_location_repository.dart';
 /// The group is asked for fresh positions this often while the screen is open.
 const livePollInterval = Duration(seconds: 5);
 
+/// Routes to the flag are asked for this often; the server renews one every ~45 s.
+const liveRoutesInterval = Duration(seconds: 15);
+
 /// This device's own position is sent at most this often.
 const liveSendInterval = Duration(seconds: 5);
 
@@ -30,6 +33,7 @@ class LiveLocationState {
     this.history = const {},
     this.sender = SenderStatus.idle,
     this.announcement,
+    this.routes = const [],
   });
 
   final LiveSnapshot? snapshot;
@@ -40,6 +44,9 @@ class LiveLocationState {
 
   /// A flag planted by someone else that has not been shown on this device yet.
   final LiveMeetup? announcement;
+
+  /// The way of each sharing member to the current flag; empty without a flag.
+  final List<LiveRoute> routes;
 
   bool get featureDisabled {
     final failure = error;
@@ -57,6 +64,7 @@ class LiveLocationState {
     SenderStatus? sender,
     LiveMeetup? announcement,
     bool clearAnnouncement = false,
+    List<LiveRoute>? routes,
   }) => LiveLocationState(
     snapshot: snapshot ?? this.snapshot,
     loading: loading ?? this.loading,
@@ -66,6 +74,7 @@ class LiveLocationState {
     announcement: clearAnnouncement
         ? null
         : (announcement ?? this.announcement),
+    routes: routes ?? this.routes,
   );
 }
 
@@ -82,6 +91,8 @@ class LiveLocationController extends Notifier<LiveLocationState> {
   bool _foreground = true;
   bool _firstLook = true;
   bool _refreshing = false;
+  DateTime _routesAt = DateTime.fromMillisecondsSinceEpoch(0);
+  String? _routesFor;
   DateTime _lastSent = DateTime.fromMillisecondsSinceEpoch(0);
   PositionReport? _lastReport;
 
@@ -119,6 +130,7 @@ class LiveLocationController extends Notifier<LiveLocationState> {
         clearError: true,
       );
       _syncSender(snapshot.self.sharing && _foreground);
+      unawaited(_syncRoutes(snapshot.meetup));
       await _announce(snapshot.meetup);
     } on AppFailure catch (failure) {
       state = state.copyWith(error: failure, loading: false);
@@ -127,6 +139,34 @@ class LiveLocationController extends Notifier<LiveLocationState> {
       }
     } finally {
       _refreshing = false;
+    }
+  }
+
+  /// Keeps the routes in step with the flag. A failure only means no lines for now:
+  /// the map and the list work without them, so nothing here reaches the user.
+  Future<void> _syncRoutes(LiveMeetup? meetup) async {
+    if (meetup == null) {
+      _routesFor = null;
+      if (state.routes.isNotEmpty) state = state.copyWith(routes: const []);
+      return;
+    }
+    final changed = meetup.id != _routesFor;
+    final due = DateTime.now().difference(_routesAt) >= liveRoutesInterval;
+    if (!changed && !due) return;
+    _routesFor = meetup.id;
+    _routesAt = DateTime.now();
+    if (changed && state.routes.isNotEmpty) {
+      state = state.copyWith(routes: const []);
+    }
+    try {
+      final result = await _repo.routes(tripId);
+      if (ref.mounted &&
+          result.meetupId == meetup.id &&
+          _routesFor == meetup.id) {
+        state = state.copyWith(routes: result.routes);
+      }
+    } on Object {
+      // Keep the lines we have; the next round tries again.
     }
   }
 

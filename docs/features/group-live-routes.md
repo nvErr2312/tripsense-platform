@@ -1,6 +1,6 @@
 # Đường đi của từng thành viên tới cờ tập trung (web + mobile) — Specification & Implementation Plan
 
-**Trạng thái:** `WAITING_FOR_APPROVAL`
+**Trạng thái:** `APPROVED` — Phase 1–4 đã làm xong và qua test; Phase 5 (chạy thử hai thiết bị, deploy) đang chờ.
 **Nhánh:** `nhiby/feature/group-live-routes` (tách từ `dev` sau khi `group-live-location` đã merge)
 **Phụ thuộc:** [group-live-location](./group-live-location.md) — dùng lại phiên chia sẻ, vị trí, cờ và bộ tính quãng đường đã có.
 
@@ -50,32 +50,41 @@ Sau khi có người cắm cờ tập trung, bản đồ nhóm hiện **đườn
 ### 1.4 Acceptance Criteria
 
 **Phase 1 (`place-service`)**
-- [ ] Endpoint nội bộ nhận một điểm đi, một điểm đến, phương tiện; trả đường đi đã chọn, khoảng cách, thời gian.
-- [ ] Chọn đường theo luật ở mục 6.1; đường trả về tối đa 80 điểm, 5 chữ số thập phân.
-- [ ] Lỗi MapVina không làm service sập; trả mã lỗi rõ ràng, không lộ khóa.
-- [ ] Gateway vẫn chặn `/api/places/internal/**` từ bên ngoài.
+- [x] Endpoint nội bộ nhận một điểm đi, một điểm đến, phương tiện; trả đường đi đã chọn, khoảng cách, thời gian.
+- [x] Chọn đường theo luật ở mục 6.1; đường trả về tối đa 80 điểm, 5 chữ số thập phân.
+- [x] Lỗi MapVina không làm service sập; trả mã lỗi rõ ràng, không lộ khóa.
+- [x] Gateway vẫn chặn `/api/places/internal/**` từ bên ngoài.
 
 **Phase 2 (`trip-service`)**
-- [ ] `GET /api/trips/{tripId}/live-location/routes` chỉ cho thành viên; không nhận `userId` từ client.
-- [ ] Mỗi thành viên đang chia sẻ có đường tối đa một lần tính mỗi 45 giây, trừ khi đi lệch xa hoặc cờ mới.
-- [ ] Tổng số lần gọi MapVina của một chuyến không vượt 30 lần mỗi phút; vượt thì giữ đường cũ.
-- [ ] Người dừng chia sẻ, rời chuyến hoặc mất tín hiệu thì **không còn đường** (đường biến mất theo `memberKey`).
-- [ ] Cờ bị xóa hoặc hết hạn thì mọi đường biến mất.
-- [ ] Cờ tắt thì endpoint trả `404 FEATURE_DISABLED`; các endpoint cũ không đổi.
+- [x] `GET /api/trips/{tripId}/live-location/routes` chỉ cho thành viên; không nhận `userId` từ client.
+- [x] Mỗi thành viên đang chia sẻ có đường tối đa một lần tính mỗi 45 giây, trừ khi đi lệch xa hoặc cờ mới.
+- [x] Tổng số lần gọi MapVina của một chuyến không vượt 30 lần mỗi phút; vượt thì giữ đường cũ.
+- [x] Người dừng chia sẻ, rời chuyến hoặc mất tín hiệu thì **không còn đường** (đường biến mất theo `memberKey`).
+- [x] Cờ bị xóa hoặc hết hạn thì mọi đường biến mất.
+- [x] Cờ tắt thì endpoint trả `404 FEATURE_DISABLED`; các endpoint cũ không đổi.
 
 **Phase 3 (web)**
-- [ ] Vẽ đường màu theo thành viên (viền trắng để đọc được trên mọi nền), thứ tự lớp dưới chấm và cờ.
-- [ ] Bấm người nào, đường người đó nổi lên; có công tắc ẩn hoặc hiện tất cả.
-- [ ] Đường tự cắt ngắn theo vị trí hiện tại của người đó giữa hai lần cập nhật.
-- [ ] Nét đứt có nhãn "ước tính" khi không có đường thật.
-- [ ] Chuỗi chữ ở i18n `trip.liveLocation.routes.*`; đủ `vi` và `en`; qua `i18n:check`, hợp đồng kiểu chữ và hướng dẫn xử lý lỗi không lộ.
+- [x] Vẽ đường màu theo thành viên (viền trắng để đọc được trên mọi nền), thứ tự lớp dưới chấm và cờ.
+- [x] Bấm người nào, đường người đó nổi lên; có công tắc ẩn hoặc hiện tất cả.
+- [x] Đường tự cắt ngắn theo vị trí hiện tại của người đó giữa hai lần cập nhật.
+- [x] Nét đứt có nhãn "ước tính" khi không có đường thật.
+- [x] Chuỗi chữ ở i18n `trip.liveLocation.routes.*`; đủ `vi` và `en`; qua `i18n:check`, hợp đồng kiểu chữ và hướng dẫn xử lý lỗi không lộ.
 
 **Phase 4 (mobile)**
-- [ ] Tương tự web trên bản đồ MapLibre; màu khớp bảng màu hiện có.
-- [ ] Chuỗi ở `app_vi.arb` và `app_en.arb`; test bản đồ giả vẫn chạy.
+- [x] Tương tự web trên bản đồ MapLibre; màu khớp bảng màu hiện có.
+- [x] Chuỗi ở `app_vi.arb` và `app_en.arb`; test bản đồ giả vẫn chạy.
 
 **Phase 5**
 - [ ] Chạy thử hai thiết bị, đường dịch theo khi di chuyển; tắt cờ cấu hình thì về đúng như trước.
+
+---
+
+### 1.5 Bổ sung theo yêu cầu thêm: tên hiển thị
+
+- Người dùng hiện tại luôn hiện là **"Bạn"** (danh sách, nhãn trên bản đồ, banner cờ).
+- Người khác hiện **tên họ đã nhập khi hoàn tất onboarding** (tên trong hồ sơ, do `user-service` trả qua danh sách thành viên chuyến đi).
+- Người chưa nhập tên: `user-service` tự đặt tên giả `TripSense traveler XXXXXXXX`. Tên giả này **không hiện ra**; thay bằng "Thành viên" (web và app dùng cùng một quy tắc `chosenName`).
+- Không đổi `user-service` hay `trip-service`.
 
 ---
 
@@ -258,25 +267,25 @@ Lý do: người đi xe máy hay ô tô quan tâm tới thời gian tới cờ; 
 ## 7. Phased Implementation Tasks & Verification
 
 ### Phase 0: Chốt luật và hạn mức
-- [ ] Bạn duyệt mục 6.1 và 6.4.
+- [x] Bạn duyệt mục 6.1 và 6.4.
 
 ### Phase 1: `place-service` — endpoint trả đường đi
-- [ ] `RouteDirectionsService`: gọi `route/v1/{profile}/{lng,lat;lng,lat}?overview=full&geometries=geojson&alternatives=true`, chọn đường theo 6.1, rút gọn còn tối đa 80 điểm (Douglas–Peucker), làm tròn 5 chữ số.
-- [ ] `InternalRouteController`: `POST /api/places/internal/route`, cùng cách xác thực nội bộ với endpoint ma trận.
-- [ ] Test đơn vị: chọn đường, hòa 5%, rút gọn, dữ liệu sai, lỗi 4xx/5xx, khóa không lộ.
+- [x] `RouteDirectionsService`: gọi `route/v1/{profile}/{lng,lat;lng,lat}?overview=full&geometries=geojson&alternatives=true`, chọn đường theo 6.1, rút gọn còn tối đa 80 điểm (Douglas–Peucker), làm tròn 5 chữ số.
+- [x] `InternalRouteController`: `POST /api/places/internal/route`, cùng cách xác thực nội bộ với endpoint ma trận.
+- [x] Test đơn vị: chọn đường, hòa 5%, rút gọn, dữ liệu sai, lỗi 4xx/5xx, khóa không lộ.
 
 ### Phase 2: `trip-service` — tính, đệm và trả đường
-- [ ] `RoutePathService`: điều kiện tính lại (cờ mới, quá 45 giây, lệch quá 80 m), ngân sách 30 lần/phút, giữ đường cũ khi lỗi, rơi về ESTIMATE, gần cờ dưới 30 m thì bỏ.
-- [ ] `RoutePathClient` gọi `place-service`; `GET .../live-location/routes` trong `LiveLocationController` hoặc một controller mới cùng gói.
-- [ ] Cờ cấu hình `tripsense.trip.route-paths.enabled` (mặc định bật), giới hạn người vẽ.
-- [ ] Test: dịch vụ, Redis, quyền truy cập, cờ tắt, hạn mức, người dừng chia sẻ.
+- [x] `RoutePathService`: điều kiện tính lại (cờ mới, quá 45 giây, lệch quá 80 m), ngân sách 30 lần/phút, giữ đường cũ khi lỗi, rơi về ESTIMATE, gần cờ dưới 30 m thì bỏ.
+- [x] `RoutePathClient` gọi `place-service`; `GET .../live-location/routes` trong `LiveLocationController` hoặc một controller mới cùng gói.
+- [x] Cờ cấu hình `tripsense.trip.route-paths.enabled` (mặc định bật), giới hạn người vẽ.
+- [x] Test: dịch vụ, Redis, quyền truy cập, cờ tắt, hạn mức, người dừng chia sẻ.
 
 ### Phase 3: Web
-- [ ] Dịch vụ + hook hỏi 15 giây khi có cờ; lớp vẽ đường (viền trắng + màu thành viên), làm nổi một người, công tắc ẩn hoặc hiện, cắt ngắn theo vị trí.
-- [ ] i18n `vi` và `en`, kiểu chữ theo hợp đồng, lỗi không lộ; test đơn vị cho phần cắt ngắn và chọn nét.
+- [x] Dịch vụ + hook hỏi 15 giây khi có cờ; lớp vẽ đường (viền trắng + màu thành viên), làm nổi một người, công tắc ẩn hoặc hiện, cắt ngắn theo vị trí.
+- [x] i18n `vi` và `en`, kiểu chữ theo hợp đồng, lỗi không lộ; test đơn vị cho phần cắt ngắn và chọn nét.
 
 ### Phase 4: Mobile
-- [ ] Repository + controller hỏi 15 giây; lớp đường MapLibre; làm nổi một người; chuỗi `vi` và `en`; test với bản đồ giả.
+- [x] Repository + controller hỏi 15 giây; lớp đường MapLibre; làm nổi một người; chuỗi `vi` và `en`; test với bản đồ giả.
 
 ### Phase 5: Kiểm chứng
 - [ ] Chạy thử hai thiết bị cục bộ; đối chiếu số liệu đường với số trong danh sách.
@@ -301,4 +310,4 @@ flutter analyze ; flutter test test/features/live_location
 
 ## Human Approval Gate
 
-`STATUS: WAITING_FOR_HUMAN_APPROVAL` — chưa viết dòng mã nào của ứng dụng. Chờ bạn nói "Approved", "Implement" hoặc "Proceed".
+`APPROVED` — bạn đã duyệt ("Duyệt, làm đi").

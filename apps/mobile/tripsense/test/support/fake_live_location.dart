@@ -64,6 +64,11 @@ class FakeLiveLocationRepository implements LiveLocationRepository {
     : data = initial ?? liveSnapshot();
 
   LiveSnapshot data;
+
+  /// What the routes endpoint answers; empty by default.
+  LiveRoutes routesData = const LiveRoutes();
+  Object? routesError;
+  int routesCalls = 0;
   Object? snapshotError;
   Object? sendError;
   int snapshotCalls = 0;
@@ -102,6 +107,14 @@ class FakeLiveLocationRepository implements LiveLocationRepository {
     final error = snapshotError;
     if (error != null) throw error;
     return data;
+  }
+
+  @override
+  Future<LiveRoutes> routes(String tripId) async {
+    routesCalls++;
+    final error = routesError;
+    if (error != null) throw error;
+    return routesData;
   }
 
   @override

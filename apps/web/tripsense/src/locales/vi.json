@@ -2788,6 +2788,10 @@
       "pickHint": "Chạm vào bản đồ để chọn điểm.",
       "plantFlag": "Cắm cờ tập trung",
       "removeFlag": "Xóa cờ",
+      "routes": {
+        "hide": "Ẩn đường đi",
+        "show": "Hiện đường đi"
+      },
       "sendFlag": "Gửi cho {{count}} thành viên",
       "share": "Chia sẻ vị trí của tôi",
       "sharingBar": "Bạn đang chia sẻ vị trí · còn {{minutes}} phút",

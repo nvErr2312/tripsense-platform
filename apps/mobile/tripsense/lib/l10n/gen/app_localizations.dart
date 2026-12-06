@@ -5708,6 +5708,18 @@ abstract class AppLocalizations {
   /// **'Remove flag'**
   String get liveRemoveFlag;
 
+  /// No description provided for @liveRoutesHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide routes'**
+  String get liveRoutesHide;
+
+  /// No description provided for @liveRoutesShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show routes'**
+  String get liveRoutesShow;
+
   /// No description provided for @liveFlagBanner.
   ///
   /// In en, this message translates to:

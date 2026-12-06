@@ -25,6 +25,7 @@ Widget _fakeMap(BuildContext context, LiveMapData data) => Column(
   children: [
     Text('members:${data.members.map((m) => m.name).join(',')}'),
     Text('pick:${data.pickMode} flag:${data.meetup?.id ?? '-'}'),
+    Text('lines:${data.routeLines.length}'),
     TextButton(
       key: const Key('map-pick'),
       onPressed: () => data.onPick(const GeoPoint(16.07, 108.22)),
@@ -45,9 +46,14 @@ void main() {
   late FakeLiveLocationRepository repo;
   late FakePositionSource positions;
 
-  Future<void> pump(WidgetTester tester, {LiveSnapshot? snapshot}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    LiveSnapshot? snapshot,
+    LiveRoutes? routes,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     repo = FakeLiveLocationRepository(snapshot);
+    if (routes != null) repo.routesData = routes;
     positions = FakePositionSource();
     await tester.pumpWidget(
       ProviderScope(
@@ -332,4 +338,45 @@ void main() {
       expect(find.byKey(const Key('live-share')), findsOneWidget);
     },
   );
+
+  testWidgets('draws the route of each member and lets you hide them', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      snapshot: liveSnapshot(
+        members: [liveMember('u2')],
+        meetup: liveMeetup(id: 'm1'),
+      ),
+      routes: LiveRoutes(
+        meetupId: 'm1',
+        routes: [
+          LiveRoute(
+            userId: 'u2',
+            isRoute: true,
+            distanceM: 1234,
+            durationS: 321,
+            computedAt: t0,
+            path: const [
+              (lat: 16.0544, lng: 108.2022),
+              (lat: 16.0678, lng: 108.2247),
+            ],
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    expect(find.text('lines:1'), findsOneWidget);
+    expect(find.text('Hide routes'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('live-toggle-routes')));
+    await tester.tap(find.byKey(const Key('live-toggle-routes')));
+    await tester.pump();
+    expect(find.text('lines:0'), findsOneWidget);
+    expect(find.text('Show routes'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('live-toggle-routes')));
+    await tester.pump();
+    expect(find.text('lines:1'), findsOneWidget);
+  });
 }

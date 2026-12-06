@@ -39,6 +39,25 @@ export interface LiveTravel {
   members: LiveTravelMember[];
 }
 
+/** One member's route to the flag. `path` holds [lng, lat] pairs; null for a straight estimate. */
+export interface LiveRoute {
+  userId: string;
+  source: "ROUTE" | "ESTIMATE";
+  distanceM: number;
+  durationS: number;
+  computedAt: string;
+  originLat: number;
+  originLng: number;
+  path: [number, number][] | null;
+}
+
+export interface LiveRoutes {
+  serverTime: string;
+  meetupId: string | null;
+  mode: TravelMode | null;
+  routes: LiveRoute[];
+}
+
 export interface LiveSnapshot {
   serverTime: string;
   members: LiveMember[];

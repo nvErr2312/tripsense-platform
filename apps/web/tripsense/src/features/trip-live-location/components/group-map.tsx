@@ -9,7 +9,55 @@ import {
   renderPickMarker,
 } from "../utils/marker-element";
 import type { LiveMeetup } from "../types";
+import type { RouteLineCollection } from "../utils/route-lines";
 import type { MemberView } from "../utils/view-model";
+
+const ROUTES_SOURCE = "live-routes";
+const EMPTY_ROUTES: RouteLineCollection = { type: "FeatureCollection", features: [] };
+
+/** Adds the route source and layers once the style is ready; later calls only swap the data. */
+function drawRoutes(map: mapvinagl.Map, data: RouteLineCollection) {
+  const existing = map.getSource(ROUTES_SOURCE) as mapvinagl.GeoJSONSource | undefined;
+  if (existing) {
+    existing.setData(data);
+    return;
+  }
+  map.addSource(ROUTES_SOURCE, { type: "geojson", data });
+  const width = ["case", ["get", "selected"], 6, 4] as mapvinagl.ExpressionSpecification;
+  const opacity = ["case", ["get", "faded"], 0.35, 0.95] as mapvinagl.ExpressionSpecification;
+  map.addLayer({
+    id: "live-routes-casing",
+    type: "line",
+    source: ROUTES_SOURCE,
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": "#ffffff",
+      "line-width": ["case", ["get", "selected"], 10, 7] as mapvinagl.ExpressionSpecification,
+      "line-opacity": ["case", ["get", "faded"], 0.3, 0.9] as mapvinagl.ExpressionSpecification,
+    },
+  });
+  map.addLayer({
+    id: "live-routes-line",
+    type: "line",
+    source: ROUTES_SOURCE,
+    filter: ["!", ["get", "estimate"]],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": ["get", "color"], "line-width": width, "line-opacity": opacity },
+  });
+  map.addLayer({
+    id: "live-routes-estimate",
+    type: "line",
+    source: ROUTES_SOURCE,
+    filter: ["get", "estimate"],
+    layout: { "line-cap": "butt", "line-join": "round" },
+    paint: {
+      "line-color": ["get", "color"],
+      "line-width": width,
+      "line-opacity": opacity,
+      "line-dasharray": [1.5, 1.5],
+    },
+  });
+}
 
 const MAPVINA_API_KEY = process.env.NEXT_PUBLIC_MAPVINA_API_KEY;
 const STYLE_URL = MAPVINA_API_KEY
@@ -43,6 +91,8 @@ export interface FocusPoint {
 export interface GroupMapProps {
   members: MemberView[];
   meetup: LiveMeetup | null;
+  /** Lines from each member to the flag; omit for none. */
+  routeLines?: RouteLineCollection;
   youLabel: string;
   selectedUserId: string | null;
   onSelectMember: (userId: string) => void;
@@ -94,6 +144,24 @@ export function GroupMap(props: GroupMapProps) {
       fitted.current = false;
     };
   }, []);
+
+  // Routes to the flag. The data is applied now if the style is ready, otherwise when it is.
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const data = props.routeLines ?? EMPTY_ROUTES;
+    const apply = () => drawRoutes(map, data);
+    try {
+      apply();
+      return;
+    } catch {
+      // The style is not done loading yet: draw as soon as it is.
+    }
+    map.once("load", apply);
+    return () => {
+      map.off("load", apply);
+    };
+  }, [props.routeLines]);
 
   // Members.
   React.useEffect(() => {

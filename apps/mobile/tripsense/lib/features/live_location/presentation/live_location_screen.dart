@@ -46,6 +46,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
   TravelMode _mode = TravelMode.moto;
   final _label = TextEditingController();
   String? _selected;
+  bool _showRoutes = true;
   LiveFocus? _focus;
   bool _busy = false;
   Timer? _clock;
@@ -140,8 +141,16 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
             selfId: selfId,
             history: state.history,
             fallbackName: l10n.liveMemberFallback,
+            routes: state.routes,
           );
     final meetup = snapshot?.meetup;
+    final routeLines = buildRouteLines(
+      routes: state.routes,
+      members: views,
+      meetup: meetup,
+      selectedUserId: _selected,
+      showAll: _showRoutes,
+    );
     final self = views.where((v) => v.isSelf).firstOrNull;
     final recipients = math.max(0, identities.length - 1);
 
@@ -152,9 +161,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
       }
       for (final i in identities) {
         if (i.userId == userId) {
-          return i.displayName?.trim().isNotEmpty == true
-              ? i.displayName!.trim()
-              : l10n.liveMemberFallback;
+          return chosenName(i.displayName) ?? l10n.liveMemberFallback;
         }
       }
       return l10n.liveMemberFallback;
@@ -258,6 +265,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                       LiveMapData(
                         members: views,
                         meetup: meetup,
+                        routeLines: routeLines,
                         youLabel: l10n.liveYou,
                         selectedUserId: _selected,
                         pickMode: _picking,
@@ -465,7 +473,9 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        Row(
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
           children: [
             OutlinedButton.icon(
               key: const Key('live-view-flag'),
@@ -479,7 +489,15 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                 ),
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
+            OutlinedButton.icon(
+              key: const Key('live-toggle-routes'),
+              style: _compactButton,
+              icon: const Icon(AppIcons.navigationArrow, size: 18),
+              label: Text(
+                _showRoutes ? l10n.liveRoutesHide : l10n.liveRoutesShow,
+              ),
+              onPressed: () => setState(() => _showRoutes = !_showRoutes),
+            ),
             TextButton.icon(
               key: const Key('live-remove-flag'),
               style: TextButton.styleFrom(

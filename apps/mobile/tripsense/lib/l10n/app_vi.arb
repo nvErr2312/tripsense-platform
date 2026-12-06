@@ -1337,6 +1337,8 @@
     }
   },
   "liveRemoveFlag": "Xóa cờ",
+  "liveRoutesHide": "Ẩn đường đi",
+  "liveRoutesShow": "Hiện đường đi",
   "liveFlagBanner": "{name} cắm cờ tập trung",
   "@liveFlagBanner": {
     "placeholders": {

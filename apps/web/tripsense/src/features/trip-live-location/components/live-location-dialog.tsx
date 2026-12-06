@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { Flag, MapPin, Navigation, Radio, Trash2, X } from "lucide-react";
+import { Flag, MapPin, Navigation, Radio, Route, Trash2, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -20,13 +20,15 @@ import { useTripCollaboration } from "@/features/trip-management/hooks/use-trip-
 import { isFeatureDisabledError } from "../services/live-location-service";
 import {
   useLiveLocationActions,
+  useLiveRoutes,
   useLiveSnapshot,
   useLocationSender,
   useMeetupAnnouncer,
   useMemberHistory,
   useNow,
 } from "../hooks/use-live-location";
-import { buildMemberViews } from "../utils/view-model";
+import { buildRouteLines } from "../utils/route-lines";
+import { buildMemberViews, chosenName } from "../utils/view-model";
 import type { SharingDuration, TravelMode } from "../types";
 import { GroupMap, type FocusPoint } from "./group-map";
 import { MemberList } from "./member-list";
@@ -63,6 +65,7 @@ export function LiveLocationDialog({
   const [travelMode, setTravelMode] = React.useState<TravelMode>("moto");
   const [selectedUserId, setSelectedUserId] = React.useState<string | null>(null);
   const [focusPoint, setFocusPoint] = React.useState<FocusPoint | null>(null);
+  const [showRoutes, setShowRoutes] = React.useState(true);
 
   const sharing = snapshot?.self.sharing === true;
   const sender = useLocationSender({
@@ -73,6 +76,15 @@ export function LiveLocationDialog({
   const now = useNow();
 
   const history = useMemberHistory(snapshot);
+  const routesQuery = useLiveRoutes(tripId, open && !!snapshot?.meetup);
+  // Routes of an older flag are never drawn for a newer one.
+  const routes = React.useMemo(
+    () =>
+      routesQuery.data && routesQuery.data.meetupId === snapshot?.meetup?.id
+        ? routesQuery.data.routes
+        : [],
+    [routesQuery.data, snapshot?.meetup?.id],
+  );
   const views = React.useMemo(() => {
     if (!snapshot) return [];
     return buildMemberViews({
@@ -81,8 +93,20 @@ export function LiveLocationDialog({
       selfId,
       history,
       fallbackName: t("trip.memberFallback"),
+      routes,
     });
-  }, [snapshot, collaboration.members, selfId, history, t]);
+  }, [snapshot, collaboration.members, selfId, history, routes, t]);
+  const routeLines = React.useMemo(
+    () =>
+      buildRouteLines({
+        routes,
+        members: views,
+        meetup: snapshot?.meetup ?? null,
+        selectedUserId,
+        showAll: showRoutes,
+      }),
+    [routes, views, snapshot?.meetup, selectedUserId, showRoutes],
+  );
 
   const announcer = useMeetupAnnouncer({
     tripId,
@@ -96,7 +120,7 @@ export function LiveLocationDialog({
       userId === selfId
         ? t("trip.liveLocation.you")
         : views.find((v) => v.userId === userId)?.name ??
-          collaboration.members.find((m) => m.userId === userId)?.displayName ??
+          chosenName(collaboration.members.find((m) => m.userId === userId)?.displayName) ??
           t("trip.memberFallback"),
     [views, collaboration.members, selfId, t],
   );
@@ -240,6 +264,7 @@ export function LiveLocationDialog({
             <GroupMap
               members={views}
               meetup={meetup}
+              routeLines={routeLines}
               youLabel={t("trip.liveLocation.you")}
               selectedUserId={selectedUserId}
               onSelectMember={setSelectedUserId}
@@ -335,10 +360,20 @@ export function LiveLocationDialog({
                       {t("trip.liveLocation.flagBy", { name: nameOf(meetup.setByUserId) })} ·{" "}
                       {t(`trip.liveLocation.${meetup.travelMode}`)}
                     </p>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" className="gap-1.5" onClick={focusFlag}>
                         <MapPin className="size-3.5" />
                         {t("trip.liveLocation.viewFlag")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="gap-1.5"
+                        aria-pressed={showRoutes}
+                        onClick={() => setShowRoutes((value) => !value)}
+                      >
+                        <Route className="size-3.5" />
+                        {showRoutes ? t("trip.liveLocation.routes.hide") : t("trip.liveLocation.routes.show")}
                       </Button>
                       <Button
                         size="sm"

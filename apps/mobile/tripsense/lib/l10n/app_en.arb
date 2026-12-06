@@ -1460,6 +1460,8 @@
     }
   },
   "liveRemoveFlag": "Remove flag",
+  "liveRoutesHide": "Hide routes",
+  "liveRoutesShow": "Show routes",
   "liveFlagBanner": "{name} planted a meeting flag",
   "@liveFlagBanner": {
     "placeholders": {

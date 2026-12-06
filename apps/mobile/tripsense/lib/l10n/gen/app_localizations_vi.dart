@@ -3017,6 +3017,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get liveRemoveFlag => 'Xóa cờ';
 
   @override
+  String get liveRoutesHide => 'Ẩn đường đi';
+
+  @override
+  String get liveRoutesShow => 'Hiện đường đi';
+
+  @override
   String liveFlagBanner(String name) {
     return '$name cắm cờ tập trung';
   }

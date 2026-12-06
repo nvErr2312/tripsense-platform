@@ -3045,6 +3045,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveRemoveFlag => 'Remove flag';
 
   @override
+  String get liveRoutesHide => 'Hide routes';
+
+  @override
+  String get liveRoutesShow => 'Show routes';
+
+  @override
   String liveFlagBanner(String name) {
     return '$name planted a meeting flag';
   }

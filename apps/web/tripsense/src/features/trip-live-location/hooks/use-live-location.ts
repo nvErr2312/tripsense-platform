@@ -11,6 +11,7 @@ import { toPositionPayload } from "../utils/position";
 import { recordSamples, shouldAnnounceMeetup, type History } from "../utils/members";
 import type {
   LiveMeetup,
+  LiveRoutes,
   LiveSnapshot,
   MeetupPayload,
   PositionPayload,
@@ -40,6 +41,30 @@ export function useLiveSnapshot(tripId: string, enabled: boolean) {
       return isFeatureDisabledError(error) || error?.status === 404 ? false : POLL_MS;
     },
     retry: (count, error) => !isFeatureDisabledError(error) && count < 1,
+    staleTime: 0,
+  });
+}
+
+/** Routes are asked for this often; a route only changes every ~45 s on the server. */
+export const ROUTES_POLL_MS = 15_000;
+
+export const liveRoutesKey = (tripId: string) =>
+  ["trip-live-location", tripId, "routes"] as const;
+
+/**
+ * The routes of the sharing members to the flag. Asked only while there is a flag; a failure just
+ * means no lines (the map keeps working), so nothing here ever reaches the user as an error.
+ */
+export function useLiveRoutes(tripId: string, enabled: boolean) {
+  return useQuery<LiveRoutes>({
+    queryKey: liveRoutesKey(tripId),
+    queryFn: () => liveLocationService.getRoutes(tripId),
+    enabled: enabled && !!tripId,
+    refetchInterval: (query) => {
+      const error = query.state.error as { status?: number } | null;
+      return isFeatureDisabledError(error) || error?.status === 404 ? false : ROUTES_POLL_MS;
+    },
+    retry: false,
     staleTime: 0,
   });
 }
