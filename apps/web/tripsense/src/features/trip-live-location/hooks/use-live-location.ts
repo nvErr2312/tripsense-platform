@@ -7,14 +7,18 @@ import {
   isFeatureDisabledError,
   liveLocationService,
 } from "../services/live-location-service";
+import { addressService, type NearPoint } from "../services/address-service";
+import { cleanAddressQuery, isSearchable, nearKey } from "../utils/address";
 import { toPositionPayload } from "../utils/position";
 import { recordSamples, shouldAnnounceMeetup, type History } from "../utils/members";
 import type {
+  AddressSuggestion,
   LiveMeetup,
   LiveRoutes,
   LiveSnapshot,
   MeetupPayload,
   PositionPayload,
+  ResolvedAddress,
   SharingDuration,
 } from "../types";
 
@@ -257,4 +261,38 @@ export function useMemberHistory(snapshot: LiveSnapshot | undefined): History {
     return next;
   }
   return state.history;
+}
+
+/** The box waits this long after the last key before it asks. */
+export const ADDRESS_DEBOUNCE_MS = 350;
+
+/**
+ * Address suggestions for what is being typed. Nothing is asked for fewer than three characters,
+ * and only after typing pauses, so each search costs one call rather than one per key.
+ */
+export function useAddressSuggestions(query: string, near: NearPoint | null) {
+  const [settled, setSettled] = React.useState("");
+  React.useEffect(() => {
+    const timer = setTimeout(() => setSettled(cleanAddressQuery(query)), ADDRESS_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const searchable = isSearchable(settled);
+  return {
+    // What the list below the box was asked for, so it is cleared the moment typing stops being searchable.
+    settled: searchable ? settled : "",
+    query: useQuery<AddressSuggestion[]>({
+      queryKey: ["address-suggestions", settled, nearKey(near)],
+      queryFn: () => addressService.suggest(settled, near),
+      enabled: searchable,
+      staleTime: 60_000,
+      retry: false,
+    }),
+  };
+}
+
+export function useResolveAddress() {
+  return useMutation<ResolvedAddress, unknown, string>({
+    mutationFn: (placeId) => addressService.resolve(placeId),
+  });
 }

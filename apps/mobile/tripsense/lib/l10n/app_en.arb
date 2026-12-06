@@ -1462,6 +1462,22 @@
   "liveRemoveFlag": "Remove flag",
   "liveRoutesHide": "Hide routes",
   "liveRoutesShow": "Show routes",
+  "liveSearchClear": "Clear search",
+  "liveSearchEmpty": "No matching address found.",
+  "liveSearchError": "Could not search addresses right now. You can still tap the map to choose a point.",
+  "liveSearchHint": "Type at least 3 characters.",
+  "liveSearchLabel": "Find an address",
+  "liveSearchLoading": "Searching…",
+  "liveSearchPicked": "Selected: {address}",
+  "@liveSearchPicked": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "liveSearchPlaceholder": "House number, street or place",
+  "liveSearchResolveError": "Could not get the location of this address. Try another one.",
   "liveFlagBanner": "{name} planted a meeting flag",
   "@liveFlagBanner": {
     "placeholders": {

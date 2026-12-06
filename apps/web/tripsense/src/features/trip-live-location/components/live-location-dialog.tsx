@@ -29,7 +29,9 @@ import {
 } from "../hooks/use-live-location";
 import { buildRouteLines } from "../utils/route-lines";
 import { buildMemberViews, chosenName } from "../utils/view-model";
-import type { SharingDuration, TravelMode } from "../types";
+import type { ResolvedAddress, SharingDuration, TravelMode } from "../types";
+import { flagLabelFrom } from "../utils/address";
+import { AddressSearch } from "./address-search";
 import { GroupMap, type FocusPoint } from "./group-map";
 import { MemberList } from "./member-list";
 
@@ -62,6 +64,8 @@ export function LiveLocationDialog({
   const [pickMode, setPickMode] = React.useState(false);
   const [pickedPoint, setPickedPoint] = React.useState<{ lat: number; lng: number } | null>(null);
   const [flagLabel, setFlagLabel] = React.useState("");
+  const [labelTouched, setLabelTouched] = React.useState(false);
+  const [pickedAddress, setPickedAddress] = React.useState<string | null>(null);
   const [travelMode, setTravelMode] = React.useState<TravelMode>("moto");
   const [selectedUserId, setSelectedUserId] = React.useState<string | null>(null);
   const [focusPoint, setFocusPoint] = React.useState<FocusPoint | null>(null);
@@ -152,6 +156,16 @@ export function LiveLocationDialog({
     setPickMode(false);
     setPickedPoint(null);
     setFlagLabel("");
+    setLabelTouched(false);
+    setPickedAddress(null);
+  };
+
+  // Choosing an address puts the flag exactly there and names it after the address.
+  const pickAddress = (address: ResolvedAddress) => {
+    setPickedPoint({ lat: address.lat, lng: address.lng });
+    setPickedAddress(address.address);
+    if (!labelTouched) setFlagLabel(flagLabelFrom(address.title));
+    setFocusPoint({ lat: address.lat, lng: address.lng, nonce: Date.now() });
   };
 
   const sendFlag = () => {
@@ -270,7 +284,10 @@ export function LiveLocationDialog({
               onSelectMember={setSelectedUserId}
               pickMode={pickMode}
               pickedPoint={pickedPoint}
-              onPickPoint={setPickedPoint}
+              onPickPoint={(point) => {
+                setPickedPoint(point);
+                setPickedAddress(null);
+              }}
               focusPoint={focusPoint}
             />
             {pickMode && (
@@ -351,39 +368,46 @@ export function LiveLocationDialog({
                 )}
 
                 {meetup && (
-                  <section className="space-y-2 rounded-xl border border-primary/30 bg-primary/5 p-3">
-                    <h3 className="flex items-center gap-1.5 text-sm font-bold">
-                      <Flag className="size-4 text-primary" />
-                      {meetup.label ?? t("trip.liveLocation.flagTitle")}
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      {t("trip.liveLocation.flagBy", { name: nameOf(meetup.setByUserId) })} ·{" "}
-                      {t(`trip.liveLocation.${meetup.travelMode}`)}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
+                  <section className="space-y-3 rounded-2xl border border-primary/25 bg-primary/5 p-3.5">
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                        <Flag className="size-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-sm font-bold">
+                          {meetup.label ?? t("trip.liveLocation.flagTitle")}
+                        </h3>
+                        <p className="text-xs text-muted-foreground">
+                          {t("trip.liveLocation.flagBy", { name: nameOf(meetup.setByUserId) })} ·{" "}
+                          {t(`trip.liveLocation.${meetup.travelMode}`)}
+                        </p>
+                      </div>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="size-8 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        aria-label={t("trip.liveLocation.removeFlag")}
+                        title={t("trip.liveLocation.removeFlag")}
+                        onClick={removeFlag}
+                        disabled={actions.clearMeetup.isPending}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
                       <Button size="sm" variant="outline" className="gap-1.5" onClick={focusFlag}>
                         <MapPin className="size-3.5" />
                         {t("trip.liveLocation.viewFlag")}
                       </Button>
                       <Button
                         size="sm"
-                        variant="outline"
+                        variant={showRoutes ? "default" : "outline"}
                         className="gap-1.5"
                         aria-pressed={showRoutes}
                         onClick={() => setShowRoutes((value) => !value)}
                       >
                         <Route className="size-3.5" />
                         {showRoutes ? t("trip.liveLocation.routes.hide") : t("trip.liveLocation.routes.show")}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="gap-1.5 text-destructive"
-                        onClick={removeFlag}
-                        disabled={actions.clearMeetup.isPending}
-                      >
-                        <Trash2 className="size-3.5" />
-                        {t("trip.liveLocation.removeFlag")}
                       </Button>
                     </div>
                   </section>
@@ -396,6 +420,13 @@ export function LiveLocationDialog({
                   </Button>
                 ) : (
                   <section className="space-y-3 rounded-xl border p-3">
+                    <AddressSearch near={self ? { lat: self.lat, lng: self.lng } : null} onSelect={pickAddress} />
+                    {pickedAddress && (
+                      <p className="flex items-start gap-1.5 rounded-lg bg-primary/5 px-2.5 py-1.5 text-xs">
+                        <MapPin aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                        <span>{t("trip.liveLocation.search.picked", { address: pickedAddress })}</span>
+                      </p>
+                    )}
                     <p className="text-xs text-muted-foreground">{t("trip.liveLocation.pickHint")}</p>
                     {self && (
                       <Button
@@ -411,7 +442,10 @@ export function LiveLocationDialog({
                     <Input
                       value={flagLabel}
                       maxLength={60}
-                      onChange={(event) => setFlagLabel(event.target.value)}
+                      onChange={(event) => {
+                        setFlagLabel(event.target.value);
+                        setLabelTouched(true);
+                      }}
                       placeholder={t("trip.liveLocation.flagLabelPlaceholder")}
                     />
                     <div>

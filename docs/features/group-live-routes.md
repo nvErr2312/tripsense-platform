@@ -1,6 +1,6 @@
 # Đường đi của từng thành viên tới cờ tập trung (web + mobile) — Specification & Implementation Plan
 
-**Trạng thái:** `APPROVED` — Phase 1–4 đã làm xong và qua test; Phase 5 (chạy thử hai thiết bị, deploy) đang chờ.
+**Trạng thái:** `APPROVED` — Phase 1–4 và Phase 6 (tìm địa chỉ cho cờ) đã làm xong và qua test; Phase 5 (chạy thử hai thiết bị, deploy) đang chờ.
 **Nhánh:** `nhiby/feature/group-live-routes` (tách từ `dev` sau khi `group-live-location` đã merge)
 **Phụ thuộc:** [group-live-location](./group-live-location.md) — dùng lại phiên chia sẻ, vị trí, cờ và bộ tính quãng đường đã có.
 
@@ -85,6 +85,23 @@ Sau khi có người cắm cờ tập trung, bản đồ nhóm hiện **đườn
 - Người khác hiện **tên họ đã nhập khi hoàn tất onboarding** (tên trong hồ sơ, do `user-service` trả qua danh sách thành viên chuyến đi).
 - Người chưa nhập tên: `user-service` tự đặt tên giả `TripSense traveler XXXXXXXX`. Tên giả này **không hiện ra**; thay bằng "Thành viên" (web và app dùng cùng một quy tắc `chosenName`).
 - Không đổi `user-service` hay `trip-service`.
+
+---
+
+### 1.6 Bổ sung theo yêu cầu thêm: tìm địa chỉ cho cờ và làm lại thẻ cờ
+
+**Vấn đề:** chọn điểm cờ chỉ bằng cách chạm bản đồ thì chậm và không chính xác; thẻ "Cờ tập trung" trên app xếp nút lệch nhau.
+
+**Làm:**
+- Ô tìm kiếm ngay trong form cắm cờ (web và app): gõ số nhà, tên đường hoặc tên nơi, chọn một gợi ý thì điểm cờ nhảy tới đúng tọa độ, tên cờ lấy từ gợi ý (có thể sửa).
+- `place-service` thêm hai endpoint **cần đăng nhập** dùng MapVina (khóa vẫn chỉ ở backend):
+  - `GET /api/places/address/suggestions?q=&lat=&lng=` → tối đa 6 gợi ý `{ placeId, title, address }`.
+  - `GET /api/places/address/resolve?placeId=` → `{ placeId, title, address, lat, lng }`.
+- Thẻ cờ gọn lại: nút xóa là biểu tượng ở góc, hai nút còn lại cùng chiều rộng, nút ẩn hoặc hiện đường đi là công tắc rõ ràng.
+
+**Không đổi:** `trip-service` (tên cờ vẫn là nhãn ≤ 60 ký tự đã có), `ai-service`, các endpoint cũ. Không dùng `/api/places/search` và `/autocomplete` hiện có vì chúng dựa vào ZioMap (hết hạn mức) và DB địa điểm.
+
+**Rủi ro và cách giảm:** gọi MapVina tốn hạn mức, nên chỉ người đã đăng nhập mới gọi được, từ khóa tối thiểu 3 ký tự, client chờ 350 ms sau khi ngừng gõ, tối đa 6 kết quả; `placeId` được kiểm tra định dạng trước khi gửi đi; khóa và tọa độ không nằm trong log.
 
 ---
 
@@ -286,6 +303,11 @@ Lý do: người đi xe máy hay ô tô quan tâm tới thời gian tới cờ; 
 
 ### Phase 4: Mobile
 - [x] Repository + controller hỏi 15 giây; lớp đường MapLibre; làm nổi một người; chuỗi `vi` và `en`; test với bản đồ giả.
+
+### Phase 6: Tìm địa chỉ cho cờ và làm lại thẻ cờ
+- [x] `place-service`: `AddressSearchService` + `AddressSearchController` (cần đăng nhập) + test.
+- [x] Web: ô tìm kiếm trong form cắm cờ, thẻ cờ gọn lại, i18n `vi` và `en`, test.
+- [x] Mobile: ô tìm kiếm trong form cắm cờ, thẻ cờ gọn lại, chuỗi `vi` và `en`, test.
 
 ### Phase 5: Kiểm chứng
 - [ ] Chạy thử hai thiết bị cục bộ; đối chiếu số liệu đường với số trong danh sách.

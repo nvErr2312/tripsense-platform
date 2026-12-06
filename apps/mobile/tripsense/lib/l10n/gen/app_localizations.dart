@@ -5720,6 +5720,60 @@ abstract class AppLocalizations {
   /// **'Show routes'**
   String get liveRoutesShow;
 
+  /// No description provided for @liveSearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get liveSearchClear;
+
+  /// No description provided for @liveSearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching address found.'**
+  String get liveSearchEmpty;
+
+  /// No description provided for @liveSearchError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not search addresses right now. You can still tap the map to choose a point.'**
+  String get liveSearchError;
+
+  /// No description provided for @liveSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type at least 3 characters.'**
+  String get liveSearchHint;
+
+  /// No description provided for @liveSearchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Find an address'**
+  String get liveSearchLabel;
+
+  /// No description provided for @liveSearchLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching…'**
+  String get liveSearchLoading;
+
+  /// No description provided for @liveSearchPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected: {address}'**
+  String liveSearchPicked(String address);
+
+  /// No description provided for @liveSearchPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'House number, street or place'**
+  String get liveSearchPlaceholder;
+
+  /// No description provided for @liveSearchResolveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get the location of this address. Try another one.'**
+  String get liveSearchResolveError;
+
   /// No description provided for @liveFlagBanner.
   ///
   /// In en, this message translates to:

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trip/app/app_theme.dart';
 import 'package:trip/core/errors/app_failure.dart';
 import 'package:trip/features/collections/presentation/collections_controller.dart';
+import 'package:trip/features/live_location/data/address_search_repository_impl.dart';
 import 'package:trip/features/live_location/data/live_location_repository_impl.dart';
 import 'package:trip/features/live_location/data/position_source.dart';
 import 'package:trip/features/live_location/domain/live_location.dart';
@@ -45,6 +46,7 @@ void main() {
 
   late FakeLiveLocationRepository repo;
   late FakePositionSource positions;
+  late FakeAddressSearchRepository addresses;
 
   Future<void> pump(
     WidgetTester tester, {
@@ -55,10 +57,12 @@ void main() {
     repo = FakeLiveLocationRepository(snapshot);
     if (routes != null) repo.routesData = routes;
     positions = FakePositionSource();
+    addresses = FakeAddressSearchRepository();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           liveLocationRepositoryProvider.overrideWithValue(repo),
+          addressSearchRepositoryProvider.overrideWithValue(addresses),
           positionSourceProvider.overrideWithValue(positions),
           tripsRepositoryProvider.overrideWithValue(FakeTripsRepository()),
           signedInUserIdProvider.overrideWithValue('u1'),
