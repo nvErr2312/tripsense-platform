@@ -2,6 +2,7 @@ import { apiClient } from "@/services/api-client";
 import type { ApiResponse } from "@/features/trip-management/types";
 import type {
   LiveMeetup,
+  LiveRoutes,
   LiveSnapshot,
   MeetupPayload,
   PositionPayload,
@@ -19,6 +20,10 @@ async function unwrap<T>(request: Promise<ApiResponse<T>>): Promise<T> {
 export const liveLocationService = {
   getSnapshot(tripId: string): Promise<LiveSnapshot> {
     return unwrap(apiClient<ApiResponse<LiveSnapshot>>(base(tripId)));
+  },
+
+  getRoutes(tripId: string): Promise<LiveRoutes> {
+    return unwrap(apiClient<ApiResponse<LiveRoutes>>(`${base(tripId)}/routes`));
   },
 
   startSharing(tripId: string, durationMinutes: SharingDuration): Promise<SharingState> {

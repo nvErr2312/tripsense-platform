@@ -132,6 +132,52 @@ LiveSnapshot snapshotFromJson(Map<String, dynamic> json) {
   );
 }
 
+LiveRoute? _routeFromJson(Object? json) {
+  if (json is! Map) return null;
+  final id = _text(json['userId']);
+  final distance = _num(json['distanceM']);
+  final duration = _num(json['durationS']);
+  final computedAt = _time(json['computedAt']);
+  if (id == null ||
+      distance == null ||
+      duration == null ||
+      computedAt == null) {
+    return null;
+  }
+  List<RoutePoint>? path;
+  final raw = json['path'];
+  if (raw is List) {
+    final points = <RoutePoint>[];
+    for (final item in raw) {
+      if (item is! List || item.length < 2) continue;
+      final lng = _num(item[0]);
+      final lat = _num(item[1]);
+      if (lat == null || lng == null || lat.abs() > 90 || lng.abs() > 180) {
+        continue;
+      }
+      points.add((lat: lat, lng: lng));
+    }
+    if (points.length >= 2) path = points;
+  }
+  return LiveRoute(
+    userId: id,
+    isRoute: json['source'] == 'ROUTE' && path != null,
+    distanceM: distance,
+    durationS: duration,
+    computedAt: computedAt,
+    path: path,
+  );
+}
+
+LiveRoutes routesFromJson(Map<String, dynamic> json) => LiveRoutes(
+  meetupId: _text(json['meetupId']),
+  mode: json['mode'] == null ? null : parseTravelMode(json['mode']),
+  routes: [
+    for (final raw in (json['routes'] is List ? json['routes'] as List : []))
+      ?_routeFromJson(raw),
+  ],
+);
+
 class LiveLocationRepositoryImpl implements LiveLocationRepository {
   LiveLocationRepositoryImpl(this._dio);
 
@@ -172,6 +218,12 @@ class LiveLocationRepositoryImpl implements LiveLocationRepository {
   Future<LiveSnapshot> snapshot(String tripId) => _call(() async {
     final response = await _dio.get<dynamic>(_base(tripId));
     return snapshotFromJson(_data(response));
+  });
+
+  @override
+  Future<LiveRoutes> routes(String tripId) => _call(() async {
+    final response = await _dio.get<dynamic>('${_base(tripId)}/routes');
+    return routesFromJson(_data(response));
   });
 
   @override

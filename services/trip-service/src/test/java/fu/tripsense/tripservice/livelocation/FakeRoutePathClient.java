@@ -1,0 +1,31 @@
+package fu.tripsense.tripservice.livelocation;
+
+import fu.tripsense.tripservice.livelocation.RouteMatrixClient.LatLng;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Records every call and answers a straight two-point route; can be told to fail or find none. */
+class FakeRoutePathClient implements RoutePathClient {
+
+  record Call(String profile, LatLng origin, LatLng destination) {}
+
+  final List<Call> calls = new ArrayList<>();
+  boolean fail;
+  boolean noRoute;
+
+  @Override
+  public RoutePath route(String profile, LatLng origin, LatLng destination) {
+    calls.add(new Call(profile, origin, destination));
+    if (fail) {
+      throw new IllegalStateException("route service down");
+    }
+    if (noRoute) {
+      return null;
+    }
+    return new RoutePath(
+        1234.0,
+        321.0,
+        List.of(
+            List.of(origin.lng(), origin.lat()), List.of(destination.lng(), destination.lat())));
+  }
+}

@@ -5,6 +5,7 @@ Track every feature that enters the multi-agent workflow.
 | Feature | Status | Affected Services | Documentation |
 | --- | --- | --- | --- |
 | `group-live-location` | APPROVED; Phase 1 (`trip-service`) và Phase 2 (`place-service`) xong; Phase 3 (web) và Phase 4–5 (mobile) xong, chờ chạy thử cục bộ | `services/trip-service`, `services/place-service`, `apps/web/tripsense`, `apps/mobile/tripsense` (Phase 6 thêm `services/social-service`); không đụng `services/ai-service` | [Docs](./group-live-location.md) |
+| `group-live-routes` | APPROVED; Phase 1 (`place-service`) và Phase 2 (`trip-service`) xong; Phase 3 (web), Phase 4 (mobile) và Phase 6 (tìm địa chỉ cho cờ, `place-service` thêm 2 endpoint mới) xong, chờ chạy thử cục bộ | `services/place-service`, `services/trip-service`, `apps/web/tripsense`, `apps/mobile/tripsense` (chỉ thêm file mới, không đổi hợp đồng cũ); không đụng `services/ai-service` | [Docs](./group-live-routes.md) |
 | `trip-partner-restaurants-and-dining-ux` | DONE | `services/trip-service`, `services/ai-service`, `apps/web/tripsense` | [Docs](./trip-partner-restaurants-and-dining-ux.md) |
 | `trip-partner-stays-and-rentals-recommendations` | DONE | `services/trip-service`, `services/ai-service`, `apps/web/tripsense` | [Docs](./trip-partner-stays-and-rentals-recommendations.md) |
 | `trip-detail-ui-ux-overhaul` | DONE | `apps/web/tripsense` | [Docs](./trip-detail-ui-ux-overhaul.md) |

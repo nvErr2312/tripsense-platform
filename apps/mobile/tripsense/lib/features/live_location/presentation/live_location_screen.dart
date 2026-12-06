@@ -14,8 +14,10 @@ import '../../collections/presentation/collections_controller.dart';
 import '../../places/domain/place.dart';
 import '../../trips/domain/trips.dart';
 import '../../trips/presentation/trips_controller.dart';
+import '../domain/address_search.dart';
 import '../domain/live_location.dart';
 import '../domain/live_location_logic.dart';
+import 'address_search_field.dart';
 import 'live_location_controller.dart';
 import 'live_map.dart';
 
@@ -45,7 +47,10 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
   GeoPoint? _picked;
   TravelMode _mode = TravelMode.moto;
   final _label = TextEditingController();
+  bool _labelTouched = false;
+  String? _pickedAddress;
   String? _selected;
+  bool _showRoutes = true;
   LiveFocus? _focus;
   bool _busy = false;
   Timer? _clock;
@@ -112,7 +117,22 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
     _picking = false;
     _picked = null;
     _label.clear();
+    _labelTouched = false;
+    _pickedAddress = null;
   });
+
+  /// Choosing an address puts the flag exactly there and names it after the address.
+  void _pickAddress(ResolvedAddress address) {
+    setState(() {
+      _picked = GeoPoint(address.lat, address.lng);
+      _pickedAddress = address.address;
+      if (!_labelTouched) _label.text = flagLabelFrom(address.title);
+      _focus = LiveFocus(
+        GeoPoint(address.lat, address.lng),
+        DateTime.now().microsecondsSinceEpoch,
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -140,8 +160,16 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
             selfId: selfId,
             history: state.history,
             fallbackName: l10n.liveMemberFallback,
+            routes: state.routes,
           );
     final meetup = snapshot?.meetup;
+    final routeLines = buildRouteLines(
+      routes: state.routes,
+      members: views,
+      meetup: meetup,
+      selectedUserId: _selected,
+      showAll: _showRoutes,
+    );
     final self = views.where((v) => v.isSelf).firstOrNull;
     final recipients = math.max(0, identities.length - 1);
 
@@ -152,9 +180,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
       }
       for (final i in identities) {
         if (i.userId == userId) {
-          return i.displayName?.trim().isNotEmpty == true
-              ? i.displayName!.trim()
-              : l10n.liveMemberFallback;
+          return chosenName(i.displayName) ?? l10n.liveMemberFallback;
         }
       }
       return l10n.liveMemberFallback;
@@ -258,13 +284,17 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                       LiveMapData(
                         members: views,
                         meetup: meetup,
+                        routeLines: routeLines,
                         youLabel: l10n.liveYou,
                         selectedUserId: _selected,
                         pickMode: _picking,
                         pickedPoint: _picked,
                         focus: _focus,
                         onSelectMember: (id) => setState(() => _selected = id),
-                        onPick: (point) => setState(() => _picked = point),
+                        onPick: (point) => setState(() {
+                          _picked = point;
+                          _pickedAddress = null;
+                        }),
                       ),
                     ),
                   ),
@@ -439,55 +469,51 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
     String Function(String) nameOf,
   ) {
     final theme = Theme.of(context);
+    final colors = context.colors;
     return SectionCard(
       key: const Key('live-flag-card'),
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(AppIcons.flag, color: context.colors.primary),
-            const SizedBox(width: AppSpacing.sm),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: colors.primary,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(AppIcons.flag, size: 18, color: Colors.white),
+            ),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
-              child: Text(
-                meetup.label ?? l10n.liveFlagTitle,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    meetup.label ?? l10n.liveFlagTitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${l10n.liveFlagBy(nameOf(meetup.setByUserId))} · ${_modeLabel(l10n, meetup.travelMode)}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.mutedForeground,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          '${l10n.liveFlagBy(nameOf(meetup.setByUserId))} · ${_modeLabel(l10n, meetup.travelMode)}',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: context.colors.mutedForeground,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          children: [
-            OutlinedButton.icon(
-              key: const Key('live-view-flag'),
-              style: _compactButton,
-              icon: const Icon(AppIcons.mapPin, size: 18),
-              label: Text(l10n.liveViewFlag),
-              onPressed: () => setState(
-                () => _focus = LiveFocus(
-                  GeoPoint(meetup.lat, meetup.lng),
-                  DateTime.now().microsecondsSinceEpoch,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            TextButton.icon(
+            IconButton(
               key: const Key('live-remove-flag'),
-              style: TextButton.styleFrom(
-                foregroundColor: context.colors.destructive,
-                minimumSize: const Size(0, 44),
-              ),
-              icon: const Icon(AppIcons.trash, size: 18),
-              label: Text(l10n.liveRemoveFlag),
+              tooltip: l10n.liveRemoveFlag,
+              visualDensity: VisualDensity.compact,
+              icon: Icon(AppIcons.trash, size: 20, color: colors.destructive),
               onPressed: _busy
                   ? null
                   : () => _run(
@@ -497,8 +523,66 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('live-view-flag'),
+                style: _compactButton,
+                icon: const Icon(AppIcons.mapPin, size: 18),
+                label: Text(
+                  l10n.liveViewFlag,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onPressed: () => setState(
+                  () => _focus = LiveFocus(
+                    GeoPoint(meetup.lat, meetup.lng),
+                    DateTime.now().microsecondsSinceEpoch,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: _routesButton(
+                key: const Key('live-toggle-routes'),
+                label: _showRoutes ? l10n.liveRoutesHide : l10n.liveRoutesShow,
+                on: _showRoutes,
+                onPressed: () => setState(() => _showRoutes = !_showRoutes),
+              ),
+            ),
+          ],
+        ),
       ],
     );
+  }
+
+  /// Filled while the routes are drawn, outlined while they are hidden.
+  Widget _routesButton({
+    required Key key,
+    required String label,
+    required bool on,
+    required VoidCallback onPressed,
+  }) {
+    final text = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
+    const icon = Icon(AppIcons.navigationArrow, size: 18);
+    return on
+        ? FilledButton.icon(
+            key: key,
+            style: _compactButton,
+            icon: icon,
+            label: text,
+            onPressed: onPressed,
+          )
+        : OutlinedButton.icon(
+            key: key,
+            style: _compactButton,
+            icon: icon,
+            label: text,
+            onPressed: onPressed,
+          );
   }
 
   Widget _flagForm(AppLocalizations l10n, MemberView? self, int recipients) {
@@ -507,6 +591,29 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
       key: const Key('live-flag-form'),
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
+        AddressSearchField(
+          near: self == null ? null : (lat: self.lat, lng: self.lng),
+          onSelected: _pickAddress,
+        ),
+        if (_pickedAddress != null)
+          Padding(
+            key: const Key('live-address-picked'),
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(AppIcons.mapPin, size: 16, color: context.colors.primary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.liveSearchPicked(_pickedAddress!),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: AppSpacing.md),
         Text(l10n.livePickHint, style: theme.textTheme.bodySmall),
         const SizedBox(height: AppSpacing.sm),
         if (self != null)
@@ -526,6 +633,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
           key: const Key('live-flag-label'),
           controller: _label,
           maxLength: 60,
+          onChanged: (_) => _labelTouched = true,
           decoration: InputDecoration(hintText: l10n.liveFlagLabelHint),
         ),
         Text(l10n.liveTravelModeLabel, style: theme.textTheme.labelLarge),

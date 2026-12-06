@@ -160,6 +160,26 @@ public class LiveLocationService {
         });
   }
 
+  /** Who is sharing right now and where the flag is, without any route lookup. */
+  public record SharingView(Instant serverTime, List<MemberLocationResponse> members, Meetup meetup) {}
+
+  public SharingView sharingView(UUID userId, UUID tripId) {
+    requireEnabled();
+    Trip trip = requireMemberTrip(userId, tripId);
+    Instant now = clock.instant();
+    Map<UUID, String> currentKeys = currentMemberKeys(trip);
+    return guard(
+        tripId,
+        () -> {
+          List<MemberLocationResponse> members = new ArrayList<>();
+          for (UUID sharer : store.sharing(tripId)) {
+            toVisibleMember(tripId, sharer, currentKeys, now).ifPresent(members::add);
+          }
+          members.sort(Comparator.comparing(m -> m.userId().toString()));
+          return new SharingView(now, members, store.meetup(tripId).orElse(null));
+        });
+  }
+
   public MeetupResponse setMeetup(UUID userId, UUID tripId, MeetupRequest request) {
     requireEnabled();
     Trip trip = requireMemberTrip(userId, tripId);

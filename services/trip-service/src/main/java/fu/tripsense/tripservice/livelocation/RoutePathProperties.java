@@ -1,0 +1,54 @@
+package fu.tripsense.tripservice.livelocation;
+
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+/** Tunables for the per-member route paths. Every value has a safe default. */
+@Component
+public class RoutePathProperties {
+
+  /** Only this many members, the closest to the flag, get a drawn route. */
+  public static final int MAX_ROUTED_MEMBERS = 10;
+
+  /** A route older than this is computed again. */
+  public static final Duration REFRESH_AFTER = Duration.ofSeconds(45);
+
+  /** A member this far from their route is off it and gets a new one. */
+  public static final double OFF_ROUTE_METERS = 80;
+
+  /** Closer than this to the flag counts as arrived: no route is drawn or computed. */
+  public static final double ARRIVED_METERS = 30;
+
+  /** A fix less precise than this never triggers a new route on its own. */
+  public static final double MAX_USABLE_ACCURACY_M = 150;
+
+  /** Upper bound of route lookups for one trip in one minute. */
+  public static final int MAX_CALLS_PER_MINUTE = 30;
+
+  /** Upper bound of route lookups one request may make, so no request waits long. */
+  public static final int MAX_CALLS_PER_REQUEST = 4;
+
+  /** A stored route disappears after this, even if nobody asks for it again. */
+  public static final Duration ROUTE_TTL = Duration.ofSeconds(120);
+
+  /** One member's route is never computed twice within this window. */
+  public static final Duration MEMBER_LOCK = Duration.ofSeconds(10);
+
+  /** After the route service fails, no trip request calls it for this long. */
+  public static final Duration FAILURE_BACKOFF = Duration.ofSeconds(15);
+
+  /** Counters for the per-minute budget outlive their minute by a little. */
+  public static final Duration BUDGET_TTL = Duration.ofSeconds(90);
+
+  private final boolean enabled;
+
+  public RoutePathProperties(
+      @Value("${tripsense.trip.route-paths.enabled:true}") boolean enabled) {
+    this.enabled = enabled;
+  }
+
+  public boolean enabled() {
+    return enabled;
+  }
+}

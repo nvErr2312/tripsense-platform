@@ -2788,6 +2788,21 @@
       "pickHint": "Tap the map to choose the spot.",
       "plantFlag": "Plant a meeting flag",
       "removeFlag": "Remove flag",
+      "routes": {
+        "hide": "Hide routes",
+        "show": "Show routes"
+      },
+      "search": {
+        "clear": "Clear search",
+        "empty": "No matching address found.",
+        "error": "Could not search addresses right now. You can still tap the map to choose a point.",
+        "hint": "Type at least 3 characters.",
+        "label": "Find an address",
+        "loading": "Searching…",
+        "picked": "Selected: {{address}}",
+        "placeholder": "House number, street or place",
+        "resolveError": "Could not get the location of this address. Try another one."
+      },
       "sendFlag": "Send to {{count}} members",
       "share": "Share my location",
       "sharingBar": "You are sharing your location · {{minutes}} min left",

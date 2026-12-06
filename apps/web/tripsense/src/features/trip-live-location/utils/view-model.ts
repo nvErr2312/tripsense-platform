@@ -9,7 +9,7 @@ import {
   type Movement,
   type Trend,
 } from "./members";
-import type { LiveSnapshot } from "../types";
+import type { LiveRoute, LiveSnapshot } from "../types";
 
 export interface MemberIdentity {
   userId: string;
@@ -43,8 +43,17 @@ export interface MemberView {
   distanceSource: "ROUTE" | "ESTIMATE" | null;
 }
 
+/** The name user-service invents for someone who has not entered one yet. */
+const GENERATED_NAME = /^TripSense traveler [0-9A-F]{8}$/i;
+
+/** The name a member typed in their profile, or null when they have none (or only a made-up one). */
+export function chosenName(displayName: string | null | undefined): string | null {
+  const name = displayName?.trim();
+  return name && !GENERATED_NAME.test(name) ? name : null;
+}
+
 function nameOf(identity: MemberIdentity | undefined, fallback: string): string {
-  const display = identity?.displayName?.trim();
+  const display = chosenName(identity?.displayName);
   if (display) return display;
   const local = identity?.email?.split("@")[0]?.trim();
   return local || fallback;
@@ -61,8 +70,16 @@ export function buildMemberViews(args: {
   selfId: string | null | undefined;
   history: History;
   fallbackName: string;
+  /**
+   * Routes being drawn. A road route's distance and time replace the snapshot's figures for that
+   * member, so the number in the list always matches the line on the map.
+   */
+  routes?: readonly LiveRoute[];
 }): MemberView[] {
   const { snapshot, identities, selfId, history, fallbackName } = args;
+  const drawn = new Map(
+    (args.routes ?? []).filter((r) => r.source === "ROUTE" && r.path).map((r) => [r.userId, r]),
+  );
   const byId = new Map(identities.map((m) => [m.userId, m]));
   const colors = assignMemberColors([
     ...identities.map((m) => m.userId),
@@ -76,7 +93,7 @@ export function buildMemberViews(args: {
     const samples = history.get(member.userId) ?? [];
     const movement = movementOf(member, samples);
     const trend = trendToFlag(samples, snapshot.meetup);
-    const route = travel.get(member.userId);
+    const route = drawn.get(member.userId) ?? travel.get(member.userId);
     const straight = snapshot.meetup
       ? haversineMeters(member.lat, member.lng, snapshot.meetup.lat, snapshot.meetup.lng)
       : null;

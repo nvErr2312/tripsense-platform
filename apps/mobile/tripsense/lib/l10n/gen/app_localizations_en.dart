@@ -3045,6 +3045,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveRemoveFlag => 'Remove flag';
 
   @override
+  String get liveRoutesHide => 'Hide routes';
+
+  @override
+  String get liveRoutesShow => 'Show routes';
+
+  @override
+  String get liveSearchClear => 'Clear search';
+
+  @override
+  String get liveSearchEmpty => 'No matching address found.';
+
+  @override
+  String get liveSearchError =>
+      'Could not search addresses right now. You can still tap the map to choose a point.';
+
+  @override
+  String get liveSearchHint => 'Type at least 3 characters.';
+
+  @override
+  String get liveSearchLabel => 'Find an address';
+
+  @override
+  String get liveSearchLoading => 'Searching…';
+
+  @override
+  String liveSearchPicked(String address) {
+    return 'Selected: $address';
+  }
+
+  @override
+  String get liveSearchPlaceholder => 'House number, street or place';
+
+  @override
+  String get liveSearchResolveError =>
+      'Could not get the location of this address. Try another one.';
+
+  @override
   String liveFlagBanner(String name) {
     return '$name planted a meeting flag';
   }

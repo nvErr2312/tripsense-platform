@@ -2788,6 +2788,21 @@
       "pickHint": "Chạm vào bản đồ để chọn điểm.",
       "plantFlag": "Cắm cờ tập trung",
       "removeFlag": "Xóa cờ",
+      "routes": {
+        "hide": "Ẩn đường đi",
+        "show": "Hiện đường đi"
+      },
+      "search": {
+        "clear": "Xóa nội dung tìm kiếm",
+        "empty": "Không tìm thấy địa chỉ phù hợp.",
+        "error": "Chưa tìm được địa chỉ lúc này. Bạn vẫn có thể chạm vào bản đồ để chọn điểm.",
+        "hint": "Gõ ít nhất 3 ký tự.",
+        "label": "Tìm địa chỉ",
+        "loading": "Đang tìm…",
+        "picked": "Đã chọn: {{address}}",
+        "placeholder": "Số nhà, tên đường hoặc địa điểm",
+        "resolveError": "Không lấy được vị trí của địa chỉ này. Hãy thử địa chỉ khác."
+      },
       "sendFlag": "Gửi cho {{count}} thành viên",
       "share": "Chia sẻ vị trí của tôi",
       "sharingBar": "Bạn đang chia sẻ vị trí · còn {{minutes}} phút",

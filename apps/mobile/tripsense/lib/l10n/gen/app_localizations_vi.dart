@@ -3017,6 +3017,43 @@ class AppLocalizationsVi extends AppLocalizations {
   String get liveRemoveFlag => 'Xóa cờ';
 
   @override
+  String get liveRoutesHide => 'Ẩn đường đi';
+
+  @override
+  String get liveRoutesShow => 'Hiện đường đi';
+
+  @override
+  String get liveSearchClear => 'Xóa nội dung tìm kiếm';
+
+  @override
+  String get liveSearchEmpty => 'Không tìm thấy địa chỉ phù hợp.';
+
+  @override
+  String get liveSearchError =>
+      'Chưa tìm được địa chỉ lúc này. Bạn vẫn có thể chạm vào bản đồ để chọn điểm.';
+
+  @override
+  String get liveSearchHint => 'Gõ ít nhất 3 ký tự.';
+
+  @override
+  String get liveSearchLabel => 'Tìm địa chỉ';
+
+  @override
+  String get liveSearchLoading => 'Đang tìm…';
+
+  @override
+  String liveSearchPicked(String address) {
+    return 'Đã chọn: $address';
+  }
+
+  @override
+  String get liveSearchPlaceholder => 'Số nhà, tên đường hoặc địa điểm';
+
+  @override
+  String get liveSearchResolveError =>
+      'Không lấy được vị trí của địa chỉ này. Hãy thử địa chỉ khác.';
+
+  @override
   String liveFlagBanner(String name) {
     return '$name cắm cờ tập trung';
   }

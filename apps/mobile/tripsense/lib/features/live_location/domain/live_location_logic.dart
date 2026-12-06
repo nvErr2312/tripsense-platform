@@ -260,9 +260,24 @@ class MemberView {
   final bool? isRoute;
 }
 
+/// The name user-service invents for someone who has not entered one yet.
+final _generatedName = RegExp(
+  r'^TripSense traveler [0-9A-F]{8}$',
+  caseSensitive: false,
+);
+
+/// The name a member typed in their profile, or null when they have none (or only a made-up one).
+String? chosenName(String? displayName) {
+  final name = displayName?.trim();
+  if (name == null || name.isEmpty || _generatedName.hasMatch(name)) {
+    return null;
+  }
+  return name;
+}
+
 String _nameOf(MemberIdentity? identity, String fallback) {
-  final display = identity?.displayName?.trim();
-  if (display != null && display.isNotEmpty) return display;
+  final display = chosenName(identity?.displayName);
+  if (display != null) return display;
   final local = identity?.email?.split('@').first.trim();
   return (local == null || local.isEmpty) ? fallback : local;
 }
@@ -275,8 +290,16 @@ List<MemberView> buildMemberViews({
   required String? selfId,
   required History history,
   required String fallbackName,
+
+  /// Routes being drawn. A road route's distance and time replace the snapshot's
+  /// figures for that member, so the list always agrees with the line on the map.
+  List<LiveRoute> routes = const [],
 }) {
   final byId = {for (final m in identities) m.userId: m};
+  final drawn = {
+    for (final r in routes)
+      if (r.isRoute && r.path != null) r.userId: r,
+  };
   final colors = assignMemberColors([
     ...identities.map((m) => m.userId),
     ...snapshot.members.map((m) => m.userId),
@@ -292,6 +315,7 @@ List<MemberView> buildMemberViews({
     final name = _nameOf(byId[member.userId], fallbackName);
     final samples = history[member.userId] ?? const <Sample>[];
     final movement = movementOf(member, samples);
+    final drawnRoute = drawn[member.userId];
     final route = travel[member.userId];
     final straight = meetup == null
         ? null
@@ -315,12 +339,147 @@ List<MemberView> buildMemberViews({
         speedMps: movement.speedMps,
         trend: trendToFlag(samples, meetup).trend,
         arrived: hasArrived(member.lat, member.lng, meetup),
-        distanceM: route?.distanceM ?? straight,
-        durationS: route?.durationS,
-        isRoute: meetup == null ? null : (route?.isRoute ?? false),
+        distanceM: drawnRoute?.distanceM ?? route?.distanceM ?? straight,
+        durationS: drawnRoute?.durationS ?? route?.durationS,
+        isRoute: meetup == null
+            ? null
+            : (drawnRoute != null || (route?.isRoute ?? false)),
       ),
     );
   }
   views.sort((a, b) => (b.isSelf ? 1 : 0) - (a.isSelf ? 1 : 0));
   return views;
+}
+
+// ---------------------------------------------------------------- route lines
+
+/// One line to draw: a member's way to the flag.
+class RouteLine {
+  const RouteLine({
+    required this.userId,
+    required this.color,
+    required this.points,
+    required this.estimate,
+    required this.selected,
+    required this.faded,
+  });
+
+  final String userId;
+  final int color;
+  final List<RoutePoint> points;
+
+  /// A straight line to the flag because no road route was found.
+  final bool estimate;
+  final bool selected;
+
+  /// Another member is picked, so this line is drawn faded.
+  final bool faded;
+}
+
+({double x, double y}) _local(double lng, double lat, double refLat) {
+  const perDegree = math.pi * 6371000 / 180;
+  return (
+    x: lng * perDegree * math.cos(refLat * math.pi / 180),
+    y: lat * perDegree,
+  );
+}
+
+/// The route from the member's current position onward. It is cut at the point of
+/// the route nearest to the member; far from every segment it stays whole, because
+/// cutting would draw a misleading stub.
+List<RoutePoint> trimPathToPosition(
+  List<RoutePoint> path,
+  double lat,
+  double lng, {
+  double maxOffsetM = 150,
+}) {
+  if (path.length < 2) return List.of(path);
+  final me = _local(lng, lat, lat);
+  var bestIndex = 0;
+  var bestT = 0.0;
+  var bestDistance = double.infinity;
+  for (var i = 0; i + 1 < path.length; i++) {
+    final a = _local(path[i].lng, path[i].lat, lat);
+    final b = _local(path[i + 1].lng, path[i + 1].lat, lat);
+    final dx = b.x - a.x;
+    final dy = b.y - a.y;
+    final lengthSquared = dx * dx + dy * dy;
+    final t = lengthSquared == 0
+        ? 0.0
+        : (((me.x - a.x) * dx + (me.y - a.y) * dy) / lengthSquared).clamp(
+            0.0,
+            1.0,
+          );
+    final distance = math.sqrt(
+      math.pow(me.x - (a.x + t * dx), 2) + math.pow(me.y - (a.y + t * dy), 2),
+    );
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestIndex = i;
+      bestT = t;
+    }
+  }
+  if (bestDistance > maxOffsetM) return List.of(path);
+  final from = path[bestIndex];
+  final to = path[bestIndex + 1];
+  final start = (
+    lat: from.lat + (to.lat - from.lat) * bestT,
+    lng: from.lng + (to.lng - from.lng) * bestT,
+  );
+  return [start, ...path.sublist(bestIndex + 1)];
+}
+
+bool _validPath(List<RoutePoint>? path) =>
+    path != null &&
+    path.length >= 2 &&
+    path.every(
+      (p) =>
+          p.lat.isFinite &&
+          p.lng.isFinite &&
+          p.lat.abs() <= 90 &&
+          p.lng.abs() <= 180,
+    );
+
+/// Lines for the map: a road route in the member's colour, or a straight line to
+/// the flag for an estimate. The picked member is drawn last, the others fade.
+List<RouteLine> buildRouteLines({
+  required List<LiveRoute> routes,
+  required List<MemberView> members,
+  required LiveMeetup? meetup,
+  required String? selectedUserId,
+
+  /// When false only the picked member's line is drawn.
+  required bool showAll,
+}) {
+  if (meetup == null) return const [];
+  final byId = {for (final m in members) m.userId: m};
+  final hasSelection =
+      selectedUserId != null && byId.containsKey(selectedUserId);
+  final lines = <RouteLine>[];
+  for (final route in routes) {
+    final member = byId[route.userId];
+    if (member == null || member.arrived) continue;
+    final selected = member.userId == selectedUserId;
+    if (!showAll && !selected) continue;
+    final road = route.isRoute && _validPath(route.path);
+    final points = road
+        ? trimPathToPosition(route.path!, member.lat, member.lng)
+        : <RoutePoint>[
+            (lat: member.lat, lng: member.lng),
+            (lat: meetup.lat, lng: meetup.lng),
+          ];
+    if (points.length < 2) continue;
+    lines.add(
+      RouteLine(
+        userId: member.userId,
+        color: member.color,
+        points: points,
+        estimate: !road,
+        selected: selected,
+        faded: hasSelection && !selected,
+      ),
+    );
+  }
+  lines.sort((a, b) => (a.selected ? 1 : 0) - (b.selected ? 1 : 0));
+  return lines;
 }

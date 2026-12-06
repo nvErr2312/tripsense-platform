@@ -26,11 +26,15 @@ class LiveMapData {
     required this.focus,
     required this.onSelectMember,
     required this.onPick,
+    this.routeLines = const [],
     this.center = const GeoPoint(16.0544, 108.2022),
   });
 
   final List<MemberView> members;
   final LiveMeetup? meetup;
+
+  /// The way of each member to the flag, drawn under the markers.
+  final List<RouteLine> routeLines;
   final String youLabel;
   final String? selectedUserId;
 
@@ -425,6 +429,7 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
       payloads.add({'id': 'meetup'});
     }
 
+    await _drawRoutes(controller, data.routeLines);
     await controller.clearSymbols();
     if (options.isNotEmpty) await controller.addSymbols(options, payloads);
 
@@ -450,6 +455,45 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
       _fitted = true;
       await _fit(controller, data);
     }
+  }
+
+  /// Each route is a white casing with the member's colour on top; an estimate
+  /// is drawn as short dashes because lines here have no dash pattern.
+  Future<void> _drawRoutes(
+    MapLibreMapController controller,
+    List<RouteLine> lines,
+  ) async {
+    await controller.clearLines();
+    final options = <LineOptions>[];
+    for (final line in lines) {
+      final casingOpacity = line.faded ? 0.3 : 0.9;
+      final opacity = line.faded ? 0.35 : 0.95;
+      final colour = _hex(line.color);
+      final width = line.selected ? 6.0 : 4.0;
+      final segments = line.estimate ? _dashes(line.points) : [line.points];
+      for (final segment in segments) {
+        final geometry = [for (final p in segment) LatLng(p.lat, p.lng)];
+        options.add(
+          LineOptions(
+            geometry: geometry,
+            lineColor: '#FFFFFF',
+            lineWidth: line.selected ? 10.0 : 7.0,
+            lineOpacity: casingOpacity,
+            lineJoin: 'round',
+          ),
+        );
+        options.add(
+          LineOptions(
+            geometry: geometry,
+            lineColor: colour,
+            lineWidth: width,
+            lineOpacity: opacity,
+            lineJoin: 'round',
+          ),
+        );
+      }
+    }
+    if (options.isNotEmpty) await controller.addLines(options);
   }
 
   Future<void> _fit(MapLibreMapController controller, LiveMapData data) {
@@ -510,4 +554,30 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
       tiltGesturesEnabled: false,
     );
   }
+}
+
+String _hex(int argb) =>
+    '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+/// A straight estimate cut into alternating dashes: at most 20 of them, each at
+/// least 25 m long, so a short line still reads as dashed.
+List<List<RoutePoint>> _dashes(List<RoutePoint> points) {
+  if (points.length < 2) return const [];
+  final a = points.first;
+  final b = points.last;
+  final metres = haversineMeters(a.lat, a.lng, b.lat, b.lng);
+  final pieces = math.max(2, math.min(20, (metres / 25).floor()));
+  final out = <List<RoutePoint>>[];
+  for (var i = 0; i < pieces; i += 2) {
+    final from = i / pieces;
+    final to = math.min(1.0, (i + 1) / pieces);
+    out.add([
+      (
+        lat: a.lat + (b.lat - a.lat) * from,
+        lng: a.lng + (b.lng - a.lng) * from,
+      ),
+      (lat: a.lat + (b.lat - a.lat) * to, lng: a.lng + (b.lng - a.lng) * to),
+    ]);
+  }
+  return out;
 }

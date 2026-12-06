@@ -94,6 +94,41 @@ class LiveTravel {
   final List<TravelMemberInfo> members;
 }
 
+/// One member's route to the flag. [path] is null for a straight-line estimate.
+class LiveRoute {
+  const LiveRoute({
+    required this.userId,
+    required this.isRoute,
+    required this.distanceM,
+    required this.durationS,
+    required this.computedAt,
+    this.path,
+  });
+
+  final String userId;
+
+  /// True for a road route (with a [path]), false for a straight-line estimate.
+  final bool isRoute;
+  final double distanceM;
+  final double durationS;
+  final DateTime computedAt;
+
+  /// The road, from where the member was to the flag, as (lat, lng) pairs.
+  final List<RoutePoint>? path;
+}
+
+/// A latitude and longitude on a route.
+typedef RoutePoint = ({double lat, double lng});
+
+/// The routes of everyone sharing to the current flag.
+class LiveRoutes {
+  const LiveRoutes({this.meetupId, this.mode, this.routes = const []});
+
+  final String? meetupId;
+  final TravelMode? mode;
+  final List<LiveRoute> routes;
+}
+
 class SelfSharing {
   const SelfSharing({required this.sharing, this.until});
 
