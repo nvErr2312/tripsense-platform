@@ -441,13 +441,13 @@ docker compose -p tripsense-platform --env-file env/.env up -d --build
 **Web** (bạn của bạn):
 
 ```powershell
-cd D:\capstone\glp-wtpps\web	ripsense
+cd D:\capstone\glp-wt\apps\web\tripsense
 npm run dev
 ```
 
 Mở `http://localhost:3000` **trên chính máy này**. Trình duyệt chỉ cho lấy vị trí trên `localhost` hoặc HTTPS, nên truy cập bằng địa chỉ mạng LAN sẽ bị chặn. Muốn giả vị trí: F12 → ba chấm → More tools → Sensors → Location.
 
-**App điện thoại**: cài `apps\mobile	ripsenseuildpp\outputslutter-apkpp-dev-debug.apk` (đã trỏ tới `http://192.168.2.123:8085`; đổi địa chỉ IP nếu máy tính đổi mạng và build lại bằng `--dart-define=TRIPSENSE_API_BASE_URL=http://<IP>:8085`).
+**App điện thoại**: cài `apps\mobile\tripsense\build\app\outputs\flutter-apk\app-dev-debug.apk` (đã trỏ tới `http://192.168.2.123:8085`; đổi địa chỉ IP nếu máy tính đổi mạng và build lại bằng `--dart-define=TRIPSENSE_API_BASE_URL=http://<IP>:8085`).
 
 **Kịch bản thử**: cả hai mở chuyến, bật "Vị trí nhóm", bấm chia sẻ, đi (hoặc giả) vị trí; một người cắm cờ chọn phương tiện; người kia thấy biểu ngữ, khoảng cách, thời gian và trạng thái "đã tới".
 
