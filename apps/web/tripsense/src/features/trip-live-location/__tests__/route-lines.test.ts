@@ -108,6 +108,8 @@ describe("buildRouteLines", () => {
       color: "#E8590C",
       selected: false,
       faded: false,
+      isSelf: false,
+      offset: 0,
     });
     expect(lines.features[0].geometry.coordinates[0]).toEqual([108.22, 16.07]);
   });

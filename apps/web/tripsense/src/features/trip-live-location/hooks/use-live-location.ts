@@ -10,7 +10,14 @@ import {
 import { addressService, type NearPoint } from "../services/address-service";
 import { cleanAddressQuery, isSearchable, nearKey } from "../utils/address";
 import { toPositionPayload } from "../utils/position";
-import { recordSamples, shouldAnnounceMeetup, type History } from "../utils/members";
+import { haversineMeters } from "../utils/geo";
+import {
+  MOVING_SPEED_MPS,
+  recordSamples,
+  shouldAnnounceMeetup,
+  type History,
+} from "../utils/members";
+import { metersFromPath } from "../utils/route-lines";
 import type {
   AddressSuggestion,
   LiveMeetup,
@@ -25,11 +32,24 @@ import type {
 export const liveLocationKey = (tripId: string) =>
   ["trip-live-location", tripId] as const;
 
-/** The group is asked for fresh positions this often while the dialog is open. */
-export const POLL_MS = 5_000;
+/**
+ * The group is asked for fresh positions this often while someone is moving, and every
+ * [STILL_POLL_MS] while everyone stands still.
+ */
+export const POLL_MS = 2_000;
+export const STILL_POLL_MS = 5_000;
 
-/** The browser's own position is sent at most this often. */
-export const SEND_EVERY_MS = 5_000;
+/**
+ * The browser's own position is sent at most this often. The server refuses pings under 2 s apart,
+ * so the margin absorbs network jitter.
+ */
+export const SEND_EVERY_MS = 2_200;
+export const STILL_SEND_EVERY_MS = 5_000;
+
+/** True while any member of the snapshot is on the move. */
+export function someoneMoving(snapshot: LiveSnapshot | undefined): boolean {
+  return !!snapshot?.members.some((m) => (m.speedMps ?? 0) >= MOVING_SPEED_MPS);
+}
 
 /** A still device sends its last position again after this long, so it never goes stale. */
 const HEARTBEAT_MS = 10_000;
@@ -42,15 +62,20 @@ export function useLiveSnapshot(tripId: string, enabled: boolean) {
     // Keep polling through short outages; stop when the feature is off or the trip is gone.
     refetchInterval: (query) => {
       const error = query.state.error as { status?: number } | null;
-      return isFeatureDisabledError(error) || error?.status === 404 ? false : POLL_MS;
+      if (isFeatureDisabledError(error) || error?.status === 404) return false;
+      return someoneMoving(query.state.data) ? POLL_MS : STILL_POLL_MS;
     },
     retry: (count, error) => !isFeatureDisabledError(error) && count < 1,
     staleTime: 0,
   });
 }
 
-/** Routes are asked for this often; a route only changes every ~45 s on the server. */
+/**
+ * Routes are asked for this often (while still, and while someone moves). Asking is cheap: the
+ * server only computes a route when one is out of date.
+ */
 export const ROUTES_POLL_MS = 15_000;
+export const MOVING_ROUTES_POLL_MS = 6_000;
 
 export const liveRoutesKey = (tripId: string) =>
   ["trip-live-location", tripId, "routes"] as const;
@@ -59,14 +84,15 @@ export const liveRoutesKey = (tripId: string) =>
  * The routes of the sharing members to the flag. Asked only while there is a flag; a failure just
  * means no lines (the map keeps working), so nothing here ever reaches the user as an error.
  */
-export function useLiveRoutes(tripId: string, enabled: boolean) {
+export function useLiveRoutes(tripId: string, enabled: boolean, moving = false) {
   return useQuery<LiveRoutes>({
     queryKey: liveRoutesKey(tripId),
     queryFn: () => liveLocationService.getRoutes(tripId),
     enabled: enabled && !!tripId,
     refetchInterval: (query) => {
       const error = query.state.error as { status?: number } | null;
-      return isFeatureDisabledError(error) || error?.status === 404 ? false : ROUTES_POLL_MS;
+      if (isFeatureDisabledError(error) || error?.status === 404) return false;
+      return moving ? MOVING_ROUTES_POLL_MS : ROUTES_POLL_MS;
     },
     retry: false,
     staleTime: 0,
@@ -116,6 +142,7 @@ export function useLocationSender(options: {
 }) {
   const { tripId, active } = options;
   const [outcome, setOutcome] = React.useState<Exclude<SenderStatus, "idle" | "unsupported"> | null>(null);
+  const [position, setPosition] = React.useState<PositionPayload | null>(null);
   const lostRef = React.useRef(options.onSessionLost);
   React.useEffect(() => {
     lostRef.current = options.onSessionLost;
@@ -127,9 +154,12 @@ export function useLocationSender(options: {
     let watchId: number | null = null;
     let lastSentAt = 0;
     let lastPayload: PositionPayload | null = null;
+    let sentPayload: PositionPayload | null = null;
+    let trailing: number | null = null;
 
     const send = (payload: PositionPayload) => {
       lastSentAt = Date.now();
+      sentPayload = payload;
       liveLocationService.sendPosition(tripId, payload).catch((error: unknown) => {
         if (apiErrorCode(error) === "LIVE_LOCATION_NOT_SHARING") lostRef.current();
         // Rate limits and short outages are ignored: the next position follows in seconds.
@@ -141,7 +171,21 @@ export function useLocationSender(options: {
       if (!payload) return;
       lastPayload = payload;
       setOutcome("watching");
-      if (Date.now() - lastSentAt >= SEND_EVERY_MS) send(payload);
+      setPosition(payload);
+      const moving =
+        (payload.speedMps ?? 0) >= MOVING_SPEED_MPS ||
+        (sentPayload !== null &&
+          haversineMeters(sentPayload.lat, sentPayload.lng, payload.lat, payload.lng) >= 5);
+      const wait = (moving ? SEND_EVERY_MS : STILL_SEND_EVERY_MS) - (Date.now() - lastSentAt);
+      if (trailing !== null) window.clearTimeout(trailing);
+      trailing = null;
+      // Sends now, or once the interval is up, so the last fix before stopping is not lost.
+      if (wait <= 0) send(payload);
+      else {
+        trailing = window.setTimeout(() => {
+          if (!document.hidden && lastPayload) send(lastPayload);
+        }, wait);
+      }
     };
 
     const stopWatching = () => {
@@ -163,7 +207,7 @@ export function useLocationSender(options: {
             setOutcome("unavailable");
           }
         },
-        { enableHighAccuracy: true, maximumAge: 5_000, timeout: 20_000 },
+        { enableHighAccuracy: true, maximumAge: 1_000, timeout: 20_000 },
       );
     };
 
@@ -180,6 +224,8 @@ export function useLocationSender(options: {
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       window.clearInterval(heartbeat);
+      if (trailing !== null) window.clearTimeout(trailing);
+      setPosition(null);
       stopWatching();
       setOutcome(null);
     };
@@ -190,7 +236,47 @@ export function useLocationSender(options: {
     : lacksGeolocation()
       ? "unsupported"
       : (outcome ?? "idle");
-  return { status };
+  return { status, position: active ? position : null };
+}
+
+/** Leaving your route by more than this, twice in a row, asks for a new one at once. */
+export const OFF_ROUTE_METERS = 40;
+const OFF_ROUTE_ACCURACY_M = 50;
+const REROUTE_EVERY_MS = 6_000;
+
+export function useReroute(
+  tripId: string,
+  position: PositionPayload | null,
+  ownPath: readonly [number, number][] | null,
+  onOffRoute: () => void,
+) {
+  const strikes = React.useRef(0);
+  const askedAt = React.useRef(0);
+  const ask = React.useRef(onOffRoute);
+  React.useEffect(() => {
+    ask.current = onOffRoute;
+  }, [onOffRoute]);
+  const path = React.useRef(ownPath);
+  React.useEffect(() => {
+    path.current = ownPath;
+  }, [ownPath]);
+
+  React.useEffect(() => {
+    if (!position || !path.current) return;
+    if ((position.accuracyM ?? 0) > OFF_ROUTE_ACCURACY_M) return;
+    if (metersFromPath(path.current, position.lat, position.lng) <= OFF_ROUTE_METERS) {
+      strikes.current = 0;
+      return;
+    }
+    strikes.current += 1;
+    if (strikes.current < 2 || Date.now() - askedAt.current < REROUTE_EVERY_MS) return;
+    askedAt.current = Date.now();
+    // The server routes from the position it holds, so give it this one first.
+    liveLocationService
+      .sendPosition(tripId, position)
+      .catch(() => {})
+      .finally(() => ask.current());
+  }, [tripId, position]);
 }
 
 const lastSeenKey = (tripId: string) => `tripsense:live-location:meetup:${tripId}`;
