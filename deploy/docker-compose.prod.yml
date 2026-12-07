@@ -257,6 +257,7 @@ services:
       RECOMMENDATION_INTERNAL_API_KEY: ${RECOMMENDATION_INTERNAL_API_KEY}
       RECOMMENDATION_CACHE_KEY_SECRET: ${RECOMMENDATION_CACHE_KEY_SECRET}
       PLACE_SERVICE_URL: http://place-service:8082
+      USER_SERVICE_URL: http://user-service:8081
       EMAIL_SERVICE_URL: http://mail-service:8082
       MAIL_INTERNAL_API_KEY: ${MAIL_INTERNAL_API_KEY:-}
       WEB_APP_URL: ${WEB_APP_URL:-https://tripsense.duckdns.org}
@@ -276,6 +277,8 @@ services:
       redis:
         condition: service_healthy
       place-service:
+        condition: service_started
+      user-service:
         condition: service_started
       discovery-server:
         condition: service_healthy

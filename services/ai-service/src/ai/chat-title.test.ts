@@ -117,3 +117,27 @@ test("generateSmartTitle extracts destination and category accurately", () => {
   const snippet = generateSmartTitle("Làm thế nào để đổi mật khẩu tài khoản?");
   assert.equal(snippet.includes("Làm thế nào"), true);
 });
+
+test("generateSmartTitle produces localized English titles when locale is en or prompt is English", () => {
+  assert.equal(
+    generateSmartTitle("Plan a 3-day trip to Đà Nẵng for 2 people", undefined, "en"),
+    "Trip to Đà Nẵng",
+  );
+  assert.equal(
+    generateSmartTitle("Best seafood restaurants in Da Nang", undefined, "en"),
+    "Food in Da Nang",
+  );
+  assert.equal(
+    generateSmartTitle("Top hotels in Phú Quốc", undefined, "en"),
+    "Hotels in Phú Quốc",
+  );
+  assert.equal(
+    generateSmartTitle("Weather in Sapa next week?", undefined, "en"),
+    "Weather in Sapa",
+  );
+  assert.equal(
+    generateSmartTitle("What should I pack?", "Nha Trang", "en"),
+    "Trip to Nha Trang",
+  );
+  assert.equal(generateSmartTitle("", undefined, "en"), "New chat");
+});

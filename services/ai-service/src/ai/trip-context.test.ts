@@ -363,3 +363,20 @@ test("formatPrefetchedCandidatesSummary emits compact lines without photo URLs a
   assert.match(prompt, /ỨNG VIÊN ĐỊA ĐIỂM ĐÃ NẠP SẴN CHO "Đà Nẵng"/);
 });
 
+test("getSystemPrompt enforces English response policy and canonical place grounding when responseLanguage is en", () => {
+  const prompt = getSystemPrompt({
+    uiLocale: "vi",
+    responseLanguage: {
+      code: "en",
+      label: "English",
+      source: "message",
+      uiLocale: "vi",
+    },
+  });
+
+  assert.match(prompt, /TARGET RESPONSE LANGUAGE FOR THIS TURN: \*\*English\*\*/);
+  assert.match(prompt, /Practical tips for your trip:/);
+  assert.match(prompt, /CANONICAL PLACE GROUNDING RULE/);
+  assert.doesNotMatch(prompt, /phản hồi văn bản bằng \*\*Tiếng Việt\*\*/);
+});
+

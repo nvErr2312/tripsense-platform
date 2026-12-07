@@ -87,6 +87,21 @@ describe("ai trip commit API", () => {
     });
   });
 
+  it("forwards locale and Accept-Language header when linking a chat to a trip", async () => {
+    authenticatedFetch.mockResolvedValue(
+      new Response(JSON.stringify({ linked: true }), { status: 200 }),
+    );
+    await linkChatToTrip("chat-1", "trip-1", null, "en");
+
+    const init = authenticatedFetch.mock.calls[0][1] as RequestInit;
+    expect(new Headers(init.headers).get("Accept-Language")).toBe("en");
+    expect(JSON.parse(String(init.body))).toEqual({
+      tripId: "trip-1",
+      expectedTripId: null,
+      locale: "en",
+    });
+  });
+
   it("sends an idempotency key when applying a proposal", async () => {
     vi.stubGlobal("crypto", { randomUUID: () => "operation-key" });
     authenticatedFetch.mockResolvedValue(
