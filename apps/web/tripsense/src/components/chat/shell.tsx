@@ -99,8 +99,6 @@ export function ChatShell() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const searchParams = useSearchParams();
   const tripIdParam = searchParams?.get("tripId");
-  const promptParam = searchParams?.get("prompt");
-  const consumedPromptRef = useRef<string | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const drawerSlideTransition = useMemo(
     () =>
@@ -131,18 +129,6 @@ export function ChatShell() {
     isBackendReady,
     isHistoryLoading,
   } = useActiveChat();
-
-  useEffect(() => {
-    const trimmed = promptParam?.trim();
-    if (!trimmed || consumedPromptRef.current === trimmed) return;
-    consumedPromptRef.current = trimmed;
-    setInput(trimmed.slice(0, 500));
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.delete("prompt");
-      window.history.replaceState(null, "", url.toString());
-    }
-  }, [promptParam, setInput]);
 
   const toggleDrawer = useAiDrawerStore((state) => state.toggleDrawer);
   const { artifact } = useArtifact();

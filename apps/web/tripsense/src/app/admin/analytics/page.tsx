@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   TrendingUp,
   TrendingDown,
@@ -13,6 +14,7 @@ import {
   Landmark,
   MessageSquare,
   Star,
+  ShieldAlert,
   CheckCircle2,
   AlertCircle,
   BarChart3,
@@ -1386,46 +1388,82 @@ export default function AdminAnalyticsPage() {
               </div>
             </div>
 
-            {/* Place Rating Star Distribution (Cloudinary-backed Places) */}
-            <div className="space-y-1.5 text-xs">
-              <div className="font-semibold text-foreground flex items-center justify-between mb-2">
-                <span>{t("admin.analytics.starDistribution")}</span>
-                <span className="text-amber-500 font-mono font-bold">
-                  ★ {placeRatingStats?.averageRating?.toFixed(2) || "0.00"}
-                  {placeRatingStats?.totalRatedPlaces
-                    ? ` (${formatNumber(placeRatingStats.totalRatedPlaces)} ${t("admin.analytics.ratedPlacesLabel")})`
-                    : ""}
-                </span>
-              </div>
-              {[
-                { stars: 5, count: placeRatingStats?.fiveStarCount || 0 },
-                { stars: 4, count: placeRatingStats?.fourStarCount || 0 },
-                { stars: 3, count: placeRatingStats?.threeStarCount || 0 },
-                { stars: 2, count: placeRatingStats?.twoStarCount || 0 },
-                { stars: 1, count: placeRatingStats?.oneStarCount || 0 },
-              ].map((row) => {
-                const totalRated = Math.max(
-                  1,
-                  placeRatingStats?.totalRatedPlaces || 0,
-                );
-                const pct = Math.round((row.count / totalRated) * 100);
-                return (
-                  <div key={row.stars} className="flex items-center gap-2">
-                    <span className="w-8 font-mono text-micro text-muted-foreground">
-                      {row.stars} ★
-                    </span>
-                    <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-amber-500 rounded-full"
-                        style={{ width: `${pct}%` }}
-                      />
+            {/* Place Rating Star Distribution (Cloudinary-backed Places) & Moderation Queue */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="space-y-1.5">
+                <div className="font-semibold text-foreground flex items-center justify-between mb-2">
+                  <span>{t("admin.analytics.starDistribution")}</span>
+                  <span className="text-amber-500 font-mono font-bold">
+                    ★ {placeRatingStats?.averageRating?.toFixed(2) || "0.00"}
+                    {placeRatingStats?.totalRatedPlaces
+                      ? ` (${formatNumber(placeRatingStats.totalRatedPlaces)} ${t("admin.analytics.ratedPlacesLabel")})`
+                      : ""}
+                  </span>
+                </div>
+                {[
+                  { stars: 5, count: placeRatingStats?.fiveStarCount || 0 },
+                  { stars: 4, count: placeRatingStats?.fourStarCount || 0 },
+                  { stars: 3, count: placeRatingStats?.threeStarCount || 0 },
+                  { stars: 2, count: placeRatingStats?.twoStarCount || 0 },
+                  { stars: 1, count: placeRatingStats?.oneStarCount || 0 },
+                ].map((row) => {
+                  const totalRated = Math.max(
+                    1,
+                    placeRatingStats?.totalRatedPlaces || 0,
+                  );
+                  const pct = Math.round((row.count / totalRated) * 100);
+                  return (
+                    <div key={row.stars} className="flex items-center gap-2">
+                      <span className="w-8 font-mono text-micro text-muted-foreground">
+                        {row.stars} ★
+                      </span>
+                      <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-amber-500 rounded-full"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <span className="w-10 text-right font-mono text-micro text-foreground">
+                        {row.count}
+                      </span>
                     </div>
-                    <span className="w-10 text-right font-mono text-micro text-foreground">
-                      {row.count}
-                    </span>
+                  );
+                })}
+              </div>
+
+              <div className="p-3.5 rounded-xl border border-border bg-muted/15 flex flex-col justify-between space-y-2">
+                <div>
+                  <div className="font-semibold text-foreground flex items-center gap-1.5">
+                    <ShieldAlert className="h-4 w-4 text-amber-500" />
+                    <span>{t("admin.analytics.moderationHealthTitle")}</span>
                   </div>
-                );
-              })}
+                  <div className="mt-2 space-y-1">
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>{t("admin.analytics.moderation.pending")}</span>
+                      <span className="font-mono font-bold text-amber-500">
+                        {formatNumber(socialStats?.moderationStats.pendingReportsCount)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>{t("admin.analytics.moderation.actioned")}</span>
+                      <span className="font-mono font-bold text-emerald-500">
+                        {formatNumber(socialStats?.moderationStats.actionedReportsCount)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>{t("admin.analytics.moderation.dismissed")}</span>
+                      <span className="font-mono text-foreground">
+                        {formatNumber(socialStats?.moderationStats.dismissedReportsCount)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <Link href="/admin/reports">
+                  <Button variant="outline" size="sm" className="w-full h-7 text-xs">
+                    {t("admin.analytics.openModerationQueue")}
+                  </Button>
+                </Link>
+              </div>
             </div>
           </CardContent>
         </Card>
