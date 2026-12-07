@@ -151,14 +151,11 @@ describe("buildRouteLines", () => {
     expect(lines.features[lines.features.length - 1].properties.userId).toBe("a");
   });
 
-  it("shows only the selected member's line when 'show all' is off", () => {
+  it("hides only your own line when your route is switched off", () => {
     const routes = [route({ userId: "a" }), route({ userId: "b" })];
-    const members = [view({ userId: "a" }), view({ userId: "b" })];
-    expect(
-      buildRouteLines({ ...base, showAll: false, selectedUserId: null, routes, members }).features,
-    ).toEqual([]);
-    const one = buildRouteLines({ ...base, showAll: false, selectedUserId: "b", routes, members });
-    expect(one.features.map((f) => f.properties.userId)).toEqual(["b"]);
+    const members = [view({ userId: "a", isSelf: true }), view({ userId: "b" })];
+    const lines = buildRouteLines({ ...base, showAll: false, routes, members });
+    expect(lines.features.map((f) => f.properties.userId)).toEqual(["b"]);
   });
 });
 

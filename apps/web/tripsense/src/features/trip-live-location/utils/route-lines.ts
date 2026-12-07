@@ -98,7 +98,7 @@ export function buildRouteLines(args: {
   members: readonly MemberView[];
   meetup: LiveMeetup | null;
   selectedUserId: string | null;
-  /** When false only the selected member's line is drawn. */
+  /** When false only your own line is hidden; everyone else's stays. */
   showAll: boolean;
 }): RouteLineCollection {
   const { routes, members, meetup, selectedUserId, showAll } = args;
@@ -112,7 +112,7 @@ export function buildRouteLines(args: {
     const member = byId.get(route.userId);
     if (!member || member.arrived) continue;
     const selected = member.userId === selectedUserId;
-    if (!showAll && !selected) continue;
+    if (!showAll && member.isSelf) continue;
 
     const coordinates: [number, number][] =
       route.source === "ROUTE" && validPath(route.path)

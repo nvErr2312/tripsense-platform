@@ -29,6 +29,7 @@ function drawRoutes(map: mapvinagl.Map, data: RouteLineCollection) {
     id: "live-routes-casing",
     type: "line",
     source: ROUTES_SOURCE,
+    filter: ["!", ["get", "estimate"]],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
       "line-color": "#ffffff",
@@ -44,17 +45,18 @@ function drawRoutes(map: mapvinagl.Map, data: RouteLineCollection) {
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": ["get", "color"], "line-width": width, "line-opacity": opacity },
   });
+  // An estimate is not a road: thin, faint dots so nobody mistakes it for the way to walk.
   map.addLayer({
     id: "live-routes-estimate",
     type: "line",
     source: ROUTES_SOURCE,
     filter: ["get", "estimate"],
-    layout: { "line-cap": "butt", "line-join": "round" },
+    layout: { "line-cap": "round", "line-join": "round" },
     paint: {
       "line-color": ["get", "color"],
-      "line-width": width,
-      "line-opacity": opacity,
-      "line-dasharray": [1.5, 1.5],
+      "line-width": 2.5,
+      "line-opacity": ["case", ["get", "faded"], 0.2, 0.55] as mapvinagl.ExpressionSpecification,
+      "line-dasharray": [0.1, 2.5],
     },
   });
 }
@@ -101,6 +103,28 @@ export interface GroupMapProps {
   pickedPoint: { lat: number; lng: number } | null;
   onPickPoint: (point: { lat: number; lng: number }) => void;
   focusPoint: FocusPoint | null;
+  /** The camera keeps this member centred as they move. */
+  followUserId?: string | null;
+  /** Changes every time the whole group should be brought back into view. */
+  fitNonce?: number;
+  /** The user dragged the map, so it should stop following anyone. */
+  onUserMove?: () => void;
+}
+
+/** Everyone, the flag and the drawn roads in one view. */
+function fitGroup(map: mapvinagl.Map, props: GroupMapProps, duration: number) {
+  const bounds = new mapvinagl.LngLatBounds();
+  props.members.forEach((m) => bounds.extend([m.lng, m.lat]));
+  if (props.meetup) bounds.extend([props.meetup.lng, props.meetup.lat]);
+  props.routeLines?.features.forEach((feature) =>
+    feature.geometry.coordinates.forEach((p) => bounds.extend([p[0], p[1]])),
+  );
+  if (bounds.isEmpty()) return;
+  if (props.members.length + (props.meetup ? 1 : 0) === 1) {
+    map.easeTo({ center: bounds.getCenter(), zoom: 15, duration });
+  } else {
+    map.fitBounds(bounds, { padding: 70, maxZoom: 16, duration });
+  }
 }
 
 export function GroupMap(props: GroupMapProps) {
@@ -132,6 +156,7 @@ export function GroupMap(props: GroupMapProps) {
         current.onPickPoint({ lat: event.lngLat.lat, lng: event.lngLat.lng });
       }
     });
+    map.on("dragstart", () => latest.current.onUserMove?.());
     mapRef.current = map;
     const markers = memberMarkers.current;
     return () => {
@@ -203,14 +228,7 @@ export function GroupMap(props: GroupMapProps) {
 
     // Show everyone once, then leave the camera to the user.
     if (!fitted.current && (props.members.length > 0 || props.meetup)) {
-      const bounds = new mapvinagl.LngLatBounds();
-      props.members.forEach((m) => bounds.extend([m.lng, m.lat]));
-      if (props.meetup) bounds.extend([props.meetup.lng, props.meetup.lat]);
-      if (props.members.length + (props.meetup ? 1 : 0) === 1) {
-        map.jumpTo({ center: bounds.getCenter(), zoom: 15 });
-      } else {
-        map.fitBounds(bounds, { padding: 70, maxZoom: 16, duration: 0 });
-      }
+      fitGroup(map, latest.current, 0);
       fitted.current = true;
     }
   }, [props.members, props.meetup, props.youLabel]);
@@ -264,6 +282,27 @@ export function GroupMap(props: GroupMapProps) {
     const member = latest.current.members.find((m) => m.userId === props.selectedUserId);
     if (member) map.flyTo({ center: [member.lng, member.lat], zoom: Math.max(map.getZoom(), 15), duration: 600 });
   }, [props.selectedUserId]);
+
+  // Stay on the followed member as they move.
+  const followed = props.followUserId
+    ? props.members.find((m) => m.userId === props.followUserId)
+    : undefined;
+  const followedLat = followed?.lat;
+  const followedLng = followed?.lng;
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (!map || followedLat === undefined || followedLng === undefined) return;
+    map.easeTo({
+      center: [followedLng, followedLat],
+      zoom: Math.max(map.getZoom(), 15),
+      duration: 600,
+    });
+  }, [followedLat, followedLng]);
+
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (map && props.fitNonce) fitGroup(map, latest.current, 600);
+  }, [props.fitNonce]);
 
   // Move to a requested point (the flag).
   React.useEffect(() => {

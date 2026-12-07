@@ -275,11 +275,18 @@ String? chosenName(String? displayName) {
   return name;
 }
 
-String _nameOf(MemberIdentity? identity, String fallback) {
+String _nameOf(MemberIdentity? identity, String fallback, String userId) {
   final display = chosenName(identity?.displayName);
   if (display != null) return display;
   final local = identity?.email?.split('@').first.trim();
-  return (local == null || local.isEmpty) ? fallback : local;
+  if (local != null && local.isNotEmpty) return local;
+  // Nothing typed and no email: use the account's generated name so people stay
+  // tell-apart-able, else a short id.
+  final generated = identity?.displayName?.trim();
+  if (generated != null && generated.isNotEmpty) return generated;
+  final compact = userId.replaceAll('-', '');
+  return '$fallback ${compact.substring(0, compact.length < 4 ? compact.length : 4).toUpperCase()}'
+      .trim();
 }
 
 /// Everything the list and the map need about each sharing member. Yourself comes
@@ -312,7 +319,7 @@ List<MemberView> buildMemberViews({
 
   final views = <MemberView>[];
   for (final member in snapshot.members) {
-    final name = _nameOf(byId[member.userId], fallbackName);
+    final name = _nameOf(byId[member.userId], fallbackName, member.userId);
     final samples = history[member.userId] ?? const <Sample>[];
     final movement = movementOf(member, samples);
     final drawnRoute = drawn[member.userId];
@@ -448,7 +455,7 @@ List<RouteLine> buildRouteLines({
   required LiveMeetup? meetup,
   required String? selectedUserId,
 
-  /// When false only the picked member's line is drawn.
+  /// When false only your own line is hidden; everyone else's stays.
   required bool showAll,
 }) {
   if (meetup == null) return const [];
@@ -460,7 +467,7 @@ List<RouteLine> buildRouteLines({
     final member = byId[route.userId];
     if (member == null || member.arrived) continue;
     final selected = member.userId == selectedUserId;
-    if (!showAll && !selected) continue;
+    if (!showAll && member.isSelf) continue;
     final road = route.isRoute && _validPath(route.path);
     final points = road
         ? trimPathToPosition(route.path!, member.lat, member.lng)

@@ -44,12 +44,16 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
   bool _consent = false;
   int _minutes = 60;
   bool _picking = false;
+  final _sheetController = DraggableScrollableController();
   GeoPoint? _picked;
   TravelMode _mode = TravelMode.moto;
   final _label = TextEditingController();
   bool _labelTouched = false;
   String? _pickedAddress;
   String? _selected;
+  String? _follow;
+  bool _wasSharing = false;
+  int _fitNonce = 0;
   bool _showRoutes = true;
   LiveFocus? _focus;
   bool _busy = false;
@@ -70,6 +74,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
     WidgetsBinding.instance.removeObserver(this);
     _clock?.cancel();
     _label.dispose();
+    _sheetController.dispose();
     super.dispose();
   }
 
@@ -121,6 +126,20 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
     _pickedAddress = null;
   });
 
+  /// Raises the bottom panel so a form is visible, but keeps most of the map.
+  void _expandSheet() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_sheetController.isAttached) return;
+      if (_sheetController.size < 0.6) {
+        _sheetController.animateTo(
+          0.62,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
   /// Choosing an address puts the flag exactly there and names it after the address.
   void _pickAddress(ResolvedAddress address) {
     setState(() {
@@ -171,6 +190,10 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
       showAll: _showRoutes,
     );
     final self = views.where((v) => v.isSelf).firstOrNull;
+    if (state.sharing && !_wasSharing) {
+      _follow = selfId;
+    }
+    _wasSharing = state.sharing;
     final recipients = math.max(0, identities.length - 1);
 
     String nameOf(String userId) {
@@ -275,29 +298,83 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                 ),
               ),
             Expanded(
-              flex: 5,
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: ref.watch(liveMapBuilderProvider)(
-                      context,
-                      LiveMapData(
-                        members: views,
-                        meetup: meetup,
-                        routeLines: routeLines,
-                        youLabel: l10n.liveYou,
-                        selectedUserId: _selected,
-                        pickMode: _picking,
-                        pickedPoint: _picked,
-                        focus: _focus,
-                        onSelectMember: (id) => setState(() => _selected = id),
-                        onPick: (point) => setState(() {
-                          _picked = point;
-                          _pickedAddress = null;
-                        }),
+                    child: Listener(
+                      onPointerMove: (event) {
+                        if (_follow != null && event.delta.distance > 2) {
+                          setState(() => _follow = null);
+                        }
+                      },
+                      child: ref.watch(liveMapBuilderProvider)(
+                        context,
+                        LiveMapData(
+                          members: views,
+                          meetup: meetup,
+                          routeLines: routeLines,
+                          youLabel: l10n.liveYou,
+                          selectedUserId: _selected,
+                          followUserId: _follow,
+                          fitNonce: _fitNonce,
+                          pickMode: _picking,
+                          pickedPoint: _picked,
+                          focus: _focus,
+                          onSelectMember: (id) => setState(() {
+                            _selected = id;
+                            _follow = id;
+                          }),
+                          onPick: (point) => setState(() {
+                            _picked = point;
+                            _pickedAddress = null;
+                          }),
+                        ),
                       ),
                     ),
                   ),
+                  if (self != null)
+                    Positioned(
+                      top: AppSpacing.sm,
+                      right: AppSpacing.sm,
+                      child: FloatingActionButton.small(
+                        key: const Key('live-follow'),
+                        heroTag: 'live-follow',
+                        tooltip: l10n.liveFollowMe,
+                        backgroundColor: _follow == selfId
+                            ? context.colors.primary
+                            : Colors.white,
+                        foregroundColor: _follow == selfId
+                            ? Colors.white
+                            : Colors.black87,
+                        onPressed: () => setState(() {
+                          _follow = _follow == selfId ? null : selfId;
+                          if (_follow != null) {
+                            _focus = LiveFocus(
+                              GeoPoint(self.lat, self.lng),
+                              DateTime.now().microsecondsSinceEpoch,
+                            );
+                          }
+                        }),
+                        child: const Icon(AppIcons.navigationArrow),
+                      ),
+                    ),
+                  if (views.isNotEmpty || meetup != null)
+                    Positioned(
+                      top: AppSpacing.sm + (self == null ? 0 : 52),
+                      right: AppSpacing.sm,
+                      child: FloatingActionButton.small(
+                        key: const Key('live-fit-all'),
+                        heroTag: 'live-fit-all',
+                        tooltip: l10n.liveFitAll,
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.black87,
+                        onPressed: () => setState(() {
+                          _follow = null;
+                          _fitNonce++;
+                        }),
+                        child: const Icon(AppIcons.users),
+                      ),
+                    ),
                   if (_picking)
                     Align(
                       alignment: Alignment.topCenter,
@@ -320,68 +397,117 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                         ),
                       ),
                     ),
-                ],
-              ),
-            ),
-            Expanded(
-              flex: 6,
-              child: ListView(
-                key: const Key('live-panel'),
-                padding: const EdgeInsets.all(AppSpacing.page),
-                children: [
-                  if (state.featureDisabled)
-                    Text(l10n.liveDisabled)
-                  else if (state.error != null && snapshot == null)
-                    _LoadError(
-                      message: l10n.liveLoadError,
-                      retry: l10n.liveRetry,
-                      onRetry: _controller.refresh,
-                    )
-                  else ...[
-                    if (_senderMessage(l10n, state.sender) case final text?)
-                      _Notice(text: text),
-                    if (!state.sharing && !_consent)
-                      FilledButton.icon(
-                        key: const Key('live-share'),
-                        icon: const Icon(AppIcons.navigationArrow),
-                        label: Text(l10n.liveShare),
-                        onPressed: () => setState(() => _consent = true),
+                  DraggableScrollableSheet(
+                    controller: _sheetController,
+                    initialChildSize: 0.3,
+                    minChildSize: 0.13,
+                    maxChildSize: 0.9,
+                    snap: true,
+                    snapSizes: const [0.3, 0.62],
+                    builder: (context, scroll) => DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(AppRadius.xxl),
+                        ),
+                        boxShadow: const [
+                          BoxShadow(blurRadius: 16, color: Color(0x33000000)),
+                        ],
                       ),
-                    if (!state.sharing && _consent) _consentCard(l10n),
-                    if (meetup != null) _flagCard(l10n, meetup, nameOf),
-                    const SizedBox(height: AppSpacing.sm),
-                    if (!_picking)
-                      OutlinedButton.icon(
-                        key: const Key('live-plant-flag'),
-                        icon: const Icon(AppIcons.flag),
-                        label: Text(l10n.livePlantFlag),
-                        onPressed: () => setState(() => _picking = true),
-                      )
-                    else
-                      _flagForm(l10n, self, recipients),
-                    const SizedBox(height: AppSpacing.lg),
-                    Text(
-                      l10n.liveListTitle,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+                      child: ListView(
+                        key: const Key('live-panel'),
+                        controller: scroll,
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.page,
+                          AppSpacing.sm,
+                          AppSpacing.page,
+                          AppSpacing.page,
+                        ),
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 40,
+                              height: 4,
+                              margin: const EdgeInsets.only(
+                                bottom: AppSpacing.md,
+                              ),
+                              decoration: BoxDecoration(
+                                color: context.colors.border,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
+                          if (state.featureDisabled)
+                            Text(l10n.liveDisabled)
+                          else if (state.error != null && snapshot == null)
+                            _LoadError(
+                              message: l10n.liveLoadError,
+                              retry: l10n.liveRetry,
+                              onRetry: _controller.refresh,
+                            )
+                          else ...[
+                            if (_senderMessage(l10n, state.sender)
+                                case final text?)
+                              _Notice(text: text),
+                            if (!state.sharing && !_consent)
+                              FilledButton.icon(
+                                key: const Key('live-share'),
+                                icon: const Icon(AppIcons.navigationArrow),
+                                label: Text(l10n.liveShare),
+                                onPressed: () {
+                                  setState(() => _consent = true);
+                                  _expandSheet();
+                                },
+                              ),
+                            if (!state.sharing && _consent) _consentCard(l10n),
+                            if (meetup != null) _flagCard(l10n, meetup, nameOf),
+                            if (_unrouted(state.routes, views, nameOf)
+                                case final names when names.isNotEmpty)
+                              _Notice(text: l10n.liveRoutesPending(names)),
+                            const SizedBox(height: AppSpacing.sm),
+                            if (!_picking)
+                              OutlinedButton.icon(
+                                key: const Key('live-plant-flag'),
+                                icon: const Icon(AppIcons.flag),
+                                label: Text(l10n.livePlantFlag),
+                                onPressed: () {
+                                  setState(() => _picking = true);
+                                  _expandSheet();
+                                },
+                              )
+                            else
+                              _flagForm(l10n, self, recipients),
+                            const SizedBox(height: AppSpacing.lg),
+                            Text(
+                              l10n.liveListTitle,
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            if (views.isEmpty)
+                              Text(
+                                l10n.liveEmpty,
+                                key: const Key('live-empty'),
+                                style: TextStyle(
+                                  color: context.colors.mutedForeground,
+                                ),
+                              )
+                            else
+                              for (final view in views)
+                                _MemberRow(
+                                  key: Key('live-member-${view.userId}'),
+                                  view: view,
+                                  selected: view.userId == _selected,
+                                  onTap: () => setState(() {
+                                    _selected = view.userId;
+                                    _follow = view.userId;
+                                  }),
+                                ),
+                          ],
+                        ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    if (views.isEmpty)
-                      Text(
-                        l10n.liveEmpty,
-                        key: const Key('live-empty'),
-                        style: TextStyle(color: context.colors.mutedForeground),
-                      )
-                    else
-                      for (final view in views)
-                        _MemberRow(
-                          key: Key('live-member-${view.userId}'),
-                          view: view,
-                          selected: view.userId == _selected,
-                          onTap: () => setState(() => _selected = view.userId),
-                        ),
-                  ],
+                  ),
                 ],
               ),
             ),
@@ -390,6 +516,18 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
       ),
     );
   }
+
+  /// People whose line is only a direction hint, not a road.
+  String _unrouted(
+    List<LiveRoute> routes,
+    List<MemberView> views,
+    String Function(String) nameOf,
+  ) => [
+    for (final route in routes)
+      if (!route.isRoute &&
+          views.any((v) => v.userId == route.userId && !v.arrived))
+        nameOf(route.userId),
+  ].join(', ');
 
   String? _senderMessage(AppLocalizations l10n, SenderStatus status) =>
       switch (status) {
@@ -914,32 +1052,6 @@ class _MemberRow extends StatelessWidget {
                         color: colors.mutedForeground,
                       ),
                     ),
-                    if (view.distanceM != null && !view.arrived)
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text:
-                                  formatDistance(
-                                    view.distanceM!,
-                                    decimalSeparator: separator,
-                                  ) +
-                                  (view.durationS == null
-                                      ? ''
-                                      : ' · ${formatDuration(view.durationS!, minUnit: l10n.liveMinUnit, hourUnit: l10n.liveHourUnit)}'),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            if (view.isRoute == false)
-                              TextSpan(
-                                text: ' (${l10n.liveEstimate})',
-                                style: TextStyle(color: colors.mutedForeground),
-                              ),
-                          ],
-                        ),
-                        style: theme.textTheme.bodySmall,
-                      ),
                     if (view.trend == Trend.closer && !view.arrived)
                       Text(
                         l10n.liveCloser,
@@ -961,6 +1073,39 @@ class _MemberRow extends StatelessWidget {
                   ],
                 ),
               ),
+              if (view.distanceM != null && !view.arrived) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (view.durationS != null)
+                      Text(
+                        formatDuration(
+                          view.durationS!,
+                          minUnit: l10n.liveMinUnit,
+                          hourUnit: l10n.liveHourUnit,
+                        ),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    Text(
+                      formatDistance(
+                        view.distanceM!,
+                        decimalSeparator: separator,
+                      ),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.mutedForeground,
+                      ),
+                    ),
+                    if (view.isRoute == false)
+                      Text(
+                        l10n.liveEstimate,
+                        style: TextStyle(color: colors.amber, fontSize: 11),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

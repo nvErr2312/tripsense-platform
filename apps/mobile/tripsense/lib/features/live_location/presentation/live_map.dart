@@ -27,6 +27,8 @@ class LiveMapData {
     required this.onSelectMember,
     required this.onPick,
     this.routeLines = const [],
+    this.followUserId,
+    this.fitNonce = 0,
     this.center = const GeoPoint(16.0544, 108.2022),
   });
 
@@ -37,6 +39,12 @@ class LiveMapData {
   final List<RouteLine> routeLines;
   final String youLabel;
   final String? selectedUserId;
+
+  /// The camera keeps this member centred as they move.
+  final String? followUserId;
+
+  /// Changes every time the whole group should be brought back into view.
+  final int fitNonce;
 
   /// While true a tap on the map picks a point for the flag.
   final bool pickMode;
@@ -329,6 +337,35 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
     if (data.focus != null && data.focus?.nonce != old.data.focus?.nonce) {
       _flyTo(data.focus!.point);
     }
+    _follow(old.data);
+    final controller = _controller;
+    if (data.fitNonce != old.data.fitNonce &&
+        controller != null &&
+        (data.members.isNotEmpty || data.meetup != null)) {
+      unawaited(_fit(controller, data));
+    }
+  }
+
+  /// Keeps the camera on the followed member whenever their dot moves.
+  void _follow(LiveMapData old) {
+    final id = widget.data.followUserId;
+    final controller = _controller;
+    if (id == null || controller == null) return;
+    final now = widget.data.members.where((m) => m.userId == id).firstOrNull;
+    if (now == null) return;
+    final before = old.followUserId == id
+        ? old.members.where((m) => m.userId == id).firstOrNull
+        : null;
+    if (before != null && before.lat == now.lat && before.lng == now.lng) {
+      return;
+    }
+    final zoom = math.max(controller.cameraPosition?.zoom ?? 12, 15.0);
+    unawaited(
+      controller.animateCamera(
+        CameraUpdate.newLatLngZoom(LatLng(now.lat, now.lng), zoom),
+        duration: const Duration(milliseconds: 600),
+      ),
+    );
   }
 
   Future<void> _flyTo(GeoPoint point) async {
@@ -457,8 +494,9 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
     }
   }
 
-  /// Each route is a white casing with the member's colour on top; an estimate
-  /// is drawn as short dashes because lines here have no dash pattern.
+  /// Each road route is a white casing with the member's colour on top. An
+  /// estimate is not a road, so it is only a thin faint dotted hint (cut by hand
+  /// because lines here have no dash pattern).
   Future<void> _drawRoutes(
     MapLibreMapController controller,
     List<RouteLine> lines,
@@ -473,21 +511,23 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
       final segments = line.estimate ? _dashes(line.points) : [line.points];
       for (final segment in segments) {
         final geometry = [for (final p in segment) LatLng(p.lat, p.lng)];
-        options.add(
-          LineOptions(
-            geometry: geometry,
-            lineColor: '#FFFFFF',
-            lineWidth: line.selected ? 10.0 : 7.0,
-            lineOpacity: casingOpacity,
-            lineJoin: 'round',
-          ),
-        );
+        if (!line.estimate) {
+          options.add(
+            LineOptions(
+              geometry: geometry,
+              lineColor: '#FFFFFF',
+              lineWidth: line.selected ? 10.0 : 7.0,
+              lineOpacity: casingOpacity,
+              lineJoin: 'round',
+            ),
+          );
+        }
         options.add(
           LineOptions(
             geometry: geometry,
             lineColor: colour,
-            lineWidth: width,
-            lineOpacity: opacity,
+            lineWidth: line.estimate ? 2.5 : width,
+            lineOpacity: line.estimate ? (line.faded ? 0.2 : 0.55) : opacity,
             lineJoin: 'round',
           ),
         );
@@ -498,6 +538,8 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
 
   Future<void> _fit(MapLibreMapController controller, LiveMapData data) {
     final points = <GeoPoint>[
+      for (final line in data.routeLines)
+        for (final p in line.points) GeoPoint(p.lat, p.lng),
       for (final m in data.members) GeoPoint(m.lat, m.lng),
       if (data.meetup != null) GeoPoint(data.meetup!.lat, data.meetup!.lng),
     ];
@@ -559,18 +601,18 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
 String _hex(int argb) =>
     '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
-/// A straight estimate cut into alternating dashes: at most 20 of them, each at
-/// least 25 m long, so a short line still reads as dashed.
+/// A straight estimate cut into short pieces: at most 30 of them, each at least
+/// 12 m long, so it reads as a dotted hint.
 List<List<RoutePoint>> _dashes(List<RoutePoint> points) {
   if (points.length < 2) return const [];
   final a = points.first;
   final b = points.last;
   final metres = haversineMeters(a.lat, a.lng, b.lat, b.lng);
-  final pieces = math.max(2, math.min(20, (metres / 25).floor()));
+  final pieces = math.max(2, math.min(60, (metres / 12).floor()));
   final out = <List<RoutePoint>>[];
   for (var i = 0; i < pieces; i += 2) {
     final from = i / pieces;
-    final to = math.min(1.0, (i + 1) / pieces);
+    final to = math.min(1.0, (i + 0.5) / pieces);
     out.add([
       (
         lat: a.lat + (b.lat - a.lat) * from,

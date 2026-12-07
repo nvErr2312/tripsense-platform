@@ -38,12 +38,13 @@ MemberView _view(
   double lng = 108.22,
   bool arrived = false,
   int color = 0xFFE8590C,
+  bool isSelf = false,
 }) => MemberView(
   userId: id,
   name: id,
   initial: id.toUpperCase(),
   color: color,
-  isSelf: false,
+  isSelf: isSelf,
   lat: lat,
   lng: lng,
   stale: false,
@@ -73,7 +74,7 @@ void main() {
       expect(chosenName('TripSense traveler Minh'), 'TripSense traveler Minh');
     });
 
-    test('others show their profile name, a made-up one falls back', () {
+    test('others show their profile name, else the generated one', () {
       final snapshot = liveSnapshot(
         members: [liveMember('a'), liveMember('b')],
         sharing: true,
@@ -94,7 +95,7 @@ void main() {
       final byId = {for (final v in views) v.userId: v};
       expect(byId['a']!.name, 'Nhicute');
       expect(byId['a']!.isSelf, isTrue);
-      expect(byId['b']!.name, 'Thành viên');
+      expect(byId['b']!.name, 'TripSense traveler 1A2B3C4D');
     });
   });
 
@@ -207,16 +208,15 @@ void main() {
       expect(lines.last.userId, 'a');
     });
 
-    test('with "show all" off only the picked member is drawn', () {
-      List<RouteLine> build(String? picked) => buildRouteLines(
+    test('switching your route off hides only your own line', () {
+      final lines = buildRouteLines(
         routes: [_route('a'), _route('b')],
-        members: [_view('a'), _view('b')],
+        members: [_view('a', isSelf: true), _view('b')],
         meetup: flag,
-        selectedUserId: picked,
+        selectedUserId: null,
         showAll: false,
       );
-      expect(build(null), isEmpty);
-      expect(build('b').map((l) => l.userId), ['b']);
+      expect(lines.map((l) => l.userId), ['b']);
     });
 
     test('list figures follow the road route being drawn', () {
