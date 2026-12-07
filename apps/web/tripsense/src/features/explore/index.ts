@@ -7,3 +7,7 @@ export * from "./components/landing-destinations-section";
 export * from "./components/landing-ai-chat-demo";
 export * from "./components/landing-features-grid";
 export * from "./components/landing-testimonials";
+export * from "./components/landing-user-guide";
+export * from "./hooks/use-landing-data";
+export * from "./services/landing-api";
+export * from "./types/landing";

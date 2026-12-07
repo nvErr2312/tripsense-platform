@@ -136,6 +136,7 @@ export default function AdminAnalyticsPage() {
   const deepTrip = bundle?.tripAnalytics?.deepTripAnalytics;
   const userStats = bundle?.userStats;
   const socialStats = bundle?.socialStats;
+  const placeRatingStats = bundle?.placeRatingStats;
   const recStats = bundle?.recommendationStats;
   const contextStats = bundle?.contextStats;
   const aiStats = bundle?.aiStats;
@@ -384,11 +385,11 @@ export default function AdminAnalyticsPage() {
             <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
               <span className="flex items-center gap-1 text-amber-500 font-semibold">
                 <Star className="h-3.5 w-3.5 fill-amber-500" />
-                {socialStats?.placeReviewStats.averageRating?.toFixed(2) || "0.00"} / 5.0
+                {placeRatingStats?.averageRating?.toFixed(2) || "0.00"} / 5.0
               </span>
               <span>
-                ({formatNumber(socialStats?.placeReviewStats.totalPublishedReviews)}{" "}
-                {t("admin.analytics.reviewsLabel")})
+                ({formatNumber(placeRatingStats?.totalRatedPlaces)}{" "}
+                {t("admin.analytics.ratedPlacesLabel")})
               </span>
             </div>
           </CardContent>
@@ -1387,27 +1388,30 @@ export default function AdminAnalyticsPage() {
               </div>
             </div>
 
-            {/* Place Review Star Distribution & Moderation Queue */}
+            {/* Place Rating Star Distribution (Cloudinary-backed Places) & Moderation Queue */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div className="space-y-1.5">
                 <div className="font-semibold text-foreground flex items-center justify-between mb-2">
                   <span>{t("admin.analytics.starDistribution")}</span>
                   <span className="text-amber-500 font-mono font-bold">
-                    ★ {socialStats?.placeReviewStats.averageRating?.toFixed(2) || "0.00"}
+                    ★ {placeRatingStats?.averageRating?.toFixed(2) || "0.00"}
+                    {placeRatingStats?.totalRatedPlaces
+                      ? ` (${formatNumber(placeRatingStats.totalRatedPlaces)} ${t("admin.analytics.ratedPlacesLabel")})`
+                      : ""}
                   </span>
                 </div>
                 {[
-                  { stars: 5, count: socialStats?.placeReviewStats.fiveStarCount || 0 },
-                  { stars: 4, count: socialStats?.placeReviewStats.fourStarCount || 0 },
-                  { stars: 3, count: socialStats?.placeReviewStats.threeStarCount || 0 },
-                  { stars: 2, count: socialStats?.placeReviewStats.twoStarCount || 0 },
-                  { stars: 1, count: socialStats?.placeReviewStats.oneStarCount || 0 },
+                  { stars: 5, count: placeRatingStats?.fiveStarCount || 0 },
+                  { stars: 4, count: placeRatingStats?.fourStarCount || 0 },
+                  { stars: 3, count: placeRatingStats?.threeStarCount || 0 },
+                  { stars: 2, count: placeRatingStats?.twoStarCount || 0 },
+                  { stars: 1, count: placeRatingStats?.oneStarCount || 0 },
                 ].map((row) => {
-                  const totalRev = Math.max(
+                  const totalRated = Math.max(
                     1,
-                    socialStats?.placeReviewStats.totalPublishedReviews || 0,
+                    placeRatingStats?.totalRatedPlaces || 0,
                   );
-                  const pct = Math.round((row.count / totalRev) * 100);
+                  const pct = Math.round((row.count / totalRated) * 100);
                   return (
                     <div key={row.stars} className="flex items-center gap-2">
                       <span className="w-8 font-mono text-micro text-muted-foreground">
@@ -1419,7 +1423,7 @@ export default function AdminAnalyticsPage() {
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <span className="w-8 text-right font-mono text-micro text-foreground">
+                      <span className="w-10 text-right font-mono text-micro text-foreground">
                         {row.count}
                       </span>
                     </div>
