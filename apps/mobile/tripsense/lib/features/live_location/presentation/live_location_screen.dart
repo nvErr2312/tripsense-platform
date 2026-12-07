@@ -662,34 +662,32 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        Row(
+        // Stacked, so neither label is cut off on a narrow phone.
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const Key('live-view-flag'),
-                style: _compactButton,
-                icon: const Icon(AppIcons.mapPin, size: 18),
-                label: Text(
-                  l10n.liveViewFlag,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                onPressed: () => setState(
-                  () => _focus = LiveFocus(
-                    GeoPoint(meetup.lat, meetup.lng),
-                    DateTime.now().microsecondsSinceEpoch,
-                  ),
+            OutlinedButton.icon(
+              key: const Key('live-view-flag'),
+              style: _compactButton,
+              icon: const Icon(AppIcons.mapPin, size: 18),
+              label: Text(
+                l10n.liveViewFlag,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              onPressed: () => setState(
+                () => _focus = LiveFocus(
+                  GeoPoint(meetup.lat, meetup.lng),
+                  DateTime.now().microsecondsSinceEpoch,
                 ),
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: _routesButton(
-                key: const Key('live-toggle-routes'),
-                label: _showRoutes ? l10n.liveRoutesHide : l10n.liveRoutesShow,
-                on: _showRoutes,
-                onPressed: () => setState(() => _showRoutes = !_showRoutes),
-              ),
+            const SizedBox(height: AppSpacing.sm),
+            _routesButton(
+              key: const Key('live-toggle-routes'),
+              label: _showRoutes ? l10n.liveRoutesHide : l10n.liveRoutesShow,
+              on: _showRoutes,
+              onPressed: () => setState(() => _showRoutes = !_showRoutes),
             ),
           ],
         ),
