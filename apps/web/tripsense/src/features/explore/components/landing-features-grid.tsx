@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Calendar,
   Map,
@@ -8,47 +10,44 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useTranslation } from "@/i18n";
 
 const features = [
   {
     icon: Calendar,
-    title: "Smart Itineraries",
-    description:
-      "Generate optimized day-by-day travel schedules tailored to your preferences, travel style, and pace.",
+    titleKey: "landing.features.items.smartItinerariesTitle",
+    descriptionKey: "landing.features.items.smartItinerariesDesc",
   },
   {
     icon: Map,
-    title: "Interactive Route Map",
-    description:
-      "Visualize all your places, routes, and travel times seamlessly on a real-time interactive map.",
+    titleKey: "landing.features.items.interactiveMapTitle",
+    descriptionKey: "landing.features.items.interactiveMapDesc",
   },
   {
     icon: Users,
-    title: "Group Collaboration",
-    description:
-      "Invite friends and family to plan together, vote on places, and share travel memories in one hub.",
+    titleKey: "landing.features.items.groupCollaborationTitle",
+    descriptionKey: "landing.features.items.groupCollaborationDesc",
   },
   {
     icon: RefreshCw,
-    title: "Real-time Syncing",
-    description:
-      "Access your trip plan anytime across all your devices, online or offline.",
+    titleKey: "landing.features.items.realtimeSyncTitle",
+    descriptionKey: "landing.features.items.realtimeSyncDesc",
   },
   {
     icon: Compass,
-    title: "AI Recommendations",
-    description:
-      "Get smart suggestions for restaurants, hidden gems, and optimal visiting times.",
+    titleKey: "landing.features.items.aiRecommendationsTitle",
+    descriptionKey: "landing.features.items.aiRecommendationsDesc",
   },
   {
     icon: Bookmark,
-    title: "Custom Collections",
-    description:
-      "Save places from Instagram, TikTok, or blogs into personal travel boards.",
+    titleKey: "landing.features.items.customCollectionsTitle",
+    descriptionKey: "landing.features.items.customCollectionsDesc",
   },
 ];
 
 export function LandingFeaturesGrid() {
+  const { t } = useTranslation();
+
   return (
     <section id="features" className="py-16 md:py-24 bg-background">
       <div className="container max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
@@ -57,14 +56,13 @@ export function LandingFeaturesGrid() {
             variant="outline"
             className="px-3.5 py-1 text-xs font-semibold rounded-full border-border"
           >
-            Platform Features
+            {t("landing.features.badge")}
           </Badge>
           <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-foreground">
-            Everything you need for your next adventure.
+            {t("landing.features.title")}
           </h2>
           <p className="text-base sm:text-lg text-muted-foreground">
-            Designed for modern travelers who want smart planning without the
-            hassle.
+            {t("landing.features.subtitle")}
           </p>
         </div>
 
@@ -73,17 +71,17 @@ export function LandingFeaturesGrid() {
             const Icon = feat.icon;
             return (
               <Card
-                key={feat.title}
+                key={feat.titleKey}
                 className="p-6 rounded-2xl border border-border bg-card shadow-2xs hover:shadow-md transition-all space-y-3"
               >
                 <div className="p-3 w-fit rounded-xl bg-primary/10 text-primary">
                   <Icon className="h-6 w-6" />
                 </div>
                 <h3 className="font-bold text-lg text-foreground">
-                  {feat.title}
+                  {t(feat.titleKey)}
                 </h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  {feat.description}
+                  {t(feat.descriptionKey)}
                 </p>
               </Card>
             );

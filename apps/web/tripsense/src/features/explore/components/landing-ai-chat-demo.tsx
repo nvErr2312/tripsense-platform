@@ -4,39 +4,26 @@ import * as React from "react";
 import { Sparkles, Bot, User } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { PlaceCardCompact } from "@/features/places";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslation } from "@/i18n";
+import { PlaceCardCompact, type Place } from "@/features/places";
+import { getLandingPlacePhotoUrl } from "../services/landing-api";
+import { formatPlaceCategoryLabel } from "../utils/place-category-i18n";
 
-export function LandingAiChatDemo() {
-  const [messages] = React.useState([
-    {
-      id: "1",
-      role: "user" as const,
-      content:
-        "Plan a 3-day itinerary for Rome focusing on local food and historic spots.",
-    },
-    {
-      id: "2",
-      role: "assistant" as const,
-      content:
-        "Here is a curated 3-day Rome itinerary for you! Day 1 covers the Colosseum & Trastevere food walk:",
-      richContent: (
-        <div className="space-y-2 mt-2">
-          <PlaceCardCompact
-            name="Colosseum & Roman Forum"
-            category="Historic Landmark"
-            rating={4.9}
-            image="https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=300"
-          />
-          <PlaceCardCompact
-            name="Trastevere Food Tour"
-            category="Culinary Experience"
-            rating={4.95}
-            image="https://images.unsplash.com/photo-1515542622106-78bda8ba0e5b?w=300"
-          />
-        </div>
-      ),
-    },
-  ]);
+interface LandingAiChatDemoProps {
+  places?: Place[];
+  isLoading?: boolean;
+  onSelectPlace?: (place: Place) => void;
+}
+
+export function LandingAiChatDemo({
+  places = [],
+  isLoading = false,
+  onSelectPlace,
+}: LandingAiChatDemoProps) {
+  const { t } = useTranslation();
+  const previewPlaces = React.useMemo(() => places.slice(0, 2), [places]);
+  const cityLabel = previewPlaces[0]?.city || "Đà Nẵng";
 
   return (
     <section
@@ -49,36 +36,34 @@ export function LandingAiChatDemo() {
           <div className="space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full bg-accent border border-border px-3.5 py-1 text-xs font-semibold text-accent-foreground">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
-              <span>AI Trip Planning</span>
+              <span>{t("landing.aiDemo.badge")}</span>
             </div>
 
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-foreground leading-tight">
-              Plan a trip by <br />
-              talking to AI.
+              {t("landing.aiDemo.titleLine1")} <br />
+              {t("landing.aiDemo.titleLine2")}
             </h2>
 
             <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
-              Describe your dream vacation in plain English. Our AI understands
-              your preferences, recommends authentic local spots, and formats
-              your schedule into a drag-and-drop itinerary.
+              {t("landing.aiDemo.subtitle")}
             </p>
 
             <div className="grid grid-cols-2 gap-4 pt-2">
               <div className="p-4 rounded-xl border border-border bg-card shadow-2xs space-y-1">
                 <h4 className="font-bold text-lg text-primary">
-                  Instant Schedule
+                  {t("landing.aiDemo.feature1Title")}
                 </h4>
                 <p className="text-xs text-muted-foreground">
-                  Generates day-by-day travel timelines in seconds.
+                  {t("landing.aiDemo.feature1Desc")}
                 </p>
               </div>
 
               <div className="p-4 rounded-xl border border-border bg-card shadow-2xs space-y-1">
                 <h4 className="font-bold text-lg text-primary">
-                  Rich Card Embeds
+                  {t("landing.aiDemo.feature2Title")}
                 </h4>
                 <p className="text-xs text-muted-foreground">
-                  Places, restaurants & hotels render as interactive cards.
+                  {t("landing.aiDemo.feature2Desc")}
                 </p>
               </div>
             </div>
@@ -94,52 +79,65 @@ export function LandingAiChatDemo() {
                 </div>
                 <div>
                   <h4 className="font-bold text-sm text-foreground">
-                    TripSense AI Assistant
+                    {t("landing.aiDemo.botName")}
                   </h4>
                   <p className="text-micro text-muted-foreground flex items-center gap-1">
                     <span className="h-2 w-2 rounded-full bg-green-500 inline-block animate-pulse" />
-                    <span>Online & Ready</span>
+                    <span>{t("landing.aiDemo.statusOnline")}</span>
                   </p>
                 </div>
               </div>
 
               {/* Chat Message Stream */}
               <div className="p-4 space-y-4 max-h-[420px] overflow-y-auto bg-card/50">
-                {messages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`flex gap-3 text-xs ${
-                      msg.role === "user" ? "flex-row-reverse" : "flex-row"
-                    }`}
-                  >
-                    <Avatar className="h-7 w-7 shrink-0">
-                      {msg.role === "user" ? (
-                        <AvatarFallback className="bg-primary text-primary-foreground">
-                          <User className="h-3.5 w-3.5" />
-                        </AvatarFallback>
-                      ) : (
-                        <AvatarFallback className="bg-accent text-accent-foreground">
-                          <Sparkles className="h-3.5 w-3.5 text-primary" />
-                        </AvatarFallback>
-                      )}
-                    </Avatar>
-
-                    <div
-                      className={`space-y-1 max-w-[80%] ${msg.role === "user" ? "text-right" : "text-left"}`}
-                    >
-                      <div
-                        className={`rounded-2xl p-3 text-xs leading-relaxed ${
-                          msg.role === "user"
-                            ? "bg-primary text-primary-foreground rounded-tr-xs"
-                            : "bg-muted border border-border text-foreground rounded-tl-xs"
-                        }`}
-                      >
-                        {msg.content}
-                      </div>
-                      {msg.richContent}
+                <div className="flex gap-3 text-xs flex-row-reverse">
+                  <Avatar className="h-7 w-7 shrink-0">
+                    <AvatarFallback className="bg-primary text-primary-foreground">
+                      <User className="h-3.5 w-3.5" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="space-y-1 max-w-[80%] text-right">
+                    <div className="rounded-2xl p-3 text-xs leading-relaxed bg-primary text-primary-foreground rounded-tr-xs">
+                      {t("landing.aiDemo.userPrompt", { city: cityLabel })}
                     </div>
                   </div>
-                ))}
+                </div>
+
+                <div className="flex gap-3 text-xs flex-row">
+                  <Avatar className="h-7 w-7 shrink-0">
+                    <AvatarFallback className="bg-accent text-accent-foreground">
+                      <Sparkles className="h-3.5 w-3.5 text-primary" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="space-y-1 max-w-[80%] text-left">
+                    <div className="rounded-2xl p-3 text-xs leading-relaxed bg-muted border border-border text-foreground rounded-tl-xs">
+                      {t("landing.aiDemo.assistantReply", { city: cityLabel })}
+                    </div>
+                    {isLoading ? (
+                      <div className="space-y-2 mt-2">
+                        <Skeleton className="h-16 w-full rounded-lg" />
+                        <Skeleton className="h-16 w-full rounded-lg" />
+                      </div>
+                    ) : previewPlaces.length > 0 ? (
+                      <div className="space-y-2 mt-2">
+                        {previewPlaces.map((place) => (
+                          <PlaceCardCompact
+                            key={place.id}
+                            name={place.name}
+                            category={formatPlaceCategoryLabel(
+                              place.primaryType || place.categories?.[0],
+                              t,
+                              t("places.defaultCategory"),
+                            )}
+                            rating={place.rating}
+                            image={getLandingPlacePhotoUrl(place) ?? undefined}
+                            onClick={() => onSelectPlace?.(place)}
+                          />
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
               </div>
             </Card>
           </div>
