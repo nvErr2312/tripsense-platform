@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Bell, X } from "lucide-react";
+import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 interface ToastData {
@@ -37,6 +38,7 @@ function playNotificationChime() {
 }
 
 export function ChatNotificationToast() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [toasts, setToasts] = React.useState<ToastData[]>([]);
 
@@ -56,7 +58,7 @@ export function ChatNotificationToast() {
       const newToast: ToastData = {
         id: Math.random().toString(36).slice(2, 9),
         title: detail.title || "TripSense",
-        body: detail.body || "Bạn có thông báo mới",
+        body: detail.body || t("chat.notificationDefaultBody"),
         clickActionUrl:
           detail.clickActionUrl ||
           (detail.conversationId ? `/chat?t=${detail.conversationId}` : "/partner"),
@@ -66,7 +68,7 @@ export function ChatNotificationToast() {
 
       // Auto dismiss after 7 seconds
       setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== newToast.id));
+        setToasts((prev) => prev.filter((item) => item.id !== newToast.id));
       }, 7000);
     }
 
@@ -76,7 +78,7 @@ export function ChatNotificationToast() {
       window.removeEventListener("chat:notification-toast", handleToast);
       window.removeEventListener("app:notification-toast", handleToast);
     };
-  }, []);
+  }, [t]);
 
   if (toasts.length === 0) return null;
 
@@ -118,7 +120,7 @@ export function ChatNotificationToast() {
               setToasts((prev) => prev.filter((t) => t.id !== toast.id));
             }}
             className="shrink-0 p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/80 transition-colors"
-            aria-label="Đóng"
+            aria-label={t("common.close")}
           >
             <X className="h-4 w-4" />
           </button>

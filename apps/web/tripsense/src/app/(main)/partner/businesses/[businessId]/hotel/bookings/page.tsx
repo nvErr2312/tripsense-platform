@@ -39,7 +39,7 @@ function isHotelBookingExpired(b: HotelBooking): boolean {
 const PAGE_SIZE = 6;
 
 export default function PartnerHotelBookingsPage() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { businessId, property, isManager } = usePartnerHotel();
   const [bookings, setBookings] = React.useState<HotelBooking[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -88,13 +88,18 @@ export default function PartnerHotelBookingsPage() {
     setActionSuccess(null);
     try {
       await hotelApi(`/bookings/${b.id}/confirm`, "POST");
-      setActionSuccess(`Đã xác nhận đơn đặt phòng #TS-HTL-${b.id.slice(0, 8).toUpperCase()} (${b.room_name}) thành công!`);
+      setActionSuccess(
+        t("partner.hotelMgmt.bookingConfirmSuccess", {
+          code: b.id.slice(0, 8).toUpperCase(),
+          room: b.room_name,
+        }),
+      );
       await loadBookings();
       if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("app:notifications-refresh"));
       }
     } catch (err) {
-      setError(getSafeErrorMessage(err, t("trip.hotels.failed", { defaultValue: "Không thể xác nhận đặt phòng" })));
+      setError(getSafeErrorMessage(err, t("trip.hotels.failed")));
     } finally {
       setBusy(false);
     }
@@ -111,11 +116,16 @@ export default function PartnerHotelBookingsPage() {
       });
       const actionName =
         action === "check-in"
-          ? "nhận phòng (Check-in)"
+          ? t("partner.hotelMgmt.actionCheckIn")
           : action === "check-out"
-          ? "trả phòng (Check-out)"
-          : "báo vắng mặt (No-show)";
-      setActionSuccess(`Đã cập nhật trạng thái ${actionName} cho đơn #TS-HTL-${b.id.slice(0, 8).toUpperCase()}.`);
+          ? t("partner.hotelMgmt.actionCheckOut")
+          : t("partner.hotelMgmt.actionNoShow");
+      setActionSuccess(
+        t("partner.hotelMgmt.bookingActionSuccess", {
+          action: actionName,
+          code: b.id.slice(0, 8).toUpperCase(),
+        }),
+      );
       await loadBookings();
       if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("app:notifications-refresh"));
@@ -139,7 +149,11 @@ export default function PartnerHotelBookingsPage() {
       });
       setCancelReason("");
       setCancelTargetId(null);
-      setActionSuccess(`Đã từ chối/hủy đơn đặt phòng #TS-HTL-${b.id.slice(0, 8).toUpperCase()}.`);
+      setActionSuccess(
+        t("partner.hotelMgmt.bookingCancelSuccess", {
+          code: b.id.slice(0, 8).toUpperCase(),
+        }),
+      );
       await loadBookings();
       if (typeof window !== "undefined") {
         window.dispatchEvent(new CustomEvent("app:notifications-refresh"));
@@ -187,16 +201,22 @@ export default function PartnerHotelBookingsPage() {
     return (
       <div className="p-8 text-center space-y-4 rounded-2xl bg-card border border-border">
         <AlertCircle className="h-8 w-8 text-muted-foreground mx-auto" />
-        <h3 className="font-bold text-base text-foreground">Cơ sở lưu trú chưa được khởi tạo</h3>
+        <h3 className="font-bold text-base text-foreground">
+          {t("partner.hotelMgmt.propertyNotInitializedTitle")}
+        </h3>
         <p className="text-xs text-muted-foreground max-w-md mx-auto">
-          Cần hoàn tất khai báo cơ sở lưu trú trước khi xem và tiếp nhận đơn đặt phòng.
+          {t("partner.hotelMgmt.propertyNotInitializedBookingsDesc")}
         </p>
         <Button asChild variant="outline" size="sm">
-          <Link href={`/partner/businesses/${businessId}/hotel`}>Thiết lập cơ sở</Link>
+          <Link href={`/partner/businesses/${businessId}/hotel`}>
+            {t("partner.hotelMgmt.setupPropertyButton")}
+          </Link>
         </Button>
       </div>
     );
   }
+
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
 
   return (
     <div className="space-y-6">
@@ -204,10 +224,10 @@ export default function PartnerHotelBookingsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h3 className="font-bold text-lg text-foreground">
-            Danh sách đơn đặt phòng ({bookings.length})
+            {t("partner.hotelMgmt.bookingsListTitle", { count: bookings.length })}
           </h3>
           <p className="text-xs text-muted-foreground">
-            Theo dõi, xác nhận đơn giữ chỗ và xử lý nhận/trả phòng của khách lưu trú.
+            {t("partner.hotelMgmt.bookingsListSubtitle")}
           </p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -217,7 +237,7 @@ export default function PartnerHotelBookingsPage() {
             className="gap-1.5 text-xs shadow-xs"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>+ Đặt phòng trực tiếp</span>
+            <span>{t("partner.hotelMgmt.createDirectBookingButton")}</span>
           </Button>
 
           <Button
@@ -228,7 +248,7 @@ export default function PartnerHotelBookingsPage() {
             className="gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            <span>Làm mới</span>
+            <span>{t("common.refresh")}</span>
           </Button>
         </div>
       </div>
@@ -236,12 +256,12 @@ export default function PartnerHotelBookingsPage() {
       {/* Symmetrical Filter Tabs */}
       <div className="flex items-center gap-1.5 flex-wrap">
         {[
-          { id: "ALL", label: `Tất cả (${bookings.length})` },
-          { id: "HELD", label: `Chờ xác nhận (${heldCount})` },
-          { id: "CONFIRMED", label: `Đã xác nhận (${confirmedCount})` },
-          { id: "EXPIRED", label: `Hết hạn (${expiredCount})` },
-          { id: "CHECKED_IN", label: `Đang lưu trú (${checkedInCount})` },
-          { id: "CANCELLED", label: `Đã hủy / Vắng mặt (${cancelledCount})` },
+          { id: "ALL", label: t("partner.hotelMgmt.filterAll", { count: bookings.length }) },
+          { id: "HELD", label: t("partner.hotelMgmt.filterHeld", { count: heldCount }) },
+          { id: "CONFIRMED", label: t("partner.hotelMgmt.filterConfirmed", { count: confirmedCount }) },
+          { id: "EXPIRED", label: t("partner.hotelMgmt.filterExpired", { count: expiredCount }) },
+          { id: "CHECKED_IN", label: t("partner.hotelMgmt.filterCheckedIn", { count: checkedInCount }) },
+          { id: "CANCELLED", label: t("partner.hotelMgmt.filterCancelled", { count: cancelledCount }) },
         ].map((tab) => (
           <Button
             key={tab.id}
@@ -279,8 +299,8 @@ export default function PartnerHotelBookingsPage() {
       ) : filteredBookings.length === 0 ? (
         <div className="p-12 text-center rounded-2xl bg-muted/20 border border-dashed border-border text-muted-foreground text-xs space-y-1">
           <CalendarDays className="h-8 w-8 mx-auto text-muted-foreground/50 mb-1" />
-          <p className="font-semibold text-foreground">Không có đơn đặt phòng nào trong mục này.</p>
-          <p>Khi khách đặt phòng trực tuyến, đơn sẽ tự động hiển thị tại đây để bạn tiếp nhận.</p>
+          <p className="font-semibold text-foreground">{t("partner.hotelMgmt.noBookingsInTabTitle")}</p>
+          <p>{t("partner.hotelMgmt.noBookingsInTabDesc")}</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -315,50 +335,56 @@ export default function PartnerHotelBookingsPage() {
                             }`}
                           >
                             {isExpired
-                              ? "Đã hết hạn"
+                              ? t("partner.hotelMgmt.badgeExpired")
                               : b.status === "HELD"
-                              ? "Chờ xác nhận"
+                              ? t("partner.hotelMgmt.badgeHeld")
                               : b.status === "CONFIRMED"
-                              ? "Đã xác nhận"
+                              ? t("partner.hotelMgmt.badgeConfirmed")
                               : b.status === "CHECKED_IN"
-                              ? "Đang lưu trú"
+                              ? t("partner.hotelMgmt.badgeCheckedIn")
                               : b.status === "CHECKED_OUT"
-                              ? "Đã hoàn tất"
+                              ? t("partner.hotelMgmt.badgeCheckedOut")
                               : b.status === "CANCELLED"
-                              ? "Đã hủy"
+                              ? t("partner.hotelMgmt.badgeCancelled")
                               : b.status}
                           </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground font-mono">
-                          Mã đơn: #TS-HTL-{b.id.slice(0, 8).toUpperCase()} · Thanh toán: {b.payment_method}
+                          {t("partner.hotelMgmt.bookingCodePayment", {
+                            code: b.id.slice(0, 8).toUpperCase(),
+                            method: b.payment_method,
+                          })}
                         </p>
                       </div>
 
                     <div className="text-left sm:text-right">
                       <span className="text-base font-bold text-foreground">
-                        {new Intl.NumberFormat("vi-VN").format(b.total)} {b.currency || "VND"}
+                        {new Intl.NumberFormat(numberLocale).format(b.total)} {b.currency || "VND"}
                       </span>
                       <span className="text-xs text-muted-foreground block">
-                        Số lượng: {b.quantity} phòng · {b.guests} khách
+                        {t("partner.hotelMgmt.bookingQuantitySummary", {
+                          rooms: b.quantity,
+                          guests: b.guests,
+                        })}
                       </span>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     <div>
-                      <span className="text-muted-foreground block text-micro">Ngày nhận phòng</span>
+                      <span className="text-muted-foreground block text-micro">{t("partner.hotelMgmt.checkInDateLabel")}</span>
                       <span className="font-semibold text-foreground">{b.check_in}</span>
                     </div>
                     <div>
-                      <span className="text-muted-foreground block text-micro">Ngày trả phòng</span>
+                      <span className="text-muted-foreground block text-micro">{t("partner.hotelMgmt.checkOutDateLabel")}</span>
                       <span className="font-semibold text-foreground">{b.check_out}</span>
                     </div>
                     <div>
-                      <span className="text-muted-foreground block text-micro">Chính sách hủy</span>
+                      <span className="text-muted-foreground block text-micro">{t("partner.hotelMgmt.cancellationPolicyLabel")}</span>
                       <span className="font-medium text-foreground">{b.cancellation_policy}</span>
                     </div>
                     <div>
-                      <span className="text-muted-foreground block text-micro">Hạn hủy miễn phí</span>
+                      <span className="text-muted-foreground block text-micro">{t("partner.hotelMgmt.freeCancellationUntilLabel")}</span>
                       <span className="font-medium text-foreground">{b.free_cancellation_until || "—"}</span>
                     </div>
                   </div>
@@ -367,7 +393,7 @@ export default function PartnerHotelBookingsPage() {
                   {isExpired && (
                     <div className="pt-2 border-t border-border flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/30 px-3 py-1.5 rounded-md border border-border/40">
                       <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span>Đơn đặt phòng đã quá thời hạn xử lý</span>
+                      <span>{t("partner.hotelMgmt.bookingExpiredNotice")}</span>
                     </div>
                   )}
 
@@ -383,7 +409,7 @@ export default function PartnerHotelBookingsPage() {
                           className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold gap-1 shadow-xs"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>Xác nhận đặt phòng</span>
+                          <span>{t("trip.hotels.confirmAction")}</span>
                         </Button>
                       )}
 
@@ -395,7 +421,7 @@ export default function PartnerHotelBookingsPage() {
                           className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold gap-1 shadow-xs"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>Xác nhận nhận phòng (Check-in)</span>
+                          <span>{t("partner.hotelMgmt.confirmCheckInButton")}</span>
                         </Button>
                       )}
 
@@ -407,7 +433,7 @@ export default function PartnerHotelBookingsPage() {
                           className="h-8 text-xs font-semibold gap-1"
                         >
                           <Clock className="h-3.5 w-3.5" />
-                          <span>Xác nhận trả phòng (Check-out)</span>
+                          <span>{t("partner.hotelMgmt.confirmCheckOutButton")}</span>
                         </Button>
                       )}
 
@@ -420,7 +446,7 @@ export default function PartnerHotelBookingsPage() {
                           className="h-8 text-xs gap-1"
                         >
                           <Ban className="h-3.5 w-3.5" />
-                          <span>Khách vắng mặt (No-show)</span>
+                          <span>{t("partner.hotelMgmt.markNoShowButton")}</span>
                         </Button>
                       )}
 
@@ -429,7 +455,7 @@ export default function PartnerHotelBookingsPage() {
                           {cancelTargetId === b.id ? (
                             <div className="flex items-center gap-2 w-full pt-2">
                               <Input
-                                placeholder="Nhập lý do từ chối / hủy đơn từ phía khách sạn..."
+                                placeholder={t("partner.hotelMgmt.cancelReasonPlaceholder")}
                                 value={cancelReason}
                                 onChange={(e) => setCancelReason(e.target.value)}
                                 className="h-8 text-xs flex-1"
@@ -441,7 +467,7 @@ export default function PartnerHotelBookingsPage() {
                                 onClick={() => void handleCancel(b)}
                                 className="h-8 text-xs"
                               >
-                                Xác nhận từ chối
+                                {t("partner.hotelMgmt.confirmRejectButton")}
                               </Button>
                               <Button
                                 variant="ghost"
@@ -452,7 +478,7 @@ export default function PartnerHotelBookingsPage() {
                                 }}
                                 className="h-8 text-xs"
                               >
-                                Đóng
+                                {t("common.close")}
                               </Button>
                             </div>
                           ) : (
@@ -464,7 +490,7 @@ export default function PartnerHotelBookingsPage() {
                               className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30"
                             >
                               <XCircle className="h-3.5 w-3.5 mr-1" />
-                              {isHeld ? "Từ chối nhận đơn" : "Hủy đặt phòng"}
+                              {isHeld ? t("partner.hotelMgmt.rejectBookingButton") : t("partner.hotelMgmt.cancelBookingButton")}
                             </Button>
                           )}
                         </>
@@ -481,7 +507,11 @@ export default function PartnerHotelBookingsPage() {
         {totalPages > 1 && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border/60 pt-4 px-1">
             <span className="text-xs text-muted-foreground">
-              Trang {safePage} / {totalPages} ({filteredBookings.length} đơn đặt phòng)
+              {t("partner.hotelMgmt.paginationSummary", {
+                page: safePage,
+                totalPages,
+                count: filteredBookings.length,
+              })}
             </span>
             <div className="flex items-center gap-1.5 self-center sm:self-auto">
               <Button
@@ -492,7 +522,7 @@ export default function PartnerHotelBookingsPage() {
                 className="h-8 px-2.5 text-xs font-medium"
               >
                 <ChevronLeft className="h-3.5 w-3.5 mr-1" />
-                Trước
+                {t("common.previous")}
               </Button>
 
               <div className="flex items-center gap-1">
@@ -532,7 +562,7 @@ export default function PartnerHotelBookingsPage() {
                 disabled={safePage >= totalPages}
                 className="h-8 px-2.5 text-xs font-medium"
               >
-                Sau
+                {t("common.next")}
                 <ChevronRight className="h-3.5 w-3.5 ml-1" />
               </Button>
             </div>

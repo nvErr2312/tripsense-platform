@@ -53,10 +53,10 @@ export default function PartnerHotelPropertyPage() {
         checkInTime: "14:00",
         checkOutTime: "11:00",
       });
-      setSuccess("Đã kích hoạt trang Showcase cơ sở lưu trú thành công!");
+      setSuccess(t("partner.hotelMgmt.showcaseActivatedSuccess"));
       await refresh();
     } catch (e) {
-      setError(getSafeErrorMessage(e, "Kích hoạt trang cơ sở thất bại"));
+      setError(getSafeErrorMessage(e, t("partner.hotelMgmt.showcaseActivateFailed")));
     } finally {
       setBusy(false);
     }
@@ -94,11 +94,11 @@ export default function PartnerHotelPropertyPage() {
                   {property ? property.name : business?.displayName}
                 </CardTitle>
                 <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs">
-                  {property ? "Đang mở đón khách" : "Sẵn sàng kích hoạt"}
+                  {property ? t("partner.hotelMgmt.statusOpenForGuests") : t("partner.hotelMgmt.statusReadyToActivate")}
                 </Badge>
               </div>
               <CardDescription className="text-xs">
-                Mô hình: Giới thiệu Showcase hình ảnh & Đặt phòng trực tiếp qua Tin nhắn (0% hoa hồng)
+                {t("partner.hotelMgmt.showcaseModelDesc")}
               </CardDescription>
             </div>
 
@@ -111,12 +111,12 @@ export default function PartnerHotelPropertyPage() {
                   className="gap-1.5 text-xs h-8"
                 >
                   <Pencil className="h-3.5 w-3.5" />
-                  <span>Chỉnh sửa hồ sơ & Tải ảnh</span>
+                  <span>{t("partner.hotelMgmt.editProfilePhotos")}</span>
                 </Button>
                 <Button asChild size="sm" className="gap-1.5 text-xs h-8 bg-primary text-primary-foreground font-semibold">
                   <Link href="/chat">
                     <MessageSquare className="h-3.5 w-3.5" />
-                    <span>Hộp thư khách hàng</span>
+                    <span>{t("partner.hotelMgmt.customerInbox")}</span>
                   </Link>
                 </Button>
               </div>
@@ -130,29 +130,44 @@ export default function PartnerHotelPropertyPage() {
             <div className="flex items-start gap-2.5 p-3 rounded-xl bg-muted/40 border border-border/60">
               <MapPin className="h-4 w-4 text-primary mt-0.5 shrink-0" />
               <div className="space-y-0.5 min-w-0">
-                <span className="text-[11px] text-muted-foreground font-semibold uppercase block">Địa chỉ & Điểm đến</span>
-                <p className="font-medium text-foreground truncate">{property?.address || address || "Chưa cập nhật địa chỉ"}</p>
-                <p className="text-xs text-muted-foreground">{property?.destination || destination || "Việt Nam"}</p>
+                <span className="text-[11px] text-muted-foreground font-semibold uppercase block">
+                  {t("partner.hotelMgmt.addressDestinationLabel")}
+                </span>
+                <p className="font-medium text-foreground truncate">
+                  {property?.address || address || t("partner.hotelMgmt.addressNotUpdated")}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {property?.destination || destination || t("partner.hotelMgmt.defaultCountry")}
+                </p>
               </div>
             </div>
 
             <div className="flex items-start gap-2.5 p-3 rounded-xl bg-muted/40 border border-border/60">
               <Clock className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
               <div className="space-y-0.5">
-                <span className="text-[11px] text-muted-foreground font-semibold uppercase block">Giờ nhận / trả phòng tham khảo</span>
+                <span className="text-[11px] text-muted-foreground font-semibold uppercase block">
+                  {t("partner.hotelMgmt.checkInOutRefLabel")}
+                </span>
                 <p className="font-medium text-foreground">
-                  Check-in: {property ? formatHotelTime(property.check_in_time) : "14:00"} · Check-out: {property ? formatHotelTime(property.check_out_time) : "11:00"}
+                  {t("partner.hotelMgmt.checkInOutDisplay", {
+                    checkIn: property ? formatHotelTime(property.check_in_time) : "14:00",
+                    checkOut: property ? formatHotelTime(property.check_out_time) : "11:00",
+                  })}
                 </p>
-                <p className="text-xs text-muted-foreground">Múi giờ: Asia/Ho_Chi_Minh</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("partner.hotelMgmt.timeZoneDisplay", { tz: "Asia/Ho_Chi_Minh" })}
+                </p>
               </div>
             </div>
 
             <div className="flex items-start gap-2.5 p-3 rounded-xl bg-muted/40 border border-border/60">
               <Phone className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
               <div className="space-y-0.5 min-w-0">
-                <span className="text-[11px] text-muted-foreground font-semibold uppercase block">Hotline tư vấn</span>
-                <p className="font-medium text-foreground truncate">{phone || "Chưa có hotline"}</p>
-                <p className="text-xs text-muted-foreground">Khách du lịch có thể gọi hoặc nhắn tin</p>
+                <span className="text-[11px] text-muted-foreground font-semibold uppercase block">
+                  {t("partner.hotelMgmt.hotlineLabel")}
+                </span>
+                <p className="font-medium text-foreground truncate">{phone || t("partner.hotelMgmt.noHotline")}</p>
+                <p className="text-xs text-muted-foreground">{t("partner.hotelMgmt.hotlineHint")}</p>
               </div>
             </div>
           </div>
@@ -163,14 +178,14 @@ export default function PartnerHotelPropertyPage() {
               <div className="space-y-1">
                 <h4 className="font-semibold text-sm text-foreground flex items-center gap-1.5">
                   <Sparkles className="h-4 w-4 text-primary" />
-                  <span>Kích hoạt trang Showcase trên TripSense</span>
+                  <span>{t("partner.hotelMgmt.activateShowcaseTitle")}</span>
                 </h4>
                 <p className="text-xs text-muted-foreground">
-                  Đưa cơ sở lưu trú của bạn lên danh sách tìm kiếm để khách du lịch có thể xem ảnh và nhắn tin đặt phòng ngay hôm nay.
+                  {t("partner.hotelMgmt.activateShowcaseDesc")}
                 </p>
               </div>
               <Button onClick={handleQuickActivate} disabled={busy} className="h-9 font-semibold text-xs shrink-0">
-                {busy ? "Đang kích hoạt..." : "Kích hoạt Showcase ngay"}
+                {busy ? t("partner.hotelMgmt.activating") : t("partner.hotelMgmt.activateShowcaseButton")}
               </Button>
             </div>
           )}
@@ -179,33 +194,33 @@ export default function PartnerHotelPropertyPage() {
           <div className="rounded-xl border border-border bg-card p-4 space-y-3">
             <div className="flex items-center gap-2">
               <MessageSquare className="h-4 w-4 text-primary" />
-              <h4 className="font-bold text-sm text-foreground">Quy trình đón khách qua Tin Nhắn Chat</h4>
+              <h4 className="font-bold text-sm text-foreground">{t("partner.hotelMgmt.chatFlowTitle")}</h4>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-muted-foreground">
               <div className="p-3 rounded-lg bg-muted/40 space-y-1">
-                <span className="font-bold text-foreground block">1. Khách xem hình ảnh & giá</span>
-                <p>Khách du lịch tìm kiếm khách sạn, ngắm bộ sưu tập ảnh và mức giá tham khảo của các loại phòng.</p>
+                <span className="font-bold text-foreground block">{t("partner.hotelMgmt.chatStep1Title")}</span>
+                <p>{t("partner.hotelMgmt.chatStep1Desc")}</p>
               </div>
               <div className="p-3 rounded-lg bg-muted/40 space-y-1">
-                <span className="font-bold text-foreground block">2. Nhắn tin đặt phòng trực tiếp</span>
-                <p>Khách bấm nút &quot;Nhắn tin đặt phòng&quot;. Yêu cầu và thông tin ngày giờ được gửi thẳng vào hộp thư chat của bạn.</p>
+                <span className="font-bold text-foreground block">{t("partner.hotelMgmt.chatStep2Title")}</span>
+                <p>{t("partner.hotelMgmt.chatStep2Desc")}</p>
               </div>
               <div className="p-3 rounded-lg bg-muted/40 space-y-1">
-                <span className="font-bold text-foreground block">3. Xác nhận & 0% Hoa hồng</span>
-                <p>Bạn trao đổi trực tiếp, thỏa thuận đặt cọc hoặc chốt nhận khách mà không phải chia sẻ hoa hồng cho bên thứ ba.</p>
+                <span className="font-bold text-foreground block">{t("partner.hotelMgmt.chatStep3Title")}</span>
+                <p>{t("partner.hotelMgmt.chatStep3Desc")}</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <Button asChild size="sm" variant="default" className="gap-1.5 text-xs h-8">
                 <Link href="/chat">
                   <MessageSquare className="h-3.5 w-3.5" />
-                  <span>Mở Hộp thư Tin nhắn khách hàng</span>
+                  <span>{t("partner.hotelMgmt.openCustomerInbox")}</span>
                 </Link>
               </Button>
               <Button asChild size="sm" variant="outline" className="gap-1.5 text-xs h-8">
                 <Link href={`/partner/businesses/${business?.id}/hotel/rooms`}>
                   <BedDouble className="h-3.5 w-3.5" />
-                  <span>Quản lý loại phòng & hình ảnh</span>
+                  <span>{t("partner.hotelMgmt.manageRoomsPhotos")}</span>
                 </Link>
               </Button>
             </div>

@@ -1,12 +1,17 @@
 package fu.tripsense.placeservice.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import fu.tripsense.placeservice.config.ZioMapProperties;
 import fu.tripsense.placeservice.domain.model.ApiKeyPoolItem;
 import fu.tripsense.placeservice.domain.model.ApiKeyProvider;
 import fu.tripsense.placeservice.domain.model.ApiKeyStatus;
 import fu.tripsense.placeservice.domain.repository.ApiKeyPoolRepository;
+import fu.tripsense.placeservice.providers.mapvina.config.MapVinaProperties;
 import fu.tripsense.placeservice.security.ApiKeyCryptoService;
 import jakarta.annotation.PostConstruct;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -14,8 +19,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import lombok.RequiredArgsConstructor;
+import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -23,16 +30,47 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class ApiKeyPoolService {
+
+  private static final int MAX_VALIDATION_RESPONSE_BYTES = 65536;
+  private static final ObjectMapper VALIDATION_MAPPER = new ObjectMapper();
+  private static final Pattern QUERY_KEY_PATTERN =
+      Pattern.compile("(?i)([?&](?:api_?)?key=)[^&\\s\"'<>]+");
 
   private final ApiKeyPoolRepository repository;
   private final ZioMapProperties zioMapProperties;
   private final ApiKeyCryptoService apiKeyCryptoService;
   private final MongoTemplate mongoTemplate;
+  private final MapVinaProperties mapVinaProperties;
+  private final RestClient mapVinaRestClient;
+
+  @Autowired
+  public ApiKeyPoolService(
+      ApiKeyPoolRepository repository,
+      ZioMapProperties zioMapProperties,
+      ApiKeyCryptoService apiKeyCryptoService,
+      MongoTemplate mongoTemplate,
+      MapVinaProperties mapVinaProperties,
+      @Qualifier("mapVinaRestClient") RestClient mapVinaRestClient) {
+    this.repository = repository;
+    this.zioMapProperties = zioMapProperties;
+    this.apiKeyCryptoService = apiKeyCryptoService;
+    this.mongoTemplate = mongoTemplate;
+    this.mapVinaProperties = mapVinaProperties != null ? mapVinaProperties : new MapVinaProperties();
+    this.mapVinaRestClient = mapVinaRestClient;
+  }
+
+  public ApiKeyPoolService(
+      ApiKeyPoolRepository repository,
+      ZioMapProperties zioMapProperties,
+      ApiKeyCryptoService apiKeyCryptoService,
+      MongoTemplate mongoTemplate) {
+    this(repository, zioMapProperties, apiKeyCryptoService, mongoTemplate, new MapVinaProperties(), null);
+  }
 
   @Value("${GOOGLE_GENERATIVE_AI_API_KEY:${gemini.api-key:}}")
   private String defaultGeminiKey;
@@ -68,6 +106,17 @@ public class ApiKeyPoolService {
           log.info(
               "[ApiKeyPool] Seeded initial Gemini API Key from environment: {}",
               ApiKeyPoolItem.mask(defaultGeminiKey));
+        }
+      }
+
+      // Seed MapVina key ONLY when pool has zero entries (strictly preserves fail-closed if admin managed/disabled keys)
+      if (repository.countByProvider(ApiKeyProvider.MAPVINA) == 0) {
+        String initialMapVinaKey = mapVinaProperties.getApiKey();
+        if (initialMapVinaKey != null && !initialMapVinaKey.isBlank()) {
+          saveKeyIfAbsent(ApiKeyProvider.MAPVINA, initialMapVinaKey, ApiKeyStatus.ACTIVE);
+          log.info(
+              "[ApiKeyPool] Seeded initial MapVina API Key from properties: {}",
+              ApiKeyPoolItem.mask(initialMapVinaKey));
         }
       }
     } catch (Exception e) {
@@ -200,6 +249,8 @@ public class ApiKeyPoolService {
       return zioMapProperties.getApiKey();
     } else if (provider == ApiKeyProvider.GEMINI) {
       return defaultGeminiKey;
+    } else if (provider == ApiKeyProvider.MAPVINA) {
+      return mapVinaProperties.getApiKey();
     }
     return null;
   }
@@ -358,9 +409,10 @@ public class ApiKeyPoolService {
       return Optional.of(currentActive);
     }
 
+    String safeReason = sanitizeErrorMessage(reason);
     currentActive.setStatus(failureStatus != null ? failureStatus : ApiKeyStatus.EXHAUSTED);
     currentActive.setExhaustedAt(Instant.now());
-    currentActive.setFailureReason(reason);
+    currentActive.setFailureReason(safeReason);
     repository.save(currentActive);
     invalidateCache(provider);
 
@@ -369,7 +421,7 @@ public class ApiKeyPoolService {
         currentActive.getStatus(),
         provider,
         currentActive.getMaskedKey(),
-        reason);
+        safeReason);
 
     return promoteNextStandbyKey(provider);
   }
@@ -505,9 +557,11 @@ public class ApiKeyPoolService {
         if (res.getStatusCode().is2xxSuccessful()) {
           return new KeyValidationResult(true, null, null);
         }
+      } else if (provider == ApiKeyProvider.MAPVINA) {
+        return validateMapVinaKey(trimmed);
       }
     } catch (org.springframework.web.client.HttpClientErrorException.TooManyRequests e) {
-      log.warn("[ApiKeyPool] Validation 429 Too Many Requests for provider {}: {}", provider, e.getMessage());
+      log.warn("[ApiKeyPool] Validation 429 Too Many Requests for provider {}: {}", provider, sanitizeErrorMessage(e.getMessage()));
       return new KeyValidationResult(
           false, "429: Hết hạn mức truy vấn nhà cung cấp (Quota Exceeded)", ApiKeyStatus.EXHAUSTED);
     } catch (org.springframework.web.client.HttpClientErrorException.Unauthorized
@@ -517,27 +571,152 @@ public class ApiKeyPoolService {
         log.warn(
             "[ApiKeyPool] Validation quota exhausted for provider {}: {}",
             provider,
-            e.getMessage());
+            sanitizeErrorMessage(e.getMessage()));
         return new KeyValidationResult(
             false,
             "Hết hạn mức truy vấn nhà cung cấp (Quota Exceeded)",
             ApiKeyStatus.EXHAUSTED);
       }
-      log.warn("[ApiKeyPool] Validation 401/403 for provider {}: {}", provider, e.getMessage());
+      log.warn("[ApiKeyPool] Validation 401/403 for provider {}: {}", provider, sanitizeErrorMessage(e.getMessage()));
       return new KeyValidationResult(
           false, "401/403: API Key không hợp lệ hoặc IP bị chặn bởi nhà cung cấp", ApiKeyStatus.INVALID);
-    } catch (org.springframework.web.client.ResourceAccessException e) {
-      log.warn("[ApiKeyPool] Validation network error for provider {}: {}", provider, e.getMessage());
+    } catch (org.springframework.web.client.HttpServerErrorException e) {
+      log.warn("[ApiKeyPool] Validation 5xx error for provider {}: HTTP {}", provider, e.getStatusCode().value());
       return new KeyValidationResult(
-          false, "Lỗi kết nối mạng: Không thể kết nối tới máy chủ nhà cung cấp (" + e.getMessage() + ")", null);
+          false,
+          "Lỗi tạm thời từ máy chủ nhà cung cấp (HTTP " + e.getStatusCode().value() + ")",
+          null);
+    } catch (org.springframework.web.client.ResourceAccessException e) {
+      String safeMsg = sanitizeErrorMessage(e.getMessage());
+      log.warn("[ApiKeyPool] Validation network error for provider {}: {}", provider, safeMsg);
+      return new KeyValidationResult(
+          false, "Lỗi kết nối mạng: Không thể kết nối tới máy chủ nhà cung cấp (" + safeMsg + ")", null);
     } catch (Exception e) {
-      log.warn("[ApiKeyPool] Validation exception for provider {}: {}", provider, e.getMessage());
-      return new KeyValidationResult(false, "Lỗi kiểm tra kết nối: " + e.getMessage(), ApiKeyStatus.EXHAUSTED);
+      String safeMsg = sanitizeErrorMessage(e.getMessage());
+      log.warn("[ApiKeyPool] Validation exception for provider {}: {}", provider, safeMsg);
+      return new KeyValidationResult(false, "Lỗi kiểm tra kết nối: " + safeMsg, ApiKeyStatus.EXHAUSTED);
     }
     return new KeyValidationResult(false, "Phản hồi không xác định từ nhà cung cấp", ApiKeyStatus.EXHAUSTED);
   }
 
-  private boolean containsQuotaSignal(String value) {
+  private KeyValidationResult validateMapVinaKey(String trimmedKey) {
+    RestClient client = resolveMapVinaValidationClient();
+    return client
+        .get()
+        .uri(
+            builder ->
+                builder
+                    .path("/api/v2/place/autocomplete/json")
+                    .queryParam("input", "Da Nang")
+                    .queryParam("new_admin", true)
+                    .queryParam("key", trimmedKey)
+                    .build())
+        .exchange(
+            (request, upstream) -> {
+              int statusCode = upstream.getStatusCode().value();
+              if (statusCode == 429) {
+                return new KeyValidationResult(
+                    false,
+                    "429: Hết hạn mức truy vấn nhà cung cấp (Quota Exceeded)",
+                    ApiKeyStatus.EXHAUSTED);
+              }
+              if (statusCode == 401 || statusCode == 403) {
+                String bodyText = readBoundedBody(upstream);
+                if (containsQuotaSignal(bodyText)) {
+                  return new KeyValidationResult(
+                      false,
+                      "Hết hạn mức truy vấn nhà cung cấp (Quota Exceeded)",
+                      ApiKeyStatus.EXHAUSTED);
+                }
+                return new KeyValidationResult(
+                    false,
+                    "401/403: API Key không hợp lệ hoặc bị từ chối bởi MapVina",
+                    ApiKeyStatus.INVALID);
+              }
+              if (upstream.getStatusCode().is5xxServerError()) {
+                return new KeyValidationResult(
+                    false,
+                    "Lỗi tạm thời từ máy chủ MapVina (HTTP " + statusCode + ")",
+                    null);
+              }
+              if (!upstream.getStatusCode().is2xxSuccessful()) {
+                return new KeyValidationResult(
+                    false,
+                    "MapVina trả về lỗi HTTP " + statusCode,
+                    null);
+              }
+              String bodyText = readBoundedBody(upstream);
+              try {
+                JsonNode root = VALIDATION_MAPPER.readTree(bodyText);
+                String status = root.path("status").asText("");
+                if ("OK".equals(status) || "ZERO_RESULTS".equals(status)) {
+                  return new KeyValidationResult(true, null, null);
+                }
+                if ("OVER_QUERY_LIMIT".equals(status)) {
+                  return new KeyValidationResult(
+                      false,
+                      "Hết hạn mức truy vấn MapVina (OVER_QUERY_LIMIT)",
+                      ApiKeyStatus.EXHAUSTED);
+                }
+                if ("REQUEST_DENIED".equals(status)) {
+                  String errorMsg = sanitizeErrorMessage(root.path("error_message").asText(""));
+                  if (containsQuotaSignal(errorMsg)) {
+                    return new KeyValidationResult(
+                        false,
+                        "Hết hạn mức truy vấn nhà cung cấp (Quota Exceeded)",
+                        ApiKeyStatus.EXHAUSTED);
+                  }
+                  return new KeyValidationResult(
+                      false,
+                      "401/403: API Key không hợp lệ hoặc bị từ chối bởi MapVina",
+                      ApiKeyStatus.INVALID);
+                }
+                return new KeyValidationResult(
+                    false,
+                    "Phản hồi không hợp lệ từ MapVina" + (status.isBlank() ? "" : " (" + status + ")"),
+                    null);
+              } catch (IOException parseErr) {
+                return new KeyValidationResult(
+                    false, "Phản hồi JSON không hợp lệ từ MapVina", null);
+              }
+            });
+  }
+
+  private RestClient resolveMapVinaValidationClient() {
+    if (mapVinaRestClient != null) {
+      return mapVinaRestClient;
+    }
+    String baseUrl = mapVinaProperties.getBaseUrl();
+    if (baseUrl == null || baseUrl.isBlank()) {
+      baseUrl = "https://maps.mapvina.com";
+    }
+    java.net.URI baseUri = java.net.URI.create(baseUrl);
+    if (!"https".equalsIgnoreCase(baseUri.getScheme())
+        || !"maps.mapvina.com".equalsIgnoreCase(baseUri.getHost())
+        || baseUri.getUserInfo() != null
+        || baseUri.getPort() != -1) {
+      throw new IllegalArgumentException("MapVina base URL must use https://maps.mapvina.com");
+    }
+    return RestClient.builder().baseUrl(baseUri.toString()).build();
+  }
+
+  private static String readBoundedBody(org.springframework.http.client.ClientHttpResponse upstream) {
+    try {
+      byte[] bytes = upstream.getBody().readNBytes(MAX_VALIDATION_RESPONSE_BYTES);
+      return new String(bytes, StandardCharsets.UTF_8);
+    } catch (IOException e) {
+      return "";
+    }
+  }
+
+  static String sanitizeErrorMessage(String value) {
+    if (value == null || value.isBlank()) {
+      return value;
+    }
+    return QUERY_KEY_PATTERN.matcher(value).replaceAll("$1***");
+  }
+
+  boolean containsQuotaSignal(String value) {
     if (value == null) return false;
     String lower = value.toLowerCase(java.util.Locale.ROOT);
     return lower.contains("quota")

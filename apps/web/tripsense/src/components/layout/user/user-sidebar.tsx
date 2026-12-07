@@ -363,11 +363,11 @@ export function UserSidebar({
               {!collapsed && (
                 <div className="px-3.5 flex items-center justify-between mb-2">
                   <h4 className="text-overline text-muted-foreground uppercase font-bold tracking-wider">
-                    {isUserPartner(user) ? "Đối tác / Partner" : "Hợp tác"}
+                    {isUserPartner(user) ? t("nav.partnerSection") : t("nav.partnershipSection")}
                   </h4>
                   {isUserPartner(user) && (
                     <span className="text-micro uppercase font-bold px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                      Partner
+                      {t("nav.partnerSection")}
                     </span>
                   )}
                 </div>

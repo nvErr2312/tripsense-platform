@@ -156,12 +156,12 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
       setPreviewError(
         cause instanceof Error
           ? cause.message
-          : "Không thể tạo bản xem trước công khai.",
+          : t("social.composer.previewError"),
       );
     } finally {
       setPreviewing(false);
     }
-  }, []);
+  }, [t]);
 
   React.useEffect(() => {
     if (mode !== "trip" || !selectedTripId) return;
@@ -226,7 +226,7 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
           `https://api.cloudinary.com/v1_1/${signature.cloudName}/image/upload`,
           { method: "POST", body },
         );
-        if (!response.ok) throw new Error("Upload ảnh thất bại.");
+        if (!response.ok) throw new Error(t("social.composer.uploadFailed"));
         const data = await response.json();
         return {
           publicId: data.public_id,
@@ -300,13 +300,13 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
         crypto.randomUUID(),
       );
       setContent("");
-      setSuccessMessage("Hành trình đã được chia sẻ bằng bản sao an toàn.");
+      setSuccessMessage(t("social.composer.shareSuccess"));
       onPostCreated?.(post);
     } catch (cause) {
       setPreviewError(
         cause instanceof Error
           ? cause.message
-          : "Không thể chia sẻ hành trình.",
+          : t("social.composer.shareError"),
       );
     } finally {
       isSubmittingRef.current = false;
@@ -324,7 +324,7 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
         "overflow-hidden rounded-3xl border border-border bg-card shadow-sm",
         className,
       )}
-      aria-label="Tạo bài viết"
+      aria-label={t("social.composer.ariaLabel")}
     >
       {(feedback || successMessage) && (
         <div
@@ -341,7 +341,7 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
               setSuccessMessage(null);
               dismissFeedback();
             }}
-            aria-label="Đóng"
+            aria-label={t("common.close")}
             className="w-8 shrink-0 rounded-full px-0"
           >
             <X />
@@ -395,8 +395,8 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
             disabled={pending}
             placeholder={
               mode === "update"
-                ? "Chia sẻ một khoảnh khắc, kinh nghiệm hoặc câu hỏi du lịch..."
-                : "Viết vài dòng giới thiệu về hành trình này..."
+                ? t("social.composer.updatePlaceholder")
+                : t("social.composer.tripPlaceholder")
             }
             className="min-h-24 resize-none border-0 bg-transparent p-0 text-base shadow-none focus-visible:ring-0"
           />
@@ -408,15 +408,15 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
                 htmlFor="community-trip"
                 className="mb-1.5 block text-xs font-bold"
               >
-                Chuyến đi từ My Trips
+                {t("social.composer.tripFromMyTrips")}
               </label>
               {loadingTrips ? (
                 <div className="flex h-10 items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Đang tải...
+                  <Loader2 className="h-4 w-4 animate-spin" /> {t("common.loading")}
                 </div>
               ) : tripListError ? (
                 <div className="flex flex-wrap items-center gap-2 text-sm text-destructive">
-                  <span>Không thể tải My Trips.</span>
+                  <span>{t("social.composer.loadTripsError")}</span>
                   <Button
                     type="button"
                     variant="outline"
@@ -424,7 +424,7 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
                     onClick={() => void loadTrips(true)}
                     className="rounded-full"
                   >
-                    Thử lại
+                    {t("common.retry")}
                   </Button>
                 </div>
               ) : trips.length ? (
@@ -445,9 +445,9 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
                 </select>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Chưa có chuyến đi.{" "}
+                  {t("social.composer.noTripsYet")}{" "}
                   <Link href="/trips/new" className="font-bold text-primary">
-                    Tạo chuyến đi
+                    {t("trip.createTrip")}
                   </Link>
                 </p>
               )}
@@ -457,7 +457,7 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
                 htmlFor="community-visibility"
                 className="mb-1.5 block text-xs font-bold"
               >
-                Ai có thể xem?
+                {t("social.composer.whoCanSee")}
               </label>
               <select
                 id="community-visibility"
@@ -467,36 +467,35 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
                 }
                 className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm font-medium"
               >
-                <option value="PUBLIC">Công khai</option>
-                <option value="UNLISTED">Có liên kết</option>
-                <option value="PRIVATE">Chỉ mình tôi</option>
+                <option value="PUBLIC">{t("social.composer.visibilityPublic")}</option>
+                <option value="UNLISTED">{t("social.composer.visibilityUnlisted")}</option>
+                <option value="PRIVATE">{t("social.composer.visibilityPrivate")}</option>
               </select>
             </div>
             <p className="sm:col-span-2 text-xs leading-relaxed text-muted-foreground">
-              TripSense đăng một bản sao an toàn. Ghi chú riêng, ngân sách,
-              người tham gia, tọa độ và thông tin đặt chỗ không được đưa lên
-              Community.
+              {t("social.composer.safeCopyNotice")}
             </p>
             <div className="sm:col-span-2">
               {previewing ? (
                 <div className="flex items-center gap-2 rounded-xl bg-background p-4 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Đang tạo bản xem
-                  trước công khai...
+                  <Loader2 className="h-4 w-4 animate-spin" /> {t("social.composer.generatingPreview")}
                 </div>
               ) : preview ? (
                 <div className="rounded-2xl border border-border bg-background p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                        Bản xem trước sẽ được đăng
+                        {t("social.composer.previewHeading")}
                       </p>
                       <h3 className="mt-1 font-bold">
                         {preview.snapshot.summary.name}
                       </h3>
                       <p className="text-sm text-muted-foreground">
-                        {preview.snapshot.summary.destinationName} ·{" "}
-                        {preview.snapshot.summary.dayCount} ngày ·{" "}
-                        {preview.snapshot.summary.itineraryItemCount} hoạt động
+                        {t("social.composer.previewSummary", {
+                          destination: preview.snapshot.summary.destinationName,
+                          days: preview.snapshot.summary.dayCount,
+                          activities: preview.snapshot.summary.itineraryItemCount,
+                        })}
                       </p>
                     </div>
                     <CheckCircle2 className="h-5 w-5 text-emerald-600" />
@@ -505,7 +504,7 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
                     {preview.snapshot.days.map((day) => (
                       <div key={day.dayNumber}>
                         <p className="text-xs font-bold text-muted-foreground">
-                          Ngày {day.dayNumber}
+                          {t("social.composer.dayNumber", { day: day.dayNumber })}
                           {day.date ? ` · ${day.date}` : ""}
                         </p>
                         <ul className="mt-1 space-y-1">
@@ -531,8 +530,7 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
                   </div>
                   {preview.warnings.length > 0 && (
                     <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">
-                      Ngày/giờ riêng tư hoặc chi tiết nhạy cảm đã được ẩn trong
-                      bản công khai.
+                      {t("social.composer.privacyWarning")}
                     </p>
                   )}
                 </div>
@@ -544,7 +542,7 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
                   onClick={() => void loadPreview(selectedTripId)}
                   className="rounded-full"
                 >
-                  Tải lại bản xem trước
+                  {t("social.composer.reloadPreview")}
                 </Button>
               ) : null}
             </div>
@@ -559,7 +557,7 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
               >
                 <Image
                   src={media.previewUrl}
-                  alt="Ảnh xem trước"
+                  alt={t("social.composer.previewImageAlt")}
                   fill
                   className="object-cover"
                 />
@@ -568,7 +566,7 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
                   onClick={() => removeMedia(index)}
                   disabled={pending}
                   className="absolute right-1.5 top-1.5 rounded-full bg-black/70 p-1 text-white"
-                  aria-label="Gỡ ảnh"
+                  aria-label={t("social.composer.removePhoto")}
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -627,15 +625,17 @@ export function PostComposer({ onPostCreated, className }: PostComposerProps) {
               <span className="flex items-center gap-1.5">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 {isUploadingMedia
-                  ? "Đang tải ảnh..."
+                  ? t("social.composer.uploadingPhotos")
                   : mode === "update"
-                    ? "Đang đăng..."
-                    : "Đang chia sẻ..."}
+                    ? t("social.composer.posting")
+                    : t("social.composer.sharing")}
               </span>
             ) : (
               <span className="flex items-center gap-1.5">
                 <Send className="h-4 w-4" />
-                {mode === "update" ? "Đăng cập nhật" : "Xác nhận & chia sẻ"}
+                {mode === "update"
+                  ? t("social.composer.publishUpdate")
+                  : t("social.composer.confirmAndShare")}
               </span>
             )}
           </Button>

@@ -121,15 +121,15 @@ export function MindtripBookStayModal({
         {/* 3-Segment Date & Guests Box */}
         <div className="grid grid-cols-3 divide-x divide-border rounded-2xl border border-border bg-muted/40 text-xs">
           <div className="p-3 text-center space-y-0.5">
-            <span className="text-[11px] text-muted-foreground block font-medium">Check in</span>
+            <span className="text-[11px] text-muted-foreground block font-medium">{t("trip.hotels.checkIn")}</span>
             <span className="font-semibold text-foreground block text-sm">{checkInDate}</span>
           </div>
           <div className="p-3 text-center space-y-0.5">
-            <span className="text-[11px] text-muted-foreground block font-medium">Check out</span>
+            <span className="text-[11px] text-muted-foreground block font-medium">{t("trip.hotels.checkOut")}</span>
             <span className="font-semibold text-foreground block text-sm">{checkOutDate}</span>
           </div>
           <div className="p-3 text-center space-y-0.5">
-            <span className="text-[11px] text-muted-foreground block font-medium">Guests</span>
+            <span className="text-[11px] text-muted-foreground block font-medium">{t("trip.hotels.guests")}</span>
             <span className="font-semibold text-foreground block text-sm">
               {guestCount} {guestCount === 1 ? (locale === "vi" ? "khách" : "adult") : (locale === "vi" ? "khách" : "adults")}
             </span>

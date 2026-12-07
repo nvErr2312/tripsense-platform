@@ -371,7 +371,7 @@ export function PartnerWizardModal({
   const handleSubmit = async () => {
     if (isResolvingPlace) return;
     if (!displayName.trim()) {
-      setError("Vui lòng nhập tên cơ sở hoặc tên hiển thị.");
+      setError(t("partner.wizard.displayNameRequired"));
       return;
     }
 
@@ -506,11 +506,11 @@ export function PartnerWizardModal({
 
   const handleClaimSubmit = async () => {
     if (!selectedCandidate) {
-      setError("Vui lòng chọn cơ sở bạn muốn kháng cáo quyền quản lý.");
+      setError(t("partner.wizard.claimSelectBusinessRequired"));
       return;
     }
     if (!claimReason.trim() || claimReason.trim().length < 10) {
-      setError("Vui lòng nêu rõ lý do kháng cáo và thông tin giấy phép sở hữu (tối thiểu 10 ký tự).");
+      setError(t("partner.wizard.claimReasonMinLength"));
       return;
     }
 
@@ -520,11 +520,11 @@ export function PartnerWizardModal({
 
       const claimDetails = [
         claimReason.trim(),
-        taxCode.trim() ? `Mã số thuế: ${taxCode.trim()}` : "",
-        licenseNumber.trim() ? `Giấy phép KD: ${licenseNumber.trim()}` : "",
-        legalRepresentative.trim() ? `Đại diện pháp luật: ${legalRepresentative.trim()}` : "",
-        contactPhone.trim() ? `SĐT: ${contactPhone.trim()}` : "",
-        proofDocumentUrl.trim() ? `Minh chứng: ${proofDocumentUrl.trim()}` : "",
+        taxCode.trim() ? t("partner.wizard.claimDetailTaxCode", { value: taxCode.trim() }) : "",
+        licenseNumber.trim() ? t("partner.wizard.claimDetailLicense", { value: licenseNumber.trim() }) : "",
+        legalRepresentative.trim() ? t("partner.wizard.claimDetailRepresentative", { value: legalRepresentative.trim() }) : "",
+        contactPhone.trim() ? t("partner.wizard.claimDetailPhone", { value: contactPhone.trim() }) : "",
+        proofDocumentUrl.trim() ? t("partner.wizard.claimDetailProof", { value: proofDocumentUrl.trim() }) : "",
       ]
         .filter(Boolean)
         .join(" | ");
@@ -536,7 +536,7 @@ export function PartnerWizardModal({
 
       setClaimSuccess(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Không thể gửi đơn kháng cáo");
+      setError(err instanceof Error ? err.message : t("partner.wizard.claimSubmitFailed"));
     } finally {
       setSubmittingClaim(false);
     }
@@ -555,22 +555,22 @@ export function PartnerWizardModal({
           <div className="flex items-center justify-between">
             <DialogTitle className="text-xl font-bold">
               {isClaimMode
-                ? "Kháng cáo quyền quản lý cơ sở (Management Claim)"
+                ? t("partner.wizard.claimTitle")
                 : step === 1
-                  ? "Bước 1: Chọn loại hình đối tác"
+                  ? t("partner.wizard.step1Title")
                   : step === 2
-                    ? editBusiness ? t("partner.profileUpdate.title") : "Bước 2: Thông tin cơ sở & minh chứng địa điểm"
-                    : "Bước 3: Nhu cầu năng lực vận hành"}
+                    ? editBusiness ? t("partner.profileUpdate.title") : t("partner.wizard.step2Title")
+                    : t("partner.wizard.step3Title")}
             </DialogTitle>
           </div>
           <DialogDescription>
             {isClaimMode
-              ? "Gửi yêu cầu tranh chấp quyền quản lý cho Ban Quản trị thẩm định khi địa điểm bị đăng ký trùng lặp."
+              ? t("partner.wizard.claimDescription")
               : step === 1
-                ? "Bạn muốn cung cấp dịch vụ gì trên nền tảng TripSense?"
+                ? t("partner.wizard.step1Description")
                 : step === 2
-                    ? editBusiness ? t("partner.profileUpdate.description") : "Tìm kiếm địa điểm, khai báo thông tin pháp lý và minh chứng chủ sở hữu."
-                  : "Chọn các chức năng nghiệp vụ bạn muốn xin cấp phép."}
+                    ? editBusiness ? t("partner.profileUpdate.description") : t("partner.wizard.step2Description")
+                  : t("partner.wizard.step3Description")}
           </DialogDescription>
         </DialogHeader>
 
@@ -590,12 +590,10 @@ export function PartnerWizardModal({
               <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-6 text-center space-y-3">
                 <CheckCircle2 className="h-10 w-10 text-emerald-600 mx-auto" />
                 <h3 className="font-semibold text-foreground text-sm">
-                  Đã gửi đơn kháng cáo thành công!
+                  {t("partner.wizard.claimSuccessTitle")}
                 </h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Đơn yêu cầu quyền quản lý cơ sở của bạn đã được chuyển tới Ban Quản trị TripSense.
-                  Admin sẽ đối soát minh chứng pháp lý và tài liệu sở hữu giữa các bên theo quy trình
-                  bảo mật không tiết lộ chéo.
+                  {t("partner.wizard.claimSuccessDesc")}
                 </p>
                 <Button
                   size="sm"
@@ -605,7 +603,7 @@ export function PartnerWizardModal({
                     onOpenChange(false);
                   }}
                 >
-                  Hoàn tất
+                  {t("partner.wizard.done")}
                 </Button>
               </div>
             ) : (
@@ -613,10 +611,9 @@ export function PartnerWizardModal({
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300 flex items-start gap-2">
                   <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <p className="font-semibold">Quy trình giải quyết tranh chấp quyền quản lý</p>
+                    <p className="font-semibold">{t("partner.wizard.claimNoticeTitle")}</p>
                     <p className="text-[11px] leading-relaxed">
-                      Nếu địa điểm hoặc khách sạn của bạn đã bị người khác đăng ký trước, bạn có quyền
-                      cung cấp mã số thuế, giấy phép kinh doanh để Admin xem xét chuyển giao quyền sở hữu.
+                      {t("partner.wizard.claimNoticeDesc")}
                     </p>
                   </div>
                 </div>
@@ -624,12 +621,12 @@ export function PartnerWizardModal({
                 {/* Target Business Lookup */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-foreground block">
-                    1. Tìm cơ sở kinh doanh đã được tạo trên hệ thống
+                    {t("partner.wizard.claimSearchLabel")}
                   </label>
                   <div className="relative">
                     <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
-                      placeholder="Nhập tên khách sạn / nhà hàng cần kháng cáo..."
+                      placeholder={t("partner.wizard.claimSearchPlaceholder")}
                       value={claimSearchQuery}
                       onChange={(e) => setClaimSearchQuery(e.target.value)}
                       className="pl-9 text-xs"
@@ -637,7 +634,7 @@ export function PartnerWizardModal({
                   </div>
 
                   {isSearchingCandidates && (
-                    <p className="text-[11px] text-muted-foreground mt-1">Đang tìm cơ sở...</p>
+                    <p className="text-[11px] text-muted-foreground mt-1">{t("partner.wizard.claimSearching")}</p>
                   )}
 
                   {candidateResults.length > 0 && !selectedCandidate && (
@@ -655,7 +652,7 @@ export function PartnerWizardModal({
                           <div className="flex items-center justify-between">
                             <span className="font-medium text-foreground">{cand.displayName}</span>
                             <Badge variant="outline" className="text-micro">
-                              {cand.kind}
+                              {t(`admin.partners.kinds.${cand.kind}`)}
                             </Badge>
                           </div>
                           {cand.address && (
@@ -682,6 +679,7 @@ export function PartnerWizardModal({
                         type="button"
                         variant="ghost"
                         size="sm"
+                        aria-label={t("common.clear")}
                         onClick={() => setSelectedCandidate(null)}
                       >
                         <X className="h-3.5 w-3.5" />
@@ -694,10 +692,10 @@ export function PartnerWizardModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div>
                     <label className="text-xs font-medium text-foreground block mb-1">
-                      Mã số thuế doanh nghiệp
+                      {t("partner.wizard.claimTaxCodeLabel")}
                     </label>
                     <Input
-                      placeholder="VD: 0101234567"
+                      placeholder={t("partner.wizard.claimTaxCodePlaceholder")}
                       value={taxCode}
                       onChange={(e) => setTaxCode(e.target.value)}
                       className="text-xs"
@@ -705,10 +703,10 @@ export function PartnerWizardModal({
                   </div>
                   <div>
                     <label className="text-xs font-medium text-foreground block mb-1">
-                      Số giấy phép ĐKKD
+                      {t("partner.wizard.claimLicenseLabel")}
                     </label>
                     <Input
-                      placeholder="VD: GP-2024-HN-099"
+                      placeholder={t("partner.wizard.claimLicensePlaceholder")}
                       value={licenseNumber}
                       onChange={(e) => setLicenseNumber(e.target.value)}
                       className="text-xs"
@@ -719,10 +717,10 @@ export function PartnerWizardModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-medium text-foreground block mb-1">
-                      Đại diện pháp luật
+                      {t("partner.wizard.claimRepLabel")}
                     </label>
                     <Input
-                      placeholder="Họ và tên chủ sở hữu"
+                      placeholder={t("partner.wizard.ownerNamePlaceholder")}
                       value={legalRepresentative}
                       onChange={(e) => setLegalRepresentative(e.target.value)}
                       className="text-xs"
@@ -730,10 +728,10 @@ export function PartnerWizardModal({
                   </div>
                   <div>
                     <label className="text-xs font-medium text-foreground block mb-1">
-                      Số điện thoại đối soát
+                      {t("partner.wizard.claimPhoneLabel")}
                     </label>
                     <Input
-                      placeholder="Số điện thoại liên hệ"
+                      placeholder={t("partner.wizard.claimPhonePlaceholder")}
                       value={contactPhone}
                       onChange={(e) => setContactPhone(e.target.value)}
                       className="text-xs"
@@ -743,7 +741,7 @@ export function PartnerWizardModal({
 
                 <div>
                   <label className="text-xs font-medium text-foreground block mb-1">
-                    Liên kết tài liệu chứng minh sở hữu (Google Drive, Cloud...)
+                    {t("partner.wizard.claimProofLabel")}
                   </label>
                   <Input
                     placeholder="https://drive.google.com/..."
@@ -755,11 +753,11 @@ export function PartnerWizardModal({
 
                 <div>
                   <label className="text-xs font-semibold text-foreground block mb-1">
-                    Lý do kháng cáo & căn cứ chứng minh
+                    {t("partner.wizard.claimReasonLabel")}
                   </label>
                   <Textarea
                     rows={3}
-                    placeholder="Nêu rõ căn cứ sở hữu cơ sở, quá trình phát hiện trùng lặp địa điểm và đề nghị chuyển giao quyền quản lý..."
+                    placeholder={t("partner.wizard.claimReasonPlaceholder")}
                     value={claimReason}
                     onChange={(e) => setClaimReason(e.target.value)}
                     className="text-xs"
@@ -774,7 +772,7 @@ export function PartnerWizardModal({
                     onClick={() => setIsClaimMode(false)}
                     disabled={submittingClaim}
                   >
-                    <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Quay lại tạo mới
+                    <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> {t("partner.wizard.backToCreate")}
                   </Button>
 
                   <Button
@@ -784,7 +782,7 @@ export function PartnerWizardModal({
                     onClick={handleClaimSubmit}
                     disabled={submittingClaim || !selectedCandidate}
                   >
-                    {submittingClaim ? "Đang gửi đơn..." : "Gửi đơn kháng cáo"}
+                    {submittingClaim ? t("partner.wizard.submittingClaim") : t("partner.wizard.submitClaim")}
                   </Button>
                 </div>
               </>
@@ -811,9 +809,9 @@ export function PartnerWizardModal({
                     <Building2 className="h-6 w-6" />
                   </div>
                   <div className="flex-1">
-                    <p className="font-semibold text-foreground text-sm">Khách sạn / Cơ sở lưu trú</p>
+                    <p className="font-semibold text-foreground text-sm">{t("partner.wizard.kindHotelTitle")}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Đăng thông tin phòng, quản lý tồn kho theo đêm và nhận đặt phòng trực tiếp.
+                      {t("partner.wizard.kindHotelDesc")}
                     </p>
                   </div>
                   {kind === "HOTEL" && <Check className="h-5 w-5 text-primary" />}
@@ -832,9 +830,9 @@ export function PartnerWizardModal({
                     <Utensils className="h-6 w-6" />
                   </div>
                   <div className="flex-1">
-                    <p className="font-semibold text-foreground text-sm">Quán ăn / Nhà hàng / Café</p>
+                    <p className="font-semibold text-foreground text-sm">{t("partner.wizard.kindRestaurantTitle")}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Hiển thị menu món ăn, thông tin chỉ đường và liên hệ trực tiếp cho thực khách.
+                      {t("partner.wizard.kindRestaurantDesc")}
                     </p>
                   </div>
                   {kind === "RESTAURANT" && <Check className="h-5 w-5 text-primary" />}
@@ -853,9 +851,9 @@ export function PartnerWizardModal({
                     <Car className="h-6 w-6" />
                   </div>
                   <div className="flex-1">
-                    <p className="font-semibold text-foreground text-sm">Thuê xe & Dịch vụ trải nghiệm</p>
+                    <p className="font-semibold text-foreground text-sm">{t("partner.wizard.kindRentalTitle")}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Cho thuê xe máy, ô tô tự lái, lều dã ngoại, thuyền SUP & thiết bị thể thao ngoài trời.
+                      {t("partner.wizard.kindRentalDesc")}
                     </p>
                   </div>
                   {kind === "RENTAL_SERVICE" && <Check className="h-5 w-5 text-primary" />}
@@ -892,7 +890,7 @@ export function PartnerWizardModal({
                               ? t("partner.location.hotelPlaceholder")
                               : kind === "RESTAURANT"
                               ? t("partner.location.restaurantPlaceholder")
-                              : "Tìm kiếm cửa hàng / điểm giao nhận xe / đồ cho thuê..."
+                              : t("partner.wizard.rentalLocationPlaceholder")
                           }
                           value={placeQuery}
                           onChange={(e) => changePlaceQuery(e.target.value)}
@@ -974,7 +972,7 @@ export function PartnerWizardModal({
                     {placeResults.length > 0 && !selectedPlace && (
                       <div className="rounded-xl border border-border bg-card p-1.5 shadow-lg max-h-52 overflow-y-auto backdrop-blur-md animate-in fade-in-0 zoom-in-95">
                         <div className="text-micro font-semibold text-muted-foreground uppercase tracking-wider px-3 py-1.5">
-                          {t("places.suggestionsTitle", { defaultValue: "Gợi ý địa điểm" })}
+                          {t("places.suggestionsTitle")}
                         </div>
                         <ul className="space-y-0.5">
                           {placeResults.map((p, index) => (
@@ -1010,10 +1008,10 @@ export function PartnerWizardModal({
                           <ShieldAlert className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                           <div className="flex-1 space-y-1">
                             <p className="font-semibold text-foreground">
-                              Cơ sở này đã có đối tác tiếp nhận quyền quản lý trên TripSense!
+                              {t("partner.wizard.conflictTitle")}
                             </p>
                             <p className="text-[11px] text-muted-foreground leading-relaxed">
-                              Cơ sở <strong className="text-foreground">{conflictCandidate.displayName}</strong> hiện đã có đối tác đăng ký quản trị. Nếu bạn là chủ sở hữu hợp pháp hoặc người đại diện được ủy quyền, bạn có thể nộp đơn kháng cáo quyền quản lý kèm giấy phép kinh doanh để được xét duyệt chuyển giao.
+                              {t("partner.wizard.conflictDesc", { name: conflictCandidate.displayName })}
                             </p>
                           </div>
                         </div>
@@ -1030,7 +1028,7 @@ export function PartnerWizardModal({
                             className="h-8 text-xs border-amber-500/40 bg-card hover:bg-amber-500/10 text-amber-700 dark:text-amber-300 font-medium shadow-xs"
                           >
                             <ShieldAlert className="h-3.5 w-3.5 mr-1.5 text-amber-500" />
-                            Nộp đơn kháng cáo quyền quản lý
+                            {t("partner.wizard.fileClaimButton")}
                           </Button>
                         </div>
                       </div>
@@ -1042,18 +1040,18 @@ export function PartnerWizardModal({
                 <div>
                   <label className="text-xs font-semibold text-foreground mb-1 block">
                     {kind === "TOUR_GUIDE"
-                      ? "Tên hướng dẫn viên / Danh xưng chuyên môn"
-                      : "Tên cơ sở kinh doanh chính thức"}
+                      ? t("partner.wizard.guideDisplayNameLabel")
+                      : t("partner.wizard.businessDisplayNameLabel")}
                   </label>
                   <Input
                     placeholder={
                       kind === "RENTAL_SERVICE"
-                        ? "VD: Cửa hàng Cho thuê xe máy & Thiết bị dã ngoại Tripper"
+                        ? t("partner.wizard.rentalNamePlaceholder")
                         : kind === "HOTEL"
-                        ? "VD: Khách sạn Riverside Heritage"
+                        ? t("partner.wizard.hotelNamePlaceholder")
                         : kind === "RESTAURANT"
-                        ? "VD: Nhà hàng Bánh Xèo Làng"
-                        : "VD: Lê Tuấn Anh - Hướng dẫn viên"
+                        ? t("partner.wizard.restaurantNamePlaceholder")
+                        : t("partner.wizard.guideNamePlaceholder")
                     }
                     value={displayName}
                     disabled={isResolvingPlace}
@@ -1098,10 +1096,10 @@ export function PartnerWizardModal({
                   </div>
                   <div className="mt-3">
                     <label className="text-xs font-medium text-foreground mb-1 block">
-                      Địa chỉ chi tiết cơ sở
+                      {t("partner.wizard.detailedAddressLabel")}
                     </label>
                     <Input
-                      placeholder="VD: Số 123 Đường Trần Phú, Phường Minh An, TP. Hội An"
+                      placeholder={t("partner.wizard.detailedAddressPlaceholder")}
                       value={customAddress}
                       disabled={isResolvingPlace}
                       onChange={(e) => setCustomAddress(e.target.value)}
@@ -1116,21 +1114,21 @@ export function PartnerWizardModal({
                   <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                     <FileText className="h-3.5 w-3.5 text-primary" />
                     {kind === "TOUR_GUIDE"
-                      ? "Minh chứng nghiệp vụ & Thẻ hành nghề Hướng dẫn viên"
+                      ? t("partner.wizard.legalGuideTitle")
                       : kind === "RENTAL_SERVICE"
-                      ? "Minh chứng pháp lý & Đăng ký phương tiện kinh doanh"
-                      : "Minh chứng pháp lý & quyền sở hữu cơ sở"}
+                      ? t("partner.wizard.legalRentalTitle")
+                      : t("partner.wizard.legalBusinessTitle")}
                   </span>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-[11px] font-medium text-muted-foreground block mb-1">
                         {kind === "TOUR_GUIDE"
-                          ? "Mã số thuế cá nhân (nếu có)"
-                          : "Mã số thuế doanh nghiệp / Hộ kinh doanh"}
+                          ? t("partner.wizard.personalTaxCodeLabel")
+                          : t("partner.wizard.businessTaxCodeLabel")}
                       </label>
                       <Input
-                        placeholder="VD: 0401234567"
+                        placeholder={t("partner.wizard.taxCodePlaceholder")}
                         value={taxCode}
                         onChange={(e) => setTaxCode(e.target.value)}
                         className="text-xs"
@@ -1139,11 +1137,15 @@ export function PartnerWizardModal({
                     <div>
                       <label className="text-[11px] font-medium text-muted-foreground block mb-1">
                         {kind === "TOUR_GUIDE"
-                          ? "Số thẻ Hướng dẫn viên du lịch (Quốc tế / Nội địa)"
-                          : "Số Giấy phép kinh doanh / ĐKKD"}
+                          ? t("partner.wizard.guideCardNumberLabel")
+                          : t("partner.wizard.businessLicenseNumberLabel")}
                       </label>
                       <Input
-                        placeholder={kind === "TOUR_GUIDE" ? "VD: 148192384" : "VD: GP-2023-HA-012"}
+                        placeholder={
+                          kind === "TOUR_GUIDE"
+                            ? t("partner.wizard.guideCardNumberPlaceholder")
+                            : t("partner.wizard.businessLicenseNumberPlaceholder")
+                        }
                         value={licenseNumber}
                         onChange={(e) => setLicenseNumber(e.target.value)}
                         className="text-xs"
@@ -1155,11 +1157,15 @@ export function PartnerWizardModal({
                     <div>
                       <label className="text-[11px] font-medium text-muted-foreground block mb-1">
                         {kind === "TOUR_GUIDE"
-                          ? "Họ và tên Hướng dẫn viên (theo CCCD / Thẻ HDV)"
-                          : "Người đại diện pháp luật"}
+                          ? t("partner.wizard.guideFullNameLabel")
+                          : t("partner.wizard.legalRepLabel")}
                       </label>
                       <Input
-                        placeholder={kind === "TOUR_GUIDE" ? "Họ và tên đầy đủ" : "Họ và tên chủ sở hữu"}
+                        placeholder={
+                          kind === "TOUR_GUIDE"
+                            ? t("partner.wizard.fullNamePlaceholder")
+                            : t("partner.wizard.ownerNamePlaceholder")
+                        }
                         value={legalRepresentative}
                         onChange={(e) => setLegalRepresentative(e.target.value)}
                         className="text-xs"
@@ -1167,10 +1173,10 @@ export function PartnerWizardModal({
                     </div>
                     <div>
                       <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                        Số điện thoại liên hệ xác minh
+                        {t("partner.wizard.verifyPhoneLabel")}
                       </label>
                       <Input
-                        placeholder="VD: 0912345678"
+                        placeholder={t("partner.wizard.phonePlaceholder")}
                         value={contactPhone}
                         onChange={(e) => setContactPhone(e.target.value)}
                         className="text-xs"
@@ -1181,10 +1187,10 @@ export function PartnerWizardModal({
                   <div>
                     <label className="text-[11px] font-medium text-muted-foreground block mb-1">
                       {kind === "TOUR_GUIDE"
-                        ? "Liên kết ảnh chụp Thẻ Hướng dẫn viên du lịch / Chứng chỉ hành nghề"
+                        ? t("partner.wizard.guideProofLabel")
                         : kind === "RENTAL_SERVICE"
-                        ? "Liên kết tài liệu minh chứng (Giấy phép kinh doanh, Cavet xe/Đăng ký phương tiện cho thuê)"
-                        : "Liên kết tài liệu minh chứng (Giấy phép kinh doanh, Giấy chứng nhận quyền sở hữu)"}
+                        ? t("partner.wizard.rentalProofLabel")
+                        : t("partner.wizard.businessProofLabel")}
                     </label>
                     <Input
                       placeholder="https://drive.google.com/file/d/..."
@@ -1198,11 +1204,11 @@ export function PartnerWizardModal({
                 {/* Description / Bio */}
                 <div>
                   <label className="text-xs font-semibold text-foreground mb-1 block">
-                    Tóm tắt giới thiệu / Kinh nghiệm
+                    {t("partner.wizard.bioLabel")}
                   </label>
                   <Textarea
                     rows={3}
-                    placeholder="Mô tả ngắn gọn về chuyên môn, tiện ích cơ sở và dịch vụ trải nghiệm..."
+                    placeholder={t("partner.wizard.bioPlaceholder")}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     className="text-xs"
@@ -1215,7 +1221,7 @@ export function PartnerWizardModal({
             {!editBusiness && step === 3 && (
               <div className="space-y-3 py-3">
                 <p className="text-xs text-muted-foreground mb-2">
-                  Các năng lực này sẽ được Admin đối soát với hồ sơ minh chứng của bạn khi xét duyệt:
+                  {t("partner.wizard.capabilitiesNote")}
                 </p>
 
                 {kind === "TOUR_GUIDE" && (
@@ -1228,9 +1234,9 @@ export function PartnerWizardModal({
                         className="rounded border-border"
                       />
                       <div>
-                        <span className="font-semibold block">Hồ sơ công khai (GUIDE_LISTING)</span>
+                        <span className="font-semibold block">{t("partner.wizard.capGuideListingTitle")}</span>
                         <span className="text-muted-foreground text-[11px]">
-                          Xuất hiện trên danh mục hướng dẫn viên của TripSense
+                          {t("partner.wizard.capGuideListingDesc")}
                         </span>
                       </div>
                     </label>
@@ -1243,9 +1249,9 @@ export function PartnerWizardModal({
                         className="rounded border-border"
                       />
                       <div>
-                        <span className="font-semibold block">Đăng bài quảng bá (GUIDE_PROMOTION)</span>
+                        <span className="font-semibold block">{t("partner.wizard.capGuidePromotionTitle")}</span>
                         <span className="text-muted-foreground text-[11px]">
-                          Soạn và phân phối các gói giới thiệu chuyên môn qua Community
+                          {t("partner.wizard.capGuidePromotionDesc")}
                         </span>
                       </div>
                     </label>
@@ -1258,9 +1264,9 @@ export function PartnerWizardModal({
                         className="rounded border-border"
                       />
                       <div>
-                        <span className="font-semibold block">Nhận yêu cầu tư vấn (GUIDE_INQUIRY)</span>
+                        <span className="font-semibold block">{t("partner.wizard.capGuideInquiryTitle")}</span>
                         <span className="text-muted-foreground text-[11px]">
-                          Tiếp nhận nhu cầu, gửi phương án tư vấn và trao đổi trực tiếp
+                          {t("partner.wizard.capGuideInquiryDesc")}
                         </span>
                       </div>
                     </label>
@@ -1277,9 +1283,9 @@ export function PartnerWizardModal({
                         className="rounded border-border"
                       />
                       <div>
-                        <span className="font-semibold block">Hiển thị khách sạn (HOTEL_LISTING)</span>
+                        <span className="font-semibold block">{t("partner.wizard.capHotelListingTitle")}</span>
                         <span className="text-muted-foreground text-[11px]">
-                          Trang thông tin cơ sở lưu trú và tiện ích gắn với địa điểm đã xác minh
+                          {t("partner.wizard.capHotelListingDesc")}
                         </span>
                       </div>
                     </label>
@@ -1292,9 +1298,9 @@ export function PartnerWizardModal({
                         className="rounded border-border"
                       />
                       <div>
-                        <span className="font-semibold block">Quản lý tồn kho phòng (HOTEL_INVENTORY)</span>
+                        <span className="font-semibold block">{t("partner.wizard.capHotelInventoryTitle")}</span>
                         <span className="text-muted-foreground text-[11px]">
-                          Cập nhật số lượng phòng theo ngày và trạng thái buồng phòng
+                          {t("partner.wizard.capHotelInventoryDesc")}
                         </span>
                       </div>
                     </label>
@@ -1307,9 +1313,9 @@ export function PartnerWizardModal({
                         className="rounded border-border"
                       />
                       <div>
-                        <span className="font-semibold block">Nhận đặt phòng trực tiếp (HOTEL_BOOKING)</span>
+                        <span className="font-semibold block">{t("partner.wizard.capHotelBookingTitle")}</span>
                         <span className="text-muted-foreground text-[11px]">
-                          Cho phép khách giữ phòng và thanh toán đặt phòng qua cổng đối tác
+                          {t("partner.wizard.capHotelBookingDesc")}
                         </span>
                       </div>
                     </label>
@@ -1326,9 +1332,9 @@ export function PartnerWizardModal({
                         className="rounded border-border"
                       />
                       <div>
-                        <span className="font-semibold block">Hiển thị địa điểm ẩm thực (RESTAURANT_LISTING)</span>
+                        <span className="font-semibold block">{t("partner.wizard.capRestaurantListingTitle")}</span>
                         <span className="text-muted-foreground text-[11px]">
-                          Giới thiệu quán ăn, giờ mở cửa và địa chỉ đã xác minh
+                          {t("partner.wizard.capRestaurantListingDesc")}
                         </span>
                       </div>
                     </label>
@@ -1341,9 +1347,9 @@ export function PartnerWizardModal({
                         className="rounded border-border"
                       />
                       <div>
-                        <span className="font-semibold block">Thực đơn & bảng giá (RESTAURANT_MENU)</span>
+                        <span className="font-semibold block">{t("partner.wizard.capRestaurantMenuTitle")}</span>
                         <span className="text-muted-foreground text-[11px]">
-                          Đăng tải các món ăn và mức giá tham khảo
+                          {t("partner.wizard.capRestaurantMenuDesc")}
                         </span>
                       </div>
                     </label>
@@ -1360,9 +1366,9 @@ export function PartnerWizardModal({
                         className="rounded border-border"
                       />
                       <div>
-                        <span className="font-semibold block">Hiển thị dịch vụ cho thuê (RENTAL_LISTING)</span>
+                        <span className="font-semibold block">{t("partner.wizard.capRentalListingTitle")}</span>
                         <span className="text-muted-foreground text-[11px]">
-                          Trang thông tin cơ sở và danh mục phương tiện / đồ cho thuê gắn với địa điểm đã xác minh
+                          {t("partner.wizard.capRentalListingDesc")}
                         </span>
                       </div>
                     </label>
@@ -1375,9 +1381,9 @@ export function PartnerWizardModal({
                         className="rounded border-border"
                       />
                       <div>
-                        <span className="font-semibold block">Quản lý tồn kho & số lượng (RENTAL_INVENTORY)</span>
+                        <span className="font-semibold block">{t("partner.wizard.capRentalInventoryTitle")}</span>
                         <span className="text-muted-foreground text-[11px]">
-                          Theo dõi số lượng xe / thiết bị khả dụng theo thời gian thực
+                          {t("partner.wizard.capRentalInventoryDesc")}
                         </span>
                       </div>
                     </label>
@@ -1390,9 +1396,9 @@ export function PartnerWizardModal({
                         className="rounded border-border"
                       />
                       <div>
-                        <span className="font-semibold block">Nhận đặt thuê & cọc trực tiếp (RENTAL_BOOKING)</span>
+                        <span className="font-semibold block">{t("partner.wizard.capRentalBookingTitle")}</span>
                         <span className="text-muted-foreground text-[11px]">
-                          Cho phép khách đặt thuê, chốt đơn qua chat và thanh toán cọc PayOS
+                          {t("partner.wizard.capRentalBookingDesc")}
                         </span>
                       </div>
                     </label>
@@ -1410,7 +1416,7 @@ export function PartnerWizardModal({
                   onClick={() => setStep((s) => (s - 1) as 1 | 2)}
                   disabled={loading}
                 >
-                  <ArrowLeft className="mr-1.5 h-4 w-4" /> Quay lại
+                  <ArrowLeft className="mr-1.5 h-4 w-4" /> {t("common.back")}
                 </Button>
               ) : (
                 <div />
@@ -1424,7 +1430,7 @@ export function PartnerWizardModal({
                   onClick={() => {
                     if (step === 2) {
                       if (!displayName.trim()) {
-                        setError("Vui lòng nhập tên hiển thị");
+                        setError(t("partner.wizard.displayNameRequiredShort"));
                         return;
                       }
                       const isPlaceKind = kind === "HOTEL" || kind === "RESTAURANT" || kind === "RENTAL_SERVICE";
@@ -1436,7 +1442,7 @@ export function PartnerWizardModal({
                         return;
                       }
                       if (isPlaceKind && !selectedPlace) {
-                        setError(t("partner.location.required", { defaultValue: "Vui lòng tìm và chọn địa điểm cơ sở từ danh sách gợi ý" }));
+                        setError(t("partner.location.required"));
                         return;
                       }
                     }
@@ -1444,7 +1450,7 @@ export function PartnerWizardModal({
                     setStep((s) => (s + 1) as 2 | 3);
                   }}
                 >
-                  Tiếp tục <ArrowRight className="ml-1.5 h-4 w-4" />
+                  {t("partner.wizard.continue")} <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Button>
               ) : (
                 <Button
@@ -1453,7 +1459,7 @@ export function PartnerWizardModal({
                   onClick={handleSubmit}
                   disabled={loading || isResolvingPlace || (!editBusiness && selectedCapabilities.length === 0)}
                 >
-                  {loading ? t("partner.profileUpdate.submitting") : editBusiness ? t("partner.profileUpdate.submit") : "Nộp hồ sơ xét duyệt"}
+                  {loading ? t("partner.profileUpdate.submitting") : editBusiness ? t("partner.profileUpdate.submit") : t("partner.wizard.submitApplication")}
                 </Button>
               )}
             </DialogFooter>

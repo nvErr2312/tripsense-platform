@@ -92,92 +92,92 @@ function getDistanceFromLatLonInKm(
 // Lucide-style SVG paths for category markers (stroke-based, 24x24 viewBox)
 const CATEGORY_ICONS: Record<
   string,
-  { svg: string; bg: string; label: string }
+  { svg: string; bg: string; labelKey: string }
 > = {
   // Food & Drink
   restaurant: {
     svg: `<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>`,
     bg: "bg-orange-500",
-    label: "Nhà hàng",
+    labelKey: "places.map.category.restaurant",
   },
   cafe: {
     svg: `<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/>`,
     bg: "bg-amber-600",
-    label: "Quán cafe",
+    labelKey: "places.map.category.cafe",
   },
   bar: {
     svg: `<path d="M8 22h8"/><path d="M12 11v11"/><path d="m19 3-7 8-7-8Z"/>`,
     bg: "bg-purple-600",
-    label: "Bar / Pub",
+    labelKey: "places.map.category.bar",
   },
   seafood: {
     svg: `<path d="M2 16s9-15 20-4C11 23 2 8 2 8"/><circle cx="12" cy="12" r="1"/>`,
     bg: "bg-blue-600",
-    label: "Hải sản",
+    labelKey: "places.map.category.seafood",
   },
   bakery: {
     svg: `<path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z"/><path d="M10 21v1a2 2 0 0 0 4 0v-1"/>`,
     bg: "bg-rose-500",
-    label: "Bánh / Đặc sản",
+    labelKey: "places.map.category.bakery",
   },
   // Accommodation
   hotel: {
     svg: `<path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Z"/><path d="m9 16 .348-.24c1.465-1.013 3.84-1.013 5.304 0L15 16"/><path d="M8 7h.01"/><path d="M16 7h.01"/><path d="M12 7h.01"/><path d="M12 11h.01"/><path d="M16 11h.01"/><path d="M8 11h.01"/>`,
     bg: "bg-indigo-600",
-    label: "Khách sạn",
+    labelKey: "places.map.category.hotel",
   },
   // Tourism & Nature
   beach: {
     svg: `<path d="M17.553 3.553A10 10 0 0 0 2 12c0 5.523 4.477 10 10 10s10-4.477 10-10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>`,
     bg: "bg-teal-500",
-    label: "Biển / Du lịch",
+    labelKey: "places.map.category.beach",
   },
   temple: {
     svg: `<path d="M2 20h20"/><path d="M5 20V8l7-5 7 5v12"/><path d="M9 20v-4h6v4"/><path d="M9 12h6"/><path d="M12 8v4"/>`,
     bg: "bg-yellow-600",
-    label: "Chùa / Đền",
+    labelKey: "places.map.category.temple",
   },
   mountain: {
     svg: `<path d="m8 3 4 8 5-5 5 15H2L8 3z"/><path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"/>`,
     bg: "bg-emerald-700",
-    label: "Núi / Thiên nhiên",
+    labelKey: "places.map.category.mountain",
   },
   // Shopping
   shopping: {
     svg: `<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>`,
     bg: "bg-pink-500",
-    label: "Mua sắm",
+    labelKey: "places.map.category.shopping",
   },
   // Health
   hospital: {
     svg: `<path d="M12 6v4"/><path d="M14 14h-4"/><path d="M14 18h-4"/><path d="M14 8h-4"/><path d="M18 12h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/><path d="M18 22V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v18"/>`,
     bg: "bg-red-500",
-    label: "Y tế",
+    labelKey: "places.map.category.hospital",
   },
   // Education
   school: {
     svg: `<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 10 3 12 0v-5"/>`,
     bg: "bg-sky-600",
-    label: "Trường học",
+    labelKey: "places.map.category.school",
   },
   // Entertainment
   entertainment: {
     svg: `<circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>`,
     bg: "bg-fuchsia-500",
-    label: "Giải trí",
+    labelKey: "places.map.category.entertainment",
   },
   // Default
   default: {
     svg: `<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>`,
     bg: "bg-emerald-500",
-    label: "Địa điểm",
+    labelKey: "places.map.category.default",
   },
 };
 
 function getCategoryIcon(categories?: string[]): {
   svg: string;
   bg: string;
-  label: string;
+  labelKey: string;
 } {
   if (!categories || categories.length === 0) return CATEGORY_ICONS.default;
   const cat = categories[0].toLowerCase();
@@ -506,6 +506,10 @@ export function MapVinaContainer({
   showWeatherBadge = true,
 }: MapVinaContainerProps) {
   const { t, locale } = useTranslation();
+  const tRef = React.useRef(t);
+  React.useEffect(() => {
+    tRef.current = t;
+  }, [t]);
   const mapContainerRef = React.useRef<HTMLDivElement | null>(null);
   const mapRef = React.useRef<mapvinagl.Map | null>(null);
   const markersRef = React.useRef<{ [id: string]: mapvinagl.Marker }>({});
@@ -718,7 +722,7 @@ export function MapVinaContainer({
           props.name_en ||
           props["name:en"] ||
           props.label ||
-          "Địa điểm";
+          tRef.current("places.map.defaultPlaceName");
 
         let poiLat = e.lngLat.lat;
         let poiLng = e.lngLat.lng;
@@ -760,7 +764,9 @@ export function MapVinaContainer({
           props.class ||
           props.category ||
           props.type ||
-          (poi.layer?.id?.includes("poi") ? "Địa điểm" : "Điểm đến");
+          (poi.layer?.id?.includes("poi")
+            ? tRef.current("places.map.defaultPlaceName")
+            : tRef.current("places.map.defaultDestinationName"));
         const address =
           props.formatted_address ||
           props.address ||
@@ -779,7 +785,7 @@ export function MapVinaContainer({
             lng: poiLng,
           },
           address,
-          city: "Đà Nẵng",
+          city: tRef.current("places.destinations.danang"),
           categories: [category],
           provider: "mapvina",
           photos: [],
@@ -1365,8 +1371,8 @@ export function MapVinaContainer({
           <SidebarCollapseButton
             collapsed={Boolean(isPanelCollapsed)}
             onToggleCollapse={onToggleCollapsePanel}
-            collapseTitle={t("places.collapseFeed", { defaultValue: "Collapse list" })}
-            expandTitle={t("places.expandFeed", { defaultValue: "Expand list" })}
+            collapseTitle={t("places.collapseFeed")}
+            expandTitle={t("places.expandFeed")}
             tooltipSide="right"
             className="absolute top-4 left-4 z-20 h-10 w-10 bg-background/95 hover:bg-background text-foreground border border-border/80 shadow-md dark:bg-card/95"
           />
@@ -1381,7 +1387,7 @@ export function MapVinaContainer({
           className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 rounded-full bg-background/95 hover:bg-background text-foreground border border-border/80 shadow-md px-4 py-2 text-xs font-semibold transition-all hover:scale-105 active:scale-95 cursor-pointer animate-in fade-in slide-in-from-top-2 duration-200"
         >
           <Search className="h-3.5 w-3.5 text-primary" />
-          <span>{t("places.exploreThisArea", { defaultValue: "Explore this area" })}</span>
+          <span>{t("places.exploreThisArea")}</span>
         </button>
       )}
 
@@ -1389,7 +1395,7 @@ export function MapVinaContainer({
       {showWeatherBadge && (
         <div className="pointer-events-none absolute bottom-4 left-4 z-20 hidden items-center gap-2 rounded-full border border-border/50 bg-background/65 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-sm backdrop-blur-md dark:bg-card/65 sm:flex">
           <CloudSun className="h-4 w-4 text-amber-500" />
-          <span>{weatherText || (locale === "vi" ? `79°F ${t("places.weatherBrokenClouds", { defaultValue: "Mây rải rác" })}` : `79°F ${t("places.weatherBrokenClouds", { defaultValue: "Broken clouds" })}`)}</span>
+          <span>{weatherText || `79°F ${t("places.weatherBrokenClouds")}`}</span>
         </div>
       )}
     </div>

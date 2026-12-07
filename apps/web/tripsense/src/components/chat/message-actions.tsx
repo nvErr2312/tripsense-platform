@@ -4,6 +4,7 @@ import { memo, useCallback } from "react";
 import { toast } from "sonner";
 import { useCopyToClipboard } from "usehooks-ts";
 import type { ChatMessage } from "@/lib/types";
+import { useTranslation } from "@/i18n";
 import {
   MessageAction as Action,
   MessageActions as Actions,
@@ -20,6 +21,7 @@ export function PureMessageActions({
   isLoading?: boolean;
   onEdit?: () => void;
 }) {
+  const { t } = useTranslation();
   const [, copyToClipboard] = useCopyToClipboard();
 
   const textFromParts = message.parts
@@ -30,13 +32,13 @@ export function PureMessageActions({
 
   const handleCopy = useCallback(async () => {
     if (!textFromParts) {
-      toast.error("Không có nội dung để sao chép");
+      toast.error(t("chat.actions.nothingToCopy"));
       return;
     }
 
     await copyToClipboard(textFromParts);
-    toast.success("Đã sao chép vào bộ nhớ tạm");
-  }, [copyToClipboard, textFromParts]);
+    toast.success(t("chat.actions.copied"));
+  }, [copyToClipboard, textFromParts, t]);
 
   if (isLoading) {
     return null;
@@ -51,7 +53,7 @@ export function PureMessageActions({
               className="size-7 text-muted-foreground/50 hover:text-foreground"
               data-testid="message-edit-button"
               onClick={onEdit}
-              tooltip="Chỉnh sửa"
+              tooltip={t("common.edit")}
             >
               <PencilEditIcon />
             </Action>
@@ -59,7 +61,7 @@ export function PureMessageActions({
           <Action
             className="size-7 text-muted-foreground/50 hover:text-foreground"
             onClick={handleCopy}
-            tooltip="Sao chép"
+            tooltip={t("common.copy")}
           >
             <CopyIcon />
           </Action>
@@ -73,23 +75,23 @@ export function PureMessageActions({
       <Action
         className="text-muted-foreground/50 hover:text-foreground"
         onClick={handleCopy}
-        tooltip="Sao chép"
+        tooltip={t("common.copy")}
       >
         <CopyIcon />
       </Action>
 
       <Action
         className="text-muted-foreground/50 hover:text-foreground"
-        onClick={() => toast.success("Cảm ơn đánh giá tích cực của bạn!")}
-        tooltip="Hài lòng"
+        onClick={() => toast.success(t("chat.actions.feedbackPositive"))}
+        tooltip={t("chat.actions.likeTooltip")}
       >
         <ThumbUpIcon />
       </Action>
 
       <Action
         className="text-muted-foreground/50 hover:text-foreground"
-        onClick={() => toast.info("Cảm ơn phản hồi, hệ thống sẽ cải thiện!")}
-        tooltip="Chưa hài lòng"
+        onClick={() => toast.info(t("chat.actions.feedbackNegative"))}
+        tooltip={t("chat.actions.dislikeTooltip")}
       >
         <ThumbDownIcon />
       </Action>

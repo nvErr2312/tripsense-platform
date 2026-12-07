@@ -10,17 +10,28 @@ import fu.tripsense.placeservice.domain.model.ApiKeyPoolItem;
 import fu.tripsense.placeservice.domain.model.ApiKeyProvider;
 import fu.tripsense.placeservice.domain.model.ApiKeyStatus;
 import fu.tripsense.placeservice.domain.repository.ApiKeyPoolRepository;
+import fu.tripsense.placeservice.providers.mapvina.config.MapVinaProperties;
 import fu.tripsense.placeservice.security.ApiKeyCryptoService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 class ApiKeyPoolServiceTest {
 
@@ -300,5 +311,135 @@ class ApiKeyPoolServiceTest {
 
     assertThat(rotated).isPresent();
     assertThat(rotated.get().getId()).isEqualTo("id-1");
+  }
+
+  @Test
+  void validateKeyWithDetails_mapVina_acceptsOkAndZeroResults() {
+    RestClient.Builder builder = RestClient.builder().baseUrl("https://maps.mapvina.com");
+    MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+    ApiKeyPoolService mapVinaService =
+        new ApiKeyPoolService(
+            repository, properties, cryptoService, mongoTemplate, new MapVinaProperties(), builder.build());
+
+    server
+        .expect(requestTo(Matchers.startsWith("https://maps.mapvina.com/api/v2/place/autocomplete/json")))
+        .andExpect(queryParam("new_admin", "true"))
+        .andExpect(queryParam("key", "valid-vina-key"))
+        .andRespond(withSuccess("{\"status\":\"OK\",\"predictions\":[]}", MediaType.APPLICATION_JSON));
+
+    var okRes = mapVinaService.validateKeyWithDetails(ApiKeyProvider.MAPVINA, "valid-vina-key");
+    assertThat(okRes.isValid()).isTrue();
+    assertThat(okRes.failureReason()).isNull();
+
+    server.reset();
+    server
+        .expect(queryParam("key", "valid-vina-key"))
+        .andRespond(withSuccess("{\"status\":\"ZERO_RESULTS\",\"predictions\":[]}", MediaType.APPLICATION_JSON));
+
+    var zeroRes = mapVinaService.validateKeyWithDetails(ApiKeyProvider.MAPVINA, "valid-vina-key");
+    assertThat(zeroRes.isValid()).isTrue();
+    server.verify();
+  }
+
+  @Test
+  void testKeyById_mapVina_healsExhaustedKeyBackToInactiveWhenValid() {
+    RestClient.Builder builder = RestClient.builder().baseUrl("https://maps.mapvina.com");
+    MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+    ApiKeyPoolService mapVinaService =
+        new ApiKeyPoolService(
+            repository, properties, cryptoService, mongoTemplate, new MapVinaProperties(), builder.build());
+
+    ApiKeyPoolItem exhaustedKey =
+        ApiKeyPoolItem.builder()
+            .id("vina-1")
+            .provider(ApiKeyProvider.MAPVINA)
+            .encryptedKey(cryptoService.encrypt("762f42-real-key-71ab"))
+            .maskedKey("762f42...71ab")
+            .status(ApiKeyStatus.EXHAUSTED)
+            .failureReason("Phản hồi không xác định từ nhà cung cấp")
+            .build();
+
+    when(repository.findById("vina-1")).thenReturn(Optional.of(exhaustedKey));
+    when(repository.save(any(ApiKeyPoolItem.class))).thenAnswer(inv -> inv.getArgument(0));
+    server
+        .expect(queryParam("key", "762f42-real-key-71ab"))
+        .andRespond(withSuccess("{\"status\":\"OK\",\"predictions\":[]}", MediaType.APPLICATION_JSON));
+
+    Map<String, Object> result = mapVinaService.testKeyById("vina-1");
+
+    assertThat(result.get("valid")).isEqualTo(true);
+    assertThat(result.get("status")).isEqualTo("INACTIVE");
+    assertThat(exhaustedKey.getFailureReason()).isNull();
+    assertThat(exhaustedKey.getExhaustedAt()).isNull();
+    server.verify();
+  }
+
+  @Test
+  void validateKeyWithDetails_mapVina_classifiesQuotaInvalidAndTransient5xx() {
+    RestClient.Builder builder = RestClient.builder().baseUrl("https://maps.mapvina.com");
+    MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+    ApiKeyPoolService mapVinaService =
+        new ApiKeyPoolService(
+            repository, properties, cryptoService, mongoTemplate, new MapVinaProperties(), builder.build());
+
+    server
+        .expect(requestTo(Matchers.anything()))
+        .andRespond(withSuccess("{\"status\":\"OVER_QUERY_LIMIT\"}", MediaType.APPLICATION_JSON));
+    var overLimit = mapVinaService.validateKeyWithDetails(ApiKeyProvider.MAPVINA, "k1");
+    assertThat(overLimit.isValid()).isFalse();
+    assertThat(overLimit.suggestedStatus()).isEqualTo(ApiKeyStatus.EXHAUSTED);
+
+    server.reset();
+    server
+        .expect(requestTo(Matchers.anything()))
+        .andRespond(withSuccess("{\"status\":\"REQUEST_DENIED\",\"error_message\":\"Invalid key\"}", MediaType.APPLICATION_JSON));
+    var denied = mapVinaService.validateKeyWithDetails(ApiKeyProvider.MAPVINA, "k2");
+    assertThat(denied.isValid()).isFalse();
+    assertThat(denied.suggestedStatus()).isEqualTo(ApiKeyStatus.INVALID);
+
+    server.reset();
+    server
+        .expect(requestTo(Matchers.anything()))
+        .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+    var http429 = mapVinaService.validateKeyWithDetails(ApiKeyProvider.MAPVINA, "k3");
+    assertThat(http429.isValid()).isFalse();
+    assertThat(http429.suggestedStatus()).isEqualTo(ApiKeyStatus.EXHAUSTED);
+
+    server.reset();
+    server.expect(requestTo(Matchers.anything())).andRespond(withServerError());
+    var http500 = mapVinaService.validateKeyWithDetails(ApiKeyProvider.MAPVINA, "k4");
+    assertThat(http500.isValid()).isFalse();
+    assertThat(http500.suggestedStatus()).isNull();
+  }
+
+  @Test
+  void seedInitialKeys_mapVina_seedsOnlyWhenPoolIsCompletelyEmpty() {
+    MapVinaProperties mvProps = new MapVinaProperties();
+    mvProps.setApiKey("env-vina-key");
+    ApiKeyPoolService mapVinaService =
+        new ApiKeyPoolService(repository, properties, cryptoService, mongoTemplate, mvProps, null);
+
+    when(repository.countByProvider(ApiKeyProvider.MAPVINA)).thenReturn(0L);
+    when(repository.findByProviderAndKeyHash(eq(ApiKeyProvider.MAPVINA), any()))
+        .thenReturn(Optional.empty());
+    when(repository.save(any(ApiKeyPoolItem.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    mapVinaService.seedInitialKeys();
+
+    verify(repository, times(1)).save(argThat(item -> item.getProvider() == ApiKeyProvider.MAPVINA && item.getStatus() == ApiKeyStatus.ACTIVE));
+
+    reset(repository);
+    // When pool already has disabled/exhausted entries, seedInitialKeys must NOT resurrect env key
+    when(repository.countByProvider(ApiKeyProvider.MAPVINA)).thenReturn(1L);
+    mapVinaService.seedInitialKeys();
+    verify(repository, never()).save(argThat(item -> item.getProvider() == ApiKeyProvider.MAPVINA));
+  }
+
+  @Test
+  void sanitizeErrorMessage_redactsKeyQueryParams() {
+    String raw = "GET https://maps.mapvina.com/api/v2/place/autocomplete/json?input=test&key=super-secret-71ab&new_admin=true failed";
+    String sanitized = ApiKeyPoolService.sanitizeErrorMessage(raw);
+    assertThat(sanitized).doesNotContain("super-secret-71ab");
+    assertThat(sanitized).contains("key=***");
   }
 }

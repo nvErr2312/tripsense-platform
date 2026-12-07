@@ -34,6 +34,7 @@ import {
   sendInquiryProposal,
 } from "../services/partner-api";
 import { useAuthStore } from "@/features/auth/store/use-auth-store";
+import { useTranslation } from "@/i18n";
 import type {
   GuideInquiryDto,
   GuideProposalInput,
@@ -46,6 +47,7 @@ interface GuideInquiryDetailViewProps {
 }
 
 export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProps) {
+  const { t, locale } = useTranslation();
   const currentUserId = useAuthStore((state) => state.user?.id);
   const [inquiry, setInquiry] = React.useState<GuideInquiryDto | null>(null);
   const [contacts, setContacts] = React.useState<InquiryContactsDto | null>(null);
@@ -77,11 +79,11 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
       setInquiry(inq);
       setContacts(cnt);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Không thể tải chi tiết yêu cầu tư vấn");
+      setError(err instanceof Error ? err.message : t("partner.guides.loadDetailFailed"));
     } finally {
       setLoading(false);
     }
-  }, [inquiryId]);
+  }, [inquiryId, t]);
 
   React.useEffect(() => {
     loadData();
@@ -98,7 +100,7 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
       setInquiry(updated);
       setReplyMessage("");
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Lỗi khi gửi phản hồi");
+      alert(err instanceof Error ? err.message : t("partner.guides.sendMessageFailed"));
     } finally {
       setReplySending(false);
     }
@@ -120,8 +122,14 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
         timeZone: inquiry.requirements.timeZone || "Asia/Ho_Chi_Minh",
         durationMinutes: inquiry.requirements.durationMinutes || 180,
         program: program.trim(),
-        inclusions: ["Lộ trình thiết kế riêng", "Thuyết minh & hỗ trợ suốt tuyến"],
-        exclusions: ["Phương tiện di chuyển cá nhân", "Ăn uống ngoài chương trình"],
+        inclusions: [
+          t("partner.guides.defaultInclusionItinerary"),
+          t("partner.guides.defaultInclusionGuidance"),
+        ],
+        exclusions: [
+          t("partner.guides.defaultExclusionTransport"),
+          t("partner.guides.defaultExclusionMeals"),
+        ],
         estimatedTotalVnd: estimatedPrice,
         validUntil: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
         contactConsent: {
@@ -135,7 +143,7 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
       setProposalModalOpen(false);
       loadData();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Lỗi khi gửi đề xuất");
+      alert(err instanceof Error ? err.message : t("partner.guides.sendProposalFailed"));
     } finally {
       setProposalSubmitting(false);
     }
@@ -148,7 +156,10 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
         expectedVersion: inquiry.version,
         proposalId: inquiry.currentProposalId,
         action,
-        note: action === "AGREE_TO_CONTACT" ? "Đồng ý phương án tư vấn" : "Cần điều chỉnh thêm",
+        note:
+          action === "AGREE_TO_CONTACT"
+            ? t("partner.guides.decisionNoteAgree")
+            : t("partner.guides.decisionNoteRevision"),
         contactConsent: {
           shareEmail: true,
           sharePhone: false,
@@ -159,23 +170,32 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
       setInquiry(updated);
       loadData();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Lỗi khi phản hồi đề xuất");
+      alert(err instanceof Error ? err.message : t("partner.guides.proposalDecisionFailed"));
     }
   };
 
   const handleRevokeConsent = async (channel: "EMAIL" | "PHONE") => {
-    if (!confirm(`Bạn có chắc chắn muốn thu hồi quyền xem ${channel === "EMAIL" ? "Email" : "Số điện thoại"} không?`)) {
+    if (
+      !confirm(
+        t("partner.guides.revokeConfirm", {
+          channel:
+            channel === "EMAIL"
+              ? t("partner.guides.channelEmail")
+              : t("partner.guides.channelPhone"),
+        }),
+      )
+    ) {
       return;
     }
     try {
       setRevoking(true);
       await revokeContactConsent(inquiryId, {
         channel,
-        reason: "Người dùng chủ động thu hồi quyền liên hệ",
+        reason: t("partner.guides.revokeReason"),
       });
       loadData();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Lỗi khi thu hồi liên hệ");
+      alert(err instanceof Error ? err.message : t("partner.guides.revokeFailed"));
     } finally {
       setRevoking(false);
     }
@@ -184,15 +204,15 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
   const getStateBadge = (state: string) => {
     switch (state) {
       case "SUBMITTED":
-        return <Badge variant="secondary">Mới gửi</Badge>;
+        return <Badge variant="secondary">{t("partner.guides.stateSubmitted")}</Badge>;
       case "IN_DISCUSSION":
-        return <Badge variant="outline" className="border-blue-500/30 text-blue-600">Đang trao đổi</Badge>;
+        return <Badge variant="outline" className="border-blue-500/30 text-blue-600">{t("partner.guides.stateInDiscussion")}</Badge>;
       case "PROPOSAL_SENT":
-        return <Badge variant="outline" className="border-amber-500/30 text-amber-600">Đã gửi phương án</Badge>;
+        return <Badge variant="outline" className="border-amber-500/30 text-amber-600">{t("partner.guides.stateProposalSent")}</Badge>;
       case "CONTACT_AGREED":
-        return <Badge className="bg-emerald-600 text-white">Đã đồng ý kết nối</Badge>;
+        return <Badge className="bg-emerald-600 text-white">{t("partner.guides.stateContactAgreed")}</Badge>;
       case "CLOSED":
-        return <Badge variant="outline" className="text-muted-foreground">Đã đóng</Badge>;
+        return <Badge variant="outline" className="text-muted-foreground">{t("partner.guides.stateClosed")}</Badge>;
       default:
         return <Badge variant="outline">{state}</Badge>;
     }
@@ -210,11 +230,13 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
     return (
       <div className="container mx-auto max-w-5xl px-4 py-8">
         <div className="rounded-lg bg-destructive/10 p-4 text-destructive">
-          {error || "Không tìm thấy yêu cầu tư vấn"}
+          {error || t("partner.guides.inquiryNotFound")}
         </div>
       </div>
     );
   }
+
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
 
   return (
     <div className="container mx-auto max-w-5xl px-4 py-8 space-y-6">
@@ -222,7 +244,7 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
       <div>
         <Button asChild variant="ghost" size="sm" className="mb-3 -ml-2 text-muted-foreground">
           <Link href={isCustomer ? "/guide-inquiries" : `/partner/businesses/${inquiry.guideBusinessId}/guide-inquiries`}>
-            <ArrowLeft className="mr-1.5 h-4 w-4" /> Quay lại danh sách
+            <ArrowLeft className="mr-1.5 h-4 w-4" /> {t("partner.guides.backToList")}
           </Link>
         </Button>
 
@@ -230,21 +252,23 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
           <div>
             <div className="flex items-center gap-3">
               <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                Yêu cầu tư vấn du lịch #{inquiry.id.slice(0, 8)}
+                {t("partner.guides.inquiryHeading", { id: inquiry.id.slice(0, 8) })}
               </h1>
               {getStateBadge(inquiry.state)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               {isCustomer ? (
-                <span>Tư vấn với: <strong>Hướng dẫn viên địa phương</strong></span>
+                <span>{t("partner.guides.consultingWith")} <strong>{t("partner.guides.localGuide")}</strong></span>
               ) : (
-                <span>Khách hàng yêu cầu tư vấn: <strong>Du khách</strong></span>
+                <span>{t("partner.guides.requestingCustomer")} <strong>{t("partner.guides.traveler")}</strong></span>
               )}
             </p>
           </div>
 
           <div className="text-xs text-muted-foreground">
-            Hết hạn: {new Date(inquiry.expiresAt).toLocaleDateString("vi-VN")}
+            {t("partner.guides.expiresAt", {
+              date: new Date(inquiry.expiresAt).toLocaleDateString(numberLocale),
+            })}
           </div>
         </div>
       </div>
@@ -255,7 +279,7 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
           {/* Requirements Card */}
           <Card className="border-border/80 shadow-xs">
             <CardHeader className="p-5 pb-3">
-              <CardTitle className="text-base font-semibold">Nội dung nhu cầu du khách</CardTitle>
+              <CardTitle className="text-base font-semibold">{t("partner.guides.requirementsTitle")}</CardTitle>
             </CardHeader>
             <CardContent className="p-5 pt-0 space-y-3">
               <p className="text-sm text-foreground bg-muted/30 p-3 rounded-lg border border-border/50">
@@ -272,19 +296,21 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Users className="h-4 w-4 text-primary" />
                   <span>
-                    {inquiry.requirements.adults} người lớn
-                    {inquiry.requirements.children > 0 ? `, ${inquiry.requirements.children} trẻ em` : ""}
+                    {t("partner.guides.adultsCount", { count: inquiry.requirements.adults })}
+                    {inquiry.requirements.children > 0
+                      ? `, ${t("partner.guides.childrenCount", { count: inquiry.requirements.children })}`
+                      : ""}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Clock className="h-4 w-4 text-primary" />
-                  <span>{inquiry.requirements.durationMinutes} phút</span>
+                  <span>{t("partner.guides.durationMinutes", { count: inquiry.requirements.durationMinutes })}</span>
                 </div>
               </div>
 
               {inquiry.requirements.supportNotes && (
                 <div className="text-xs text-muted-foreground border-t border-border/50 pt-2">
-                  <span className="font-semibold text-foreground">Ghi chú thêm: </span>
+                  <span className="font-semibold text-foreground">{t("partner.guides.additionalNotes")} </span>
                   {inquiry.requirements.supportNotes}
                 </div>
               )}
@@ -297,10 +323,10 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
               <CardHeader className="p-5 pb-2">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-                    <FileCheck className="h-5 w-5 text-primary" /> Phương án đề xuất từ HDV
+                    <FileCheck className="h-5 w-5 text-primary" /> {t("partner.guides.proposalCardTitle")}
                   </CardTitle>
                   <Badge variant="outline" className="text-primary border-primary/30 bg-background text-xs">
-                    Phiên bản {inquiry.currentProposal.revision}
+                    {t("partner.guides.proposalRevision", { revision: inquiry.currentProposal.revision })}
                   </Badge>
                 </div>
               </CardHeader>
@@ -310,9 +336,9 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
                 </div>
 
                 <div className="flex items-center justify-between pt-1">
-                  <span className="text-xs text-muted-foreground">Mức chi phí ước tính:</span>
+                  <span className="text-xs text-muted-foreground">{t("partner.guides.estimatedCostLabel")}</span>
                   <span className="text-base font-bold text-primary">
-                    {inquiry.currentProposal.estimatedTotalVnd.toLocaleString("vi-VN")} VND
+                    {inquiry.currentProposal.estimatedTotalVnd.toLocaleString(numberLocale)} VND
                   </span>
                 </div>
 
@@ -325,18 +351,18 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
                         className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
                         onClick={() => handleProposalDecision("AGREE_TO_CONTACT")}
                       >
-                        <UserCheck className="mr-1.5 h-4 w-4" /> Đồng ý trao đổi tiếp
+                        <UserCheck className="mr-1.5 h-4 w-4" /> {t("partner.guides.agreeToContact")}
                       </Button>
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => handleProposalDecision("REQUEST_REVISION")}
                       >
-                        <RotateCcw className="mr-1.5 h-4 w-4" /> Yêu cầu sửa
+                        <RotateCcw className="mr-1.5 h-4 w-4" /> {t("partner.guides.requestRevision")}
                       </Button>
                     </div>
                     <p className="text-[11px] text-muted-foreground text-center">
-                      * Nhấn &quot;Đồng ý trao đổi tiếp&quot; sẽ mở thông tin liên lạc trực tiếp giữa hai bên (chưa phát sinh thanh toán).
+                      {t("partner.guides.agreeToContactHint")}
                     </p>
                   </div>
                 )}
@@ -348,7 +374,7 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
           {isGuide && inquiry.state !== "CONTACT_AGREED" && inquiry.state !== "CLOSED" && (
             <div className="flex justify-end">
               <Button onClick={() => setProposalModalOpen(true)}>
-                <FileCheck className="mr-1.5 h-4 w-4" /> Gửi phương án tư vấn & báo giá
+                <FileCheck className="mr-1.5 h-4 w-4" /> {t("partner.guides.sendProposalButton")}
               </Button>
             </div>
           )}
@@ -357,19 +383,19 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
           <Card className="border-border/80">
             <CardHeader className="p-4 pb-2">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <MessageSquare className="h-4 w-4 text-primary" /> Trao đổi & Thảo luận
+                <MessageSquare className="h-4 w-4 text-primary" /> {t("partner.guides.discussionTitle")}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 pt-2 space-y-3">
               <div className="flex gap-2">
                 <Input
-                  placeholder="Nhập tin nhắn trao đổi thêm về lịch trình..."
+                  placeholder={t("partner.guides.messagePlaceholder")}
                   value={replyMessage}
                   onChange={(e) => setReplyMessage(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
                   disabled={replySending || inquiry.state === "CLOSED"}
                 />
-                <Button size="sm" onClick={handleSendMessage} disabled={replySending || !replyMessage.trim()}>
+                <Button size="sm" onClick={handleSendMessage} disabled={replySending || !replyMessage.trim()} aria-label={t("common.send")}>
                   <Send className="h-4 w-4" />
                 </Button>
               </div>
@@ -382,7 +408,7 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
           <Card className="border-border/80 shadow-xs">
             <CardHeader className="p-4 pb-2">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" /> Thông tin kết nối trực tiếp
+                <ShieldCheck className="h-4 w-4 text-emerald-600" /> {t("partner.guides.directContactTitle")}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 pt-2 space-y-3 text-xs">
@@ -392,20 +418,20 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
                   <div className="rounded-lg border border-border/60 bg-muted/30 p-3 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground flex items-center gap-1.5">
-                        <Mail className="h-3.5 w-3.5" /> Email
+                        <Mail className="h-3.5 w-3.5" /> {t("partner.guides.channelEmail")}
                       </span>
                       {contacts.emailConsented ? (
                         <Badge variant="outline" className="text-micro text-emerald-600 border-emerald-500/30">
-                          Đã chia sẻ
+                          {t("partner.guides.contactShared")}
                         </Badge>
                       ) : (
                         <Badge variant="secondary" className="text-micro">
-                          Chưa mở / Đã thu hồi
+                          {t("partner.guides.contactNotShared")}
                         </Badge>
                       )}
                     </div>
                     <p className="font-semibold text-foreground text-xs">
-                      {contacts.email || "Đã thu hồi hoặc chưa cấp phép"}
+                      {contacts.email || t("partner.guides.contactHidden")}
                     </p>
 
                     {contacts.emailConsented && (
@@ -416,7 +442,7 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
                         onClick={() => handleRevokeConsent("EMAIL")}
                         disabled={revoking}
                       >
-                        <Ban className="mr-1 h-3 w-3" /> Thu hồi chia sẻ Email
+                        <Ban className="mr-1 h-3 w-3" /> {t("partner.guides.revokeEmail")}
                       </Button>
                     )}
                   </div>
@@ -425,20 +451,20 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
                   <div className="rounded-lg border border-border/60 bg-muted/30 p-3 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground flex items-center gap-1.5">
-                        <Phone className="h-3.5 w-3.5" /> Số điện thoại
+                        <Phone className="h-3.5 w-3.5" /> {t("partner.guides.channelPhone")}
                       </span>
                       {contacts.phoneConsented ? (
                         <Badge variant="outline" className="text-micro text-emerald-600 border-emerald-500/30">
-                          Đã chia sẻ
+                          {t("partner.guides.contactShared")}
                         </Badge>
                       ) : (
                         <Badge variant="secondary" className="text-micro">
-                          Chưa mở / Đã thu hồi
+                          {t("partner.guides.contactNotShared")}
                         </Badge>
                       )}
                     </div>
                     <p className="font-semibold text-foreground text-xs">
-                      {contacts.phone || "Đã thu hồi hoặc chưa cấp phép"}
+                      {contacts.phone || t("partner.guides.contactHidden")}
                     </p>
 
                     {contacts.phoneConsented && (
@@ -449,7 +475,7 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
                         onClick={() => handleRevokeConsent("PHONE")}
                         disabled={revoking}
                       >
-                        <Ban className="mr-1 h-3 w-3" /> Thu hồi chia sẻ SĐT
+                        <Ban className="mr-1 h-3 w-3" /> {t("partner.guides.revokePhone")}
                       </Button>
                     )}
                   </div>
@@ -462,7 +488,7 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
                 </>
               ) : (
                 <div className="rounded-lg bg-muted/40 p-3 text-center text-muted-foreground text-xs">
-                  Thông tin liên hệ sẽ mở sau khi hai bên thống nhất phương án tư vấn.
+                  {t("partner.guides.contactLockedHint")}
                 </div>
               )}
             </CardContent>
@@ -475,21 +501,21 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <Card className="w-full max-w-lg bg-card">
             <CardHeader>
-              <CardTitle className="text-lg">Soạn phương án tư vấn & báo giá</CardTitle>
+              <CardTitle className="text-lg">{t("partner.guides.proposalModalTitle")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <label className="text-xs font-semibold block mb-1">Lịch trình & Kế hoạch đề xuất</label>
+                <label className="text-xs font-semibold block mb-1">{t("partner.guides.programLabel")}</label>
                 <Textarea
                   rows={4}
-                  placeholder="Chi tiết chương trình tham quan, lộ trình và trải nghiệm..."
+                  placeholder={t("partner.guides.programPlaceholder")}
                   value={program}
                   onChange={(e) => setProgram(e.target.value)}
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold block mb-1">Tổng chi phí ước tính (VND)</label>
+                <label className="text-xs font-semibold block mb-1">{t("partner.guides.estimatedTotalLabel")}</label>
                 <Input
                   type="number"
                   value={estimatedPrice}
@@ -498,9 +524,9 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
               </div>
 
               <div>
-                <label className="text-xs font-semibold block mb-1">Giải thích / Ghi chú thêm</label>
+                <label className="text-xs font-semibold block mb-1">{t("partner.guides.explanationLabel")}</label>
                 <Input
-                  placeholder="Ghi chú về thời tiết hoặc lưu ý trang phục..."
+                  placeholder={t("partner.guides.explanationPlaceholder")}
                   value={proposalExplanation}
                   onChange={(e) => setProposalExplanation(e.target.value)}
                 />
@@ -508,10 +534,10 @@ export function GuideInquiryDetailView({ inquiryId }: GuideInquiryDetailViewProp
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
               <Button variant="outline" size="sm" onClick={() => setProposalModalOpen(false)}>
-                Hủy
+                {t("common.cancel")}
               </Button>
               <Button size="sm" onClick={handleSendProposal} disabled={proposalSubmitting}>
-                {proposalSubmitting ? "Đang gửi..." : "Gửi phương án cho khách"}
+                {proposalSubmitting ? t("common.sending") : t("partner.guides.submitProposalButton")}
               </Button>
             </CardFooter>
           </Card>

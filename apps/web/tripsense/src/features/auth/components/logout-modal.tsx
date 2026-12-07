@@ -11,6 +11,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/i18n";
 import { useAuth } from "../context/auth-context";
 
 interface LogoutModalProps {
@@ -19,6 +20,7 @@ interface LogoutModalProps {
 }
 
 export function LogoutModal({ open, onOpenChange }: LogoutModalProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const { logout, logoutAll } = useAuth();
   const [loadingType, setLoadingType] = React.useState<
@@ -68,11 +70,10 @@ export function LogoutModal({ open, onOpenChange }: LogoutModalProps) {
             <LogOut className="h-7 w-7" />
           </div>
           <DialogTitle className="text-xl font-bold tracking-tight">
-            Log Out
+            {t("auth.logout")}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Choose whether to log out of your current browser session or revoke
-            access across all devices.
+            {t("auth.logoutModalDesc")}
           </DialogDescription>
         </DialogHeader>
 
@@ -90,10 +91,10 @@ export function LogoutModal({ open, onOpenChange }: LogoutModalProps) {
               </div>
               <div>
                 <p className="text-sm font-bold text-foreground">
-                  Log out of this device
+                  {t("auth.logoutThisDeviceTitle")}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Đăng xuất khỏi thiết bị này
+                  {t("auth.logoutThisDeviceDesc")}
                 </p>
               </div>
             </div>
@@ -115,10 +116,10 @@ export function LogoutModal({ open, onOpenChange }: LogoutModalProps) {
               </div>
               <div>
                 <p className="text-sm font-bold text-destructive">
-                  Log out of all devices
+                  {t("auth.logoutAllDevicesTitle")}
                 </p>
                 <p className="text-xs text-destructive/80">
-                  Đăng xuất khỏi tất cả thiết bị
+                  {t("auth.logoutAllDevicesDesc")}
                 </p>
               </div>
             </div>
@@ -135,7 +136,7 @@ export function LogoutModal({ open, onOpenChange }: LogoutModalProps) {
             disabled={loadingType !== null}
             className="w-full rounded-full text-xs font-semibold"
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
         </div>
       </DialogContent>

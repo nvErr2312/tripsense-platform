@@ -133,8 +133,8 @@ export function TripManagementView({
   const [submitting, setSubmitting] = React.useState(false);
   const [authModalOpen, setAuthModalOpen] = React.useState(false);
   const [chatText, setChatText] = React.useState("");
-  const [chatMessages, setChatMessages] = React.useState([
-    "Setting Up My Travel Assistant",
+  const [chatMessages, setChatMessages] = React.useState(() => [
+    t("trip.management.assistantInitialMessage"),
   ]);
 
   const loadTrips = React.useCallback(
@@ -144,10 +144,14 @@ export function TripManagementView({
       try {
         await fetchTrips(force);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not load trips");
+        setError(
+          err instanceof Error
+            ? err.message
+            : t("trip.management.loadTripsError"),
+        );
       }
     },
-    [isAuthenticated, fetchTrips],
+    [isAuthenticated, fetchTrips, t],
   );
 
   const loadDetail = React.useCallback(async (tripId: string) => {
@@ -293,8 +297,10 @@ export function TripManagementView({
       const draftName = tripDraft.name.trim();
       const tripName =
         destinationName && (!draftName || /^Trip to\b/i.test(draftName))
-          ? `Trip to ${titleCaseDestination(destinationName)}`
-          : draftName || "New trip";
+          ? t("trip.management.tripToDestination", {
+              destination: titleCaseDestination(destinationName),
+            })
+          : draftName || t("trip.management.newTripDefaultName");
       const created = await createTrip({
         ...tripDraft,
         name: tripName,
@@ -313,7 +319,11 @@ export function TripManagementView({
       await loadTrips(true);
       router.push(`/trips/${created.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create trip");
+      setError(
+        err instanceof Error
+          ? err.message
+          : t("trip.management.createTripError"),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -391,7 +401,11 @@ export function TripManagementView({
       await loadTrips();
       await loadDetail(updated.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update trip");
+      setError(
+        err instanceof Error
+          ? err.message
+          : t("trip.management.updateTripError"),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -467,15 +481,15 @@ export function TripManagementView({
         <div className="flex min-h-screen items-center justify-center p-8">
           <EmptyState
             icon={Sparkles}
-            title="Sign in to view your trips"
-            description="Trip management uses your real trip-service data."
+            title={t("trip.management.signInTitle")}
+            description={t("trip.management.signInDesc")}
             action={
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(true)}
                 className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-6 text-sm font-bold text-primary-foreground shadow-sm hover:bg-primary/90 cursor-pointer"
               >
-                Sign in
+                {t("trip.management.signInAction")}
               </button>
             }
           />
@@ -552,12 +566,18 @@ export function TripManagementView({
     setError(null);
     try {
       const cloned = await cloneTrip(tripToClone, {
-        newName: `${tripToClone.name} (Bản sao)`,
+        newName: t("trip.management.clonedTripName", {
+          name: tripToClone.name,
+        }),
       });
       await loadTrips(true);
       router.push(`/trips/${cloned.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not clone trip");
+      setError(
+        err instanceof Error
+          ? err.message
+          : t("trip.management.cloneTripError"),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -584,7 +604,11 @@ export function TripManagementView({
         router.push("/trips");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete trip");
+      setError(
+        err instanceof Error
+          ? err.message
+          : t("trip.management.deleteTripError"),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -885,7 +909,9 @@ export function TripManagementView({
       setPhotoTrip(null);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not change cover photo",
+        err instanceof Error
+          ? err.message
+          : t("trip.management.changeCoverError"),
       );
     } finally {
       setSubmitting(false);

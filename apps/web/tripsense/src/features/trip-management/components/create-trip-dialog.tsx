@@ -59,7 +59,7 @@ export function CreateTripDialog({
   onDraftChange,
   onSubmit,
 }: CreateTripDialogProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const { data: userProfile } = useUserProfile(user?.id || "");
   const firstName = resolveFirstName(
@@ -72,11 +72,11 @@ export function CreateTripDialog({
   const endIsBeforeStart = draft.endDate < draft.startDate;
   const missingDestination = draft.destinationName.trim().length === 0;
   const validationMessage = missingDestination
-    ? "Enter a destination to create the trip."
+    ? t("trip.enterDestination")
     : startsInPast
-      ? "Start date cannot be in the past."
+      ? t("trip.startDateInPast")
       : endIsBeforeStart
-        ? "End date must be on or after start date."
+        ? t("trip.endDateBeforeStart")
         : null;
   const canCreate = !validationMessage && !submitting;
   const normalizedDestination = normalizeSearchText(draft.destinationName);
@@ -94,7 +94,9 @@ export function CreateTripDialog({
       destinationName,
       name:
         shouldSyncGeneratedName(current.name) && destinationName.trim()
-          ? `Trip to ${titleCaseDestination(destinationName.trim())}`
+          ? locale === "vi"
+            ? `Chuyến đi ${titleCaseDestination(destinationName.trim())}`
+            : `Trip to ${titleCaseDestination(destinationName.trim())}`
           : current.name,
     }));
   }
@@ -105,7 +107,10 @@ export function CreateTripDialog({
     onDraftChange((current) => ({
       ...current,
       destinationName: suggestion.name,
-      name: `Trip to ${suggestion.name}`,
+      name:
+        locale === "vi"
+          ? `Chuyến đi ${suggestion.name}`
+          : `Trip to ${suggestion.name}`,
       coverImageUrl: suggestion.coverImageUrl,
     }));
   }
@@ -136,19 +141,19 @@ export function CreateTripDialog({
               size="icon"
               className="absolute left-4 top-4 rounded-full"
               onClick={() => onOpenChange(false)}
-              aria-label="Close"
+              aria-label={t("common.close")}
             >
               <X className="h-5 w-5" />
             </Button>
 
             <div className="pt-10">
               <h2 className="text-3xl font-bold tracking-normal">
-                Where to, {firstName}?
+                {t("trip.whereToGreeting", { name: firstName })}
               </h2>
             </div>
 
             <div className="space-y-3">
-              <span className="text-base font-bold">Trip details</span>
+              <span className="text-base font-bold">{t("trip.tripDetails")}</span>
               <div className="space-y-3">
                 <Input
                   value={draft.name}
@@ -158,7 +163,7 @@ export function CreateTripDialog({
                       name: event.target.value,
                     }))
                   }
-                  placeholder="Trip name"
+                  placeholder={t("trip.tripName")}
                   className="h-12 rounded-full text-base"
                 />
                 <div className="relative">
@@ -167,7 +172,7 @@ export function CreateTripDialog({
                     required
                     value={draft.destinationName}
                     onChange={(event) => updateDestination(event.target.value)}
-                    placeholder="Where are you headed?"
+                    placeholder={t("trip.destinationPlaceholder")}
                     aria-invalid={missingDestination}
                     className={cn(
                       "h-12 rounded-full pl-12 text-base",
@@ -215,24 +220,24 @@ export function CreateTripDialog({
               </div>
               {missingDestination && (
                 <p className="text-sm font-medium text-destructive">
-                  Enter a destination to create the trip.
+                  {t("trip.enterDestination")}
                 </p>
               )}
             </div>
 
             <div className="space-y-3">
-              <span className="text-base font-bold">Timing</span>
+              <span className="text-base font-bold">{t("trip.timing")}</span>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Button
                   type="button"
                   variant="outline"
                   className="h-11 rounded-full font-bold"
                 >
-                  Flexible
+                  {t("trip.flexible")}
                 </Button>
                 <div className="grid grid-cols-2 gap-2">
                   <Input
-                    aria-label="Start date"
+                    aria-label={t("trip.startDate")}
                     type="date"
                     value={draft.startDate}
                     min={today}
@@ -250,7 +255,7 @@ export function CreateTripDialog({
                     className="h-11 cursor-pointer rounded-full text-sm"
                   />
                   <Input
-                    aria-label="End date"
+                    aria-label={t("trip.endDate")}
                     type="date"
                     value={draft.endDate}
                     min={minEndDate}
@@ -267,19 +272,19 @@ export function CreateTripDialog({
               </div>
               {startsInPast && (
                 <p className="text-sm font-medium text-destructive">
-                  Start date cannot be in the past.
+                  {t("trip.startDateInPast")}
                 </p>
               )}
               {endIsBeforeStart && (
                 <p className="text-sm font-medium text-destructive">
-                  End date must be on or after start date.
+                  {t("trip.endDateBeforeStart")}
                 </p>
               )}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-3">
-                <span className="text-base font-bold">Travelers</span>
+                <span className="text-base font-bold">{t("trip.travelersLabel")}</span>
                 <Input
                   type="number"
                   min={1}
@@ -297,7 +302,7 @@ export function CreateTripDialog({
                 />
               </label>
               <label className="space-y-3">
-                <span className="text-base font-bold">Budget</span>
+                <span className="text-base font-bold">{t("trip.budget")}</span>
                 <Input
                   type="number"
                   min={0}
@@ -317,7 +322,7 @@ export function CreateTripDialog({
             </div>
 
             <label className="space-y-3">
-              <span className="text-base font-bold">Trip preferences</span>
+              <span className="text-base font-bold">{t("trip.preferencesLabel")}</span>
               <div className="relative">
                 <Textarea
                   value={draft.notes || ""}
@@ -327,27 +332,27 @@ export function CreateTripDialog({
                       notes: event.target.value,
                     }))
                   }
-                  placeholder="Tell us what you know so far - travel companions, budget, must-dos, preferences"
+                  placeholder={t("trip.preferencesPlaceholder")}
                   className="min-h-32 resize-none rounded-2xl pr-12 text-base"
                   maxLength={2000}
                 />
                 <Mic className="pointer-events-none absolute bottom-4 right-4 h-5 w-5 text-muted-foreground" />
               </div>
               <div className="text-right text-sm text-muted-foreground">
-                {(draft.notes || "").length}/2000 characters
+                {t("trip.charactersCount", { count: (draft.notes || "").length })}
               </div>
             </label>
 
             <div className="mt-auto flex flex-wrap items-center gap-3">
-              <TripPill icon={Calendar} label="3-5 Days" />
+              <TripPill icon={Calendar} label={t("trip.defaultDurationPill")} />
               <TripPill
                 icon={Users}
-                label={`${draft.travelerCount || 1} Travelers`}
+                label={t("trip.travelerCountPill", { count: draft.travelerCount || 1 })}
               />
               {draft.budgetAmount ? (
                 <TripPill
                   icon={Check}
-                  label={`${draft.budgetAmount.toLocaleString("vi-VN")} ${draft.budgetCurrency || "VND"}`}
+                  label={`${draft.budgetAmount.toLocaleString(locale === "vi" ? "vi-VN" : "en-US")} ${draft.budgetCurrency || "VND"}`}
                 />
               ) : null}
             </div>
@@ -373,7 +378,7 @@ export function CreateTripDialog({
               ) : (
                 <Check className="h-5 w-5" />
               )}
-              Create
+              {t("common.create")}
             </Button>
           </form>
         </div>
@@ -384,7 +389,7 @@ export function CreateTripDialog({
 
 function shouldSyncGeneratedName(name: string): boolean {
   const value = name.trim();
-  return !value || /^Trip to\b/i.test(value);
+  return !value || /^(Trip to|Chuyến đi)\b/i.test(value);
 }
 
 function TripPill({

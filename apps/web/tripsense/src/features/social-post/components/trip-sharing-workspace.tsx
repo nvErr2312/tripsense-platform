@@ -54,15 +54,20 @@ import { ScheduleTripPlaceDialog, TripPlacePool } from "@/features/place-actions
 import type { TripPlace } from "@/features/place-actions";
 import { cn } from "@/lib/utils";
 
+function MapLoadingFallback() {
+  const { t } = useTranslation();
+  return (
+    <div className="flex h-80 items-center justify-center rounded-2xl border border-border bg-muted text-sm font-semibold text-muted-foreground">
+      {t("common.loadingMap")}
+    </div>
+  );
+}
+
 const MapVinaContainer = dynamic(
   () => import("@/features/map/components/mapvina-container").then((mod) => mod.MapVinaContainer),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-80 items-center justify-center rounded-2xl border border-border bg-muted text-sm font-semibold text-muted-foreground">
-        Loading map...
-      </div>
-    ),
+    loading: () => <MapLoadingFallback />,
   }
 );
 
@@ -70,21 +75,21 @@ type ShareWorkspaceVisibility = "PUBLIC" | "PRIVATE";
 
 const visibilityOptions: Array<{
   value: ShareWorkspaceVisibility;
-  title: string;
+  titleKey: string;
   icon: React.ComponentType<{ className?: string }>;
-  description: string;
+  descriptionKey: string;
 }> = [
   {
     value: "PUBLIC",
-    title: "Public",
+    titleKey: "trip.share.visibilityPublicTitle",
     icon: Globe2,
-    description: "Anyone on TripSense can discover this shared post in Community.",
+    descriptionKey: "trip.share.visibilityPublicDesc",
   },
   {
     value: "PRIVATE",
-    title: "Private",
+    titleKey: "trip.share.visibilityPrivateTitle",
     icon: Lock,
-    description: "Only visible to you in Community and owner contexts.",
+    descriptionKey: "trip.share.visibilityPrivateDesc",
   },
 ];
 
@@ -267,7 +272,11 @@ interface TripSharingWorkspaceProps {
 export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProps = {}) {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
+  const tRef = React.useRef(t);
+  React.useEffect(() => {
+    tRef.current = t;
+  }, [t]);
   const [trips, setTrips] = React.useState<TripResponse[]>([]);
   const [trip, setTrip] = React.useState<TripResponse | null>(null);
   const [itinerary, setItinerary] = React.useState<ItineraryResponse | null>(null);
@@ -302,7 +311,10 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
 
   const places = useResolvedTripPlaces(trip, itinerary);
   const itemPhotoUrls = useItineraryItemPhotoCache(trip, itinerary);
-  const visibilityLabel = visibilityOptions.find((option) => option.value === visibility)?.title ?? "Public";
+  const visibilityLabel = t(
+    visibilityOptions.find((option) => option.value === visibility)?.titleKey ??
+      "trip.share.visibilityPublicTitle",
+  );
 
   React.useEffect(() => {
     if (!feedbackMessage) return;
@@ -320,14 +332,16 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
       if (typeof window !== "undefined") {
         const defaultPrompt =
           prompt?.trim() ||
-          (locale === "vi"
-            ? `Hãy lên lịch trình chi tiết cho chuyến đi ${newTrip.destinationName} từ ngày ${newTrip.startDate} đến ${newTrip.endDate}.`
-            : `Please plan a detailed itinerary for a trip to ${newTrip.destinationName} from ${newTrip.startDate} to ${newTrip.endDate}.`);
+          t("trip.share.defaultAiPrompt", {
+            destination: newTrip.destinationName,
+            startDate: newTrip.startDate,
+            endDate: newTrip.endDate,
+          });
         sessionStorage.setItem("tripsense:initial-ai-prompt", defaultPrompt);
       }
       router.push(`/ai-planner?tripId=${newTrip.id}`);
     },
-    [locale, router],
+    [router, t],
   );
 
   const loadTripDetails = React.useCallback(async (tripId: string) => {
@@ -382,7 +396,7 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
       setTrip(data.trip);
       setItinerary(data.itinerary);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load trip data");
+      setError(err instanceof Error ? err.message : tRef.current("trip.share.loadTripDataError"));
     } finally {
       setLoading(false);
     }
@@ -401,7 +415,7 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
         }
       } catch (err) {
         if (!ignore) {
-          setError(err instanceof Error ? err.message : "Could not load trip data");
+          setError(err instanceof Error ? err.message : tRef.current("trip.share.loadTripDataError"));
         }
       } finally {
         if (!ignore) {
@@ -480,7 +494,7 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
       setTrip(data.trip);
       setItinerary(data.itinerary);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load selected trip");
+      setError(err instanceof Error ? err.message : t("trip.share.loadSelectedTripError"));
     } finally {
       setSwitchingTripId(null);
     }
@@ -502,7 +516,7 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
       });
       const freshItinerary = await getItinerary(trip.id);
       setItinerary(freshItinerary);
-      setFeedbackMessage(`Added to Day ${addItemDay.dayNumber}.`);
+      setFeedbackMessage(t("trip.share.addedToDayFeedback", { day: addItemDay.dayNumber }));
       setAddItemDay(null);
       setItemDraft(newItemDraft());
     } catch (err) {
@@ -510,7 +524,7 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
         await refreshCollaborativeItinerary();
         setItemError(t("trip.collaborationConflict"));
       } else {
-        setItemError(err instanceof Error ? err.message : "Could not add place to this day");
+        setItemError(err instanceof Error ? err.message : t("trip.share.addPlaceError"));
       }
     } finally {
       setSubmittingItem(false);
@@ -532,7 +546,7 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
       });
       const freshItinerary = await getItinerary(trip.id);
       setItinerary(freshItinerary);
-      setFeedbackMessage(`Added to Day ${addItemDay.dayNumber}.`);
+      setFeedbackMessage(t("trip.share.addedToDayFeedback", { day: addItemDay.dayNumber }));
       setAddItemDay(null);
       setItemDraft(newItemDraft());
     } catch (err) {
@@ -540,7 +554,7 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
         await refreshCollaborativeItinerary();
         setItemError(t("trip.collaborationConflict"));
       } else {
-        setItemError(err instanceof Error ? err.message : "Could not add place to this day");
+        setItemError(err instanceof Error ? err.message : t("trip.share.addPlaceError"));
       }
     } finally {
       setSubmittingItem(false);
@@ -603,11 +617,11 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
             return;
           }
         } catch (retryErr) {
-          setError(retryErr instanceof Error ? retryErr.message : "Could not reorder itinerary items");
+          setError(retryErr instanceof Error ? retryErr.message : t("trip.share.reorderError"));
           return;
         }
       }
-      setError(err instanceof Error ? err.message : "Could not reorder itinerary items");
+      setError(err instanceof Error ? err.message : t("trip.share.reorderError"));
     } finally {
       setSubmittingReorder(false);
     }
@@ -632,11 +646,11 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
       await deleteItineraryItem(trip.id, item.id, itinerary?.revision, item.version);
       const details = await loadTripDetails(trip.id);
       setItinerary(details.itinerary);
-      setFeedbackMessage("Đã xóa địa điểm khỏi lịch trình.");
+      setFeedbackMessage(t("trip.share.deletedItemFeedback"));
     } catch (err) {
       const details = await loadTripDetails(trip.id);
       setItinerary(details.itinerary);
-      setError(err instanceof Error ? err.message : "Could not delete itinerary item");
+      setError(err instanceof Error ? err.message : t("trip.share.deleteItemError"));
     }
   }
 
@@ -717,20 +731,20 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
         crypto.randomUUID()
       );
       setPublishedPostId(created.id);
-      setFeedbackMessage("Your post has been published.");
+      setFeedbackMessage(t("trip.share.postPublishedFeedback"));
       setShareOpen(false);
     } catch (err) {
       try {
         const existingShare = await refreshPublishedShare(trip.id);
         if (existingShare) {
-          setFeedbackMessage("This trip has already been published.");
+          setFeedbackMessage(t("trip.share.alreadyPublishedFeedback"));
           setShareOpen(false);
           return;
         }
       } catch {
         // Keep the original share error visible if duplicate recovery cannot load.
       }
-      setShareError(err instanceof Error ? err.message : "Could not share this trip");
+      setShareError(err instanceof Error ? err.message : t("trip.share.shareTripError"));
     } finally {
       setSubmittingShare(false);
     }
@@ -746,10 +760,10 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
     setVisibilityError(null);
     try {
       await socialPostRepository.updatePostVisibility(publishedPostId, visibility);
-      setFeedbackMessage(`Post visibility updated to ${visibilityLabel}.`);
+      setFeedbackMessage(t("trip.share.visibilityUpdatedFeedback", { visibility: visibilityLabel }));
       setVisibilityOpen(false);
     } catch (err) {
-      setVisibilityError(err instanceof Error ? err.message : "Could not update post visibility");
+      setVisibilityError(err instanceof Error ? err.message : t("trip.share.updateVisibilityError"));
     } finally {
       setSavingVisibility(false);
     }
@@ -766,16 +780,16 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
     try {
       await socialPostRepository.deletePost(publishedPostId);
       setPublishedPostId(null);
-      setFeedbackMessage("Shared trip post removed from Community.");
+      setFeedbackMessage(t("trip.sharedPostRemoved"));
       setRemoveOpen(false);
     } catch (err) {
-      setRemoveError(err instanceof Error ? err.message : "Could not remove shared post");
+      setRemoveError(err instanceof Error ? err.message : t("common.unexpectedError"));
     } finally {
       setRemovingShare(false);
     }
   }
 
-  if (loading) return <LoadingState className="min-h-screen" text="Loading your trip workspace..." />;
+  if (loading) return <LoadingState className="min-h-screen" text={t("trip.loadingWorkspace")} />;
   if (error) return <ErrorState className="min-h-screen" message={error} onRetry={loadWorkspace} />;
 
   if (!trip) {
@@ -786,7 +800,7 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
           <EmptyState
             icon={Compass}
             title={t("trip.noTrips")}
-            description="Create a trip first, then come back to share it."
+            description={t("trip.createEmptyShareDesc")}
             action={
               <Button onClick={() => setCreateTripOpen(true)} className="rounded-full">
                 {t("trip.createTrip")}
@@ -833,12 +847,18 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
             onAddTrip={() => setCreateTripOpen(true)}
           />
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-2 shadow-xs">
-            {["Itinerary List", "Expenses & Splits", "Notes & Bookings"].map((tab, index) => (
+            {[
+              t("trip.tabItineraryList"),
+              t("trip.tabExpensesSplits"),
+              t("trip.tabNotesBookings"),
+            ].map((tab, index) => (
               <Button key={tab} size="sm" variant={index === 0 ? "default" : "ghost"} className="rounded-full text-xs font-semibold">
                 {tab}
               </Button>
             ))}
-            <Badge variant="secondary" className="ml-auto rounded-full">{itineraryItemCount(itinerary)} selected</Badge>
+            <Badge variant="secondary" className="ml-auto rounded-full">
+              {itineraryItemCount(itinerary)} {t("common.selected")}
+            </Badge>
           </div>
           {canManageOwnedTrip && (
             <TripPlacePool
@@ -973,6 +993,7 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
 }
 
 function WorkspaceNotification({ message, onDismiss }: { message: string; onDismiss: () => void }) {
+  const { t } = useTranslation();
   return (
     <div
       role="status"
@@ -983,10 +1004,10 @@ function WorkspaceNotification({ message, onDismiss }: { message: string; onDism
         <Check className="h-5 w-5" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold">Post published</p>
+        <p className="text-sm font-bold">{t("trip.postPublished")}</p>
         <p className="mt-1 text-sm text-muted-foreground">{message}</p>
       </div>
-      <Button variant="ghost" size="xs" className="w-8 px-0 rounded-full" onClick={onDismiss} aria-label="Dismiss notification">
+      <Button variant="ghost" size="xs" className="w-8 px-0 rounded-full" onClick={onDismiss} aria-label={t("common.dismissNotification")}>
         <X />
       </Button>
     </div>
@@ -1054,7 +1075,7 @@ function TripHero({
       </div>
       <div className="relative mx-auto flex min-h-[22rem] max-w-7xl flex-col justify-end px-4 py-8 text-primary-foreground">
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <Badge className="rounded-full bg-background text-foreground hover:bg-background">TF-56: Share a trip as a social post</Badge>
+          <Badge className="rounded-full bg-background text-foreground hover:bg-background">{t("trip.share.workspaceBadge")}</Badge>
           <Badge className="rounded-full bg-background/90 text-foreground hover:bg-background">
             <ShieldCheck className="mr-1 h-3 w-3" />
             {accessLabel}
@@ -1077,9 +1098,9 @@ function TripHero({
             <h1 className="text-4xl font-bold tracking-normal sm:text-5xl">{displayTripTitle(trip)}</h1>
             <div className="mt-4 flex flex-wrap items-center gap-3 text-sm font-semibold">
               <span className="flex items-center gap-1.5"><CalendarDays className="h-4 w-4" /> {formatShortRange(trip.startDate, trip.endDate)}</span>
-              <span>{countTripDays(trip)} days</span>
-              <span>{itineraryItemCount(itinerary)} curated stops</span>
-              <span className="flex items-center gap-1.5"><Users className="h-4 w-4" /> {trip.travelerCount || 1} travelers</span>
+              <span>{t("trip.daysCount", { count: countTripDays(trip) })}</span>
+              <span>{t("trip.curatedStopsCount", { count: itineraryItemCount(itinerary) })}</span>
+              <span className="flex items-center gap-1.5"><Users className="h-4 w-4" /> {t("trip.travelerCountPill", { count: trip.travelerCount || 1 })}</span>
             </div>
           </div>
           <div className="flex flex-wrap gap-2 rounded-2xl border border-primary-foreground/20 bg-background/20 p-3 shadow-md backdrop-blur-md">
@@ -1089,13 +1110,13 @@ function TripHero({
             </Button>}
             <Button type="button" variant="secondary" className="rounded-full font-bold" onClick={onAddPlace} disabled={!canEdit || !itinerary?.days.length}>
               <Plus className="h-4 w-4" />
-              Add Place
+              {t("trip.addPlace")}
             </Button>
             <Button variant="secondary" className="rounded-full font-bold" onClick={onInvite}>
               <Users className="h-4 w-4" />
               {t("trip.members")}
             </Button>
-            <Button variant="secondary" size="icon" className="rounded-full" aria-label="Copy trip link">
+            <Button variant="secondary" size="icon" className="rounded-full" aria-label={t("trip.copyTripLink")}>
               <Link2 className="h-4 w-4" />
             </Button>
           </div>
@@ -1131,7 +1152,7 @@ function TripSwitcher({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-bold uppercase tracking-normal text-muted-foreground">{t("trip.chooseTrip")}</h2>
-          <p className="text-sm text-muted-foreground">Loaded from My Trips API</p>
+          <p className="text-sm text-muted-foreground">{t("trip.share.loadedFromTrips")}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -1145,7 +1166,7 @@ function TripSwitcher({
             <span>{t("trip.addTrip")}</span>
           </Button>
           <Badge variant="secondary" className="rounded-full">
-            {trips.length} {trips.length === 1 ? "trip" : "trips"}
+            {trips.length}
           </Badge>
         </div>
       </div>
@@ -1171,9 +1192,9 @@ function TripSwitcher({
               <div className="min-w-0 p-3">
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <Badge variant={selected ? "default" : "secondary"} className="rounded-full text-micro">
-                    {selected ? "Selected" : "My Trip"}
+                    {selected ? t("common.selected") : t("trip.share.myTripBadge")}
                   </Badge>
-                  {switching && <span className="text-xs font-semibold text-muted-foreground">Loading...</span>}
+                  {switching && <span className="text-xs font-semibold text-muted-foreground">{t("common.loading")}</span>}
                 </div>
                 <p className="truncate text-sm font-bold text-foreground">{displayTripTitle(item)}</p>
                 <p className="mt-1 truncate text-xs font-semibold text-muted-foreground">
@@ -1209,6 +1230,7 @@ function ItineraryList({
   onEditItem?: (item: ItineraryItemResponse) => void;
   canEdit: boolean;
 }) {
+  const { t } = useTranslation();
   const [draggingItemId, setDraggingItemId] = React.useState<string | null>(null);
   const [dropTarget, setDropTarget] = React.useState<{ itemId: string; position: "before" | "after" } | null>(null);
 
@@ -1251,7 +1273,7 @@ function ItineraryList({
   }
 
   if (!itinerary || itinerary.days.length === 0) {
-    return <EmptyState icon={Route} title="No itinerary yet" description="Add places in My Trips to build a shareable itinerary." />;
+    return <EmptyState icon={Route} title={t("trip.share.noItineraryTitle")} description={t("trip.share.noItineraryDesc")} />;
   }
 
   return (
@@ -1265,15 +1287,15 @@ function ItineraryList({
                 D{day.dayNumber}
               </span>
               <div>
-                <h2 className="text-xl font-bold tracking-normal text-foreground">Day {day.dayNumber}</h2>
+                <h2 className="text-xl font-bold tracking-normal text-foreground">{t("trip.day", { number: day.dayNumber })}</h2>
                 <p className="text-sm text-muted-foreground">{day.date}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="rounded-full text-primary">{day.items.length} stops</Badge>
+              <Badge variant="secondary" className="rounded-full text-primary">{t("trip.share.stopsCount", { count: day.items.length })}</Badge>
               <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => onAddItem(day)} disabled={!canEdit}>
                 <Plus className="h-4 w-4" />
-                Add
+                {t("common.add")}
               </Button>
             </div>
           </div>
@@ -1353,6 +1375,7 @@ function ItineraryCard({
   onDelete,
   onEdit,
 }: ItineraryCardProps) {
+  const { t } = useTranslation();
   return (
     <article
       draggable={draggable}
@@ -1398,7 +1421,7 @@ function ItineraryCard({
                   onEdit(item);
                 }
               }}
-              title={onEdit ? "Bấm để sửa giờ" : undefined}
+              title={onEdit ? t("trip.share.editTimeTooltip") : undefined}
             >
               {formatDisplayTimeRange(item.startTime, item.endTime) || item.type}
             </Badge>
@@ -1414,8 +1437,8 @@ function ItineraryCard({
                     e.stopPropagation();
                     onEdit(item);
                   }}
-                  title="Chỉnh sửa thời gian / địa điểm"
-                  aria-label="Chỉnh sửa địa điểm"
+                  title={t("trip.share.editStopTooltip")}
+                  aria-label={t("trip.share.editStopAria")}
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
@@ -1430,8 +1453,8 @@ function ItineraryCard({
                     e.stopPropagation();
                     onDelete(item);
                   }}
-                  title="Xóa khỏi lịch trình"
-                  aria-label="Xóa địa điểm này"
+                  title={t("trip.share.deleteStopTooltip")}
+                  aria-label={t("trip.share.deleteStopAria")}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
@@ -1440,11 +1463,15 @@ function ItineraryCard({
           </div>
           <h3 className="mt-2 text-lg font-bold tracking-normal text-foreground">{item.title}</h3>
           <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-            {item.placeNameSnapshot || item.placeAddressSnapshot || item.notes || "No additional notes."}
+            {item.placeNameSnapshot || item.placeAddressSnapshot || item.notes || t("trip.share.noAdditionalNotes")}
           </p>
           <div className="mt-3 flex items-center justify-between gap-3 text-xs font-bold">
             <span className="text-muted-foreground">{item.type}</span>
-            <span>{item.durationMinutes ? `${item.durationMinutes} min` : "No duration"}</span>
+            <span>
+              {item.durationMinutes
+                ? t("trip.share.durationMinutes", { count: item.durationMinutes })
+                : t("trip.share.noDuration")}
+            </span>
           </div>
         </div>
       </div>
@@ -1453,6 +1480,7 @@ function ItineraryCard({
 }
 
 function RouteMapCard({ places, budget, currency }: { places: Place[]; budget: number | null; currency: string | null }) {
+  const { t, locale } = useTranslation();
   const [selectedPlaceId, setSelectedPlaceId] = React.useState<string | null>(null);
   const center = firstMapCenter(places);
 
@@ -1461,9 +1489,8 @@ function RouteMapCard({ places, budget, currency }: { places: Place[]; budget: n
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-lg font-bold tracking-normal">
           <Compass className="h-5 w-5 text-primary" />
-          Interactive Route Map
+          {t("trip.share.routeMapTitle")}
         </h2>
-        <Badge variant="secondary" className="rounded-full">From API</Badge>
       </div>
       <div className="mt-4 overflow-hidden rounded-2xl">
         {places.length > 0 && center ? (
@@ -1471,14 +1498,14 @@ function RouteMapCard({ places, budget, currency }: { places: Place[]; budget: n
         ) : (
           <div className="flex h-80 flex-col items-center justify-center rounded-2xl bg-muted p-6 text-center">
             <MapPin className="h-8 w-8 text-muted-foreground" />
-            <p className="mt-3 text-sm font-semibold text-foreground">No mapped itinerary stops</p>
-            <p className="mt-1 text-sm text-muted-foreground">Add itinerary items with saved coordinates to show them on MapVina.</p>
+            <p className="mt-3 text-sm font-semibold text-foreground">{t("trip.share.noMappedTitle")}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t("trip.share.noMappedDesc")}</p>
           </div>
         )}
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <Metric label="Budget" value={budget ? `${budget.toLocaleString()} ${currency || ""}` : "Not set"} />
-        <Metric label="Mapped Stops" value={String(places.length)} />
+        <Metric label={t("trip.budget")} value={budget ? `${budget.toLocaleString(locale === "vi" ? "vi-VN" : "en-US")} ${currency || ""}` : t("trip.share.notSet")} />
+        <Metric label={t("trip.share.mappedStops")} value={String(places.length)} />
       </div>
     </section>
   );
@@ -1510,16 +1537,17 @@ function CommunityPreviewCard({
   onOpenVisibility: () => void;
   onRemove: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-lg font-bold tracking-normal">
           <MessageSquare className="h-5 w-5 text-primary" />
-          Community Share Preview
+          {t("trip.share.communityPreviewTitle")}
         </h2>
-        <Badge className="rounded-full">{publishedPostId ? "Published" : "Ready"}</Badge>
+        <Badge className="rounded-full">{publishedPostId ? t("trip.share.published") : t("trip.share.ready")}</Badge>
       </div>
-      <p className="mt-2 text-sm text-muted-foreground">This preview uses your selected trip and itinerary from My Trips.</p>
+      <p className="mt-2 text-sm text-muted-foreground">{t("trip.share.communityPreviewDesc")}</p>
       <div className="mt-4 rounded-2xl bg-muted p-3">
         <div className="flex gap-3">
           <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-card">
@@ -1527,19 +1555,19 @@ function CommunityPreviewCard({
           </div>
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-sm font-bold">{displayTripTitle(trip)}</h3>
-            <p className="line-clamp-2 text-xs text-muted-foreground">{caption || `${itineraryItemCount(itinerary)} stops in ${titleCaseDestination(trip.destinationName)}`}</p>
+            <p className="line-clamp-2 text-xs text-muted-foreground">{caption || `${t("trip.share.stopsCount", { count: itineraryItemCount(itinerary) })} · ${titleCaseDestination(trip.destinationName)}`}</p>
           </div>
-          <Button onClick={onPublish} size="sm" className="rounded-full">{publishedPostId ? "Manage" : "Publish"}</Button>
+          <Button onClick={onPublish} size="sm" className="rounded-full">{publishedPostId ? t("trip.share.manage") : t("trip.share.publish")}</Button>
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="outline" size="sm" className="rounded-full" onClick={onOpenVisibility}>
           <Eye className="h-4 w-4" />
-          Visibility
+          {t("trip.share.visibilityButton")}
         </Button>
         <Button variant="outline" size="sm" className="rounded-full text-destructive hover:text-destructive" onClick={onRemove}>
           <Trash2 className="h-4 w-4" />
-          Remove
+          {t("common.remove")}
         </Button>
       </div>
     </section>
@@ -1575,6 +1603,7 @@ function ShareTripDialog({
   error: string | null;
   onPublish: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto rounded-3xl p-0">
@@ -1583,9 +1612,9 @@ function ShareTripDialog({
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
               <Share2 className="h-5 w-5" />
             </span>
-            Share Trip to Community Feed
+            {t("trip.share.dialogTitle")}
           </DialogTitle>
-          <DialogDescription className="sr-only">Create a shared trip post with caption and visibility.</DialogDescription>
+          <DialogDescription className="sr-only">{t("trip.share.dialogTitle")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-7 px-7 py-6">
@@ -1594,19 +1623,19 @@ function ShareTripDialog({
             <div className="flex items-center gap-3">
               <Avatar className="h-14 w-14"><AvatarFallback className="bg-primary text-primary-foreground">{initials(userName)}</AvatarFallback></Avatar>
               <div>
-                <h3 className="font-bold">{userName || "Current user"} <span className="font-medium text-muted-foreground">{userEmail || ""}</span></h3>
-                <p className="text-sm font-semibold text-muted-foreground">Posting as author</p>
+                <h3 className="font-bold">{userName || t("common.guestUser")} <span className="font-medium text-muted-foreground">{userEmail || ""}</span></h3>
+                <p className="text-sm font-semibold text-muted-foreground">{t("trip.share.postingAsAuthor")}</p>
               </div>
             </div>
             <Badge variant="secondary" className="rounded-full px-3 py-1">
               <ShieldCheck className="mr-1 h-4 w-4 text-primary" />
-              Trip Owner
+              {t("trip.share.tripOwner")}
             </Badge>
           </div>
 
           <section>
             <div className="mb-2 flex items-center justify-between text-sm font-bold uppercase tracking-normal">
-              <span>Caption & insights <span className="font-medium text-muted-foreground">(optional)</span></span>
+              <span>{t("trip.share.captionLabel")} <span className="font-medium text-muted-foreground">{t("trip.share.optional")}</span></span>
               <span className={cn(caption.length > 300 ? "text-destructive" : "text-primary")}>{caption.length} / 300</span>
             </div>
             <div className="rounded-2xl bg-muted p-4">
@@ -1615,7 +1644,7 @@ function ShareTripDialog({
                 maxLength={300}
                 onChange={(event) => onCaptionChange(event.target.value)}
                 className="min-h-28 resize-none border-0 bg-transparent text-base shadow-none focus-visible:ring-0"
-                placeholder="Write a short caption for your shared trip..."
+                placeholder={t("trip.share.captionPlaceholder")}
               />
             </div>
           </section>
@@ -1626,18 +1655,18 @@ function ShareTripDialog({
           <section className="rounded-2xl bg-primary/10 p-4">
             <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-normal text-primary">
               <Info className="h-5 w-5" />
-              Data source
+              {t("trip.share.dataSourceTitle")}
             </h3>
-            <p className="mt-2 text-sm text-foreground">Trip title, dates, budget, stops, and map markers come from your TripSense APIs.</p>
+            <p className="mt-2 text-sm text-foreground">{t("trip.share.dataSourceDesc")}</p>
           </section>
         </div>
 
         <footer className="flex flex-col gap-3 border-t border-border bg-muted/60 px-7 py-5 sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-sm font-bold text-muted-foreground">Draft saved locally until you publish</span>
+          <span className="text-sm font-bold text-muted-foreground">{t("trip.share.draftSavedLocally")}</span>
           <div className="flex justify-end gap-3">
-            <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
             <Button onClick={onPublish} disabled={submitting} className="rounded-xl px-6 font-bold">
-              {submitting ? "Sharing..." : "Share Post"}
+              {submitting ? t("trip.share.sharing") : t("trip.share.sharePostButton")}
               <Send className="h-4 w-4" />
             </Button>
           </div>
@@ -1648,13 +1677,14 @@ function ShareTripDialog({
 }
 
 function TripArtifact({ trip, itinerary }: { trip: TripResponse; itinerary: ItineraryResponse | null }) {
+  const { t } = useTranslation();
   return (
     <section>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="text-sm font-bold uppercase tracking-normal">Attached Trip Artifact</h3>
+        <h3 className="text-sm font-bold uppercase tracking-normal">{t("trip.share.attachedArtifact")}</h3>
         <Badge variant="secondary" className="rounded-full">
           <Lock className="mr-1 h-3.5 w-3.5" />
-          Read-only snapshot
+          {t("trip.share.readOnlySnapshot")}
         </Badge>
       </div>
       <div className="grid gap-4 rounded-2xl bg-muted p-4 sm:grid-cols-[13rem_minmax(0,1fr)]">
@@ -1663,15 +1693,14 @@ function TripArtifact({ trip, itinerary }: { trip: TripResponse; itinerary: Itin
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap gap-2">
-            <Badge>Itinerary Snapshot</Badge>
-            <Badge variant="secondary"><Eye className="mr-1 h-3.5 w-3.5" /> API data</Badge>
+            <Badge>{t("trip.share.itinerarySnapshot")}</Badge>
           </div>
           <h3 className="mt-3 text-3xl font-bold tracking-normal">{displayTripTitle(trip)}</h3>
           <p className="mt-2 flex items-center gap-2 text-muted-foreground"><MapPin className="h-4 w-4 text-primary" /> {titleCaseDestination(trip.destinationName)}</p>
           <div className="mt-3 flex flex-wrap gap-4 text-sm font-bold">
             <span>{formatShortRange(trip.startDate, trip.endDate)}</span>
-            <span className="text-primary">{countTripDays(trip)} days</span>
-            <span>{itineraryItemCount(itinerary)} places</span>
+            <span className="text-primary">{t("trip.daysCount", { count: countTripDays(trip) })}</span>
+            <span>{t("chat.placeCards.countLabel", { count: itineraryItemCount(itinerary) })}</span>
           </div>
         </div>
       </div>
@@ -1680,10 +1709,11 @@ function TripArtifact({ trip, itinerary }: { trip: TripResponse; itinerary: Itin
 }
 
 function VisibilityPicker({ visibility, onVisibilityChange }: { visibility: ShareWorkspaceVisibility; onVisibilityChange: (visibility: ShareWorkspaceVisibility) => void }) {
+  const { t } = useTranslation();
   return (
     <section>
-      <h3 className="text-sm font-bold uppercase tracking-normal">Who can see this post?</h3>
-      <p className="text-sm text-muted-foreground">Control who can discover this shared copy in the community feed.</p>
+      <h3 className="text-sm font-bold uppercase tracking-normal">{t("trip.share.whoCanSeeTitle")}</h3>
+      <p className="text-sm text-muted-foreground">{t("trip.share.whoCanSeeDesc")}</p>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {visibilityOptions.map((option) => {
           const Icon = option.icon;
@@ -1703,8 +1733,8 @@ function VisibilityPicker({ visibility, onVisibilityChange }: { visibility: Shar
                   {selected && <Check className="h-4 w-4" />}
                 </span>
               </div>
-              <h4 className="mt-5 text-lg font-bold">{option.title}</h4>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{option.description}</p>
+              <h4 className="mt-5 text-lg font-bold">{t(option.titleKey)}</h4>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t(option.descriptionKey)}</p>
             </button>
           );
         })}
@@ -1732,30 +1762,31 @@ function VisibilityDialog({
   error: string | null;
   onSave: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl rounded-3xl p-0">
         <DialogHeader className="border-b border-border px-7 py-6">
-          <DialogTitle className="text-2xl font-bold tracking-normal">Manage Post Visibility</DialogTitle>
-          <DialogDescription>Choose who can see this shared trip in their feed and search results.</DialogDescription>
+          <DialogTitle className="text-2xl font-bold tracking-normal">{t("trip.share.manageVisibilityTitle")}</DialogTitle>
+          <DialogDescription>{t("trip.share.manageVisibilityDesc")}</DialogDescription>
         </DialogHeader>
         <div className="px-7 py-6">
           {error && <ErrorState message={error} />}
           <VisibilityPicker visibility={visibility} onVisibilityChange={onVisibilityChange} />
           {!publishedPostId && (
             <div className="mt-5 rounded-2xl border border-border bg-muted p-4 text-sm font-semibold text-muted-foreground">
-              Publish this trip before saving visibility changes to Community.
+              {t("trip.share.publishFirstVisibility")}
             </div>
           )}
           <div className="mt-5 rounded-2xl border border-primary/20 bg-primary/10 p-4 text-sm">
-            <p className="font-bold text-primary">Data integrity guarantee</p>
-            <p className="mt-1 text-muted-foreground">Changing post visibility only affects the social feed post, not your private trip data.</p>
+            <p className="font-bold text-primary">{t("trip.share.dataGuaranteeTitle")}</p>
+            <p className="mt-1 text-muted-foreground">{t("trip.share.dataGuaranteeDesc")}</p>
           </div>
         </div>
         <footer className="flex justify-end gap-3 border-t border-border px-7 py-5">
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
           <Button onClick={onSave} disabled={saving || !publishedPostId} className="rounded-xl">
-            {saving ? "Saving..." : "Save Changes"}
+            {saving ? t("aiPlanner.saving") : t("common.saveChanges")}
           </Button>
         </footer>
       </DialogContent>
@@ -1780,6 +1811,7 @@ function RemoveShareDialog({
   error: string | null;
   onRemove: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md rounded-3xl">
@@ -1787,28 +1819,27 @@ function RemoveShareDialog({
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
             <Trash2 className="h-7 w-7" />
           </span>
-          <Badge variant="destructive" className="mt-2">TF-61 Unpublish feed post</Badge>
-          <DialogTitle className="text-2xl font-bold tracking-normal">Remove this shared trip post?</DialogTitle>
-          <DialogDescription>This removes the Community post for {tripTitle}. It does not delete the original trip.</DialogDescription>
+          <DialogTitle className="text-2xl font-bold tracking-normal">{t("trip.share.removePostTitle")}</DialogTitle>
+          <DialogDescription>{t("trip.share.removePostDesc", { tripTitle })}</DialogDescription>
         </DialogHeader>
         <div className="rounded-2xl bg-primary/10 p-4 text-sm">
-          <p className="font-bold text-primary">Your original itinerary is protected</p>
-          <p className="mt-1 text-muted-foreground">Only the shared social post, comments, and reactions are removed.</p>
+          <p className="font-bold text-primary">{t("trip.share.protectedTitle")}</p>
+          <p className="mt-1 text-muted-foreground">{t("trip.share.protectedDesc")}</p>
         </div>
         {error && <ErrorState message={error} />}
         {!publishedPostId && (
           <div className="rounded-2xl border border-border bg-muted p-4 text-sm font-semibold text-muted-foreground">
-            Publish this trip before removing a Community post.
+            {t("trip.share.publishFirstRemove")}
           </div>
         )}
         <div className="space-y-2 text-sm text-muted-foreground">
-          <p className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> My Trips data remains unchanged.</p>
-          <p className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> Private notes and bookings stay in your trip workspace.</p>
+          <p className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> {t("trip.share.protectedBullet1")}</p>
+          <p className="flex items-center gap-2"><Check className="h-4 w-4 text-primary" /> {t("trip.share.protectedBullet2")}</p>
         </div>
         <div className="flex justify-end gap-3">
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
           <Button variant="destructive" onClick={onRemove} disabled={removing || !publishedPostId} className="rounded-xl">
-            {removing ? "Removing..." : "Remove Post"}
+            {removing ? t("trip.share.removingPost") : t("trip.share.removePostButton")}
           </Button>
         </div>
       </DialogContent>

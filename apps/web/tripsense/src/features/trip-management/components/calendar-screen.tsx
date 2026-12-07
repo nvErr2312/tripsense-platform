@@ -1,8 +1,11 @@
+"use client";
+
 import * as React from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { ErrorState, LoadingState } from "@/components/shared";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/i18n";
 import { TripTabs } from "./trip-tabs";
 import type { TripResponse } from "../types";
 
@@ -17,33 +20,47 @@ export function CalendarScreen({
   error: string | null;
   onRetry: () => void;
 }) {
+  const { t, locale } = useTranslation();
+  const intlLocale = locale === "vi" ? "vi-VN" : "en-US";
   const days = weekDays();
   const hours = [
-    "5am",
-    "6am",
-    "7am",
-    "8am",
-    "9am",
-    "10am",
-    "11am",
-    "12pm",
-    "1pm",
-    "2pm",
-    "3pm",
-    "4pm",
+    "05:00",
+    "06:00",
+    "07:00",
+    "08:00",
+    "09:00",
+    "10:00",
+    "11:00",
+    "12:00",
+    "13:00",
+    "14:00",
+    "15:00",
+    "16:00",
   ];
 
   return (
     <section className="min-h-screen px-6 py-10 sm:px-8 lg:px-12 xl:px-16">
-      <h1 className="text-3xl font-bold tracking-normal">Your calendar</h1>
+      <h1 className="text-3xl font-bold tracking-normal">{t("trip.calendarTitle")}</h1>
       <TripTabs active="calendar" />
       <div className="mt-10 flex items-center justify-between">
         <div className="flex items-center gap-5 text-base font-bold tracking-normal">
-          <Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label="Previous week">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="rounded-full"
+            aria-label={t("trip.calendarPrevWeek")}
+          >
             <ChevronLeft />
           </Button>
-          <span>{formatWeekLabel(days[0], days[6])}</span>
-          <Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label="Next week">
+          <span>{formatWeekLabel(days[0], days[6], intlLocale)}</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="rounded-full"
+            aria-label={t("trip.calendarNextWeek")}
+          >
             <ChevronRight />
           </Button>
         </div>
@@ -52,14 +69,14 @@ export function CalendarScreen({
           variant="ghost"
           className="gap-2 px-3 text-base font-medium"
         >
-          Week <ChevronDown />
+          {t("trip.calendarWeek")} <ChevronDown />
         </Button>
       </div>
       {error && (
         <ErrorState className="mt-8" message={error} onRetry={onRetry} />
       )}
       {loading ? (
-        <LoadingState className="mt-12" text="Loading calendar..." />
+        <LoadingState className="mt-12" text={t("trip.calendarLoading")} />
       ) : null}
       <div className="mt-10 overflow-x-auto">
         <div className="min-w-[980px]">
@@ -70,13 +87,13 @@ export function CalendarScreen({
                 key={day.toISOString()}
                 className="pb-4 text-center text-base font-medium text-muted-foreground"
               >
-                {formatDayHeading(day)}
+                {formatDayHeading(day, intlLocale)}
               </div>
             ))}
           </div>
           <div className="grid grid-cols-[92px_repeat(7,minmax(120px,1fr))]">
-            <div className="border-r border-border py-4 text-right text-sm text-muted-foreground">
-              all-day
+            <div className="border-r border-border py-4 text-right text-sm text-muted-foreground pr-2">
+              {t("trip.allDay")}
             </div>
             {days.map((day) => (
               <CalendarCell
@@ -144,13 +161,13 @@ function weekDays(): Date[] {
   });
 }
 
-function formatWeekLabel(start: Date, end: Date): string {
-  const month = new Intl.DateTimeFormat("en", { month: "short" }).format(start);
+function formatWeekLabel(start: Date, end: Date, intlLocale: string): string {
+  const month = new Intl.DateTimeFormat(intlLocale, { month: "short" }).format(start);
   return `${month} ${start.getDate()} - ${end.getDate()}, ${end.getFullYear()}`;
 }
 
-function formatDayHeading(day: Date): string {
-  return new Intl.DateTimeFormat("en", {
+function formatDayHeading(day: Date, intlLocale: string): string {
+  return new Intl.DateTimeFormat(intlLocale, {
     weekday: "short",
     month: "numeric",
     day: "numeric",

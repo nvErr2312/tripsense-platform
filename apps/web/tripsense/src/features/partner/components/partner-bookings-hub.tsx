@@ -123,7 +123,8 @@ export function PartnerBookingsHub({
   initialBusinessId,
   onRefreshBusinesses,
 }: PartnerBookingsHubProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
 
   const [bookings, setBookings] = React.useState<UnifiedPartnerBooking[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -179,16 +180,18 @@ export function PartnerBookingsHub({
             );
 
             let normStatus: NormalizedBookingStatus = isExpired ? "EXPIRED" : "PENDING";
-            let statusLabel = isExpired ? "Hết hạn" : "Chờ xác nhận";
+            let statusLabel = isExpired
+              ? t("partner.bookings.statusExpired")
+              : t("partner.bookings.statusPendingConfirm");
             if (item.state === "CONFIRMED") {
               normStatus = "CONFIRMED";
-              statusLabel = "Đã xác nhận giữ bàn";
+              statusLabel = t("partner.bookings.statusTableConfirmed");
             } else if (item.state === "REJECTED") {
               normStatus = "REJECTED";
-              statusLabel = "Đã từ chối";
+              statusLabel = t("partner.bookings.statusRejected");
             } else if (item.state === "CANCELLED") {
               normStatus = "CANCELLED";
-              statusLabel = "Đã hủy";
+              statusLabel = t("partner.bookings.statusCancelled");
             }
 
             unifiedList.push({
@@ -197,13 +200,15 @@ export function PartnerBookingsHub({
               businessId: biz.id,
               businessName: biz.displayName,
               bookingCode: `#TS-RES-${item.id.slice(0, 8).toUpperCase()}`,
-              customerName: guestName || "Khách đặt bàn",
+              customerName: guestName || t("partner.bookings.guestTableFallback"),
               customerPhone: guestPhone,
               customerEmail: item.customerEmail,
               customerId: item.customerId,
               startDateTime: item.startAt,
               createdAt: item.createdAt || item.startAt,
-              serviceTitle: `Bàn ${item.adults + item.children} khách`,
+              serviceTitle: t("partner.bookings.tableServiceTitle", {
+                guests: item.adults + item.children,
+              }),
               adultsCount: item.adults,
               childrenCount: item.children,
               specialNotes: displayNotes,
@@ -243,22 +248,27 @@ export function PartnerBookingsHub({
                 );
 
                 let normStatus: NormalizedBookingStatus = isHeldExpired ? "EXPIRED" : "PENDING";
-                let statusLabel = isHeldExpired ? "Hết hạn" : "Chờ xác nhận";
+                let statusLabel = isHeldExpired
+                  ? t("partner.bookings.statusExpired")
+                  : t("partner.bookings.statusPendingConfirm");
                 if (b.status === "CONFIRMED") {
                   normStatus = "CONFIRMED";
-                  statusLabel = "Đã xác nhận";
+                  statusLabel = t("partner.bookings.statusConfirmed");
                 } else if (b.status === "CHECKED_IN") {
                   normStatus = "COMPLETED";
-                  statusLabel = "Đang lưu trú";
+                  statusLabel = t("partner.bookings.statusCheckedIn");
                 } else if (b.status === "CHECKED_OUT") {
                   normStatus = "COMPLETED";
-                  statusLabel = "Đã trả phòng";
+                  statusLabel = t("partner.bookings.statusCheckedOut");
                 } else if (["CANCELLED", "NO_SHOW"].includes(b.status)) {
                   normStatus = "CANCELLED";
-                  statusLabel = b.status === "NO_SHOW" ? "Khách vắng mặt" : "Đã hủy";
+                  statusLabel =
+                    b.status === "NO_SHOW"
+                      ? t("partner.bookings.statusNoShow")
+                      : t("partner.bookings.statusCancelled");
                 } else if (b.status === "EXPIRED") {
                   normStatus = "EXPIRED";
-                  statusLabel = "Hết hạn";
+                  statusLabel = t("partner.bookings.statusExpired");
                 }
 
                 unifiedList.push({
@@ -267,14 +277,17 @@ export function PartnerBookingsHub({
                   businessId: biz.id,
                   businessName: biz.displayName || b.property_name,
                   bookingCode: `#TS-HTL-${b.id.slice(0, 8).toUpperCase()}`,
-                  customerName: "Khách đặt phòng",
+                  customerName: t("partner.bookings.guestRoomFallback"),
                   customerPhone: null,
                   customerEmail: null,
                   customerId: null,
                   startDateTime: b.check_in,
                   endDateTime: b.check_out,
                   createdAt: b.created_at || b.check_in,
-                  serviceTitle: `${b.room_name} (${b.quantity} phòng)`,
+                  serviceTitle: t("partner.bookings.roomServiceTitle", {
+                    room: b.room_name,
+                    count: b.quantity,
+                  }),
                   adultsCount: b.guests,
                   childrenCount: 0,
                   totalPrice: b.total,
@@ -310,19 +323,21 @@ export function PartnerBookingsHub({
             );
 
             let normStatus: NormalizedBookingStatus = isOfferExpired ? "EXPIRED" : "PENDING";
-            let statusLabel = isOfferExpired ? "Hết hạn" : "Chờ khách xác nhận";
+            let statusLabel = isOfferExpired
+              ? t("partner.bookings.statusExpired")
+              : t("partner.bookings.statusWaitingGuest");
             if (offer.status === "ACCEPTED") {
               normStatus = "CONFIRMED";
-              statusLabel = "Khách đã chốt đơn";
+              statusLabel = t("partner.bookings.statusOfferAccepted");
             } else if (offer.status === "DECLINED") {
               normStatus = "REJECTED";
-              statusLabel = "Khách từ chối";
+              statusLabel = t("partner.bookings.statusOfferDeclined");
             } else if (offer.status === "CANCELLED") {
               normStatus = "CANCELLED";
-              statusLabel = "Đã hủy";
+              statusLabel = t("partner.bookings.statusCancelled");
             } else if (offer.status === "EXPIRED") {
               normStatus = "EXPIRED";
-              statusLabel = "Đã hết hạn";
+              statusLabel = t("partner.bookings.statusOfferExpired");
             }
 
             unifiedList.push({
@@ -331,7 +346,7 @@ export function PartnerBookingsHub({
               businessId: offer.businessId,
               businessName: bizName,
               bookingCode: offer.bookingCode || `#TS-CHAT-${offer.id.slice(0, 8).toUpperCase()}`,
-              customerName: "Khách trò chuyện",
+              customerName: t("partner.bookings.guestChatFallback"),
               customerId: offer.recipientId,
               threadId: offer.conversationId,
               startDateTime: offer.checkInDate,
@@ -371,23 +386,25 @@ export function PartnerBookingsHub({
               (r.pickupAt ? new Date(r.pickupAt).getTime() < Date.now() : false);
 
             let normStatus: NormalizedBookingStatus = isPendingExpired ? "EXPIRED" : "PENDING";
-            let statusLabel = isPendingExpired ? "Hết hạn" : "Chờ xác nhận";
+            let statusLabel = isPendingExpired
+              ? t("partner.bookings.statusExpired")
+              : t("partner.bookings.statusPendingConfirm");
 
             if (r.status === "CONFIRMED") {
               normStatus = "CONFIRMED";
-              statusLabel = "Đã xác nhận (Chờ bàn giao)";
+              statusLabel = t("partner.bookings.statusRentalConfirmed");
             } else if (r.status === "IN_USE") {
               normStatus = "CONFIRMED";
-              statusLabel = "Đang sử dụng xe/thiết bị";
+              statusLabel = t("partner.bookings.statusRentalInUse");
             } else if (r.status === "RETURNED") {
               normStatus = "COMPLETED";
-              statusLabel = "Đã trả xe/thiết bị";
+              statusLabel = t("partner.bookings.statusRentalReturned");
             } else if (r.status === "CANCELLED") {
               normStatus = "CANCELLED";
-              statusLabel = "Đã hủy";
+              statusLabel = t("partner.bookings.statusCancelled");
             } else if (r.status === "REJECTED") {
               normStatus = "REJECTED";
-              statusLabel = "Đã từ chối";
+              statusLabel = t("partner.bookings.statusRejected");
             }
 
             unifiedList.push({
@@ -396,7 +413,7 @@ export function PartnerBookingsHub({
               businessId: biz.id,
               businessName: biz.displayName,
               bookingCode: r.bookingCode,
-              customerName: r.customerName || "Khách thuê dịch vụ",
+              customerName: r.customerName || t("partner.bookings.guestRentalFallback"),
               customerPhone: r.customerPhone,
               customerEmail: r.customerEmail,
               customerId: r.customerUserId,
@@ -407,7 +424,7 @@ export function PartnerBookingsHub({
               adultsCount: r.quantity,
               childrenCount: 0,
               specialNotes: r.deliveryAddress
-                ? `Giao tận nơi: ${r.deliveryAddress}${r.specialRequests ? ` · ${r.specialRequests}` : ""}`
+                ? `${t("partner.bookings.rentalDeliveryNote", { address: r.deliveryAddress })}${r.specialRequests ? ` · ${r.specialRequests}` : ""}`
                 : r.specialRequests,
               totalPrice: r.totalAmount,
               isFreeOrPayAtVenue: false,
@@ -473,11 +490,11 @@ export function PartnerBookingsHub({
         }
       }
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể tải danh sách đặt bàn & phòng."));
+      setError(getSafeErrorMessage(err, t("partner.bookings.loadError")));
     } finally {
       setLoading(false);
     }
-  }, [businesses]);
+  }, [businesses, t]);
 
   React.useEffect(() => {
     loadAllBookings();
@@ -504,7 +521,7 @@ export function PartnerBookingsHub({
                 ...b,
                 rawStatus: updated.state,
                 normalizedStatus: "CONFIRMED" as const,
-                statusLabel: "Đã xác nhận giữ bàn",
+                statusLabel: t("partner.bookings.statusTableConfirmed"),
                 version: updated.version,
               }
             : b,
@@ -515,18 +532,23 @@ export function PartnerBookingsHub({
         return next;
       });
 
-      setActionSuccess(`Đã xác nhận giữ bàn thành công cho khách #${item.bookingCode}!`);
+      setActionSuccess(t("partner.bookings.confirmRestaurantSuccess", { code: item.bookingCode }));
 
       // Send chat confirmation if customerId exists
       if (raw.customerId) {
-        const timeStr = new Date(raw.startAt).toLocaleString("vi-VN");
-        const confirmMsg = `✅ [Xác nhận giữ bàn] Chào bạn, ${item.businessName} đã xác nhận yêu cầu đặt bàn của bạn vào lúc ${timeStr} (${raw.adults + raw.children} khách). Mã đặt bàn: ${item.bookingCode}. Quán rất hân hạnh được đón tiếp bạn!`;
+        const timeStr = new Date(raw.startAt).toLocaleString(numberLocale);
+        const confirmMsg = t("partner.bookings.confirmRestaurantChatMsg", {
+          businessName: item.businessName,
+          time: timeStr,
+          guests: raw.adults + raw.children,
+          code: item.bookingCode,
+        });
         void chatApi.sendDirectMessage(raw.customerId, confirmMsg).catch(() => undefined);
       }
 
       notifyBookingActivityChanged();
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể xác nhận đặt bàn."));
+      setError(getSafeErrorMessage(err, t("partner.bookings.confirmRestaurantError")));
     } finally {
       setBusyId(null);
     }
@@ -562,25 +584,31 @@ export function PartnerBookingsHub({
                   ...b,
                   rawStatus: updated.state,
                   normalizedStatus: "REJECTED",
-                  statusLabel: "Đã từ chối",
+                  statusLabel: t("partner.bookings.statusRejected"),
                   version: updated.version,
                 }
               : b,
           ),
         );
 
-        setActionSuccess(`Đã từ chối yêu cầu đặt bàn ${targetBooking.bookingCode}.`);
+        setActionSuccess(t("partner.bookings.rejectRestaurantSuccess", { code: targetBooking.bookingCode }));
 
         if (raw.customerId) {
-          const reasonPart = rejectReason.trim() ? ` Lý do: ${rejectReason.trim()}` : "";
-          const rejectMsg = `❌ [Thông báo đặt bàn] Rất tiếc, ${targetBooking.businessName} hiện không thể tiếp nhận yêu cầu đặt bàn ${targetBooking.bookingCode} của bạn.${reasonPart} Rất mong có dịp được đón tiếp bạn vào thời gian khác.`;
+          const reasonPart = rejectReason.trim()
+            ? t("partner.bookings.rejectRestaurantChatReason", { reason: rejectReason.trim() })
+            : "";
+          const rejectMsg = t("partner.bookings.rejectRestaurantChatMsg", {
+            businessName: targetBooking.businessName,
+            code: targetBooking.bookingCode,
+            reasonPart,
+          });
           void chatApi.sendDirectMessage(raw.customerId, rejectMsg).catch(() => undefined);
         }
       } else if (targetBooking.sourceType === "HOTEL" && targetBooking.hotelBooking) {
         const raw = targetBooking.hotelBooking;
         await hotelApi(`/bookings/${raw.id}/cancel`, "POST", {
           expectedVersion: raw.version,
-          reason: rejectReason.trim() || "Từ chối bởi khách sạn",
+          reason: rejectReason.trim() || t("partner.bookings.defaultHotelRejectReason"),
         });
 
         setBookings((prev) =>
@@ -590,12 +618,12 @@ export function PartnerBookingsHub({
                   ...b,
                   rawStatus: "CANCELLED",
                   normalizedStatus: "CANCELLED",
-                  statusLabel: "Đã hủy bởi cơ sở",
+                  statusLabel: t("partner.bookings.statusCancelledByBusiness"),
                 }
               : b,
           ),
         );
-        setActionSuccess(`Đã hủy/từ chối đơn đặt phòng ${targetBooking.bookingCode}.`);
+        setActionSuccess(t("partner.bookings.rejectHotelSuccess", { code: targetBooking.bookingCode }));
       } else if (targetBooking.sourceType === "RENTAL") {
         await rejectRentalBooking(
           targetBooking.businessId,
@@ -610,12 +638,12 @@ export function PartnerBookingsHub({
                   ...b,
                   rawStatus: "REJECTED",
                   normalizedStatus: "REJECTED",
-                  statusLabel: "Đã từ chối",
+                  statusLabel: t("partner.bookings.statusRejected"),
                 }
               : b,
           ),
         );
-        setActionSuccess(`Đã từ chối đơn thuê ${targetBooking.bookingCode}.`);
+        setActionSuccess(t("partner.bookings.rejectRentalSuccess", { code: targetBooking.bookingCode }));
       }
 
       setRejectModalOpen(false);
@@ -629,7 +657,7 @@ export function PartnerBookingsHub({
       }
       notifyBookingActivityChanged();
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể từ chối yêu cầu."));
+      setError(getSafeErrorMessage(err, t("partner.bookings.rejectError")));
     } finally {
       setBusyId(null);
     }
@@ -652,7 +680,7 @@ export function PartnerBookingsHub({
                 ...b,
                 rawStatus: "CONFIRMED",
                 normalizedStatus: "CONFIRMED" as const,
-                statusLabel: "Đã xác nhận",
+                statusLabel: t("partner.bookings.statusConfirmed"),
               }
             : b,
         );
@@ -661,10 +689,15 @@ export function PartnerBookingsHub({
         }
         return next;
       });
-      setActionSuccess(`Đã xác nhận đơn đặt phòng ${item.bookingCode} (${item.serviceTitle}) thành công!`);
+      setActionSuccess(
+        t("partner.bookings.confirmHotelSuccess", {
+          code: item.bookingCode,
+          service: item.serviceTitle,
+        }),
+      );
       notifyBookingActivityChanged();
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể xác nhận đặt phòng."));
+      setError(getSafeErrorMessage(err, t("partner.bookings.confirmHotelError")));
     } finally {
       setBusyId(null);
     }
@@ -690,10 +723,10 @@ export function PartnerBookingsHub({
         action === "check-in" ? "COMPLETED" : action === "check-out" ? "COMPLETED" : "CANCELLED";
       const nextLabel =
         action === "check-in"
-          ? "Đang lưu trú (Đã check-in)"
+          ? t("partner.bookings.statusCheckedInFull")
           : action === "check-out"
-          ? "Đã hoàn tất (Đã check-out)"
-          : "Khách vắng mặt (No-show)";
+          ? t("partner.bookings.statusCheckedOutFull")
+          : t("partner.bookings.statusNoShowFull");
 
       setBookings((prev) =>
         prev.map((b) =>
@@ -708,10 +741,15 @@ export function PartnerBookingsHub({
         ),
       );
 
-      setActionSuccess(`Đã cập nhật trạng thái ${nextLabel} cho ${item.bookingCode}.`);
+      setActionSuccess(
+        t("partner.bookings.hotelStatusUpdateSuccess", {
+          status: nextLabel,
+          code: item.bookingCode,
+        }),
+      );
       notifyBookingActivityChanged();
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể cập nhật trạng thái đơn phòng."));
+      setError(getSafeErrorMessage(err, t("partner.bookings.hotelStatusUpdateError")));
     } finally {
       setBusyId(null);
     }
@@ -732,7 +770,7 @@ export function PartnerBookingsHub({
                 ...b,
                 rawStatus: "CONFIRMED",
                 normalizedStatus: "CONFIRMED" as const,
-                statusLabel: "Đã xác nhận (Chờ bàn giao)",
+                statusLabel: t("partner.bookings.statusRentalConfirmed"),
               }
             : b,
         );
@@ -741,10 +779,10 @@ export function PartnerBookingsHub({
         }
         return next;
       });
-      setActionSuccess(`Đã xác nhận đơn thuê ${item.bookingCode} thành công!`);
+      setActionSuccess(t("partner.bookings.confirmRentalSuccess", { code: item.bookingCode }));
       notifyBookingActivityChanged();
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể xác nhận đơn thuê."));
+      setError(getSafeErrorMessage(err, t("partner.bookings.confirmRentalError")));
     } finally {
       setBusyId(null);
     }
@@ -765,15 +803,15 @@ export function PartnerBookingsHub({
                 ...b,
                 rawStatus: "IN_USE",
                 normalizedStatus: "CONFIRMED",
-                statusLabel: "Đang sử dụng xe/thiết bị",
+                statusLabel: t("partner.bookings.statusRentalInUse"),
               }
             : b,
         ),
       );
-      setActionSuccess(`Đã cập nhật bàn giao xe/thiết bị cho ${item.bookingCode}.`);
+      setActionSuccess(t("partner.bookings.handoverRentalSuccess", { code: item.bookingCode }));
       notifyBookingActivityChanged();
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể cập nhật bàn giao."));
+      setError(getSafeErrorMessage(err, t("partner.bookings.handoverRentalError")));
     } finally {
       setBusyId(null);
     }
@@ -794,15 +832,15 @@ export function PartnerBookingsHub({
                 ...b,
                 rawStatus: "RETURNED",
                 normalizedStatus: "COMPLETED",
-                statusLabel: "Đã hoàn tất trả đồ",
+                statusLabel: t("partner.bookings.statusRentalReturnedDone"),
               }
             : b,
         ),
       );
-      setActionSuccess(`Đã hoàn tất nhận lại xe/thiết bị ${item.bookingCode}.`);
+      setActionSuccess(t("partner.bookings.returnRentalSuccess", { code: item.bookingCode }));
       notifyBookingActivityChanged();
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể cập nhật trả đồ."));
+      setError(getSafeErrorMessage(err, t("partner.bookings.returnRentalError")));
     } finally {
       setBusyId(null);
     }
@@ -818,10 +856,10 @@ export function PartnerBookingsHub({
 
   // Quick preset reasons for reject
   const presetRejectReasons = [
-    "Hết bàn/hết phòng vào khung giờ này",
-    "Cơ sở có tiệc sự kiện trọn gói",
-    "Không thể liên lạc được với khách để chốt giờ",
-    "Đóng cửa bảo trì đột xuất",
+    t("partner.bookings.rejectPreset1"),
+    t("partner.bookings.rejectPreset2"),
+    t("partner.bookings.rejectPreset3"),
+    t("partner.bookings.rejectPreset4"),
   ];
 
   // Filtering Logic
@@ -966,48 +1004,48 @@ export function PartnerBookingsHub({
   const categoryMetrics = React.useMemo(() => {
     if (selectedServiceType === "RENTAL") {
       return {
-        totalLabel: "Tổng đơn thuê",
+        totalLabel: t("partner.bookings.metricRentalTotal"),
         totalIcon: Car,
-        pendingLabel: "Chờ xác nhận",
-        confirmedLabel: "Đã chốt (Chờ giao)",
-        completedLabel: "Đang thuê / Đã trả",
+        pendingLabel: t("partner.bookings.statusPendingConfirm"),
+        confirmedLabel: t("partner.bookings.metricRentalConfirmed"),
+        completedLabel: t("partner.bookings.metricRentalCompleted"),
       };
     }
     if (selectedServiceType === "HOTEL") {
       return {
-        totalLabel: "Tổng đơn phòng",
+        totalLabel: t("partner.bookings.metricHotelTotal"),
         totalIcon: Hotel,
-        pendingLabel: "Chờ xác nhận",
-        confirmedLabel: "Đã giữ phòng",
-        completedLabel: "Đang lưu trú / Đã check-out",
+        pendingLabel: t("partner.bookings.statusPendingConfirm"),
+        confirmedLabel: t("partner.bookings.metricHotelConfirmed"),
+        completedLabel: t("partner.bookings.metricHotelCompleted"),
       };
     }
     if (selectedServiceType === "RESTAURANT") {
       return {
-        totalLabel: "Tổng yêu cầu bàn",
+        totalLabel: t("partner.bookings.metricRestaurantTotal"),
         totalIcon: Utensils,
-        pendingLabel: "Chờ xác nhận",
-        confirmedLabel: "Đã giữ bàn",
-        completedLabel: "Đã đón tiếp",
+        pendingLabel: t("partner.bookings.statusPendingConfirm"),
+        confirmedLabel: t("partner.bookings.metricRestaurantConfirmed"),
+        completedLabel: t("partner.bookings.metricRestaurantCompleted"),
       };
     }
     if (selectedServiceType === "CHAT_OFFER") {
       return {
-        totalLabel: "Tổng phiếu chat",
+        totalLabel: t("partner.bookings.metricChatTotal"),
         totalIcon: MessageSquare,
-        pendingLabel: "Chờ khách xác nhận",
-        confirmedLabel: "Khách đã chốt",
-        completedLabel: "Hoàn tất",
+        pendingLabel: t("partner.bookings.statusWaitingGuest"),
+        confirmedLabel: t("partner.bookings.metricChatConfirmed"),
+        completedLabel: t("partner.bookings.metricChatCompleted"),
       };
     }
     return {
-      totalLabel: "Tổng lượt đặt",
+      totalLabel: t("partner.bookings.metricAllTotal"),
       totalIcon: CalendarDays,
-      pendingLabel: "Chờ xác nhận",
-      confirmedLabel: "Đã chốt & Giữ chỗ",
-      completedLabel: "Hoàn tất / Đã đón",
+      pendingLabel: t("partner.bookings.statusPendingConfirm"),
+      confirmedLabel: t("partner.bookings.metricAllConfirmed"),
+      completedLabel: t("partner.bookings.metricAllCompleted"),
     };
-  }, [selectedServiceType]);
+  }, [selectedServiceType, t]);
 
   const categoryStatusTabs = React.useMemo(() => {
     if (selectedServiceType === "RENTAL") {
@@ -1015,50 +1053,88 @@ export function PartnerBookingsHub({
       const returnedCount = scopedBookingsForStatus.filter((b) => b.rawStatus === "RETURNED").length;
       const waitingCount = scopedBookingsForStatus.filter((b) => b.rawStatus === "CONFIRMED").length;
       return [
-        { id: "ALL", label: `Tất cả (${totalCount})` },
-        { id: "PENDING", label: `Chờ xác nhận (${pendingCount})`, highlight: pendingCount > 0 },
-        { id: "CONFIRMED", label: `Chờ giao xe (${waitingCount})` },
-        { id: "IN_USE", label: `Đang thuê xe (${inUseCount})` },
-        { id: "RETURNED", label: `Đã trả xe (${returnedCount})` },
-        { id: "CANCELLED", label: `Đã hủy / Từ chối (${cancelledCount})` },
+        { id: "ALL", label: t("partner.bookings.tabAll", { count: totalCount }) },
+        {
+          id: "PENDING",
+          label: t("partner.bookings.tabPending", { count: pendingCount }),
+          highlight: pendingCount > 0,
+        },
+        { id: "CONFIRMED", label: t("partner.bookings.tabRentalWaiting", { count: waitingCount }) },
+        { id: "IN_USE", label: t("partner.bookings.tabRentalInUse", { count: inUseCount }) },
+        { id: "RETURNED", label: t("partner.bookings.tabRentalReturned", { count: returnedCount }) },
+        {
+          id: "CANCELLED",
+          label: t("partner.bookings.tabCancelledRejected", { count: cancelledCount }),
+        },
       ];
     }
     if (selectedServiceType === "HOTEL") {
       const stayingCount = scopedBookingsForStatus.filter((b) => b.rawStatus === "CHECKED_IN").length;
       return [
-        { id: "ALL", label: `Tất cả (${totalCount})` },
-        { id: "PENDING", label: `Chờ xác nhận (${pendingCount})`, highlight: pendingCount > 0 },
-        { id: "CONFIRMED", label: `Đã giữ phòng (${confirmedCount})` },
-        { id: "CHECKED_IN", label: `Đang ở (${stayingCount})` },
-        { id: "EXPIRED", label: `Hết hạn (${expiredCount})` },
-        { id: "CANCELLED", label: `Đã hủy / No-show (${cancelledCount})` },
+        { id: "ALL", label: t("partner.bookings.tabAll", { count: totalCount }) },
+        {
+          id: "PENDING",
+          label: t("partner.bookings.tabPending", { count: pendingCount }),
+          highlight: pendingCount > 0,
+        },
+        { id: "CONFIRMED", label: t("partner.bookings.tabHotelConfirmed", { count: confirmedCount }) },
+        { id: "CHECKED_IN", label: t("partner.bookings.tabHotelStaying", { count: stayingCount }) },
+        { id: "EXPIRED", label: t("partner.bookings.tabExpired", { count: expiredCount }) },
+        { id: "CANCELLED", label: t("partner.bookings.tabHotelCancelled", { count: cancelledCount }) },
       ];
     }
     if (selectedServiceType === "RESTAURANT") {
       return [
-        { id: "ALL", label: `Tất cả (${totalCount})` },
-        { id: "PENDING", label: `Chờ xác nhận (${pendingCount})`, highlight: pendingCount > 0 },
-        { id: "CONFIRMED", label: `Đã giữ bàn (${confirmedCount})` },
-        { id: "EXPIRED", label: `Quá hạn giờ hẹn (${expiredCount})` },
-        { id: "CANCELLED", label: `Đã hủy / Từ chối (${cancelledCount})` },
+        { id: "ALL", label: t("partner.bookings.tabAll", { count: totalCount }) },
+        {
+          id: "PENDING",
+          label: t("partner.bookings.tabPending", { count: pendingCount }),
+          highlight: pendingCount > 0,
+        },
+        {
+          id: "CONFIRMED",
+          label: t("partner.bookings.tabRestaurantConfirmed", { count: confirmedCount }),
+        },
+        {
+          id: "EXPIRED",
+          label: t("partner.bookings.tabRestaurantExpired", { count: expiredCount }),
+        },
+        {
+          id: "CANCELLED",
+          label: t("partner.bookings.tabCancelledRejected", { count: cancelledCount }),
+        },
       ];
     }
     if (selectedServiceType === "CHAT_OFFER") {
       return [
-        { id: "ALL", label: `Tất cả (${totalCount})` },
-        { id: "PENDING", label: `Chờ khách chốt (${pendingCount})`, highlight: pendingCount > 0 },
-        { id: "CONFIRMED", label: `Khách đã chốt (${confirmedCount})` },
-        { id: "EXPIRED", label: `Hết hạn deal (${expiredCount})` },
-        { id: "CANCELLED", label: `Đã hủy / Từ chối (${cancelledCount})` },
+        { id: "ALL", label: t("partner.bookings.tabAll", { count: totalCount }) },
+        {
+          id: "PENDING",
+          label: t("partner.bookings.tabChatPending", { count: pendingCount }),
+          highlight: pendingCount > 0,
+        },
+        { id: "CONFIRMED", label: t("partner.bookings.tabChatConfirmed", { count: confirmedCount }) },
+        { id: "EXPIRED", label: t("partner.bookings.tabChatExpired", { count: expiredCount }) },
+        {
+          id: "CANCELLED",
+          label: t("partner.bookings.tabCancelledRejected", { count: cancelledCount }),
+        },
       ];
     }
     return [
-      { id: "ALL", label: `Tất cả (${totalCount})` },
-      { id: "PENDING", label: `Chờ xác nhận (${pendingCount})`, highlight: pendingCount > 0 },
-      { id: "CONFIRMED", label: `Đã xác nhận (${confirmedCount})` },
-      { id: "EXPIRED", label: `Hết hạn (${expiredCount})` },
-      { id: "COMPLETED", label: `Hoàn tất (${completedCount})` },
-      { id: "CANCELLED", label: `Đã hủy / Từ chối (${cancelledCount})` },
+      { id: "ALL", label: t("partner.bookings.tabAll", { count: totalCount }) },
+      {
+        id: "PENDING",
+        label: t("partner.bookings.tabPending", { count: pendingCount }),
+        highlight: pendingCount > 0,
+      },
+      { id: "CONFIRMED", label: t("partner.bookings.tabConfirmed", { count: confirmedCount }) },
+      { id: "EXPIRED", label: t("partner.bookings.tabExpired", { count: expiredCount }) },
+      { id: "COMPLETED", label: t("partner.bookings.tabCompleted", { count: completedCount }) },
+      {
+        id: "CANCELLED",
+        label: t("partner.bookings.tabCancelledRejected", { count: cancelledCount }),
+      },
     ];
   }, [
     selectedServiceType,
@@ -1069,37 +1145,38 @@ export function PartnerBookingsHub({
     expiredCount,
     completedCount,
     cancelledCount,
+    t,
   ]);
 
   const CATEGORY_TABS = [
     {
       id: "RENTAL",
-      label: "Thuê xe & Dịch vụ",
-      subtitle: "Xe máy, ô tô & cắm trại",
+      label: t("partner.bookings.catRentalLabel"),
+      subtitle: t("partner.bookings.catRentalSub"),
       icon: Car,
     },
     {
       id: "HOTEL",
-      label: "Khách sạn & Lưu trú",
-      subtitle: "Phòng nghỉ & check-in",
+      label: t("partner.bookings.catHotelLabel"),
+      subtitle: t("partner.bookings.catHotelSub"),
       icon: Hotel,
     },
     {
       id: "RESTAURANT",
-      label: "Nhà hàng & Quán ăn",
-      subtitle: "Đặt bàn & tiệc dùng bữa",
+      label: t("partner.bookings.catRestaurantLabel"),
+      subtitle: t("partner.bookings.catRestaurantSub"),
       icon: Utensils,
     },
     {
       id: "CHAT_OFFER",
-      label: "Phiếu Chat",
-      subtitle: "Deal & voucher trực tiếp",
+      label: t("partner.bookings.catChatLabel"),
+      subtitle: t("partner.bookings.catChatSub"),
       icon: MessageSquare,
     },
     {
       id: "ALL",
-      label: "Tất cả danh mục",
-      subtitle: "Xem tổng hợp toàn bộ",
+      label: t("partner.bookings.catAllLabel"),
+      subtitle: t("partner.bookings.catAllSub"),
       icon: Layers,
     },
   ];
@@ -1115,8 +1192,8 @@ export function PartnerBookingsHub({
     try {
       if (item.sourceType === "RESTAURANT") {
         const date = new Date(item.startDateTime);
-        const timeStr = date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
-        const dateStr = date.toLocaleDateString("vi-VN", {
+        const timeStr = date.toLocaleTimeString(numberLocale, { hour: "2-digit", minute: "2-digit" });
+        const dateStr = date.toLocaleDateString(numberLocale, {
           weekday: "short",
           day: "2-digit",
           month: "2-digit",
@@ -1124,11 +1201,17 @@ export function PartnerBookingsHub({
         });
         return `${timeStr} · ${dateStr}`;
       } else if (item.sourceType === "HOTEL") {
-        return `Nhận: ${item.startDateTime} → Trả: ${item.endDateTime || "—"}`;
+        return t("partner.bookings.scheduleHotelRange", {
+          start: item.startDateTime,
+          end: item.endDateTime || "—",
+        });
       } else if (item.sourceType === "RENTAL") {
-        const pDate = new Date(item.startDateTime).toLocaleDateString("vi-VN");
-        const rDate = item.endDateTime ? new Date(item.endDateTime).toLocaleDateString("vi-VN") : "";
-        return `Nhận xe: ${pDate} → Trả: ${rDate || "—"}`;
+        const pDate = new Date(item.startDateTime).toLocaleDateString(numberLocale);
+        const rDate = item.endDateTime ? new Date(item.endDateTime).toLocaleDateString(numberLocale) : "";
+        return t("partner.bookings.scheduleRentalRange", {
+          start: pDate,
+          end: rDate || "—",
+        });
       } else {
         const timePrefix = item.timeSlot ? `${item.timeSlot} · ` : "";
         return `${timePrefix}${item.startDateTime}${item.endDateTime ? ` → ${item.endDateTime}` : ""}`;
@@ -1142,50 +1225,50 @@ export function PartnerBookingsHub({
     if (selectedServiceType === "RENTAL") {
       return {
         icon: Car,
-        title: "Chưa có đơn thuê phương tiện hoặc thiết bị nào",
+        title: t("partner.bookings.emptyRentalTitle"),
         description:
           searchQuery || selectedBusinessId !== "ALL" || selectedStatus !== "ALL"
-            ? "Hãy thử điều chỉnh lại bộ lọc trạng thái hoặc từ khóa tìm kiếm."
-            : "Khi du khách đặt thuê xe máy, ô tô tự lái hoặc thiết bị cắm trại, toàn bộ đơn đặt sẽ hiển thị tại đây để bạn duyệt và bàn giao.",
+            ? t("partner.bookings.emptyFilteredDesc")
+            : t("partner.bookings.emptyRentalDesc"),
       };
     }
     if (selectedServiceType === "HOTEL") {
       return {
         icon: Hotel,
-        title: "Chưa có đơn đặt phòng khách sạn nào",
+        title: t("partner.bookings.emptyHotelTitle"),
         description:
           searchQuery || selectedBusinessId !== "ALL" || selectedStatus !== "ALL"
-            ? "Hãy thử điều chỉnh lại bộ lọc trạng thái hoặc từ khóa tìm kiếm."
-            : "Khi du khách đặt phòng khách sạn trực tuyến, toàn bộ đơn đặt sẽ hiển thị tại đây để bạn tiếp nhận và quản lý check-in.",
+            ? t("partner.bookings.emptyFilteredDesc")
+            : t("partner.bookings.emptyHotelDesc"),
       };
     }
     if (selectedServiceType === "RESTAURANT") {
       return {
         icon: Utensils,
-        title: "Chưa có yêu cầu đặt bàn ăn nào",
+        title: t("partner.bookings.emptyRestaurantTitle"),
         description:
           searchQuery || selectedBusinessId !== "ALL" || selectedStatus !== "ALL"
-            ? "Hãy thử điều chỉnh lại bộ lọc trạng thái hoặc từ khóa tìm kiếm."
-            : "Khi du khách gửi yêu cầu giữ bàn hoặc đặt món trước, danh sách bàn đặt sẽ hiển thị tại đây để bạn xác nhận ngay.",
+            ? t("partner.bookings.emptyFilteredDesc")
+            : t("partner.bookings.emptyRestaurantDesc"),
       };
     }
     if (selectedServiceType === "CHAT_OFFER") {
       return {
         icon: MessageSquare,
-        title: "Chưa có phiếu đặt chốt qua Chat",
+        title: t("partner.bookings.emptyChatTitle"),
         description:
           searchQuery || selectedBusinessId !== "ALL" || selectedStatus !== "ALL"
-            ? "Hãy thử điều chỉnh lại bộ lọc trạng thái hoặc từ khóa tìm kiếm."
-            : "Khi bạn tạo phiếu đặt hoặc deal ưu đãi trong đoạn hội thoại với khách hàng, các phiếu chốt sẽ được tổng hợp tại đây.",
+            ? t("partner.bookings.emptyFilteredDesc")
+            : t("partner.bookings.emptyChatDesc"),
       };
     }
     return {
       icon: CalendarDays,
-      title: "Không có lượt đặt nào trong mục này",
+      title: t("partner.bookings.emptyAllTitle"),
       description:
         searchQuery || selectedBusinessId !== "ALL" || selectedStatus !== "ALL"
-          ? "Hãy thử điều chỉnh lại bộ lọc tìm kiếm hoặc chọn hiển thị tất cả cơ sở."
-          : "Khi du khách đặt bàn hoặc đặt phòng trực tuyến, toàn bộ đơn đặt sẽ hiển thị tại đây để bạn xử lý ngay lập tức.",
+          ? t("partner.bookings.emptyAllFilteredDesc")
+          : t("partner.bookings.emptyAllDesc"),
     };
   };
 
@@ -1200,10 +1283,10 @@ export function PartnerBookingsHub({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Dịch vụ:
+              {t("partner.bookings.servicesHeading")}
             </span>
             <span className="text-xs text-muted-foreground hidden sm:inline">
-              Chọn danh mục để quản lý tập trung và xử lý đơn chuyên sâu
+              {t("partner.bookings.servicesHint")}
             </span>
           </div>
         </div>
@@ -1326,7 +1409,7 @@ export function PartnerBookingsHub({
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Tìm theo tên khách, SĐT, mã đơn..."
+              placeholder={t("partner.bookings.searchPlaceholder")}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -1357,8 +1440,8 @@ export function PartnerBookingsHub({
               <Plus className="h-3.5 w-3.5" />
               <span>
                 {selectedServiceType === "RENTAL"
-                  ? "Tạo đơn thuê trực tiếp"
-                  : "Tạo đơn đặt trực tiếp"}
+                  ? t("partner.bookings.createDirectRental")
+                  : t("partner.bookings.createDirectBooking")}
               </span>
             </Button>
 
@@ -1370,7 +1453,7 @@ export function PartnerBookingsHub({
               className="h-9 text-xs gap-1.5"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-              Làm mới
+              {t("common.refresh")}
             </Button>
           </div>
         </div>
@@ -1378,7 +1461,9 @@ export function PartnerBookingsHub({
         {/* Business Filter Row */}
         {relevantBusinesses.length > 1 ? (
           <div className="flex items-center gap-2 flex-wrap pt-3 border-t border-border/50">
-            <span className="text-xs font-semibold text-muted-foreground shrink-0">Cơ sở:</span>
+            <span className="text-xs font-semibold text-muted-foreground shrink-0">
+              {t("partner.bookings.businessFilterLabel")}
+            </span>
             <div className="flex items-center gap-1.5 flex-wrap">
               <Button
                 variant={selectedBusinessId === "ALL" ? "default" : "outline"}
@@ -1390,7 +1475,7 @@ export function PartnerBookingsHub({
                 }}
                 className="h-8 text-xs font-medium gap-1.5 rounded-full px-3"
               >
-                <span>Tất cả ({relevantBusinesses.length})</span>
+                <span>{t("partner.bookings.tabAll", { count: relevantBusinesses.length })}</span>
                 {bookings.filter(
                   (b) =>
                     (selectedServiceType === "ALL" || b.sourceType === selectedServiceType) &&
@@ -1444,7 +1529,9 @@ export function PartnerBookingsHub({
           </div>
         ) : relevantBusinesses.length === 1 ? (
           <div className="flex items-center gap-2 pt-3 border-t border-border/50 text-xs">
-            <span className="font-semibold text-muted-foreground shrink-0">Cơ sở:</span>
+            <span className="font-semibold text-muted-foreground shrink-0">
+              {t("partner.bookings.businessFilterLabel")}
+            </span>
             <span className="inline-flex items-center gap-1.5 bg-primary/10 text-primary font-semibold px-3 py-1 rounded-full">
               {relevantBusinesses[0].kind === "RENTAL_SERVICE" ? (
                 <Car className="h-3.5 w-3.5" />
@@ -1528,7 +1615,7 @@ export function PartnerBookingsHub({
               }}
               className="mt-2 text-xs h-8"
             >
-              Đặt lại bộ lọc
+              {t("partner.bookings.resetFilters")}
             </Button>
           )}
         </div>
@@ -1564,19 +1651,19 @@ export function PartnerBookingsHub({
                       >
                         {item.sourceType === "RESTAURANT" ? (
                           <>
-                            <Utensils className="h-3 w-3" /> Quán ăn / Nhà hàng
+                            <Utensils className="h-3 w-3" /> {t("partner.hub.kindRestaurant")}
                           </>
                         ) : item.sourceType === "HOTEL" ? (
                           <>
-                            <Hotel className="h-3 w-3" /> Khách sạn / Lưu trú
+                            <Hotel className="h-3 w-3" /> {t("partner.hub.kindHotel")}
                           </>
                         ) : item.sourceType === "RENTAL" ? (
                           <>
-                            <Car className="h-3 w-3" /> Dịch vụ cho thuê
+                            <Car className="h-3 w-3" /> {t("partner.hub.kindRentalService")}
                           </>
                         ) : (
                           <>
-                            <MessageSquare className="h-3 w-3" /> Phiếu đặt qua Chat
+                            <MessageSquare className="h-3 w-3" /> {t("partner.bookings.sourceChatOffer")}
                           </>
                         )}
                       </Badge>
@@ -1588,12 +1675,12 @@ export function PartnerBookingsHub({
                       <button
                         onClick={() => handleCopyCode(item.bookingCode)}
                         className="inline-flex items-center gap-1 font-mono text-micro text-muted-foreground hover:text-foreground bg-muted/40 px-2 py-0.5 rounded transition-colors"
-                        title="Sao chép mã đơn"
+                        title={t("partner.bookings.copyCodeTitle")}
                       >
                         <span>{item.bookingCode}</span>
                         <Copy className="h-3 w-3" />
                         {copiedCode === item.bookingCode && (
-                          <span className="text-emerald-600 text-micro">Đã sao chép!</span>
+                          <span className="text-emerald-600 text-micro">{t("partner.bookings.copiedShort")}</span>
                         )}
                       </button>
                     </div>
@@ -1623,7 +1710,7 @@ export function PartnerBookingsHub({
                     {/* Col 1: Customer Contact */}
                     <div className="space-y-1.5">
                       <span className="text-micro font-medium text-muted-foreground block">
-                        Thông tin khách hàng
+                        {t("partner.bookings.colGuestInfo")}
                       </span>
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-sm text-foreground">
@@ -1641,7 +1728,7 @@ export function PartnerBookingsHub({
                           </a>
                         ) : (
                           <span className="text-xs text-muted-foreground italic">
-                            Chưa có SĐT
+                            {t("partner.bookings.noPhone")}
                           </span>
                         )}
                         {item.customerEmail && (
@@ -1655,7 +1742,7 @@ export function PartnerBookingsHub({
                     {/* Col 2: Schedule & Party Size */}
                     <div className="space-y-1.5">
                       <span className="text-micro font-medium text-muted-foreground block">
-                        Lịch trình & Số lượng
+                        {t("partner.bookings.colScheduleQty")}
                       </span>
                       <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                         <Clock className="h-3.5 w-3.5 text-primary shrink-0" />
@@ -1666,19 +1753,24 @@ export function PartnerBookingsHub({
                           <>
                             <Car className="h-3.5 w-3.5 text-teal-600 shrink-0" />
                             <span>
-                              Số lượng: {item.adultsCount} xe / bộ ·{" "}
-                              {item.rentalBooking?.pickupOption === "DOOR_DELIVERY" ||
-                              item.rentalBooking?.pickupOption === "DELIVERY_TO_LOCATION"
-                                ? "Giao tận nơi"
-                                : "Nhận tại cửa hàng"}
+                              {t("partner.bookings.rentalQtyDelivery", {
+                                count: item.adultsCount,
+                                method:
+                                  item.rentalBooking?.pickupOption === "DOOR_DELIVERY" ||
+                                  item.rentalBooking?.pickupOption === "DELIVERY_TO_LOCATION"
+                                    ? t("partner.bookings.deliveryMethodDoor")
+                                    : t("partner.bookings.deliveryMethodStore"),
+                              })}
                             </span>
                           </>
                         ) : (
                           <>
                             <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                             <span>
-                              {item.adultsCount} người lớn
-                              {item.childrenCount > 0 ? `, ${item.childrenCount} trẻ em` : ""}
+                              {t("partner.bookings.partyAdults", { count: item.adultsCount })}
+                              {item.childrenCount > 0
+                                ? `, ${t("partner.bookings.partyChildren", { count: item.childrenCount })}`
+                                : ""}
                             </span>
                           </>
                         )}
@@ -1691,23 +1783,23 @@ export function PartnerBookingsHub({
                     {/* Col 3: Price & Notes */}
                     <div className="space-y-1.5">
                       <span className="text-micro font-medium text-muted-foreground block">
-                        Chi phí & Ghi chú
+                        {t("partner.bookings.colPriceNotes")}
                       </span>
                       <div className="text-sm font-bold text-foreground">
                         {item.isFreeOrPayAtVenue ? (
                           <span className="text-emerald-600 dark:text-emerald-400">
-                            Miễn phí đặt bàn (Thanh toán tại quán)
+                            {t("partner.bookings.freeTableNote")}
                           </span>
                         ) : (
                           <span>
-                            {new Intl.NumberFormat("vi-VN").format(item.totalPrice)}{" "}
+                            {new Intl.NumberFormat(numberLocale).format(item.totalPrice)}{" "}
                             {item.currency}
                           </span>
                         )}
                       </div>
                       {item.specialNotes && (
                         <div className="rounded-md bg-muted/40 p-2 text-xs text-muted-foreground border border-border/40 line-clamp-2">
-                          <span className="font-semibold text-foreground">Ghi chú:</span>{" "}
+                          <span className="font-semibold text-foreground">{t("partner.bookings.notesPrefix")}</span>{" "}
                           {item.specialNotes}
                         </div>
                       )}
@@ -1733,7 +1825,7 @@ export function PartnerBookingsHub({
                             }
                           >
                             <MessageSquare className="mr-1.5 h-3.5 w-3.5 text-primary" />
-                            Nhắn tin với khách
+                            {t("partner.bookings.messageGuest")}
                           </Link>
                         </Button>
                       )}
@@ -1748,7 +1840,7 @@ export function PartnerBookingsHub({
                         >
                           <a href={`tel:${item.customerPhone}`}>
                             <Phone className="mr-1.5 h-3.5 w-3.5" />
-                            Gọi điện
+                            {t("partner.bookings.callGuest")}
                           </a>
                         </Button>
                       )}
@@ -1758,7 +1850,7 @@ export function PartnerBookingsHub({
                       {isExpired && (
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/40 px-3 py-1.5 rounded-md border border-border/40">
                           <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span>Yêu cầu đã quá thời gian hẹn</span>
+                          <span>{t("partner.bookings.expiredNotice")}</span>
                         </div>
                       )}
 
@@ -1776,7 +1868,7 @@ export function PartnerBookingsHub({
                             ) : (
                               <Check className="h-3.5 w-3.5" />
                             )}
-                            Xác nhận giữ bàn
+                            {t("partner.bookings.actionConfirmTable")}
                           </Button>
                           <Button
                             size="sm"
@@ -1786,7 +1878,7 @@ export function PartnerBookingsHub({
                             className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30 gap-1"
                           >
                             <X className="h-3.5 w-3.5" />
-                            Từ chối
+                            {t("partner.bookings.actionReject")}
                           </Button>
                         </>
                       )}
@@ -1807,7 +1899,7 @@ export function PartnerBookingsHub({
                                 ) : (
                                   <Check className="h-3.5 w-3.5" />
                                 )}
-                                Xác nhận đặt phòng
+                                {t("partner.bookings.actionConfirmRoom")}
                               </Button>
                               <Button
                                 size="sm"
@@ -1817,7 +1909,7 @@ export function PartnerBookingsHub({
                                 className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30 gap-1"
                               >
                                 <X className="h-3.5 w-3.5" />
-                                Từ chối
+                                {t("partner.bookings.actionReject")}
                               </Button>
                             </>
                           )}
@@ -1835,7 +1927,7 @@ export function PartnerBookingsHub({
                                 ) : (
                                   <CheckCircle2 className="h-3.5 w-3.5" />
                                 )}
-                                Nhận phòng (Check-in)
+                                {t("partner.bookings.actionCheckIn")}
                               </Button>
                               <Button
                                 size="sm"
@@ -1844,7 +1936,7 @@ export function PartnerBookingsHub({
                                 onClick={() => handleHotelOperationalAction(item, "no-show")}
                                 className="h-8 text-xs text-muted-foreground gap-1"
                               >
-                                Khách vắng mặt (No-show)
+                                {t("partner.bookings.actionNoShow")}
                               </Button>
                             </>
                           )}
@@ -1861,7 +1953,7 @@ export function PartnerBookingsHub({
                               ) : (
                                 <Clock className="h-3.5 w-3.5" />
                               )}
-                              Trả phòng (Check-out)
+                              {t("partner.bookings.actionCheckOut")}
                             </Button>
                           )}
                         </>
@@ -1883,7 +1975,7 @@ export function PartnerBookingsHub({
                                 ) : (
                                   <Check className="h-3.5 w-3.5" />
                                 )}
-                                Xác nhận đơn thuê
+                                {t("partner.bookings.actionConfirmRental")}
                               </Button>
                               <Button
                                 size="sm"
@@ -1893,7 +1985,7 @@ export function PartnerBookingsHub({
                                 className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30 gap-1"
                               >
                                 <X className="h-3.5 w-3.5" />
-                                Từ chối
+                                {t("partner.bookings.actionReject")}
                               </Button>
                             </>
                           )}
@@ -1910,7 +2002,7 @@ export function PartnerBookingsHub({
                               ) : (
                                 <Car className="h-3.5 w-3.5" />
                               )}
-                              Bàn giao xe / thiết bị
+                              {t("partner.bookings.actionHandoverRental")}
                             </Button>
                           )}
 
@@ -1926,7 +2018,7 @@ export function PartnerBookingsHub({
                               ) : (
                                 <CheckCircle2 className="h-3.5 w-3.5" />
                               )}
-                              Khách đã hoàn tất trả xe/đồ
+                              {t("partner.bookings.actionReturnRental")}
                             </Button>
                           )}
                         </>
@@ -1936,7 +2028,7 @@ export function PartnerBookingsHub({
                       {item.sourceType === "CHAT_OFFER" && item.threadId && (
                         <Button asChild size="sm" className="h-8 text-xs font-semibold">
                           <Link href={`/chat?t=${item.threadId}`}>
-                            Xem chi tiết trong Chat
+                            {t("partner.bookings.viewInChat")}
                             <ChevronRight className="ml-1 h-3.5 w-3.5" />
                           </Link>
                         </Button>
@@ -1954,7 +2046,11 @@ export function PartnerBookingsHub({
       {totalPages > 1 && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border/60 pt-4 px-1">
           <span className="text-xs text-muted-foreground">
-            Trang {safePage} / {totalPages} ({filteredBookings.length} lượt đặt)
+            {t("partner.bookings.paginationSummary", {
+              page: safePage,
+              total: totalPages,
+              count: filteredBookings.length,
+            })}
           </span>
           <div className="flex items-center gap-1.5 self-center sm:self-auto">
             <Button
@@ -1964,7 +2060,7 @@ export function PartnerBookingsHub({
               disabled={safePage <= 1}
               className="h-8 text-xs font-medium"
             >
-              &larr; Trước
+              &larr; {t("common.previous")}
             </Button>
             {Array.from({ length: totalPages }).map((_, idx) => {
               const pNum = idx + 1;
@@ -1993,7 +2089,7 @@ export function PartnerBookingsHub({
               disabled={safePage >= totalPages}
               className="h-8 text-xs font-medium"
             >
-              Sau &rarr;
+              {t("common.next")} &rarr;
             </Button>
           </div>
         </div>
@@ -2005,17 +2101,17 @@ export function PartnerBookingsHub({
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-destructive flex items-center gap-2">
               <XCircle className="h-5 w-5" />
-              Từ chối lượt đặt {targetBooking?.bookingCode}
+              {t("partner.bookings.rejectModalTitle", { code: targetBooking?.bookingCode ?? "" })}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Vui lòng cho biết lý do từ chối để hệ thống gửi thông báo lịch sự tới khách hàng.
+              {t("partner.bookings.rejectModalDesc")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-2">
             <div>
               <span className="text-micro font-medium text-muted-foreground block mb-1.5">
-                Gợi ý lý do nhanh:
+                {t("partner.bookings.rejectPresetsLabel")}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {presetRejectReasons.map((preset) => (
@@ -2033,7 +2129,7 @@ export function PartnerBookingsHub({
 
             <Textarea
               rows={3}
-              placeholder="Nhập lý do chi tiết..."
+              placeholder={t("partner.bookings.rejectReasonPlaceholder")}
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               className="text-xs"
@@ -2047,7 +2143,7 @@ export function PartnerBookingsHub({
               onClick={() => setRejectModalOpen(false)}
               className="h-8 text-xs"
             >
-              Hủy bỏ
+              {t("common.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -2059,7 +2155,7 @@ export function PartnerBookingsHub({
               {busyId === targetBooking?.id ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
               ) : null}
-              Xác nhận từ chối
+              {t("partner.bookings.confirmRejectButton")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -30,15 +30,15 @@ export interface InChatReservationCardProps {
   className?: string;
 }
 
-function formatCurrency(amount: number, currency: string = "VND"): string {
+function formatCurrency(amount: number, currency: string = "VND", locale: string = "vi"): string {
   try {
-    return new Intl.NumberFormat("vi-VN", {
+    return new Intl.NumberFormat(locale === "vi" ? "vi-VN" : "en-US", {
       style: "currency",
       currency: currency || "VND",
       maximumFractionDigits: 0,
     }).format(amount);
   } catch {
-    return `${amount.toLocaleString()} ${currency}`;
+    return `${amount.toLocaleString(locale === "vi" ? "vi-VN" : "en-US")} ${currency}`;
   }
 }
 
@@ -60,7 +60,7 @@ export function InChatReservationCard({
   isTarget = false,
   className,
 }: InChatReservationCardProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const cardRef = React.useRef<HTMLDivElement>(null);
 
   const isHotel = offer.businessType === "HOTEL";
@@ -235,7 +235,7 @@ export function InChatReservationCard({
             </div>
           ) : (
             <span className="text-base font-bold text-primary">
-              {formatCurrency(offer.totalPrice, offer.currency)}
+              {formatCurrency(offer.totalPrice, offer.currency, locale)}
             </span>
           )}
         </div>

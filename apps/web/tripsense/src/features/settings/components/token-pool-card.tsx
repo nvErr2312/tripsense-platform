@@ -453,7 +453,7 @@ export function TokenPoolCard({ onKeyUpdated }: TokenPoolCardProps) {
             {adding ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>Saving...</span>
+                <span>{t("settings.tokenPool.saving")}</span>
               </>
             ) : (
               <>
@@ -503,7 +503,7 @@ export function TokenPoolCard({ onKeyUpdated }: TokenPoolCardProps) {
                     {loading ? (
                       <div className="flex items-center justify-center gap-2">
                         <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                        <span>Loading keys...</span>
+                        <span>{t("settings.tokenPool.loadingKeys")}</span>
                       </div>
                     ) : (
                       t("settings.tokenPool.emptyPool")
