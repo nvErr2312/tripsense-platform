@@ -142,6 +142,8 @@ class ItineraryItem {
     this.placeRef,
     this.placeName,
     this.placeAddress,
+    this.lat,
+    this.lng,
     this.version = 0,
   });
 
@@ -158,6 +160,8 @@ class ItineraryItem {
   final String? placeRef;
   final String? placeName;
   final String? placeAddress;
+  final double? lat;
+  final double? lng;
   final int version;
 }
 

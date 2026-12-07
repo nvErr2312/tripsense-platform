@@ -3057,6 +3057,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveFitAll => 'See everyone';
 
   @override
+  String get liveDaysAll => 'All days';
+
+  @override
+  String get liveDaysHidden => 'Hide places';
+
+  @override
+  String liveNoPosition(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places have no position',
+      one: '1 place has no position',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String liveRoutesPending(String names) {
     return 'No road route yet for $names. Trying again.';
   }

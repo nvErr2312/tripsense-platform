@@ -30,6 +30,7 @@ import { useTranslation } from "@/i18n";
 import { getSafeErrorMessage } from "@/services/error-sanitizer";
 import { useAuthStore } from "@/features/auth/store/use-auth-store";
 import { useTripCollaboration } from "@/features/trip-management/hooks/use-trip-collaboration";
+import type { ItineraryResponse } from "@/features/trip-management/types";
 import { isFeatureDisabledError } from "../services/live-location-service";
 import {
   useLiveLocationActions,
@@ -40,19 +41,24 @@ import {
   useMemberHistory,
   useNow,
 } from "../hooks/use-live-location";
+import { useTripPins } from "../hooks/use-trip-pins";
 import { buildRouteLines } from "../utils/route-lines";
+import { NO_DAYS, defaultDayChoice } from "../utils/trip-pins";
 import { buildMemberViews, chosenName } from "../utils/view-model";
 import type { ResolvedAddress, SharingDuration, TravelMode } from "../types";
 import { flagLabelFrom } from "../utils/address";
 import { AddressSearch } from "./address-search";
 import { GroupMap, type FocusPoint } from "./group-map";
 import { MemberList } from "./member-list";
+import { TripPlacesBar } from "./trip-places-bar";
 
 interface LiveLocationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   tripId: string;
   tripName: string;
+  itinerary?: ItineraryResponse | null;
+  destinationName?: string;
 }
 
 const DURATIONS: SharingDuration[] = [15, 30, 60];
@@ -64,6 +70,8 @@ export function LiveLocationDialog({
   onOpenChange,
   tripId,
   tripName,
+  itinerary = null,
+  destinationName = "",
 }: LiveLocationDialogProps) {
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
@@ -86,6 +94,17 @@ export function LiveLocationDialog({
   const [showRoutes, setShowRoutes] = React.useState(true);
   const [following, setFollowing] = React.useState(false);
   const [fitNonce, setFitNonce] = React.useState(0);
+  // Null until the user picks which days' places to see.
+  const [dayChoice, setDayChoice] = React.useState<string | null>(null);
+  const [openPinId, setOpenPinId] = React.useState<string | null>(null);
+  const shownDays =
+    dayChoice ?? (itinerary ? defaultDayChoice(itinerary, new Date()) : NO_DAYS);
+  // Nothing is looked up while the dialog is closed.
+  const places = useTripPins({
+    itinerary,
+    destinationName,
+    choice: open ? shownDays : NO_DAYS,
+  });
 
   const sharing = snapshot?.self.sharing === true;
   const sender = useLocationSender({
@@ -303,7 +322,30 @@ export function LiveLocationDialog({
               followUserId={following ? selfId : null}
               fitNonce={fitNonce}
               onUserMove={() => setFollowing(false)}
+              places={places.pins}
+              // On opening too, but not while the camera is already following someone.
+              placesFocusKey={
+                places.pending === 0 && (dayChoice !== null || !following) ? shownDays : null
+              }
+              onSelectPlace={(itemId) => {
+                setFollowing(false);
+                setOpenPinId(itemId);
+              }}
             />
+            {!pickMode && itinerary && itinerary.days.length > 0 && (
+              <TripPlacesBar
+                itinerary={itinerary}
+                choice={shownDays}
+                unplaced={places.unplaced}
+                openPin={places.pins.find((pin) => pin.itemId === openPinId) ?? null}
+                onChoose={(choice) => {
+                  setFollowing(false);
+                  setOpenPinId(null);
+                  setDayChoice(choice);
+                }}
+                onClosePin={() => setOpenPinId(null)}
+              />
+            )}
             {pickMode && (
               <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-black/75 px-4 py-1.5 text-xs font-semibold text-white">
                 {t("trip.liveLocation.pickHint")}

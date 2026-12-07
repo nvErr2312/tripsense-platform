@@ -2788,6 +2788,13 @@
       "moving": "Moving ~{{speed}} km/h",
       "permissionDenied": "Location access is blocked. Allow it in your browser settings to share.",
       "pickHint": "Tap the map to choose the spot.",
+      "places": {
+        "all": "All days",
+        "day": "Day {{number}}",
+        "hide": "Hide places",
+        "label": "Itinerary places on the map",
+        "unplaced": "Places without a position: {{count}}"
+      },
       "plantFlag": "Plant a meeting flag",
       "removeFlag": "Remove flag",
       "routes": {

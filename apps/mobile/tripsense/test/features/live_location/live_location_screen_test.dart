@@ -12,11 +12,13 @@ import 'package:trip/features/live_location/data/position_source.dart';
 import 'package:trip/features/live_location/domain/live_location.dart';
 import 'package:trip/features/live_location/presentation/live_location_screen.dart';
 import 'package:trip/features/live_location/presentation/live_map.dart';
+import 'package:trip/features/places/data/places_repository_impl.dart';
 import 'package:trip/features/places/domain/place.dart';
 import 'package:trip/features/trips/data/trips_repository_impl.dart';
 import 'package:trip/l10n/gen/app_localizations.dart';
 
 import '../../support/fake_live_location.dart';
+import '../../support/fake_places_repository.dart';
 import '../../support/fake_trips_repository.dart';
 import '../../support/test_app.dart';
 
@@ -27,6 +29,13 @@ Widget _fakeMap(BuildContext context, LiveMapData data) => Column(
     Text('members:${data.members.map((m) => m.name).join(',')}'),
     Text('pick:${data.pickMode} flag:${data.meetup?.id ?? '-'}'),
     Text('lines:${data.routeLines.length}'),
+    Text('places:${data.places.map((p) => p.itemId).join(',')}'),
+    for (final p in data.places)
+      TextButton(
+        key: Key('map-place-${p.itemId}'),
+        onPressed: () => data.onSelectPlace!(p.itemId),
+        child: Text('open ${p.itemId}'),
+      ),
     TextButton(
       key: const Key('map-pick'),
       onPressed: () => data.onPick(const GeoPoint(16.07, 108.22)),
@@ -47,6 +56,16 @@ void main() {
   late FakeLiveLocationRepository repo;
   late FakePositionSource positions;
   late FakeAddressSearchRepository addresses;
+  late FakePlacesRepository places;
+  late FakeTripsRepository trips;
+
+  setUp(() {
+    places = FakePlacesRepository()
+      ..searchResult = [
+        samplePlace('s1', location: const GeoPoint(16.06, 108.22)),
+      ];
+    trips = FakeTripsRepository();
+  });
 
   Future<void> pump(
     WidgetTester tester, {
@@ -64,7 +83,8 @@ void main() {
           liveLocationRepositoryProvider.overrideWithValue(repo),
           addressSearchRepositoryProvider.overrideWithValue(addresses),
           positionSourceProvider.overrideWithValue(positions),
-          tripsRepositoryProvider.overrideWithValue(FakeTripsRepository()),
+          tripsRepositoryProvider.overrideWithValue(trips),
+          placesRepositoryProvider.overrideWithValue(places),
           signedInUserIdProvider.overrideWithValue('u1'),
           liveMapBuilderProvider.overrideWithValue(_fakeMap),
         ],
@@ -84,6 +104,41 @@ void main() {
     await tester.pump();
     await tester.pump();
   }
+
+  testWidgets('shows the itinerary places of the chosen day only', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('places:${sampleItem.id}'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('live-day-d2')));
+    await tester.pumpAndSettle();
+    expect(find.text('places:'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('live-day-d1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key('map-place-${sampleItem.id}')));
+    await tester.pump();
+    expect(find.byKey(const Key('live-pin-card')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('live-day-hidden')));
+    await tester.pumpAndSettle();
+    expect(find.text('places:'), findsOneWidget);
+    expect(find.byKey(const Key('live-pin-card')), findsNothing);
+  });
+
+  testWidgets('counts places it cannot position instead of guessing', (
+    tester,
+  ) async {
+    places.searchResult = [
+      samplePlace('far', location: const GeoPoint(21.03, 105.85)),
+    ];
+    await pump(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('places:'), findsOneWidget);
+    expect(find.byKey(const Key('live-unplaced')), findsOneWidget);
+  });
 
   testWidgets('says nobody is sharing and offers to share', (tester) async {
     await pump(tester);
@@ -313,6 +368,7 @@ void main() {
             liveLocationRepositoryProvider.overrideWithValue(repo),
             positionSourceProvider.overrideWithValue(positions),
             tripsRepositoryProvider.overrideWithValue(FakeTripsRepository()),
+            placesRepositoryProvider.overrideWithValue(places),
             signedInUserIdProvider.overrideWithValue('u1'),
             liveMapBuilderProvider.overrideWithValue(_fakeMap),
           ],

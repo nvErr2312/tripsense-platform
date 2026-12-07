@@ -3029,6 +3029,17 @@ class AppLocalizationsVi extends AppLocalizations {
   String get liveFitAll => 'Xem cả nhóm';
 
   @override
+  String get liveDaysAll => 'Tất cả';
+
+  @override
+  String get liveDaysHidden => 'Ẩn điểm';
+
+  @override
+  String liveNoPosition(int count) {
+    return '$count điểm chưa có vị trí';
+  }
+
+  @override
   String liveRoutesPending(String names) {
     return 'Chưa có đường đi thực tế của $names. Đang thử lại.';
   }

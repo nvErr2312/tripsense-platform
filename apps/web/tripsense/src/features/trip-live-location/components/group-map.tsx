@@ -11,6 +11,7 @@ import {
 import type { LiveMeetup } from "../types";
 import type { RouteLineCollection } from "../utils/route-lines";
 import type { MemberView } from "../utils/view-model";
+import { dayColor, type TripPin } from "../utils/trip-pins";
 
 const ROUTES_SOURCE = "live-routes";
 const EMPTY_ROUTES: RouteLineCollection = { type: "FeatureCollection", features: [] };
@@ -93,6 +94,65 @@ export interface GroupMapProps {
   fitNonce?: number;
   /** The user dragged the map, so it should stop following anyone. */
   onUserMove?: () => void;
+  /** Itinerary places, drawn under everything that is about people. */
+  places?: TripPin[];
+  /** Set when the user picked days: the camera then shows those places. */
+  placesFocusKey?: string | null;
+  onSelectPlace?: (itemId: string) => void;
+}
+
+const SVG = (paths: string) =>
+  `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
+/** Fixed icon markup only; nothing from the server goes through innerHTML. */
+const PLACE_ICONS = {
+  MEAL: SVG('<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>'),
+  HOTEL: SVG('<path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/>'),
+  CAFE: SVG('<path d="M10 2v2"/><path d="M14 2v2"/><path d="M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>'),
+  PLACE: SVG('<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>'),
+};
+
+const span = (className: string, text = "") => {
+  const element = document.createElement("span");
+  element.className = className;
+  element.textContent = text;
+  return element;
+};
+
+/**
+ * A named card pointing at the place: what it is, its position in the day (on a badge in the day's
+ * colour), its name and its rating.
+ */
+function createPlaceMarker(pin: TripPin, onSelect: () => void): HTMLButtonElement {
+  const element = document.createElement("button");
+  element.type = "button";
+  element.title = pin.title;
+  element.setAttribute("aria-label", `${pin.order}. ${pin.title}`);
+  element.className = "group block pb-2";
+  element.style.zIndex = "1";
+
+  const card = span(
+    "relative flex items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-3.5 text-slate-800 shadow-lg ring-1 ring-black/5 group-hover:bg-slate-50 group-focus-visible:ring-2 group-focus-visible:ring-slate-900",
+  );
+  const circle = span("flex size-8 shrink-0 items-center justify-center rounded-full text-white");
+  const kind = pin.isCafe ? "CAFE" : pin.type === "MEAL" || pin.type === "HOTEL" ? pin.type : "PLACE";
+  circle.style.backgroundColor = { CAFE: "#d9730d", MEAL: "#f76707", HOTEL: "#8d5a3b", PLACE: "#12b886" }[kind];
+  circle.innerHTML = PLACE_ICONS[kind];
+  const badge = span(
+    "absolute -left-1 -top-1.5 flex size-5 items-center justify-center rounded-full border-2 border-white text-[11px] font-bold text-white",
+    String(pin.order),
+  );
+  badge.style.backgroundColor = dayColor(pin.dayNumber);
+  card.append(circle, badge, span("max-w-40 truncate text-sm font-bold", pin.title));
+  if (pin.rating !== null) {
+    card.append(span("text-sm font-bold text-amber-500", `★${pin.rating.toFixed(1)}`));
+  }
+  element.append(card, span("absolute bottom-0.5 left-1/2 size-3 -translate-x-1/2 rotate-45 bg-white"));
+  element.addEventListener("click", (event) => {
+    event.stopPropagation();
+    onSelect();
+  });
+  return element;
 }
 
 /** Everyone, the flag and the drawn roads in one view. */
@@ -117,6 +177,8 @@ export function GroupMap(props: GroupMapProps) {
   const memberMarkers = React.useRef(new Map<string, mapvinagl.Marker>());
   const meetupMarker = React.useRef<mapvinagl.Marker | null>(null);
   const pickMarker = React.useRef<mapvinagl.Marker | null>(null);
+  const placeMarkers = React.useRef<mapvinagl.Marker[]>([]);
+  const fittedPlaces = React.useRef<string | null>(null);
   const fitted = React.useRef(false);
   const latest = React.useRef(props);
   React.useEffect(() => {
@@ -237,6 +299,43 @@ export function GroupMap(props: GroupMapProps) {
     meetupMarker.current.setLngLat([props.meetup.lng, props.meetup.lat]);
     renderMeetupMarker(meetupMarker.current.getElement(), props.meetup.label);
   }, [props.meetup]);
+
+  // Itinerary places.
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    placeMarkers.current = (props.places ?? []).map((pin) =>
+      new mapvinagl.Marker({
+        element: createPlaceMarker(pin, () => latest.current.onSelectPlace?.(pin.itemId)),
+        anchor: "bottom",
+      })
+        .setLngLat([pin.lng, pin.lat])
+        .addTo(map),
+    );
+    return () => {
+      placeMarkers.current.forEach((marker) => marker.remove());
+      placeMarkers.current = [];
+    };
+  }, [props.places]);
+
+  // Show the places of the days the user picked, once their positions are all known.
+  React.useEffect(() => {
+    const map = mapRef.current;
+    const key = props.placesFocusKey;
+    if (!map || !key || key === fittedPlaces.current || !props.places?.length) return;
+    fittedPlaces.current = key;
+    const bounds = new mapvinagl.LngLatBounds();
+    props.places.forEach((pin) => bounds.extend([pin.lng, pin.lat]));
+    const current = latest.current;
+    current.members.forEach((m) => bounds.extend([m.lng, m.lat]));
+    if (current.meetup) bounds.extend([current.meetup.lng, current.meetup.lat]);
+    // Room for the day chips above and half a place card at the sides.
+    map.fitBounds(bounds, {
+      padding: { top: 120, bottom: 80, left: 110, right: 110 },
+      maxZoom: 15,
+      duration: 600,
+    });
+  }, [props.placesFocusKey, props.places]);
 
   // The point being picked for a new flag.
   React.useEffect(() => {
