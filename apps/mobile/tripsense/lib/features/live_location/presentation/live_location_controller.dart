@@ -11,14 +11,26 @@ import '../domain/live_location.dart';
 import '../domain/live_location_logic.dart';
 import '../domain/live_location_repository.dart';
 
-/// The group is asked for fresh positions this often while the screen is open.
-const livePollInterval = Duration(seconds: 5);
+/// The group is asked for fresh positions this often while someone is moving,
+/// and every [liveStillPollInterval] while everyone stands still.
+const livePollInterval = Duration(seconds: 2);
+const liveStillPollInterval = Duration(seconds: 5);
 
-/// Routes to the flag are asked for this often; the server renews one every ~45 s.
+/// Routes to the flag are asked for this often (while moving, and while still).
+/// Asking is cheap: the server only computes a route when one is out of date.
+const liveMovingRoutesInterval = Duration(seconds: 6);
 const liveRoutesInterval = Duration(seconds: 15);
 
-/// This device's own position is sent at most this often.
-const liveSendInterval = Duration(seconds: 5);
+/// This device's own position is sent at most this often. The server refuses
+/// pings under 2 s apart, so the margin absorbs network jitter.
+const liveSendInterval = Duration(milliseconds: 2200);
+const liveStillSendInterval = Duration(seconds: 5);
+
+/// Leaving your route by more than this, twice in a row with a fix at least this
+/// precise, asks for a new route at once.
+const offRouteMeters = 40.0;
+const _offRouteAccuracyM = 50.0;
+const _rerouteEvery = Duration(seconds: 6);
 
 /// A still device sends its last position again after this long.
 const _heartbeat = Duration(seconds: 10);
@@ -34,7 +46,11 @@ class LiveLocationState {
     this.sender = SenderStatus.idle,
     this.announcement,
     this.routes = const [],
+    this.selfPosition,
   });
+
+  /// This device's latest fix while sharing.
+  final PositionReport? selfPosition;
 
   final LiveSnapshot? snapshot;
   final bool loading;
@@ -65,6 +81,8 @@ class LiveLocationState {
     LiveMeetup? announcement,
     bool clearAnnouncement = false,
     List<LiveRoute>? routes,
+    PositionReport? selfPosition,
+    bool clearSelfPosition = false,
   }) => LiveLocationState(
     snapshot: snapshot ?? this.snapshot,
     loading: loading ?? this.loading,
@@ -75,6 +93,9 @@ class LiveLocationState {
         ? null
         : (announcement ?? this.announcement),
     routes: routes ?? this.routes,
+    selfPosition: clearSelfPosition
+        ? null
+        : (selfPosition ?? this.selfPosition),
   );
 }
 
@@ -87,6 +108,11 @@ class LiveLocationController extends Notifier<LiveLocationState> {
 
   Timer? _poll;
   Timer? _beat;
+  Timer? _trailing;
+  int _ticks = 0;
+  int _offRoute = 0;
+  DateTime _reroutedAt = DateTime.fromMillisecondsSinceEpoch(0);
+  PositionReport? _sentReport;
   StreamSubscription<PositionReport>? _positions;
   bool _foreground = true;
   bool _firstLook = true;
@@ -102,9 +128,13 @@ class LiveLocationController extends Notifier<LiveLocationState> {
     ref.onDispose(() {
       _poll?.cancel();
       _beat?.cancel();
+      _trailing?.cancel();
       _positions?.cancel();
     });
-    _poll = Timer.periodic(livePollInterval, (_) {
+    _poll = Timer.periodic(const Duration(seconds: 1), (_) {
+      final every = _someoneMoving ? livePollInterval : liveStillPollInterval;
+      if (++_ticks < every.inSeconds) return;
+      _ticks = 0;
       if (_foreground) unawaited(refresh());
     });
     scheduleMicrotask(refresh);
@@ -112,6 +142,16 @@ class LiveLocationController extends Notifier<LiveLocationState> {
   }
 
   LiveLocationRepository get _repo => ref.read(liveLocationRepositoryProvider);
+
+  bool get _someoneMoving {
+    if ((state.selfPosition?.speedMps ?? 0) >= movingSpeedMps) return true;
+    return state.snapshot?.members.any(
+          (m) =>
+              movementOf(m, state.history[m.userId] ?? const []).state ==
+              Movement.moving,
+        ) ??
+        false;
+  }
 
   /// Fetches the group's positions once and syncs sending with the answer.
   Future<void> refresh() async {
@@ -151,7 +191,10 @@ class LiveLocationController extends Notifier<LiveLocationState> {
       return;
     }
     final changed = meetup.id != _routesFor;
-    final due = DateTime.now().difference(_routesAt) >= liveRoutesInterval;
+    final every = _someoneMoving
+        ? liveMovingRoutesInterval
+        : liveRoutesInterval;
+    final due = DateTime.now().difference(_routesAt) >= every;
     if (!changed && !due) return;
     _routesFor = meetup.id;
     _routesAt = DateTime.now();
@@ -247,7 +290,7 @@ class LiveLocationController extends Notifier<LiveLocationState> {
     _beat = Timer.periodic(_heartbeat ~/ 2, (_) {
       final last = _lastReport;
       if (last != null && DateTime.now().difference(_lastSent) >= _heartbeat) {
-        _send(last);
+        unawaited(_send(last));
       }
     });
     state = state.copyWith(sender: SenderStatus.watching);
@@ -258,28 +301,86 @@ class LiveLocationController extends Notifier<LiveLocationState> {
     _positions = null;
     _beat?.cancel();
     _beat = null;
+    _trailing?.cancel();
+    _trailing = null;
     _lastReport = null;
-    if (state.sender == SenderStatus.watching) {
-      state = state.copyWith(sender: SenderStatus.idle);
-    }
+    _sentReport = null;
+    _offRoute = 0;
+    state = state.copyWith(
+      sender: state.sender == SenderStatus.watching ? SenderStatus.idle : null,
+      clearSelfPosition: true,
+    );
   }
 
   void _onPosition(PositionReport report) {
     _lastReport = report;
-    if (DateTime.now().difference(_lastSent) >= liveSendInterval) _send(report);
+    state = state.copyWith(selfPosition: report);
+    _sendWhenDue(report);
+    _checkOffRoute(report);
   }
 
-  void _send(PositionReport report) {
+  /// Sends now, or once the interval is up, so the last fix before stopping is
+  /// never left unsent.
+  void _sendWhenDue(PositionReport report) {
+    final sent = _sentReport;
+    final moving =
+        (report.speedMps ?? 0) >= movingSpeedMps ||
+        (sent != null &&
+            haversineMeters(sent.lat, sent.lng, report.lat, report.lng) >= 5);
+    final every = moving ? liveSendInterval : liveStillSendInterval;
+    final wait = every - DateTime.now().difference(_lastSent);
+    _trailing?.cancel();
+    if (wait <= Duration.zero) {
+      unawaited(_send(report));
+    } else {
+      _trailing = Timer(wait, () {
+        final last = _lastReport;
+        if (last != null) unawaited(_send(last));
+      });
+    }
+  }
+
+  Future<void> _send(PositionReport report) async {
     _lastSent = DateTime.now();
-    unawaited(
-      _repo.sendPosition(tripId, report).catchError((Object error) {
-        // The session ran out on the server: re-read it so the screen says so.
-        if (error is LiveLocationFailure && error.notSharing) {
-          unawaited(refresh());
-        }
-        // Rate limits and short outages are ignored: the next position follows soon.
-      }),
-    );
+    _sentReport = report;
+    try {
+      await _repo.sendPosition(tripId, report);
+    } on Object catch (error) {
+      // The session ran out on the server: re-read it so the screen says so.
+      if (error is LiveLocationFailure && error.notSharing) {
+        unawaited(refresh());
+      }
+      // Rate limits and short outages are ignored: the next position follows soon.
+    }
+  }
+
+  /// Notices that this device left its own route, and asks for a new one.
+  void _checkOffRoute(PositionReport report) {
+    final selfId = ref.read(signedInUserIdProvider);
+    final path = state.routes
+        .where((r) => r.userId == selfId && r.isRoute)
+        .firstOrNull
+        ?.path;
+    final precise = (report.accuracyM ?? 0) <= _offRouteAccuracyM;
+    if (path == null || !precise) return;
+    if (metersFromPath(path, report.lat, report.lng) <= offRouteMeters) {
+      _offRoute = 0;
+      return;
+    }
+    if (++_offRoute < 2) return;
+    if (DateTime.now().difference(_reroutedAt) < _rerouteEvery) return;
+    _reroutedAt = DateTime.now();
+    unawaited(_reroute(report));
+  }
+
+  Future<void> _reroute(PositionReport report) async {
+    // The server routes from the position it holds, so give it this one first.
+    if (DateTime.now().difference(_lastSent) >= liveSendInterval) {
+      await _send(report);
+    }
+    if (!ref.mounted) return;
+    _routesAt = DateTime.fromMillisecondsSinceEpoch(0);
+    await _syncRoutes(state.snapshot?.meetup);
   }
 
   // ------------------------------------------------------------ announcing

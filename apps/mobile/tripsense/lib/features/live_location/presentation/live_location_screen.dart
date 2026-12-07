@@ -197,6 +197,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
             history: state.history,
             fallbackName: l10n.liveMemberFallback,
             routes: state.routes,
+            selfPosition: state.selfPosition,
           );
     final meetup = snapshot?.meetup;
     final routeLines = buildRouteLines(
