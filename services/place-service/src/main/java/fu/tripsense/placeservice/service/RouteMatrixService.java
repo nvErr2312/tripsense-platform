@@ -1,11 +1,8 @@
 package fu.tripsense.placeservice.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import fu.tripsense.placeservice.domain.model.ApiKeyProvider;
 import fu.tripsense.placeservice.exception.PlaceActionException;
 import fu.tripsense.placeservice.providers.mapvina.config.MapVinaProperties;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -14,7 +11,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 /**
  * Road distance and travel time from several points to one destination, through the MapVina
@@ -25,24 +21,19 @@ public class RouteMatrixService {
   public static final int MAX_SOURCES = 20;
   private static final Set<String> PROFILES = Set.of("walk", "moto", "car");
   private static final int MAX_RESPONSE_BYTES = 262144;
-  private static final ObjectMapper MAPPER = new ObjectMapper();
 
   public record Point(Double lat, Double lng) {}
 
   /** One entry per source, in order; a value is null when that point cannot be routed. */
   public record Result(List<Double> distancesM, List<Double> durationsS) {}
 
-  private final RestClient client;
-  private final ApiKeyPoolService keyPool;
-  private final MapVinaProperties properties;
+  private final MapVinaApiExecutor executor;
 
   public RouteMatrixService(
       @Qualifier("mapVinaRestClient") RestClient client,
       ApiKeyPoolService keyPool,
       MapVinaProperties properties) {
-    this.client = client;
-    this.keyPool = keyPool;
-    this.properties = properties;
+    this.executor = new MapVinaApiExecutor(client, keyPool, properties);
   }
 
   public Result compute(String profile, List<Point> sources, Point destination) {
@@ -74,47 +65,20 @@ public class RouteMatrixService {
       sourceIndexes.append(i);
     }
 
-    String key = apiKey();
-    JsonNode body;
-    try {
-      body =
-          client
-              .get()
-              .uri(
-                  builder ->
-                      builder
-                          .path("/distance-matrix/v1/" + mode + "/" + coordinates)
-                          .queryParam("sources", sourceIndexes)
-                          .queryParam("destinations", sources.size())
-                          .queryParam("annotations", "distance,duration")
-                          .queryParam("key", key)
-                          .build())
-              .exchange(
-                  (request, upstream) -> {
-                    if (upstream.getStatusCode().value() == 429) {
-                      throw new PlaceActionException(
-                          HttpStatus.TOO_MANY_REQUESTS,
-                          "MAPVINA_RATE_LIMITED",
-                          "Route lookup rate limited");
-                    }
-                    if (!upstream.getStatusCode().is2xxSuccessful()) {
-                      throw unavailable();
-                    }
-                    try {
-                      byte[] bytes = upstream.getBody().readNBytes(MAX_RESPONSE_BYTES + 1);
-                      if (bytes.length > MAX_RESPONSE_BYTES) {
-                        throw unavailable();
-                      }
-                      return MAPPER.readTree(bytes);
-                    } catch (IOException invalid) {
-                      throw unavailable();
-                    }
-                  });
-    } catch (PlaceActionException expected) {
-      throw expected;
-    } catch (RestClientException providerFailure) {
-      throw unavailable();
-    }
+    JsonNode body =
+        executor.getJson(
+            (builder, key) ->
+                builder
+                    .path("/distance-matrix/v1/" + mode + "/" + coordinates)
+                    .queryParam("sources", sourceIndexes)
+                    .queryParam("destinations", sources.size())
+                    .queryParam("annotations", "distance,duration")
+                    .queryParam("key", key)
+                    .build(),
+            MAX_RESPONSE_BYTES,
+            false,
+            "Route lookup rate limited",
+            "Route lookup unavailable");
     return parse(body, sources.size());
   }
 
@@ -153,18 +117,6 @@ public class RouteMatrixService {
     }
     double value = cell.asDouble();
     return Double.isFinite(value) && value >= 0 ? value : null;
-  }
-
-  private String apiKey() {
-    String active = keyPool.getActiveKey(ApiKeyProvider.MAPVINA);
-    String key =
-        active == null && keyPool.listKeys(ApiKeyProvider.MAPVINA).isEmpty()
-            ? properties.getApiKey()
-            : active;
-    if (key == null || key.isBlank()) {
-      throw unavailable();
-    }
-    return key;
   }
 
   private static void requireValid(Point point) {

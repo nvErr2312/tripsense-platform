@@ -2,7 +2,10 @@ package fu.tripsense.placeservice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
@@ -11,12 +14,15 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import fu.tripsense.placeservice.domain.model.ApiKeyPoolItem;
 import fu.tripsense.placeservice.domain.model.ApiKeyProvider;
+import fu.tripsense.placeservice.domain.model.ApiKeyStatus;
 import fu.tripsense.placeservice.exception.PlaceActionException;
 import fu.tripsense.placeservice.providers.mapvina.config.MapVinaProperties;
 import fu.tripsense.placeservice.service.RouteMatrixService.Point;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -263,6 +269,37 @@ class RouteDirectionsServiceTest {
         () -> service.route("walk", new Point(null, 108.0), DESTINATION),
         "INVALID_COORDINATES",
         HttpStatus.BAD_REQUEST);
+    server.verify();
+  }
+
+  @Test
+  void rotatesKeyAndRetriesOnceOn401_andRecordsSuccess() {
+    ApiKeyPoolItem standby =
+        ApiKeyPoolItem.builder()
+            .id("vina-2")
+            .provider(ApiKeyProvider.MAPVINA)
+            .rawKey("backup-key")
+            .maskedKey("backup...key")
+            .status(ApiKeyStatus.ACTIVE)
+            .build();
+    when(keyPool.markExhaustedAndRotate(
+            eq(ApiKeyProvider.MAPVINA), eq("server-key"), eq(ApiKeyStatus.INVALID), anyString()))
+        .thenReturn(Optional.of(standby));
+
+    server
+        .expect(queryParam("key", "server-key"))
+        .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+    server
+        .expect(queryParam("key", "backup-key"))
+        .andRespond(
+            withSuccess(
+                ok(route(900.0, 120.0, "[108.2208,16.0678]", "[108.2250,16.0610]")),
+                MediaType.APPLICATION_JSON));
+
+    var result = service.route("moto", ORIGIN, DESTINATION);
+
+    assertThat(result.distanceM()).isEqualTo(900.0);
+    verify(keyPool).recordSuccess(ApiKeyProvider.MAPVINA, "backup-key");
     server.verify();
   }
 

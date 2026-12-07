@@ -2,17 +2,23 @@ package fu.tripsense.placeservice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import fu.tripsense.placeservice.domain.model.ApiKeyPoolItem;
 import fu.tripsense.placeservice.domain.model.ApiKeyProvider;
+import fu.tripsense.placeservice.domain.model.ApiKeyStatus;
 import fu.tripsense.placeservice.exception.PlaceActionException;
 import fu.tripsense.placeservice.providers.mapvina.config.MapVinaProperties;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -105,5 +111,41 @@ class AdminPlaceReverseGeocodeServiceTest {
     server.expect(requestTo(org.hamcrest.Matchers.anything())).andRespond(withServerError());
     assertThatThrownBy(() -> service.lookup(16.05, 108.2)).isInstanceOf(PlaceActionException.class)
         .hasMessageContaining("Address lookup unavailable");
+  }
+
+  @Test
+  void rotatesKeyAndRetriesOnceOnOverQueryLimit_andRecordsSuccess() {
+    ApiKeyPoolItem standby =
+        ApiKeyPoolItem.builder()
+            .id("vina-2")
+            .provider(ApiKeyProvider.MAPVINA)
+            .rawKey("backup-key")
+            .maskedKey("backup...key")
+            .status(ApiKeyStatus.ACTIVE)
+            .build();
+    when(keyPool.markExhaustedAndRotate(
+            eq(ApiKeyProvider.MAPVINA), eq("server-key"), eq(ApiKeyStatus.EXHAUSTED), anyString()))
+        .thenReturn(Optional.of(standby));
+
+    server
+        .expect(queryParam("key", "server-key"))
+        .andRespond(withSuccess("{\"status\":\"OVER_QUERY_LIMIT\"}", MediaType.APPLICATION_JSON));
+    server
+        .expect(queryParam("key", "backup-key"))
+        .andRespond(
+            withSuccess(
+                """
+                {"status":"OK","results":[
+                  {"formatted_address":"12 Bạch Đằng, Đà Nẵng","types":["street_address"],"geometry":{"location":{"lat":16.0501,"lng":108.2}}}
+                ]}
+                """,
+                MediaType.APPLICATION_JSON));
+
+    var result = service.lookup(16.05, 108.2);
+
+    assertThat(result.matched()).isTrue();
+    assertThat(result.address()).isEqualTo("12 Bạch Đằng, Đà Nẵng");
+    verify(keyPool).recordSuccess(ApiKeyProvider.MAPVINA, "backup-key");
+    server.verify();
   }
 }
