@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,9 @@ public class RouteDirectionsService {
   static final double TIE_RATIO = 0.05;
 
   private static final Set<String> PROFILES = Set.of("walk", "moto", "car");
+  /** How far from the traveler's heading the first road may point. */
+  private static final int HEADING_RANGE_DEG = 60;
+
   private static final int MAX_RESPONSE_BYTES = 1_048_576;
   private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -54,6 +58,14 @@ public class RouteDirectionsService {
   }
 
   public Result route(String profile, Point origin, Point destination) {
+    return route(profile, origin, destination, null);
+  }
+
+  /**
+   * @param headingDeg the way the traveler is moving (0-359), or null. When no road fits that
+   *     heading the route is asked for again without it.
+   */
+  public Result route(String profile, Point origin, Point destination, Integer headingDeg) {
     String mode = profile == null ? "" : profile.trim().toLowerCase(Locale.ROOT);
     if (!PROFILES.contains(mode)) {
       throw invalid("INVALID_PROFILE", "Profile must be walk, moto or car");
@@ -70,6 +82,19 @@ public class RouteDirectionsService {
             destination.lat());
 
     String key = apiKey();
+    if (headingDeg != null && headingDeg >= 0 && headingDeg < 360) {
+      try {
+        return fetch(mode, coordinates, key, headingDeg + "," + HEADING_RANGE_DEG + ";");
+      } catch (PlaceActionException failure) {
+        if (!"NO_ROUTE".equals(failure.code())) {
+          throw failure;
+        }
+      }
+    }
+    return fetch(mode, coordinates, key, null);
+  }
+
+  private Result fetch(String mode, String coordinates, String key, String bearings) {
     JsonNode body;
     try {
       body =
@@ -84,6 +109,7 @@ public class RouteDirectionsService {
                           .queryParam("alternatives", "true")
                           .queryParam("steps", "false")
                           .queryParam("key", key)
+                          .queryParamIfPresent("bearings", Optional.ofNullable(bearings))
                           .build())
               .exchange(
                   (request, upstream) -> {
@@ -93,7 +119,9 @@ public class RouteDirectionsService {
                           "MAPVINA_RATE_LIMITED",
                           "Route lookup rate limited");
                     }
-                    if (!upstream.getStatusCode().is2xxSuccessful()) {
+                    // OSRM answers "no road here" with 400 and a code in the body.
+                    if (!upstream.getStatusCode().is2xxSuccessful()
+                        && upstream.getStatusCode().value() != 400) {
                       throw unavailable();
                     }
                     try {

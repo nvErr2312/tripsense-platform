@@ -12,6 +12,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../places/domain/place.dart';
 import '../../trips/domain/trips.dart' show ItineraryItemType;
+import '../domain/glide.dart';
 import '../domain/live_location.dart';
 import '../domain/live_location_logic.dart';
 import '../domain/trip_pins.dart';
@@ -130,7 +131,11 @@ class MemberMarkerSpec {
     required this.isSelf,
     required this.stale,
     required this.headingDeg,
+    this.moving = true,
   });
+
+  /// False draws the arrow faded: the way they were last heading.
+  final bool moving;
 
   final int color;
   final String initial;
@@ -142,7 +147,7 @@ class MemberMarkerSpec {
   final int? headingDeg;
 
   String get key =>
-      'm|$color|$initial|$label|$isSelf|$stale|${headingDeg ?? '-'}';
+      'm|$color|$initial|$label|$isSelf|$stale|${headingDeg ?? '-'}|$moving';
 }
 
 const _markerWidth = 120.0;
@@ -183,20 +188,6 @@ Future<Uint8List> renderMemberMarker(MemberMarkerSpec spec) async {
   canvas.drawCircle(centre, radius, Paint()..color = Colors.white);
   canvas.drawCircle(centre, radius - 3, Paint()..color = color);
 
-  final heading = spec.headingDeg;
-  if (heading != null) {
-    canvas.save();
-    canvas.translate(centre.dx, centre.dy);
-    canvas.rotate(heading * math.pi / 180);
-    final arrow = Path()
-      ..moveTo(0, -(radius + 14))
-      ..lineTo(7, -(radius + 3))
-      ..lineTo(-7, -(radius + 3))
-      ..close();
-    canvas.drawPath(arrow, Paint()..color = color);
-    canvas.restore();
-  }
-
   final initial = _paint(
     spec.initial,
     TextStyle(
@@ -230,6 +221,31 @@ Future<Uint8List> renderMemberMarker(MemberMarkerSpec spec) async {
   );
   canvas.drawRRect(pill, Paint()..color = const Color(0xF2FFFFFF));
   name.paint(canvas, Offset(centre.dx - name.width / 2, pillTop + 3));
+
+  final heading = spec.headingDeg;
+  if (heading != null) {
+    canvas.save();
+    canvas.translate(centre.dx, centre.dy);
+    canvas.rotate(heading * math.pi / 180);
+    final arrow = Path()
+      ..moveTo(0, -(radius + 21))
+      ..lineTo(12, -(radius + 3))
+      ..quadraticBezierTo(0, -(radius + 8), -12, -(radius + 3))
+      ..close();
+    canvas.drawPath(
+      arrow,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawPath(
+      arrow,
+      Paint()..color = color.withValues(alpha: spec.moving ? 1 : 0.45),
+    );
+    canvas.restore();
+  }
 
   if (spec.stale) canvas.restore();
   return _png(recorder, _markerWidth, _markerHeight);
@@ -449,6 +465,17 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
   String? _fittedPlaces;
   final _registered = <String>{};
   Circle? _pick;
+  final _symbols = <String, (Symbol, SymbolOptions)>{};
+  final _glides = <String, Glide>{};
+  final _lines = <String, Line>{};
+  Timer? _glideTimer;
+  bool _gliding = false;
+
+  @override
+  void dispose() {
+    _glideTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(MapLibreLiveMap old) {
@@ -521,6 +548,11 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
 
   void _onStyleLoaded() {
     _styleLoaded = true;
+    // A new style starts empty.
+    _registered.clear();
+    _symbols.clear();
+    _glides.clear();
+    _lines.clear();
     unawaited(_showAllMarkers().then((_) => _sync()));
   }
 
@@ -562,8 +594,8 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
   }
 
   Future<void> _draw(MapLibreMapController controller, LiveMapData data) async {
-    final options = <SymbolOptions>[];
-    final payloads = <Map<String, Object>>[];
+    final wanted = <String, SymbolOptions>{};
+    final gliding = <String>{};
     // Android draws a map image pixel for pixel, so scale it to logical size.
     final density = defaultTargetPlatform == TargetPlatform.android
         ? MediaQuery.devicePixelRatioOf(context)
@@ -575,16 +607,13 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
           'p|${pin.dayNumber}|${pin.order}|${pin.type.name}|'
           '${pin.rating}|${pin.isCafe}|${pin.title}';
       await _ensureImage(key, () => renderPlacePin(pin));
-      options.add(
-        SymbolOptions(
-          geometry: LatLng(pin.point.lat, pin.point.lng),
-          iconImage: key,
-          iconSize: baseSize,
-          iconAnchor: 'bottom',
-          zIndex: 0,
-        ),
+      wanted['place:${pin.itemId}'] = SymbolOptions(
+        geometry: LatLng(pin.point.lat, pin.point.lng),
+        iconImage: key,
+        iconSize: baseSize,
+        iconAnchor: 'bottom',
+        zIndex: 0,
       );
-      payloads.add({'id': 'place:${pin.itemId}'});
     }
 
     for (final member in data.members) {
@@ -594,44 +623,40 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
         label: member.isSelf ? data.youLabel : member.name,
         isSelf: member.isSelf,
         stale: member.stale,
-        headingDeg:
-            member.movement == Movement.moving && member.headingDeg != null
-            ? ((member.headingDeg! / 15).round() * 15) % 360
-            : null,
+        headingDeg: member.headingDeg == null
+            ? null
+            : ((member.headingDeg! / 15).round() * 15) % 360,
+        moving: member.movement == Movement.moving,
       );
       await _ensureImage(spec.key, () => renderMemberMarker(spec));
-      options.add(
-        SymbolOptions(
-          geometry: LatLng(member.lat, member.lng),
-          iconImage: spec.key,
-          iconSize:
-              baseSize * (member.userId == data.selectedUserId ? 1.18 : 1),
-          iconAnchor: 'center',
-          zIndex: member.isSelf ? 3 : 2,
-        ),
+      wanted[member.userId] = SymbolOptions(
+        geometry: LatLng(member.lat, member.lng),
+        iconImage: spec.key,
+        iconSize: baseSize * (member.userId == data.selectedUserId ? 1.18 : 1),
+        iconAnchor: 'center',
+        zIndex: member.isSelf ? 3 : 2,
       );
-      payloads.add({'id': member.userId});
+      gliding.add(member.userId);
     }
 
     final meetup = data.meetup;
     if (meetup != null) {
       final key = 'f|${meetup.label ?? ''}';
       await _ensureImage(key, () => renderFlagMarker(meetup.label));
-      options.add(
-        SymbolOptions(
-          geometry: LatLng(meetup.lat, meetup.lng),
-          iconImage: key,
-          iconSize: baseSize,
-          iconAnchor: 'bottom',
-          zIndex: 1,
-        ),
+      wanted['meetup'] = SymbolOptions(
+        geometry: LatLng(meetup.lat, meetup.lng),
+        iconImage: key,
+        iconSize: baseSize,
+        iconAnchor: 'bottom',
+        zIndex: 1,
       );
-      payloads.add({'id': 'meetup'});
     }
 
     await _drawRoutes(controller, data.routeLines);
-    await controller.clearSymbols();
-    if (options.isNotEmpty) await controller.addSymbols(options, payloads);
+    await _syncSymbols(controller, wanted, gliding, {
+      for (final m in data.members)
+        if (m.isSelf) m.userId,
+    });
 
     final picked = data.pickedPoint;
     if (_pick != null) {
@@ -666,35 +691,132 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
     }
   }
 
-  /// Each road route is a white casing with the member's colour on top.
+  /// Changes only what differs, so markers do not blink and members can slide.
+  Future<void> _syncSymbols(
+    MapLibreMapController controller,
+    Map<String, SymbolOptions> wanted,
+    Set<String> gliding,
+    Set<String> selfIds,
+  ) async {
+    for (final id in _symbols.keys.toList()) {
+      if (wanted.containsKey(id)) continue;
+      await controller.removeSymbol(_symbols.remove(id)!.$1);
+      _glides.remove(id);
+    }
+    final now = DateTime.now();
+    for (final MapEntry(key: id, value: options) in wanted.entries) {
+      final point = (
+        lat: options.geometry!.latitude,
+        lng: options.geometry!.longitude,
+      );
+      final drawn = _symbols[id];
+      if (drawn == null) {
+        if (gliding.contains(id)) _glides[id] = Glide(point);
+        final symbol = await controller.addSymbol(options, {'id': id});
+        _symbols[id] = (symbol, options);
+        continue;
+      }
+      final (symbol, before) = drawn;
+      final glide = _glides[id];
+      glide?.moveTo(
+        point,
+        now,
+        Duration(milliseconds: selfIds.contains(id) ? 700 : 2000),
+      );
+      final looksSame =
+          before.iconImage == options.iconImage &&
+          before.iconSize == options.iconSize &&
+          before.zIndex == options.zIndex;
+      if (looksSame && (glide != null || before.geometry == options.geometry)) {
+        continue;
+      }
+      final here = glide?.at(now) ?? point;
+      _symbols[id] = (symbol, options);
+      await controller.updateSymbol(
+        symbol,
+        options.copyWith(SymbolOptions(geometry: LatLng(here.lat, here.lng))),
+      );
+    }
+    _animate();
+  }
+
+  /// Moves the sliding markers about twelve times a second until they arrive.
+  void _animate() {
+    if (_glideTimer != null) return;
+    final now = DateTime.now();
+    if (!_glides.values.any((g) => g.movingAt(now))) return;
+    final active = <String>{};
+    _glideTimer = Timer.periodic(const Duration(milliseconds: 80), (_) async {
+      final controller = _controller;
+      if (_gliding || controller == null || !mounted) return;
+      _gliding = true;
+      try {
+        final now = DateTime.now();
+        var stillMoving = false;
+        for (final MapEntry(key: id, value: glide)
+            in _glides.entries.toList()) {
+          final moving = glide.movingAt(now);
+          stillMoving = stillMoving || moving;
+          // One more update after arriving puts the marker exactly there.
+          if (!moving && !active.remove(id)) continue;
+          if (moving) active.add(id);
+          final symbol = _symbols[id]?.$1;
+          if (symbol == null) continue;
+          final here = glide.at(now);
+          await controller.updateSymbol(
+            symbol,
+            SymbolOptions(geometry: LatLng(here.lat, here.lng)),
+          );
+        }
+        if (!stillMoving && active.isEmpty) {
+          _glideTimer?.cancel();
+          _glideTimer = null;
+        }
+      } finally {
+        _gliding = false;
+      }
+    });
+  }
+
+  /// Each road route is a white casing with the member's colour on top, moved
+  /// into its own lane so shared roads show every line.
   Future<void> _drawRoutes(
     MapLibreMapController controller,
     List<RouteLine> lines,
   ) async {
-    await controller.clearLines();
-    final options = <LineOptions>[];
+    final wanted = <String, LineOptions>{};
     for (final line in lines) {
       final geometry = [for (final p in line.points) LatLng(p.lat, p.lng)];
-      options.add(
-        LineOptions(
-          geometry: geometry,
-          lineColor: '#FFFFFF',
-          lineWidth: line.selected ? 10.0 : 7.0,
-          lineOpacity: line.faded ? 0.3 : 0.9,
-          lineJoin: 'round',
-        ),
+      final extra = line.isSelf ? 1.5 : 0.0;
+      wanted['${line.userId}|casing'] = LineOptions(
+        geometry: geometry,
+        lineColor: '#FFFFFF',
+        lineWidth: (line.selected ? 10.0 : 7.0) + extra,
+        lineOpacity: line.faded ? 0.3 : 0.9,
+        lineOffset: line.offset,
+        lineJoin: 'round',
       );
-      options.add(
-        LineOptions(
-          geometry: geometry,
-          lineColor: _hex(line.color),
-          lineWidth: line.selected ? 6.0 : 4.0,
-          lineOpacity: line.faded ? 0.35 : 0.95,
-          lineJoin: 'round',
-        ),
+      wanted['${line.userId}|line'] = LineOptions(
+        geometry: geometry,
+        lineColor: _hex(line.color),
+        lineWidth: (line.selected ? 6.0 : 4.0) + extra,
+        lineOpacity: line.faded ? 0.35 : 0.95,
+        lineOffset: line.offset,
+        lineJoin: 'round',
       );
     }
-    if (options.isNotEmpty) await controller.addLines(options);
+    // The order lines were added in is the order they are painted in.
+    if (listEquals(_lines.keys.toList(), wanted.keys.toList())) {
+      for (final MapEntry(:key, :value) in wanted.entries) {
+        await controller.updateLine(_lines[key]!, value);
+      }
+      return;
+    }
+    await controller.clearLines();
+    _lines.clear();
+    for (final MapEntry(:key, :value) in wanted.entries) {
+      _lines[key] = await controller.addLine(value);
+    }
   }
 
   Future<void> _fit(

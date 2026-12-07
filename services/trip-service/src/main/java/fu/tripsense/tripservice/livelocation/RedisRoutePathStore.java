@@ -78,6 +78,23 @@ public class RedisRoutePathStore implements RoutePathStore {
     return count <= limit;
   }
 
+  static String failureKey(UUID tripId) {
+    return "trip:" + tripId + ":live:routefailures";
+  }
+
+  @Override
+  public int recordFailure(UUID tripId, Duration memory) {
+    String key = failureKey(tripId);
+    Long count = redis.opsForValue().increment(key);
+    redis.expire(key, memory);
+    return count == null ? 1 : count.intValue();
+  }
+
+  @Override
+  public void clearFailures(UUID tripId) {
+    redis.delete(failureKey(tripId));
+  }
+
   @Override
   public boolean inBackoff(UUID tripId) {
     return Boolean.TRUE.equals(redis.hasKey(backoffKey(tripId)));

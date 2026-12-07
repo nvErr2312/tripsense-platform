@@ -175,7 +175,7 @@ class RoutePathServiceTest {
   }
 
   @Test
-  @DisplayName("a member more than 80 m off the route gets a new one, a vague fix does not")
+  @DisplayName("a member more than 40 m off the route gets a new one, a vague fix does not")
   void leavingTheRoute() {
     flag("moto");
     share(alice, 16.0700, 108.2200);
@@ -236,7 +236,7 @@ class RoutePathServiceTest {
   }
 
   @Test
-  @DisplayName("a failing route service never fails the answer and pauses lookups for 15 s")
+  @DisplayName("two failed lookups in a row never fail the answer and pause lookups for 15 s")
   void failureFallsBackAndBacksOff() {
     client.fail = true;
     flag("moto");
@@ -246,16 +246,33 @@ class RoutePathServiceTest {
     RoutesResponse response = routes(bob);
 
     assertThat(response.routes()).hasSize(2).allSatisfy(r -> assertThat(r.source()).isEqualTo("ESTIMATE"));
-    assertThat(client.calls).hasSize(1); // the first failure stops the rest of this request
+    assertThat(client.calls).hasSize(2); // one failure still lets the next member be tried
 
     clock.advance(Duration.ofSeconds(5));
     routes(bob);
-    assertThat(client.calls).hasSize(1); // still paused
+    assertThat(client.calls).hasSize(2); // still paused
 
     clock.advance(Duration.ofSeconds(11));
     client.fail = false;
     routes(bob);
-    assertThat(client.calls).hasSizeGreaterThan(1);
+    assertThat(client.calls).hasSizeGreaterThan(2);
+  }
+
+  @Test
+  @DisplayName("a rider's heading steers the route; walking or standing sends none")
+  void headingSteersTheRoute() {
+    flag("moto");
+    live.startSharing(alice, tripId, 60);
+    live.updatePosition(alice, tripId, new PositionRequest(16.0700, 108.2200, 10.0, 6.0, 359.7));
+    routes(bob);
+    clock.advance(Duration.ofSeconds(50));
+    live.updatePosition(alice, tripId, new PositionRequest(16.0700, 108.2200, 10.0, 0.2, 90.0));
+    routes(bob);
+    clock.advance(Duration.ofSeconds(11));
+    flag("walk");
+    live.updatePosition(alice, tripId, new PositionRequest(16.0700, 108.2200, 10.0, 6.0, 90.0));
+    routes(bob);
+    assertThat(client.headings).containsExactly(0, null, null);
   }
 
   @Test

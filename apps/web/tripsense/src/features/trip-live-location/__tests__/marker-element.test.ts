@@ -47,10 +47,11 @@ describe("member marker", () => {
     expect(render().style.opacity).toBe("1");
   });
 
-  it("points an arrow along the heading only while moving", () => {
+  it("points an arrow along the heading, faded while standing still", () => {
     expect(render().querySelector("[data-heading]")).toBeNull();
     expect(render({ moving: true, headingDeg: null }).querySelector("[data-heading]")).toBeNull();
-    expect(render({ moving: false, headingDeg: 90 }).querySelector("[data-heading]")).toBeNull();
+    const still = render({ moving: false, headingDeg: 90 }).querySelector<HTMLElement>("[data-heading]");
+    expect(still?.style.opacity).toBe("0.45");
     const arrow = render({ moving: true, headingDeg: 215.4 }).querySelector("[data-heading]");
     expect(arrow?.getAttribute("data-heading")).toBe("215");
   });

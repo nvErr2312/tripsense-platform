@@ -9,7 +9,7 @@ import {
   type Movement,
   type Trend,
 } from "./members";
-import type { LiveRoute, LiveSnapshot } from "../types";
+import type { LiveRoute, LiveSnapshot, PositionPayload } from "../types";
 
 export interface MemberIdentity {
   userId: string;
@@ -79,6 +79,8 @@ export function buildMemberViews(args: {
    * member, so the number in the list always matches the line on the map.
    */
   routes?: readonly LiveRoute[];
+  /** This device's latest fix: your own dot follows it without waiting for the server. */
+  selfPosition?: PositionPayload | null;
 }): MemberView[] {
   const { snapshot, identities, selfId, history, fallbackName } = args;
   const drawn = new Map(
@@ -95,11 +97,21 @@ export function buildMemberViews(args: {
     const identity = byId.get(member.userId);
     const name = nameOf(identity, fallbackName, member.userId);
     const samples = history.get(member.userId) ?? [];
-    const movement = movementOf(member, samples);
+    const local = member.userId === selfId ? args.selfPosition : null;
+    const lat = local?.lat ?? member.lat;
+    const lng = local?.lng ?? member.lng;
+    const movement = movementOf(
+      local?.speedMps !== null && local?.speedMps !== undefined
+        ? { ...member, speedMps: local.speedMps }
+        : member,
+      samples,
+    );
+    const heading =
+      local?.headingDeg ?? samples[samples.length - 1]?.headingDeg ?? member.headingDeg;
     const trend = trendToFlag(samples, snapshot.meetup);
     const route = drawn.get(member.userId) ?? travel.get(member.userId);
     const straight = snapshot.meetup
-      ? haversineMeters(member.lat, member.lng, snapshot.meetup.lat, snapshot.meetup.lng)
+      ? haversineMeters(lat, lng, snapshot.meetup.lat, snapshot.meetup.lng)
       : null;
     return {
       userId: member.userId,
@@ -108,17 +120,17 @@ export function buildMemberViews(args: {
       color: colors.get(member.userId) ?? "#868E96",
       avatarUrl: identity?.avatarUrl ?? null,
       isSelf: member.userId === selfId,
-      lat: member.lat,
-      lng: member.lng,
+      lat,
+      lng,
       accuracyM: member.accuracyM,
-      headingDeg: member.headingDeg,
+      headingDeg: heading,
       stale: member.stale,
       ageSeconds: ageSeconds(member.updatedAt, snapshot.serverTime),
       movement: movement.state,
       speedMps: movement.speedMps,
       trend: trend.trend,
       trendMeters: trend.deltaMeters,
-      arrived: hasArrived(member, snapshot.meetup),
+      arrived: hasArrived({ lat, lng }, snapshot.meetup),
       distanceM: route ? route.distanceM : straight,
       durationS: route ? route.durationS : null,
       distanceSource: snapshot.meetup ? (route ? route.source : "ESTIMATE") : null,

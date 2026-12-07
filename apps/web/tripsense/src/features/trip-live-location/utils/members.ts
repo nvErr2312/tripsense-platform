@@ -49,10 +49,36 @@ const TREND_MIN_GAP_MS = 10_000;
 /** Distance change (metres) below which someone is neither closer nor farther. */
 const TREND_STEADY_METERS = 10;
 
+/** Compass direction from the first point to the second, 0-360 clockwise from north. */
+export function bearingDegrees(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const dLng = rad(lng2 - lng1);
+  const y = Math.sin(dLng) * Math.cos(rad(lat2));
+  const x =
+    Math.cos(rad(lat1)) * Math.sin(rad(lat2)) -
+    Math.sin(rad(lat1)) * Math.cos(rad(lat2)) * Math.cos(dLng);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+/** A shorter step than this says nothing about direction: it is GPS noise. */
+const HEADING_MIN_METERS = 3;
+
 export interface Sample {
   at: number;
   lat: number;
   lng: number;
+  /** The way the member was last known to be heading. */
+  headingDeg?: number | null;
+}
+
+/** The device's heading, else the direction of the last step, else what it was. */
+function headingAfter(previous: Sample | undefined, member: LiveMember): number | null {
+  if (member.headingDeg !== null && member.headingDeg !== undefined) return member.headingDeg;
+  if (!previous) return null;
+  const moved = haversineMeters(previous.lat, previous.lng, member.lat, member.lng);
+  return moved >= HEADING_MIN_METERS
+    ? bearingDegrees(previous.lat, previous.lng, member.lat, member.lng)
+    : (previous.headingDeg ?? null);
 }
 
 export type History = Map<string, Sample[]>;
@@ -70,7 +96,12 @@ export function recordSamples(
     const at = Date.parse(member.updatedAt);
     const stamp = Number.isNaN(at) ? now : at;
     if (!last || last.at !== stamp) {
-      samples.push({ at: stamp, lat: member.lat, lng: member.lng });
+      samples.push({
+        at: stamp,
+        lat: member.lat,
+        lng: member.lng,
+        headingDeg: headingAfter(last, member),
+      });
     }
     next.set(
       member.userId,

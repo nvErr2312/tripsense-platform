@@ -25,8 +25,8 @@ import org.springframework.stereotype.Service;
  * The road route from every sharing member to the meetup flag.
  *
  * <p>A route is computed only when it is missing, older than 45 s, or its member has left it by
- * more than 80 m; every lookup spends from a per-trip budget of 30 a minute and one request makes
- * at most four. The first failure of the route service pauses lookups for the trip for 15 s. Anything
+ * more than 40 m; every lookup spends from a per-trip budget of 30 a minute and one request makes
+ * at most four. Two failures in a row of the route service pause lookups for the trip for 15 s. Anything
  * that cannot be routed comes back as an {@code ESTIMATE} without a path, so the answer never
  * fails because of the route service.
  */
@@ -109,12 +109,16 @@ public class RoutePathService {
         calls++;
         try {
           current = lookup(tripId, member, meetup, now);
+          store.clearFailures(tripId);
         } catch (RuntimeException failure) {
           // Never log coordinates or the exception text, which may echo the request.
           log.warn(
               "Route lookup failed for trip {} ({})", tripId, failure.getClass().getSimpleName());
-          store.startBackoff(tripId, RoutePathProperties.FAILURE_BACKOFF);
-          routeServiceDown = true;
+          if (store.recordFailure(tripId, RoutePathProperties.FAILURE_MEMORY)
+              >= RoutePathProperties.FAILURES_BEFORE_BACKOFF) {
+            store.startBackoff(tripId, RoutePathProperties.FAILURE_BACKOFF);
+            routeServiceDown = true;
+          }
         }
       }
       entries.add(toEntry(member, meetup, current, now));
@@ -138,7 +142,8 @@ public class RoutePathService {
         client.route(
             meetup.travelMode(),
             new LatLng(member.lat(), member.lng()),
-            new LatLng(meetup.lat(), meetup.lng()));
+            new LatLng(meetup.lat(), meetup.lng()),
+            steeringHeading(member, meetup.travelMode()));
     StoredRoute stored =
         found == null
             ? new StoredRoute(
@@ -154,6 +159,20 @@ public class RoutePathService {
                 now);
     store.put(tripId, member.userId(), stored, RoutePathProperties.ROUTE_TTL);
     return stored;
+  }
+
+  /**
+   * The heading of a member who is riding or driving, so the new route does not start by turning
+   * back. Walkers turn around freely, and a standing device reports no useful direction.
+   */
+  static Integer steeringHeading(MemberLocationResponse member, String mode) {
+    if ("walk".equals(mode)
+        || member.headingDeg() == null
+        || member.speedMps() == null
+        || member.speedMps() < RoutePathProperties.STEERING_SPEED_MPS) {
+      return null;
+    }
+    return Math.floorMod((int) Math.round(member.headingDeg()), 360);
   }
 
   private RouteEntry toEntry(

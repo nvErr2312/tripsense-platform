@@ -10,7 +10,7 @@ abstract interface class PositionSource {
   /// Asks for "while in use" permission if needed. Never throws.
   Future<LocationAccess> ensureAccess();
 
-  /// Positions while subscribed (every ~10 m moved). Errors end the stream.
+  /// Positions while subscribed (every ~3 m moved). Errors end the stream.
   Stream<PositionReport> watch();
 }
 
@@ -42,7 +42,7 @@ class GeolocatorPositionSource implements PositionSource {
       Geolocator.getPositionStream(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
-          distanceFilter: 10,
+          distanceFilter: 3,
         ),
       ).map(
         (p) => PositionReport(

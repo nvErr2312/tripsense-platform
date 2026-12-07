@@ -26,7 +26,7 @@ public class PlaceServiceRoutePathClient implements RoutePathClient {
     this.client = builder.baseUrl(placeServiceUrl).build();
   }
 
-  private record Request(String profile, LatLng origin, LatLng destination) {}
+  private record Request(String profile, LatLng origin, LatLng destination, Integer headingDeg) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   private record Data(Double distanceM, Double durationS, List<List<Double>> path) {}
@@ -35,14 +35,14 @@ public class PlaceServiceRoutePathClient implements RoutePathClient {
   private record Envelope(boolean success, Data data) {}
 
   @Override
-  public RoutePath route(String profile, LatLng origin, LatLng destination) {
+  public RoutePath route(String profile, LatLng origin, LatLng destination, Integer headingDeg) {
     Envelope response;
     try {
       response =
           client
               .post()
               .uri("/api/places/internal/route")
-              .body(new Request(profile, origin, destination))
+              .body(new Request(profile, origin, destination, headingDeg))
               .retrieve()
               .body(Envelope.class);
     } catch (HttpClientErrorException e) {

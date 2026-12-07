@@ -18,6 +18,7 @@ class InMemoryRoutePathStore implements RoutePathStore {
   private final Map<String, Instant> locks = new HashMap<>();
   private final Map<String, Integer> budgets = new HashMap<>();
   private final Map<UUID, Instant> backoffs = new HashMap<>();
+  private final Map<UUID, Integer> failures = new HashMap<>();
   boolean failing;
 
   InMemoryRoutePathStore(Clock clock) {
@@ -63,6 +64,18 @@ class InMemoryRoutePathStore implements RoutePathStore {
     check();
     int count = budgets.merge(tripId + ":" + minute, 1, Integer::sum);
     return count <= limit;
+  }
+
+  @Override
+  public int recordFailure(UUID tripId, Duration memory) {
+    check();
+    return failures.merge(tripId, 1, Integer::sum);
+  }
+
+  @Override
+  public void clearFailures(UUID tripId) {
+    check();
+    failures.remove(tripId);
   }
 
   @Override

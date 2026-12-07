@@ -8,12 +8,15 @@ import {
   renderMemberMarker,
   renderPickMarker,
 } from "../utils/marker-element";
+import { glideAt, glideTowards, type Glide } from "../utils/glide";
 import type { LiveMeetup } from "../types";
 import type { RouteLineCollection } from "../utils/route-lines";
 import type { MemberView } from "../utils/view-model";
 import { dayColor, type TripPin } from "../utils/trip-pins";
 
 const ROUTES_SOURCE = "live-routes";
+const SELF_GLIDE_MS = 700;
+const OTHERS_GLIDE_MS = 2_000;
 const EMPTY_ROUTES: RouteLineCollection = { type: "FeatureCollection", features: [] };
 
 /** Adds the route source and layers once the style is ready; later calls only swap the data. */
@@ -24,7 +27,9 @@ function drawRoutes(map: mapvinagl.Map, data: RouteLineCollection) {
     return;
   }
   map.addSource(ROUTES_SOURCE, { type: "geojson", data });
-  const width = ["case", ["get", "selected"], 6, 4] as mapvinagl.ExpressionSpecification;
+  // Your own line is a little bolder, the picked one boldest.
+  const width = ["case", ["get", "selected"], 6, ["get", "isSelf"], 5.5, 4] as mapvinagl.ExpressionSpecification;
+  const offset = ["get", "offset"] as mapvinagl.ExpressionSpecification;
   const opacity = ["case", ["get", "faded"], 0.35, 0.95] as mapvinagl.ExpressionSpecification;
   map.addLayer({
     id: "live-routes-casing",
@@ -33,7 +38,8 @@ function drawRoutes(map: mapvinagl.Map, data: RouteLineCollection) {
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
       "line-color": "#ffffff",
-      "line-width": ["case", ["get", "selected"], 10, 7] as mapvinagl.ExpressionSpecification,
+      "line-width": ["case", ["get", "selected"], 10, ["get", "isSelf"], 8.5, 7] as mapvinagl.ExpressionSpecification,
+      "line-offset": offset,
       "line-opacity": ["case", ["get", "faded"], 0.3, 0.9] as mapvinagl.ExpressionSpecification,
     },
   });
@@ -42,7 +48,12 @@ function drawRoutes(map: mapvinagl.Map, data: RouteLineCollection) {
     type: "line",
     source: ROUTES_SOURCE,
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": ["get", "color"], "line-width": width, "line-opacity": opacity },
+    paint: {
+      "line-color": ["get", "color"],
+      "line-width": width,
+      "line-opacity": opacity,
+      "line-offset": offset,
+    },
   });
 }
 
@@ -175,6 +186,31 @@ export function GroupMap(props: GroupMapProps) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const mapRef = React.useRef<mapvinagl.Map | null>(null);
   const memberMarkers = React.useRef(new Map<string, mapvinagl.Marker>());
+  const glides = React.useRef(new Map<string, Glide>());
+  const frame = React.useRef<number | null>(null);
+
+  /** Moves the sliding markers every frame until they have all arrived. */
+  const animate = React.useCallback(() => {
+    if (frame.current !== null) return;
+    const step = () => {
+      const now = performance.now();
+      let moving = false;
+      glides.current.forEach((glide, id) => {
+        const here = glideAt(glide, now);
+        memberMarkers.current.get(id)?.setLngLat([here.lng, here.lat]);
+        moving = moving || now - glide.start < glide.length;
+      });
+      frame.current = moving ? requestAnimationFrame(step) : null;
+    };
+    frame.current = requestAnimationFrame(step);
+  }, []);
+  React.useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+      frame.current = null;
+    },
+    [],
+  );
   const meetupMarker = React.useRef<mapvinagl.Marker | null>(null);
   const pickMarker = React.useRef<mapvinagl.Marker | null>(null);
   const placeMarkers = React.useRef<mapvinagl.Marker[]>([]);
@@ -205,9 +241,11 @@ export function GroupMap(props: GroupMapProps) {
     map.on("dragstart", () => latest.current.onUserMove?.());
     mapRef.current = map;
     const markers = memberMarkers.current;
+    const slides = glides.current;
     return () => {
       markers.forEach((marker) => marker.remove());
       markers.clear();
+      slides.clear();
       meetupMarker.current?.remove();
       pickMarker.current?.remove();
       map.remove();
@@ -253,7 +291,14 @@ export function GroupMap(props: GroupMapProps) {
           .addTo(map);
         memberMarkers.current.set(member.userId, marker);
       }
-      marker.setLngLat([member.lng, member.lat]);
+      const point = { lat: member.lat, lng: member.lng };
+      const glide = glides.current.get(member.userId);
+      if (!glide) {
+        glides.current.set(member.userId, { from: point, to: point, start: 0, length: 0 });
+      } else if (glide.to.lat !== point.lat || glide.to.lng !== point.lng) {
+        const length = member.isSelf ? SELF_GLIDE_MS : OTHERS_GLIDE_MS;
+        glides.current.set(member.userId, glideTowards(glide, point, performance.now(), length));
+      }
       renderMemberMarker(marker.getElement(), {
         color: member.color,
         initial: member.initial,
@@ -269,15 +314,17 @@ export function GroupMap(props: GroupMapProps) {
       if (!seen.has(id)) {
         marker.remove();
         memberMarkers.current.delete(id);
+        glides.current.delete(id);
       }
     });
+    animate();
 
     // Show everyone once, then leave the camera to the user.
     if (!fitted.current && (props.members.length > 0 || props.meetup)) {
       fitGroup(map, latest.current, 0);
       fitted.current = true;
     }
-  }, [props.members, props.meetup, props.youLabel]);
+  }, [props.members, props.meetup, props.youLabel, animate]);
 
   // The flag.
   React.useEffect(() => {

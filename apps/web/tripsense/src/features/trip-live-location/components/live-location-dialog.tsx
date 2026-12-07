@@ -40,6 +40,8 @@ import {
   useMeetupAnnouncer,
   useMemberHistory,
   useNow,
+  useReroute,
+  someoneMoving,
 } from "../hooks/use-live-location";
 import { useTripPins } from "../hooks/use-trip-pins";
 import { buildRouteLines } from "../utils/route-lines";
@@ -115,7 +117,11 @@ export function LiveLocationDialog({
   const now = useNow();
 
   const history = useMemberHistory(snapshot);
-  const routesQuery = useLiveRoutes(tripId, open && !!snapshot?.meetup);
+  const routesQuery = useLiveRoutes(
+    tripId,
+    open && !!snapshot?.meetup,
+    someoneMoving(snapshot),
+  );
   // Routes of an older flag are never drawn for a newer one.
   const routes = React.useMemo(
     () =>
@@ -124,6 +130,8 @@ export function LiveLocationDialog({
         : [],
     [routesQuery.data, snapshot?.meetup?.id],
   );
+  const ownPath = routes.find((r) => r.userId === selfId && r.source === "ROUTE")?.path ?? null;
+  useReroute(tripId, sender.position, ownPath, () => void routesQuery.refetch());
   const views = React.useMemo(() => {
     if (!snapshot) return [];
     return buildMemberViews({
@@ -133,8 +141,9 @@ export function LiveLocationDialog({
       history,
       fallbackName: t("trip.memberFallback"),
       routes,
+      selfPosition: sender.position,
     });
-  }, [snapshot, collaboration.members, selfId, history, routes, t]);
+  }, [snapshot, collaboration.members, selfId, history, routes, t, sender.position]);
   const routeLines = React.useMemo(
     () =>
       buildRouteLines({
