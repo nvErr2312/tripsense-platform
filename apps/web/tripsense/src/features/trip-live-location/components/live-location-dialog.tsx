@@ -47,6 +47,8 @@ import { useTripPins } from "../hooks/use-trip-pins";
 import { buildRouteLines } from "../utils/route-lines";
 import { NO_DAYS, defaultDayChoice } from "../utils/trip-pins";
 import { buildMemberViews, chosenName } from "../utils/view-model";
+import { answerOf } from "../utils/members";
+import { FlagAnswerCard } from "./flag-answer-card";
 import type { ResolvedAddress, SharingDuration, TravelMode } from "../types";
 import { flagLabelFrom } from "../utils/address";
 import { AddressSearch } from "./address-search";
@@ -130,6 +132,15 @@ export function LiveLocationDialog({
         : [],
     [routesQuery.data, snapshot?.meetup?.id],
   );
+  // Someone saying yes or no changes whose lines exist, so ask right away.
+  const coming = snapshot?.meetup?.goingUserIds?.slice().sort().join(",") ?? null;
+  const refetchRoutes = routesQuery.refetch;
+  const comingBefore = React.useRef(coming);
+  React.useEffect(() => {
+    if (comingBefore.current === coming) return;
+    comingBefore.current = coming;
+    if (coming !== null) void refetchRoutes();
+  }, [coming, refetchRoutes]);
   const ownPath = routes.find((r) => r.userId === selfId && r.source === "ROUTE")?.path ?? null;
   useReroute(tripId, sender.position, ownPath, () => void routesQuery.refetch());
   const views = React.useMemo(() => {
@@ -238,6 +249,26 @@ export function LiveLocationDialog({
       onError: fail,
     });
 
+  const answerFlag = (meetupId: string, going: boolean) =>
+    actions.answerMeetup.mutate(
+      { meetupId, going },
+      {
+        onSuccess: () => {
+          // Without sharing there is no starting point for a route: offer it, the user
+          // still has to agree.
+          if (going && !sharing) {
+            setConsentOpen(true);
+            toast.success(t("trip.liveLocation.answer.shareToRoute"));
+          } else {
+            toast.success(
+              t(going ? "trip.liveLocation.answer.saidYes" : "trip.liveLocation.answer.saidNo"),
+            );
+          }
+        },
+        onError: fail,
+      },
+    );
+
   const focusFlag = () => {
     setFollowing(false);
     if (snapshot?.meetup) {
@@ -265,7 +296,9 @@ export function LiveLocationDialog({
   // People whose line is only a direction hint, once the routes have actually been answered.
   const unrouted = routes
     .filter((route) => route.source === "ESTIMATE")
-    .filter((route) => views.some((v) => v.userId === route.userId && !v.arrived))
+    .filter((route) =>
+      views.some((v) => v.userId === route.userId && !v.arrived && v.answer === "going"),
+    )
     .map((route) => nameOf(route.userId));
   const ModeIcon = meetup ? MODE_ICONS[meetup.travelMode] : Flag;
   const mapButton =
@@ -565,6 +598,17 @@ export function LiveLocationDialog({
                           {showRoutes ? t("trip.liveLocation.routes.hide") : t("trip.liveLocation.routes.show")}
                         </Button>
                       </div>
+                      {selfId && meetup.goingUserIds && (
+                        <FlagAnswerCard
+                          answer={answerOf(meetup, selfId)}
+                          question={t("trip.liveLocation.answer.ask", {
+                            name: nameOf(meetup.setByUserId),
+                            place: meetup.label ?? t("trip.liveLocation.flagTitle"),
+                          })}
+                          busy={actions.answerMeetup.isPending}
+                          onAnswer={(going) => answerFlag(meetup.id, going)}
+                        />
+                      )}
                       {unrouted.length > 0 && (
                         <p role="status" className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
                           {t("trip.liveLocation.routes.pending", { names: unrouted.join(", ") })}
