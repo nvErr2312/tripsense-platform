@@ -192,10 +192,15 @@ export function ActiveChatProvider({
   const currentUserId = authUser?.id || "guest";
   const tripContextHintRef = useRef<ChatTripContextHint>({});
   const localeRef = useRef<string>(locale);
+  const tRef = useRef(t);
 
   useEffect(() => {
     localeRef.current = locale;
   }, [locale]);
+
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
 
   const syncTripContext = useCallback((hint: ChatTripContextHint) => {
     tripContextHintRef.current = hint;
@@ -296,7 +301,7 @@ export function ActiveChatProvider({
           console.error("Failed to load chat history:", err);
           if (isMounted) {
             setIsHistoryLoading(false);
-            toast.error(t("chat.errors.loadHistoryFailed"));
+            toast.error(tRef.current("chat.errors.loadHistoryFailed"));
           }
         });
     } else {
@@ -306,7 +311,7 @@ export function ActiveChatProvider({
     return () => {
       isMounted = false;
     };
-  }, [resolvedChatId, setMessages, t]);
+  }, [resolvedChatId, setMessages]);
 
   const sendMessage = useCallback(
     (msg: { parts: { text: string; type: "text" }[]; role: "user" }) => {
