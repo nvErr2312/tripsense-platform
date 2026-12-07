@@ -1443,6 +1443,28 @@
         }
       },
       "faqTitle": "Giải đáp nhanh cho người mới",
+      "partner": {
+        "badge": "Dành cho Đối tác",
+        "benefits": {
+          "b1Desc": "Cơ sở đã duyệt hiển thị trên trang Khám phá dịch vụ và được AI Planner gợi ý trực tiếp khi du khách đang lên lịch trình.",
+          "b1Title": "Tiếp cận đúng khách qua AI",
+          "b2Desc": "Quản lý phòng, thực đơn (hỗ trợ AI quét menu), xe cho thuê và xác nhận đơn đặt hoặc nhắn tin chốt đơn ngay trong Chat.",
+          "b2Title": "Quản lý tập trung 1 nơi",
+          "b3Desc": "Theo dõi lượt tiếp cận, số đơn đặt chỗ và doanh thu theo thời gian thực trên bảng điều khiển Partner Analytics.",
+          "b3Title": "Thống kê doanh thu trực quan",
+          "b4Desc": "Nâng cấp Hội viên Pro để mở huy hiệu xác minh (Verified) và tăng độ phủ gợi ý từ AI tới du khách.",
+          "b4Title": "Huy hiệu xác minh & Gói Pro"
+        },
+        "cta": "Trở thành Đối tác",
+        "kinds": {
+          "guides": "Hướng dẫn viên",
+          "hotels": "Khách sạn",
+          "rentals": "Cho thuê xe",
+          "restaurants": "Nhà hàng / Quán ăn"
+        },
+        "subtitle": "Bạn đang kinh doanh khách sạn, nhà hàng, cho thuê xe hoặc là hướng dẫn viên? Tham gia mạng lưới Đối tác TripSense để kết nối trực tiếp với du khách.",
+        "title": "Phát triển kinh doanh du lịch cùng TripSense Partner."
+      },
       "steps": {
         "step1": {
           "desc": "Tạo tài khoản nhanh, chọn thành phố yêu thích, ngân sách mỗi ngày, kiểu lưu trú, ẩm thực và sở thích để AI gợi ý đúng gu của bạn.",

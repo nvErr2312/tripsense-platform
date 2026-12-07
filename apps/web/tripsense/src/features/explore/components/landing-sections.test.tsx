@@ -272,6 +272,17 @@ describe("Landing sections with original layout and real DB data", () => {
     });
     expect(onOpenAuthModal).toHaveBeenCalledWith("signup", "/ai-planner");
 
+    expect(container.textContent).toContain("Phát triển kinh doanh du lịch cùng TripSense Partner.");
+    expect(container.textContent).toContain("Tiếp cận đúng khách qua AI");
+    const partnerCtaBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Trở thành Đối tác"),
+    );
+    expect(partnerCtaBtn).toBeDefined();
+    act(() => {
+      partnerCtaBtn?.click();
+    });
+    expect(onOpenAuthModal).toHaveBeenCalledWith("signup", "/partner");
+
     act(() => {
       root.unmount();
     });
@@ -283,6 +294,8 @@ describe("Landing sections with original layout and real DB data", () => {
     );
     expect(enGuideHtml).toContain("How to use TripSense in 4 easy steps.");
     expect(enGuideHtml).toContain("Get started now");
+    expect(enGuideHtml).toContain("Grow your travel business with TripSense Partner.");
+    expect(enGuideHtml).toContain("Become a Partner");
   });
 });
 

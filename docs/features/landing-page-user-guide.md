@@ -34,7 +34,16 @@ Section `LandingUserGuide` gồm 2 phần ngắn gọn, dễ đọc:
    - *Quản lý đơn đặt phòng, nhà hàng, thuê xe ở đâu?* → Tất cả tập trung tại mục **Đặt chỗ của tôi (`/reservations`)**, hỗ trợ nhắn tin trực tiếp với đối tác qua **Chat (`/chat`)**.
    - *Có mang lịch trình theo khi đi du lịch được không?* → Có: xem trên **Lịch (`/calendar`)**, **Xuất file `.ics`**, **In lịch trình**, dùng **Checklist & Cẩm nang an toàn**, và chia sẻ vị trí nhóm.
 
-3. **CTA cuối mục**:
+3. **Khối quảng bá "Trở thành Đối tác TripSense" (`/partner`)**:
+   - Đặt card nổi bật ngay trong section `#user-guide` dành cho chủ **Khách sạn, Nhà hàng/Quán ăn, Cho thuê xe, và Hướng dẫn viên du lịch**.
+   - Nêu rõ **4 lợi ích thực tế** (khớp 100% với `features/partner`):
+     1. **Được AI gợi ý đúng khách hàng:** Cơ sở đã duyệt xuất hiện trên `/hotels`, `/services` và được AI Planner đề xuất trực tiếp khi du khách lập lịch trình.
+     2. **Quản lý tập trung dịch vụ & đơn đặt (`/partner/services`, `/partner/bookings`):** Chủ động cập nhật phòng, menu (hỗ trợ AI upload menu), xe cho thuê, và xác nhận đơn đặt trực tiếp hoặc qua **Chat (`/chat`)**.
+     3. **Thống kê hiệu quả & doanh thu (`/partner/analytics`):** Theo dõi lượt tiếp cận, đơn đặt chỗ và doanh thu theo thời gian thực.
+     4. **Gói Pro & Huy hiệu xác minh (`/partner/subscription`):** Mở huy hiệu xác minh (*Verified*) và mở rộng độ phủ tiếp cận du khách từ AI.
+   - Kèm nút CTA **"Trở thành Đối tác"** mở `AuthModal("signup", "/partner")`.
+
+4. **CTA cuối mục**:
    - Nút **Bắt đầu ngay** (mở `AuthModal` chế độ `signup` hoặc điều hướng `/ai-planner` nếu đã đăng nhập).
 
 ### 1.3 Scope Boundaries
@@ -103,6 +112,11 @@ Section `LandingUserGuide` gồm 2 phần ngắn gọn, dễ đọc:
 ### Phase 2: Tests & Verification
 - [x] Task 2.1: Bổ sung test render EN/VI, mở FAQ, và click CTA trong `landing-sections.test.tsx`.
 - [x] Task 2.2: Chạy `i18n:check`, `type-check`, `eslint`, `vitest`, và `npm run build`.
+
+### Phase 3: Partner Promotion inside User Guide
+- [x] Task 3.1: Thêm `landing.userGuide.partner.*` (badge, title, subtitle, 4 loại hình đối tác, 4 lợi ích, CTA) vào `en.json` và `vi.json`; chạy `npm run i18n:sort && npm run i18n:check`.
+- [x] Task 3.2: Thêm card quảng bá **Trở thành Đối tác** vào `LandingUserGuide` với nút CTA mở `AuthModal("signup", "/partner")`.
+- [x] Task 3.3: Cập nhật test trong `landing-sections.test.tsx` và chạy verify (`i18n:check`, `type-check`, `eslint`, `vitest`).
 
 ---
 

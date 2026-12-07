@@ -9,6 +9,13 @@ import {
   ChevronDown,
   ArrowRight,
   HelpCircle,
+  Building2,
+  Utensils,
+  Car,
+  ShieldCheck,
+  TrendingUp,
+  Store,
+  Award,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +51,20 @@ const GUIDE_STEPS = [
 ] as const;
 
 const FAQ_KEYS = ["q1", "q2", "q3", "q4"] as const;
+
+const PARTNER_KINDS = [
+  { key: "hotels", icon: Building2 },
+  { key: "restaurants", icon: Utensils },
+  { key: "rentals", icon: Car },
+  { key: "guides", icon: Compass },
+] as const;
+
+const PARTNER_BENEFITS = [
+  { key: "b1", icon: Sparkles },
+  { key: "b2", icon: Store },
+  { key: "b3", icon: TrendingUp },
+  { key: "b4", icon: Award },
+] as const;
 
 export function LandingUserGuide({ onOpenAuthModal }: LandingUserGuideProps) {
   const { t } = useTranslation();
@@ -170,6 +191,76 @@ export function LandingUserGuide({ onOpenAuthModal }: LandingUserGuideProps) {
             </Button>
           </div>
         </div>
+
+        {/* Partner Program Promotion Block */}
+        <Card className="p-6 sm:p-8 rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/5 via-card to-background shadow-sm space-y-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <Badge
+                variant="secondary"
+                className="px-3 py-1 text-xs font-semibold rounded-full gap-1.5 w-fit"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                <span>{t("landing.userGuide.partner.badge")}</span>
+              </Badge>
+              <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                {t("landing.userGuide.partner.title")}
+              </h3>
+              <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+                {t("landing.userGuide.partner.subtitle")}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {PARTNER_KINDS.map((kind) => {
+                  const KindIcon = kind.icon;
+                  return (
+                    <Badge
+                      key={kind.key}
+                      variant="outline"
+                      className="rounded-full px-3 py-1 text-xs font-medium bg-background/80 gap-1.5"
+                    >
+                      <KindIcon className="h-3.5 w-3.5 text-primary" />
+                      <span>{t(`landing.userGuide.partner.kinds.${kind.key}`)}</span>
+                    </Badge>
+                  );
+                })}
+              </div>
+            </div>
+
+            <Button
+              size="lg"
+              onClick={() => onOpenAuthModal?.("signup", "/partner")}
+              className="rounded-full px-7 py-6 text-base font-semibold gap-2 shrink-0 w-fit"
+            >
+              <span>{t("landing.userGuide.partner.cta")}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+            {PARTNER_BENEFITS.map((benefit) => {
+              const BenefitIcon = benefit.icon;
+              return (
+                <div
+                  key={benefit.key}
+                  className="p-4 rounded-2xl border border-border/70 bg-background/80 space-y-2"
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <BenefitIcon className="h-4 w-4" />
+                    </div>
+                    <h4 className="font-bold text-sm text-foreground leading-snug">
+                      {t(`landing.userGuide.partner.benefits.${benefit.key}Title`)}
+                    </h4>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {t(`landing.userGuide.partner.benefits.${benefit.key}Desc`)}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
       </div>
     </section>
   );

@@ -1443,6 +1443,28 @@
         }
       },
       "faqTitle": "Quick answers for new travelers",
+      "partner": {
+        "badge": "Partner Program",
+        "benefits": {
+          "b1Desc": "Approved businesses appear in Hotels & Services discovery and are recommended by AI Planner right when travelers build itineraries.",
+          "b1Title": "AI-Powered Traveler Reach",
+          "b2Desc": "Manage rooms, menus (with AI menu upload), rental fleets, and confirm bookings directly or via in-app Chat in one portal.",
+          "b2Title": "All-in-One Services & Bookings",
+          "b3Desc": "Track views, booking conversion, and revenue in real time on your dedicated Partner Analytics dashboard.",
+          "b3Title": "Live Revenue & Reach Analytics",
+          "b4Desc": "Upgrade to Pro Membership to unlock verified badges and expand AI recommendation visibility.",
+          "b4Title": "Verified Badge & Pro Growth"
+        },
+        "cta": "Become a Partner",
+        "kinds": {
+          "guides": "Tour Guides",
+          "hotels": "Hotels",
+          "rentals": "Vehicle Rentals",
+          "restaurants": "Restaurants"
+        },
+        "subtitle": "Own a hotel, restaurant, vehicle rental fleet, or work as a local tour guide? Join TripSense Partner Portal to reach travelers actively planning their trips.",
+        "title": "Grow your travel business with TripSense Partner."
+      },
       "steps": {
         "step1": {
           "desc": "Sign up and set your travel pace, budget tier, stay style, food taste, and favorite cities so AI personalizes every suggestion.",
