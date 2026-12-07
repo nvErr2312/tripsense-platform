@@ -12,6 +12,7 @@ import { chats, messages, proposals, votes } from "../db/schema.js";
 import { getLanguageModel, resolveLanguageModel } from "../ai/providers.js";
 import { geminiKeyManager } from "../ai/gemini-key-manager.js";
 import { DEFAULT_MODEL_ID, SUPPORTED_MODELS } from "../ai/models.js";
+import { normalizeUiLocale, resolveResponseLanguage } from "../ai/language.js";
 import { getSystemPrompt } from "../ai/prompts.js";
 import {
   briefFromClientPreferences,
@@ -76,11 +77,13 @@ const postChatSchema = z.object({
   selectedChatModel: z.string().optional(),
   tripId: z.string().uuid().optional(),
   tripPreferences: postChatTripPreferencesSchema.optional(),
+  locale: z.string().trim().min(2).max(16).optional(),
 });
 
 const linkChatTripSchema = z.object({
   tripId: z.string().uuid(),
   expectedTripId: z.string().uuid().nullable().optional(),
+  locale: z.string().trim().min(2).max(16).optional(),
 });
 
 const applyProposalSchema = z.object({
@@ -561,12 +564,19 @@ chatRouter.put("/chats/:id/trip", async (c) => {
       return safeError(c, 404, "TRIP_NOT_FOUND", "Trip not found");
     }
 
-    let tripTitle = "Lịch trình chuyến đi";
+    const linkLocale = normalizeUiLocale(
+      parsed.data.locale,
+      c.req.header("Accept-Language"),
+    );
+    let tripTitle = linkLocale === "en" ? "Trip Itinerary" : "Lịch trình chuyến đi";
     if (tripDetailRes.ok) {
       const tripPayload: any = await tripDetailRes.json();
       const tripData = tripPayload?.data;
       if (tripData?.destinationName) {
-        tripTitle = `Lịch trình ${capitalizeWords(tripData.destinationName)}`;
+        tripTitle =
+          linkLocale === "en"
+            ? `Trip to ${capitalizeWords(tripData.destinationName)}`
+            : `Lịch trình ${capitalizeWords(tripData.destinationName)}`;
       } else if (tripData?.name) {
         tripTitle = tripData.name;
       }
@@ -605,11 +615,18 @@ chatRouter.put("/chats/:id/trip", async (c) => {
 
   // If chat currently has a generic title, upgrade it to the trip title
   if (isGenericChatTitle(chat.title)) {
+    const linkLocale = normalizeUiLocale(
+      parsed.data.locale,
+      c.req.header("Accept-Language"),
+    );
     if (tripDetailRes.ok) {
       const tripPayload: any = await tripDetailRes.json();
       const tripData = tripPayload?.data;
       if (tripData?.destinationName) {
-        updateFields.title = `Lịch trình ${capitalizeWords(tripData.destinationName)}`;
+        updateFields.title =
+          linkLocale === "en"
+            ? `Trip to ${capitalizeWords(tripData.destinationName)}`
+            : `Lịch trình ${capitalizeWords(tripData.destinationName)}`;
       } else if (tripData?.name) {
         updateFields.title = tripData.name;
       }
@@ -1078,6 +1095,18 @@ chatRouter.post("/chat", async (c) => {
     }
   }
 
+  const uiLocale = normalizeUiLocale(
+    body.locale,
+    c.req.header("Accept-Language"),
+  );
+  const initialLang = resolveResponseLanguage({ userText, uiLocale });
+  const initialTitleLocale =
+    initialLang.code === "en"
+      ? "en"
+      : initialLang.code === "vi"
+        ? "vi"
+        : uiLocale;
+
   let shouldGenerateTitle = false;
   let currentChatTitle: string | undefined;
   let isNewChat = false;
@@ -1115,7 +1144,7 @@ chatRouter.post("/chat", async (c) => {
       if (foreignChat) {
         return safeError(c, 404, "CHAT_NOT_FOUND", "Conversation not found");
       }
-      const initialTitle = generateSmartTitle(userText);
+      const initialTitle = generateSmartTitle(userText, undefined, initialTitleLocale);
       await db.insert(chats).values({
         id: activeChatId,
         userId,
@@ -1130,7 +1159,7 @@ chatRouter.post("/chat", async (c) => {
       shouldGenerateTitle = isGenericChatTitle(existing[0].title);
     }
   } else {
-    const initialTitle = generateSmartTitle(userText);
+    const initialTitle = generateSmartTitle(userText, undefined, initialTitleLocale);
     const [newChat] = await db
       .insert(chats)
       .values({
@@ -1416,8 +1445,27 @@ chatRouter.post("/chat", async (c) => {
     placeStore,
   };
 
+  const recentUserMessages = modelMessages
+    .filter((m) => m.role === "user")
+    .map((m) => m.content);
+  const responseLanguage = resolveResponseLanguage({
+    userText,
+    uiLocale,
+    recentUserMessages,
+  });
+  const resolvedTitleLocale =
+    responseLanguage.code === "en"
+      ? "en"
+      : responseLanguage.code === "vi"
+        ? "vi"
+        : uiLocale;
+
   if (shouldGenerateTitle && userText) {
-    const smartTitle = generateSmartTitle(userText, destinationHint);
+    const smartTitle = generateSmartTitle(
+      userText,
+      destinationHint,
+      resolvedTitleLocale,
+    );
     if (!isGenericChatTitle(smartTitle) && smartTitle !== currentChatTitle) {
       currentChatTitle = smartTitle;
       void db
@@ -1428,12 +1476,15 @@ chatRouter.post("/chat", async (c) => {
     }
   }
 
-  const currentDate = new Date().toLocaleDateString("vi-VN", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const currentDate = new Date().toLocaleDateString(
+    responseLanguage.code === "en" ? "en-US" : "vi-VN",
+    {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    },
+  );
 
   // 4. Stream response using Vercel AI SDK streamText.toUIMessageStreamResponse
   try {
@@ -1458,6 +1509,8 @@ chatRouter.post("/chat", async (c) => {
         currentDate,
         planningBrief: effectiveBrief,
         planningStatus: isTripLinked ? "TRIP_LINKED" : priorPlanningState?.status,
+        uiLocale,
+        responseLanguage,
       }),
       messages: modelMessages,
       tools: {
@@ -1590,10 +1643,19 @@ chatRouter.post("/chat", async (c) => {
           let resolvedText = text?.trim() || stepTexts.join("\n\n").trim();
           if (!resolvedText) {
             if (proposalOutput) {
-              const title = proposalOutput.title || proposalOutput.destination || "chuyến đi";
-              resolvedText = `Dưới đây là kế hoạch **${title}** được thiết kế theo yêu cầu của bạn và đã tự động đồng bộ vào bảng lịch trình bên phải.`;
+              const title =
+                proposalOutput.title ||
+                proposalOutput.destination ||
+                (responseLanguage.code === "en" ? "your trip" : "chuyến đi");
+              resolvedText =
+                responseLanguage.code === "en"
+                  ? `Here is your **${title}** plan, automatically synced to the itinerary panel on the right.`
+                  : `Dưới đây là kế hoạch **${title}** được thiết kế theo yêu cầu của bạn và đã tự động đồng bộ vào bảng lịch trình bên phải.`;
             } else if (addedItemsOutput) {
-              resolvedText = "Mình đã thêm các hoạt động mới vào lịch trình chuyến đi của bạn!";
+              resolvedText =
+                responseLanguage.code === "en"
+                  ? "I've added the new activities to your trip itinerary!"
+                  : "Mình đã thêm các hoạt động mới vào lịch trình chuyến đi của bạn!";
             }
           }
 

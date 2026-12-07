@@ -81,13 +81,21 @@ export async function linkChatToTrip(
   chatId: string,
   tripId: string,
   expectedTripId: string | null,
+  locale?: string,
 ) {
   const response = await authenticatedFetch(
     aiApiUrl(`/chats/${chatId}/trip`),
     {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tripId, expectedTripId }),
+      headers: {
+        "Content-Type": "application/json",
+        ...(locale ? { "Accept-Language": locale } : {}),
+      },
+      body: JSON.stringify({
+        tripId,
+        expectedTripId,
+        ...(locale ? { locale } : {}),
+      }),
     },
   );
   return readJson<{ chatId: string; tripId: string; linked: boolean }>(response);

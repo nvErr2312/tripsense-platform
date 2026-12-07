@@ -71,6 +71,7 @@ export function buildChatRequestBody(input: {
   lastMessage: unknown;
   modelId: string;
   hint: ChatTripContextHint;
+  locale?: string;
 }) {
   return {
     id: input.chatId,
@@ -78,6 +79,7 @@ export function buildChatRequestBody(input: {
     message: input.lastMessage,
     selectedChatModel: input.modelId,
     selectedModel: input.modelId,
+    ...(input.locale ? { locale: input.locale } : {}),
     ...(input.hint.tripId ? { tripId: input.hint.tripId } : {}),
     ...(hasTripPreferences(input.hint.tripPreferences)
       ? { tripPreferences: input.hint.tripPreferences }
@@ -189,6 +191,11 @@ export function ActiveChatProvider({
   const accessToken = useAuthStore((state) => state.accessToken);
   const currentUserId = authUser?.id || "guest";
   const tripContextHintRef = useRef<ChatTripContextHint>({});
+  const localeRef = useRef<string>(locale);
+
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
 
   const syncTripContext = useCallback((hint: ChatTripContextHint) => {
     tripContextHintRef.current = hint;
@@ -208,9 +215,11 @@ export function ActiveChatProvider({
           const currentToken = useAuthStore.getState().accessToken;
           const currentUser = useAuthStore.getState().user;
           const hint = tripContextHintRef.current;
+          const activeLocale = localeRef.current || "vi";
           return {
             headers: {
               "X-User-Id": currentUser?.id || "guest",
+              "Accept-Language": activeLocale,
               ...(currentToken ? { Authorization: `Bearer ${currentToken}` } : {}),
             },
             body: buildChatRequestBody({
@@ -218,6 +227,7 @@ export function ActiveChatProvider({
               lastMessage,
               modelId: currentModelId,
               hint,
+              locale: activeLocale,
             }),
           };
         },

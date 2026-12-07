@@ -64,6 +64,23 @@ describe("use-active-chat trip context & token refresh", () => {
 
     expect("tripId" in body).toBe(false);
     expect("tripPreferences" in body).toBe(false);
+    expect("locale" in body).toBe(false);
+  });
+
+  it("buildChatRequestBody includes locale when provided", () => {
+    const body = buildChatRequestBody({
+      chatId: "chat-123",
+      lastMessage: { role: "user", parts: [{ type: "text", text: "Plan a trip to Da Nang" }] },
+      modelId: "gemini-3.8-flash",
+      hint: {},
+      locale: "en",
+    });
+
+    expect(body).toMatchObject({
+      id: "chat-123",
+      chatId: "chat-123",
+      locale: "en",
+    });
   });
 
   it("isJwtExpired detects expired and valid JWT tokens", () => {

@@ -21,9 +21,9 @@ export const recommendPlacesSchema = z.object({
   title: z
     .string()
     .trim()
-    .default("Địa điểm gợi ý cho chuyến đi")
+    .default("Recommended places for your trip")
     .describe(
-      "Tiêu đề ngắn gọn cho nhóm địa điểm gợi ý (ví dụ: 'Điểm đến nổi bật tại Đà Nẵng', 'Quán ngon đặc sản nên thử')"
+      "Concise heading for the curated place carousel in the target response language"
     ),
   destination: z
     .string()
@@ -45,16 +45,16 @@ export const recommendPlacesSchema = z.object({
           .trim()
           .min(1)
           .describe(
-            "Tên địa điểm chuẩn tiếng Việt (ví dụ: 'Bãi biển Mỹ Khê', 'Bán đảo Sơn Trà', 'Cầu Rồng', 'Chợ Đêm Sơn Trà')"
+            "Exact canonical venue name from searchPlaces / prepareTripCandidates catalog (preserve original catalog name for photo, map, and partner matching)"
           ),
         category: z
           .enum(["ATTRACTION", "FOOD", "CAFE", "STAY", "BEACH", "ACTIVITY"])
-          .describe("Phân loại danh mục địa điểm"),
+          .describe("Place category classification"),
         reason: z
           .string()
           .trim()
           .optional()
-          .describe("Lý do hoặc điểm nhấn ngắn gọn tại sao AI gợi ý địa điểm này"),
+          .describe("Short highlight explaining why this place fits the trip, written in the target response language"),
         address: z
           .string()
           .trim()
