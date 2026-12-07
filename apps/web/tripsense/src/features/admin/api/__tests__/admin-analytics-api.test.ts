@@ -107,6 +107,20 @@ describe("fetchAdminUnifiedAnalytics", () => {
           },
         };
       }
+      if (endpoint.includes("/api/places/admin/rating-stats")) {
+        return {
+          data: {
+            totalRatedPlaces: 44,
+            averageRating: 4.62,
+            fiveStarCount: 30,
+            fourStarCount: 12,
+            threeStarCount: 2,
+            twoStarCount: 0,
+            oneStarCount: 0,
+            cloudinaryBackedOnly: true,
+          },
+        };
+      }
       if (endpoint.includes("/api/users/admin/stats")) {
         return {
           data: {
@@ -164,6 +178,9 @@ describe("fetchAdminUnifiedAnalytics", () => {
     expect(bundle.tripAnalytics?.financeAndSubscriptionStats.totalPlatformRevenue).toBe(3500000);
     expect(bundle.userStats?.totalUsers).toBe(340);
     expect(bundle.socialStats?.placeReviewStats.averageRating).toBe(4.7);
+    expect(bundle.placeRatingStats?.averageRating).toBe(4.62);
+    expect(bundle.placeRatingStats?.totalRatedPlaces).toBe(44);
+    expect(bundle.placeRatingStats?.cloudinaryBackedOnly).toBe(true);
   });
 
   it("handles partial service failure gracefully without losing fulfilled service data", async () => {

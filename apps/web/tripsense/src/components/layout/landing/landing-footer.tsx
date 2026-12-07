@@ -24,7 +24,7 @@ export function LandingFooter() {
               <span>{siteConfig.name}</span>
             </Link>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              {t("landing.footer.description")}
+              {t("landing.footer.brandDesc")}
             </p>
             <div className="flex items-center gap-3 pt-2">
               <Link
@@ -67,7 +67,7 @@ export function LandingFooter() {
                   href="/ai-planner"
                   className="hover:text-foreground transition-colors"
                 >
-                  {t("landing.footer.aiItineraryPlanner")}
+                  {t("landing.footer.aiPlanner")}
                 </Link>
               </li>
               <li>
@@ -174,9 +174,7 @@ export function LandingFooter() {
 
         {/* Bottom Bar */}
         <div className="mt-12 pt-8 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
-          <p>
-            © {new Date().getFullYear()} TripSense. {t("landing.footer.allRightsReserved")}
-          </p>
+          <p>{t("landing.footer.copyright", { year: new Date().getFullYear() })}</p>
           <p className="flex items-center gap-1">
             <span>{t("landing.footer.poweredBy")}</span>
           </p>

@@ -25,8 +25,8 @@
         "reactions": "Reactions",
         "tripShares": "Trip Shares"
       },
-      "communityReviewsDesc": "Social feed activity, place rating distribution (1–5 stars), and report queue health.",
-      "communityReviewsTitle": "Community, Place Reviews & Moderation",
+      "communityReviewsDesc": "Social feed activity and star rating distribution (1–5 stars) across Cloudinary-backed places.",
+      "communityReviewsTitle": "Community & Place Ratings",
       "dailyActivityDesc": "Daily trend across trips, AI itinerary commits, GMV, and user registrations",
       "dailyActivityTitle": "Platform Activity & Growth Trends",
       "dataIntelligence": "Data Intelligence",
@@ -162,6 +162,7 @@
       "pendingWithdrawals": "pending withdrawals",
       "placeSearchEngine": "Place Search Engine (Qdrant)",
       "publishedPartners": "Published Partners",
+      "ratedPlacesLabel": "places",
       "redemptions": "redemptions",
       "refresh": "Refresh",
       "rejected": "Rejected",
@@ -1483,46 +1484,57 @@
     "unauthorized": "You need to log in to perform this action."
   },
   "landing": {
-    "aiChat": {
-      "assistantName": "TripSense AI Assistant",
+    "aiDemo": {
+      "assistantReply": "Here is a curated 3-day {{city}} itinerary for you! Day 1 highlights from TripSense:",
       "badge": "AI Trip Planning",
-      "card1Desc": "Generates day-by-day travel timelines in seconds.",
-      "card1Title": "Instant Schedule",
-      "card2Desc": "Places, restaurants & hotels render as interactive cards.",
-      "card2Title": "Rich Card Embeds",
-      "demoAssistantMsg": "Here is a curated 3-day Rome itinerary for you! Day 1 covers the Colosseum & Trastevere food walk:",
-      "demoPlace1Cat": "Historic Landmark",
-      "demoPlace2Cat": "Culinary Experience",
-      "demoUserMsg": "Plan a 3-day itinerary for Rome focusing on local food and historic spots.",
-      "description": "Describe your dream vacation in plain language. Our AI understands your preferences, recommends authentic local spots, and formats your schedule into a drag-and-drop itinerary.",
-      "onlineStatus": "Online & Ready",
+      "botName": "TripSense AI Assistant",
+      "feature1Desc": "Generates day-by-day travel timelines in seconds.",
+      "feature1Title": "Instant Schedule",
+      "feature2Desc": "Places, restaurants & hotels render as interactive cards.",
+      "feature2Title": "Rich Card Embeds",
+      "statusOnline": "Online & Ready",
+      "subtitle": "Describe your dream vacation in plain language. Our AI understands your preferences, recommends authentic local spots, and formats your schedule into a drag-and-drop itinerary.",
       "titleLine1": "Plan a trip by",
-      "titleLine2": "talking to AI."
+      "titleLine2": "talking to AI.",
+      "userPrompt": "Plan a 3-day itinerary for {{city}} focusing on local food and scenic spots."
+    },
+    "card": {
+      "newDestination": "New destination"
     },
     "destinations": {
       "badge": "Popular Destinations",
-      "parisCat": "Culture",
-      "parisDesc": "The city of light, world-class art, culinary delights, and iconic landmarks.",
-      "parisLoc": "France",
       "subtitle": "Get inspired by curated locations, intelligent itineraries, and real traveler insights.",
-      "swissCat": "Adventure",
-      "swissDesc": "Breathtaking mountain peaks, crystal-clear lakes, and world-renowned alpine railways.",
-      "swissLoc": "Switzerland",
       "title": "Explore handpicked places loved by travelers.",
-      "tokyoCat": "Metropolis",
-      "tokyoDesc": "Futuristic skyscrapers meet ancient temples, incredible street food, and vibrant nightlife.",
-      "tokyoLoc": "Japan",
       "viewAll": "View all destinations"
+    },
+    "features": {
+      "badge": "Platform Features",
+      "items": {
+        "aiRecommendationsDesc": "Get smart suggestions for restaurants, hidden gems, and optimal visiting times.",
+        "aiRecommendationsTitle": "AI Recommendations",
+        "customCollectionsDesc": "Save places from Instagram, TikTok, or blogs into personal travel boards.",
+        "customCollectionsTitle": "Custom Collections",
+        "groupCollaborationDesc": "Invite friends and family to plan together, vote on places, and share travel memories in one hub.",
+        "groupCollaborationTitle": "Group Collaboration",
+        "interactiveMapDesc": "Visualize all your places, routes, and travel times seamlessly on a real-time interactive map.",
+        "interactiveMapTitle": "Interactive Route Map",
+        "realtimeSyncDesc": "Access your trip plan anytime across all your devices, online or offline.",
+        "realtimeSyncTitle": "Real-time Syncing",
+        "smartItinerariesDesc": "Generate optimized day-by-day travel schedules tailored to your preferences, travel style, and pace.",
+        "smartItinerariesTitle": "Smart Itineraries"
+      },
+      "subtitle": "Designed for modern travelers who want smart planning without the hassle.",
+      "title": "Everything you need for your next adventure."
     },
     "footer": {
       "aboutUs": "About Us",
-      "aiItineraryPlanner": "AI Itinerary Planner",
-      "allRightsReserved": "All rights reserved.",
+      "aiPlanner": "AI Itinerary Planner",
+      "brandDesc": "AI-powered smart travel planning platform built for modern explorers.",
       "careers": "Careers",
       "company": "Company",
       "cookiePreferences": "Cookie Preferences",
+      "copyright": "© {{year}} TripSense. All rights reserved.",
       "curatedCollections": "Curated Collections",
-      "description": "AI-powered smart travel planning platform built for modern explorers.",
       "explorePlaces": "Explore Places",
       "legal": "Legal",
       "poweredBy": "Powered by Microservices Architecture & AI",
@@ -1535,27 +1547,25 @@
       "tripManager": "Trip Manager"
     },
     "hero": {
-      "aiAssistantLabel": "AI Travel Assistant",
-      "aiPromptPreview": "\"Suggesting 3-day Paris itinerary...\"",
+      "aiPillPrompt": "\"Suggesting 3-day {{city}} itinerary...\"",
+      "aiPillTitle": "AI Travel Assistant",
+      "authSubtitle": "Continue planning your next adventure with intelligent AI recommendations and custom itineraries.",
       "badge": "Next-Gen AI Travel Companion",
-      "ctaGuest": "Start a trip",
-      "ctaSignedIn": "Plan your next trip",
+      "headlineLine1": "Travel",
+      "headlineLine2": "differently.",
+      "planNextTrip": "Plan your next trip",
       "playVideo": "Play video",
-      "reviewsLabel": "4.9 (12.4k reviews)",
-      "subtitleGuest": "Plan trips, get personalized recommendations, and book all in one place with intelligent AI assistance.",
-      "subtitleSignedIn": "Continue planning your next adventure with intelligent AI recommendations and custom itineraries.",
-      "titleGuestLine1": "Travel",
-      "titleGuestLine2": "differently.",
+      "reviewsLabel": "reviews",
+      "startTrip": "Start a trip",
+      "subtitle": "Plan trips, get personalized recommendations, and book all in one place with intelligent AI assistance.",
       "welcomeBack": "Welcome back,"
     },
     "howItWorks": {
       "askAi": "Ask AI",
       "badge": "How it works",
-      "description": "Type any destination, upload a photo, or ask our AI to create your dream trip itinerary tailored to your exact pace and taste.",
-      "placeholder": "Where do you want to go? e.g. 5 days in Da Nang with local food",
-      "tagCoastal": "Coastal",
-      "tagNature": "Nature",
-      "tagRomantic": "Romantic",
+      "featuredTag": "Featured",
+      "searchPlaceholder": "Where do you want to go? e.g. 5 days in Đà Nẵng with local food",
+      "subtitle": "Type any destination, upload a photo, or ask our AI to create your dream trip itinerary tailored to your exact pace and taste.",
       "title": "From inspiration to itinerary in seconds."
     },
     "inspiration": {
@@ -1563,12 +1573,100 @@
       "bullet1": "Extract exact locations from social photos & URLs",
       "bullet2": "Auto-generate opening hours, reviews & nearby spots",
       "bullet3": "One-click add to your personal trip planner",
+      "countryFallback": "Vietnam",
       "cta": "Try Instant Import",
-      "description": "Saw a stunning place on Instagram, TikTok, or a travel blog? Paste the URL or drop a photo to instantly identify the location and add it to your trip itinerary.",
-      "imported": "Imported",
-      "matched": "Matched",
+      "featuredFallback": "TripSense Featured Place",
+      "importedBadge": "Imported",
+      "matchedBadge": "Matched",
+      "subtitle": "Saw a stunning place on Instagram, TikTok, or a travel blog? Paste the URL or drop a photo to instantly identify the location and add it to your trip itinerary.",
       "titleLine1": "Start with an idea",
       "titleLine2": "or a photo."
+    },
+    "testimonials": {
+      "badge": "Testimonials",
+      "items": {
+        "elenaQuote": "Planning our European family vacation was effortless. The map view and route optimizer kept our days perfectly paced.",
+        "elenaRole": "Family Traveler",
+        "marcusQuote": "Importing photos from Instagram into actionable trip itineraries saved me hours of manual search.",
+        "marcusRole": "Digital Nomad",
+        "sarahQuote": "TripSense built a 4-day Tokyo itinerary in 30 seconds that felt like it was planned by a local friend. Truly game changing!",
+        "sarahRole": "Solo Traveler"
+      },
+      "subtitle": "See how thousands of adventurers plan smarter trips with TripSense.",
+      "title": "Loved by travelers worldwide."
+    },
+    "userGuide": {
+      "badge": "User Guide",
+      "cta": "Get started now",
+      "faq": {
+        "q1": {
+          "a": "Type any trip idea in the Ask AI box or click Start a trip. After a quick 1-minute preference setup, you can browse real spots in Explore or generate a full itinerary in AI Planner.",
+          "q": "Where should I start if I'm new to TripSense?"
+        },
+        "q2": {
+          "a": "Open any trip in My Trips, select Members, and invite friends by email or shareable link. Everyone can edit days, reorder stops, and vote on places in real time.",
+          "q": "How do I plan a trip together with friends?"
+        },
+        "q3": {
+          "a": "Browse Hotels & Services or book directly from recommendations inside AI Planner. All your hotel, restaurant, and vehicle rental bookings are tracked in My Bookings.",
+          "q": "Where do I book hotels, restaurants, or rentals?"
+        },
+        "q4": {
+          "a": "Yes! View trips on the Calendar, export .ics files, print your itinerary, check preparation checklists, and share real-time Live Location with route lines on the group map.",
+          "q": "Can I use my itinerary while traveling?"
+        }
+      },
+      "faqTitle": "Quick answers for new travelers",
+      "partner": {
+        "badge": "Partner Program",
+        "benefits": {
+          "b1Desc": "Approved businesses appear in Hotels & Services discovery and are recommended by AI Planner right when travelers build itineraries.",
+          "b1Title": "AI-Powered Traveler Reach",
+          "b2Desc": "Manage rooms, menus (with AI menu upload), rental fleets, and confirm bookings directly or via in-app Chat in one portal.",
+          "b2Title": "All-in-One Services & Bookings",
+          "b3Desc": "Track views, booking conversion, and revenue in real time on your dedicated Partner Analytics dashboard.",
+          "b3Title": "Live Revenue & Reach Analytics",
+          "b4Desc": "Upgrade to Pro Membership to unlock verified badges and expand AI recommendation visibility.",
+          "b4Title": "Verified Badge & Pro Growth"
+        },
+        "cta": "Become a Partner",
+        "kinds": {
+          "guides": "Tour Guides",
+          "hotels": "Hotels",
+          "rentals": "Vehicle Rentals",
+          "restaurants": "Restaurants"
+        },
+        "subtitle": "Own a hotel, restaurant, vehicle rental fleet, or work as a local tour guide? Join TripSense Partner Portal to reach travelers actively planning their trips.",
+        "title": "Grow your travel business with TripSense Partner."
+      },
+      "steps": {
+        "step1": {
+          "desc": "Sign up and set your travel pace, budget tier, stay style, food taste, and favorite cities so AI personalizes every suggestion.",
+          "highlight": "1-minute setup",
+          "label": "Step 01",
+          "title": "Sign up & Set Your Style"
+        },
+        "step2": {
+          "desc": "Search real places on the interactive map, filter by attractions, cafes, food, or stays, and save favorites into custom collections.",
+          "highlight": "Explore & Collections",
+          "label": "Step 02",
+          "title": "Explore & Save Places"
+        },
+        "step3": {
+          "desc": "Chat with TripSense AI to build a day-by-day schedule, save it to My Trips, and book hotels, restaurants, rentals, or local guides.",
+          "highlight": "AI Planner & Booking",
+          "label": "Step 03",
+          "title": "Plan with AI & Book"
+        },
+        "step4": {
+          "desc": "Invite friends to edit and vote together, share Live Location on the map, export calendars, and share your trip with the community.",
+          "highlight": "Group & Community",
+          "label": "Step 04",
+          "title": "Travel Together & Share"
+        }
+      },
+      "subtitle": "Follow 4 simple steps to go from an idea to a ready-to-go trip with friends.",
+      "title": "How to use TripSense in 4 easy steps."
     }
   },
   "nav": {
@@ -1612,7 +1710,8 @@
     "startTrip": "Start a trip",
     "support": "Help & Support",
     "toggleNavigation": "Toggle navigation",
-    "trips": "My Trips"
+    "trips": "My Trips",
+    "userGuide": "User Guide"
   },
   "notifications": {
     "acceptInvite": "Accept",
@@ -3296,11 +3395,34 @@
     "addToTrip": "Add to trip",
     "call": "Call",
     "categories": {
+      "amusementPark": "Amusement Park",
       "attractions": "Attractions",
+      "bakery": "Bakery",
+      "bar": "Bar & Nightlife",
+      "beach": "Beach",
+      "buddhistTemple": "Buddhist Temple",
+      "cafe": "Cafe",
       "cafes": "Cafés",
+      "campground": "Campground",
+      "church": "Church",
+      "discoverySpot": "Discovery Spot",
+      "establishment": "Establishment",
       "food": "Food",
       "forYou": "For you",
-      "stays": "Stays"
+      "heritage": "Heritage Site",
+      "homestay": "Homestay",
+      "hotel": "Hotel & Stay",
+      "landmark": "Landmark",
+      "museum": "Museum",
+      "park": "Park",
+      "placeOfWorship": "Place of Worship",
+      "pointOfInterest": "Point of Interest",
+      "restaurant": "Restaurant",
+      "shopping": "Shopping",
+      "spa": "Spa & Wellness",
+      "stays": "Stays",
+      "temple": "Temple",
+      "touristAttraction": "Tourist Attraction"
     },
     "category": "Category",
     "cityDaNang": "Da Nang City",

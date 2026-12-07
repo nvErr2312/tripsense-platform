@@ -1,50 +1,31 @@
 "use client";
 
+import * as React from "react";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DestinationCard } from "./destination-card";
 import { useTranslation } from "@/i18n";
+import type { Place } from "@/features/places";
+import { DestinationCard } from "./destination-card";
+import { DestinationCardSkeleton } from "./destination-card-skeleton";
+import { getLandingPlacePhotoUrl } from "../services/landing-api";
 
-export function LandingDestinationsSection() {
+interface LandingDestinationsSectionProps {
+  places?: Place[];
+  isLoading?: boolean;
+  onSelectPlace?: (place: Place) => void;
+  onOpenAuthModal?: (mode: "signin" | "signup", returnUrl?: string) => void;
+}
+
+export function LandingDestinationsSection({
+  places = [],
+  isLoading = false,
+  onSelectPlace,
+  onOpenAuthModal,
+}: LandingDestinationsSectionProps) {
   const { t } = useTranslation();
-
-  const popularDestinations = [
-    {
-      name: "Paris",
-      location: t("landing.destinations.parisLoc"),
-      description: t("landing.destinations.parisDesc"),
-      image: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=600",
-      rating: 4.9,
-      reviewCount: 3420,
-      category: t("landing.destinations.parisCat"),
-      priceLevel: 3 as const,
-      tags: ["Art", "Romance", "Food"],
-    },
-    {
-      name: "Tokyo",
-      location: t("landing.destinations.tokyoLoc"),
-      description: t("landing.destinations.tokyoDesc"),
-      image: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=600",
-      rating: 4.95,
-      reviewCount: 5120,
-      category: t("landing.destinations.tokyoCat"),
-      priceLevel: 3 as const,
-      tags: ["Technology", "Food", "Shopping"],
-    },
-    {
-      name: "Swiss Alps",
-      location: t("landing.destinations.swissLoc"),
-      description: t("landing.destinations.swissDesc"),
-      image: "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?w=600",
-      rating: 4.88,
-      reviewCount: 1890,
-      category: t("landing.destinations.swissCat"),
-      priceLevel: 4 as const,
-      tags: ["Nature", "Skiing", "Scenic"],
-    },
-  ];
+  const popularPlaces = React.useMemo(() => places.slice(0, 3), [places]);
 
   return (
     <section id="explore" className="py-16 md:py-24 bg-background">
@@ -76,11 +57,34 @@ export function LandingDestinationsSection() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-          {popularDestinations.map((dest) => (
-            <DestinationCard key={dest.name} {...dest} />
-          ))}
-        </div>
+        {isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+            {[0, 1, 2].map((idx) => (
+              <DestinationCardSkeleton key={idx} />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+            {popularPlaces.map((place) => (
+              <DestinationCard
+                key={place.id}
+                id={place.id}
+                name={place.name}
+                location={place.address || place.city}
+                description={place.description}
+                image={getLandingPlacePhotoUrl(place)}
+                rating={place.rating}
+                reviewCount={place.userRatingCount}
+                category={place.primaryType || place.categories?.[0]}
+                primaryType={place.primaryType}
+                categories={place.categories}
+                tags={place.categories?.slice(0, 3)}
+                onClick={() => onSelectPlace?.(place)}
+                onFavoriteToggle={() => onOpenAuthModal?.("signin", "/explore")}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
