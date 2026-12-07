@@ -5,6 +5,7 @@
  * already behind a member is cut off on the client: the line starts where the member is now.
  */
 import type { LiveMeetup, LiveRoute } from "../types";
+import { haversineMeters } from "./geo";
 import type { MemberView } from "./view-model";
 
 export interface RouteLineProperties {
@@ -14,6 +15,9 @@ export interface RouteLineProperties {
   selected: boolean;
   /** Another member is picked, so this line is drawn faded. */
   faded: boolean;
+  isSelf: boolean;
+  /** Pixels to the side of the road, so people sharing a road keep their own line. */
+  offset: number;
 }
 
 export type RouteLineFeature = GeoJSON.Feature<GeoJSON.LineString, RouteLineProperties>;
@@ -91,6 +95,27 @@ function validPath(path: unknown): path is [number, number][] {
   );
 }
 
+const LINE_STEP_PX = 6;
+const LINE_SPREAD_PX = 24;
+
+/** Gives every line its own lane, in user id order so it keeps the same side. */
+function spreadSideBySide(features: RouteLineFeature[]): void {
+  if (features.length < 2) return;
+  const order = features.map((f) => f.properties.userId).sort();
+  const step = Math.min(LINE_STEP_PX, LINE_SPREAD_PX / (features.length - 1));
+  for (const feature of features) {
+    feature.properties.offset =
+      (order.indexOf(feature.properties.userId) - (order.length - 1) / 2) * step;
+  }
+}
+
+/** Metres from a position to the closest point of a path. */
+export function metersFromPath(path: readonly [number, number][], lat: number, lng: number): number {
+  if (path.length < 2) return Number.POSITIVE_INFINITY;
+  const [start] = trimPathToPosition(path, lat, lng, Number.POSITIVE_INFINITY);
+  return haversineMeters(lat, lng, start[1], start[0]);
+}
+
 export function buildRouteLines(args: {
   routes: readonly LiveRoute[];
   members: readonly MemberView[];
@@ -125,9 +150,12 @@ export function buildRouteLines(args: {
         color: member.color,
         selected,
         faded: hasSelection && !selected,
+        isSelf: member.isSelf,
+        offset: 0,
       },
     });
   }
+  spreadSideBySide(features);
   // The selected member's line is drawn last so nothing covers it.
   features.sort((a, b) => Number(a.properties.selected) - Number(b.properties.selected));
   return { type: "FeatureCollection", features };

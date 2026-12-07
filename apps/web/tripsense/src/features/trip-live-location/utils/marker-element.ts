@@ -40,6 +40,8 @@ export function renderMemberMarker(root: HTMLElement, options: MemberMarkerOptio
   const size = options.isSelf ? 42 : 36;
   const dot = el("div", {
     position: "relative",
+    // Above the name, so an arrow pointing south stays visible.
+    zIndex: "1",
     width: `${size}px`,
     height: `${size}px`,
     borderRadius: "9999px",
@@ -57,18 +59,22 @@ export function renderMemberMarker(root: HTMLElement, options: MemberMarkerOptio
   });
   dot.appendChild(el("span", {}, options.initial));
 
-  if (options.moving && options.headingDeg !== null) {
+  if (options.headingDeg !== null) {
     const arrow = el("div", {
       position: "absolute",
-      top: "-9px",
+      top: "-17px",
       left: "50%",
       width: "0",
       height: "0",
-      marginLeft: "-6px",
-      borderLeft: "6px solid transparent",
-      borderRight: "6px solid transparent",
-      borderBottom: `10px solid ${options.color}`,
-      transformOrigin: `6px ${size / 2 + 9}px`,
+      marginLeft: "-11px",
+      borderLeft: "11px solid transparent",
+      borderRight: "11px solid transparent",
+      borderBottom: `16px solid ${options.color}`,
+      filter: "drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff)",
+      // Faded when standing still: the way they were last heading.
+      opacity: options.moving ? "1" : "0.45",
+      // Turns around the centre of the dot, whose border shifts the arrow's origin.
+      transformOrigin: `11px ${size / 2 + 17 - (options.isSelf ? 4 : 3)}px`,
       transform: `rotate(${Math.round(options.headingDeg)}deg)`,
     });
     arrow.setAttribute("data-heading", String(Math.round(options.headingDeg)));

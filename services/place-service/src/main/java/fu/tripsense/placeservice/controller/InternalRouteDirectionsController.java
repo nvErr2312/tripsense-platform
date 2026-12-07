@@ -22,7 +22,10 @@ public class InternalRouteDirectionsController {
   private final RouteDirectionsService routeDirectionsService;
 
   public record Request(
-      String profile, RouteMatrixService.Point origin, RouteMatrixService.Point destination) {}
+      String profile,
+      RouteMatrixService.Point origin,
+      RouteMatrixService.Point destination,
+      Integer headingDeg) {}
 
   @PostMapping
   public ResponseEntity<ApiResponse<RouteDirectionsService.Result>> route(
@@ -30,6 +33,9 @@ public class InternalRouteDirectionsController {
     return ResponseEntity.ok(
         ApiResponse.ok(
             routeDirectionsService.route(
-                request.profile(), request.origin(), request.destination())));
+                request.profile(),
+                request.origin(),
+                request.destination(),
+                request.headingDeg())));
   }
 }
