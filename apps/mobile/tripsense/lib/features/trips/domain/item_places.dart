@@ -7,9 +7,10 @@ import 'trips.dart';
 
 /// What an itinerary item looks like in the real world.
 class ItemPlace {
-  const ItemPlace({this.photoUrl, this.location});
+  const ItemPlace({this.photoUrl, this.location, this.rating});
 
   final String? photoUrl;
+  final double? rating;
   final GeoPoint? location;
 }
 

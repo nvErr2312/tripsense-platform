@@ -15,6 +15,7 @@ interface Found {
   lat: number | null;
   lng: number | null;
   photoUrl: string | null;
+  rating: number | null;
 }
 
 const plain = (text: string) =>
@@ -40,16 +41,19 @@ async function lookUp(
   signal: AbortSignal,
 ): Promise<Found> {
   const key = resolveItemPlaceKey(item);
-  let place: Place | undefined = key ? snapshots[key] : undefined;
+  const place: Place | undefined = key ? snapshots[key] : undefined;
   const name = (item.placeNameSnapshot || item.title).trim();
-  if (!place && !key && name) {
-    const hit = (await searchPlaces({ q: `${name} ${destination}`.trim(), limit: 1, signal })).data?.[0];
-    if (hit && isInDestination(hit, destination)) place = hit;
+  let hit: Place | undefined;
+  // Search by name when the stored copy has no photo, as the itinerary does.
+  if (!(place && getPlacePhotoUrl(place)) && name) {
+    const found = (await searchPlaces({ q: `${name} ${destination}`.trim(), limit: 1, signal })).data?.[0];
+    if (found && isInDestination(found, destination)) hit = found;
   }
   return {
-    lat: item.latSnapshot ?? place?.location?.lat ?? null,
-    lng: item.lngSnapshot ?? place?.location?.lng ?? null,
-    photoUrl: place ? getPlacePhotoUrl(place) : null,
+    lat: item.latSnapshot ?? place?.location?.lat ?? hit?.location?.lat ?? null,
+    lng: item.lngSnapshot ?? place?.location?.lng ?? hit?.location?.lng ?? null,
+    photoUrl: (place && getPlacePhotoUrl(place)) || (hit ? getPlacePhotoUrl(hit) : null),
+    rating: place?.rating ?? hit?.rating ?? null,
   };
 }
 
@@ -97,7 +101,12 @@ export function useTripPins({
               const value = await lookUp(item, destinationName, snapshots, controller.signal);
               return [item.id, value, true] as const;
             } catch {
-              const fallback = { lat: item.latSnapshot, lng: item.lngSnapshot, photoUrl: null };
+              const fallback = {
+                lat: item.latSnapshot,
+                lng: item.lngSnapshot,
+                photoUrl: null,
+                rating: null,
+              };
               return [item.id, fallback, false] as const;
             }
           }),
@@ -128,6 +137,8 @@ export function useTripPins({
           dayNumber: day.dayNumber,
           order,
           title: item.title,
+          type: item.type,
+          rating: value.rating,
           time: item.startTime?.slice(0, 5) ?? null,
           lat: value.lat,
           lng: value.lng,

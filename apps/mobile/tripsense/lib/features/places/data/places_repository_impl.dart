@@ -81,6 +81,16 @@ class PlacesRepositoryImpl implements PlacesRepository {
   );
 
   @override
+  Future<List<Place>> snapshots(List<String> ids) => guardApi(() async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/places/batch-snapshots',
+      queryParameters: {'includePhoto': true},
+      data: ids,
+    );
+    return [for (final item in jsonList(_data(response))) placeFromJson(item)];
+  });
+
+  @override
   Future<List<Place>> exploreForYou({
     required String destinationId,
     required String sessionId,

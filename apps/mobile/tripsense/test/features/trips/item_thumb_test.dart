@@ -4,21 +4,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trip/features/places/data/places_repository_impl.dart';
 import 'package:trip/features/places/domain/place.dart';
+import 'package:trip/features/trips/domain/trips.dart';
 import 'package:trip/features/trips/presentation/item_thumb.dart';
 
 import '../../support/fake_places_repository.dart';
 import '../../support/fake_trips_repository.dart';
 
 void main() {
-  Future<void> pump(WidgetTester tester, FakePlacesRepository places) async {
+  Future<void> pump(
+    WidgetTester tester,
+    FakePlacesRepository places, {
+    ItineraryItem item = sampleItem,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [placesRepositoryProvider.overrideWithValue(places)],
-        child: const MaterialApp(
+        child: MaterialApp(
           home: ItemThumb(
-            item: sampleItem,
+            item: item,
             destination: 'Da Nang',
-            fallback: Icon(Icons.place),
+            fallback: const Icon(Icons.place),
           ),
         ),
       ),
@@ -46,5 +51,33 @@ void main() {
     await pump(tester, places);
     expect(find.byIcon(Icons.place), findsOneWidget);
     expect(find.byType(CachedNetworkImage), findsNothing);
+  });
+
+  testWidgets('uses the saved copy of a known place without searching', (
+    tester,
+  ) async {
+    final places = FakePlacesRepository()
+      ..snapshotsResult = const [
+        Place(
+          id: 'p',
+          name: 'My Khe',
+          photoUrls: ['https://res.cloudinary.com/a.jpg'],
+        ),
+      ];
+    await pump(
+      tester,
+      places,
+      item: const ItineraryItem(
+        id: 'i2',
+        dayId: 'd1',
+        title: 'My Khe',
+        placeRef: 'p',
+      ),
+    );
+    expect(find.byType(CachedNetworkImage), findsOneWidget);
+    expect(places.snapshotCalls, [
+      ['p'],
+    ]);
+    expect(places.searchCalls, isEmpty);
   });
 }

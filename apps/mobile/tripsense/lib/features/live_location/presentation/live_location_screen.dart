@@ -597,6 +597,8 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
             order: order,
             title: item.title,
             point: point,
+            type: item.type,
+            rating: found.value?.rating,
             time: time.isEmpty ? null : time,
             photoUrl: found.value?.photoUrl,
           ),

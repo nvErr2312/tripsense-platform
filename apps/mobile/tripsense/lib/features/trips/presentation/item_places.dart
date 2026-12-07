@@ -45,31 +45,36 @@ final itemPlaceProvider = FutureProvider.autoDispose
           ? null
           : GeoPoint(query.lat!, query.lng!);
       final link = ref.keepAlive();
+      final gate = ref.watch(_gateProvider);
+      Place? saved;
+      Place? hit;
       try {
-        return await ref.watch(_gateProvider).run(() async {
-          Place? place;
+        await gate.run(() async {
+          // The same source as the web: the stored copy first, then by name.
           final id = query.placeRef;
           if (id != null && id.isNotEmpty) {
-            place = await repo.details(id, name: query.name);
-          } else if (query.name.isNotEmpty) {
+            saved = (await repo.snapshots([id])).firstOrNull;
+          }
+          if (saved?.coverUrl == null && query.name.isNotEmpty) {
             final preset = presetFor(query.destination);
-            final hits = await repo.search(
+            final found = (await repo.search(
               query: '${query.name} ${query.destination}',
               near: preset == null ? null : GeoPoint(preset.lat, preset.lng),
               limit: 1,
-            );
-            final hit = hits.firstOrNull;
-            if (hit != null && isInDestination(hit, query.destination)) {
-              place = hit;
+            )).firstOrNull;
+            if (found != null && isInDestination(found, query.destination)) {
+              hit = found;
             }
           }
-          return ItemPlace(
-            photoUrl: place?.coverUrl,
-            location: snapshot ?? place?.location,
-          );
         });
       } on Object {
+        // Whatever was already found is still shown; ask again next time.
         link.close();
-        return snapshot == null ? null : ItemPlace(location: snapshot);
+        if (saved == null && snapshot == null) return null;
       }
+      return ItemPlace(
+        photoUrl: saved?.coverUrl ?? hit?.coverUrl,
+        location: snapshot ?? saved?.location ?? hit?.location,
+        rating: saved?.rating ?? hit?.rating,
+      );
     }, retry: (_, _) => null);

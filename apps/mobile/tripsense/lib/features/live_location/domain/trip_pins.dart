@@ -41,6 +41,8 @@ class TripPin {
     required this.order,
     required this.title,
     required this.point,
+    this.type = ItineraryItemType.place,
+    this.rating,
     this.time,
     this.photoUrl,
   });
@@ -52,6 +54,8 @@ class TripPin {
   final int order;
   final String title;
   final GeoPoint point;
+  final ItineraryItemType type;
+  final double? rating;
   final String? time;
   final String? photoUrl;
 }

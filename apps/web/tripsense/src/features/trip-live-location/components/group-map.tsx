@@ -101,17 +101,52 @@ export interface GroupMapProps {
   onSelectPlace?: (itemId: string) => void;
 }
 
-/** A numbered square button, so a place is never mistaken for a person. */
+const SVG = (paths: string) =>
+  `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+
+/** Fixed icon markup only; nothing from the server goes through innerHTML. */
+const PLACE_ICONS = {
+  MEAL: SVG('<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>'),
+  HOTEL: SVG('<path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/>'),
+  PLACE: SVG('<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>'),
+};
+
+const span = (className: string, text = "") => {
+  const element = document.createElement("span");
+  element.className = className;
+  element.textContent = text;
+  return element;
+};
+
+/**
+ * A named card pointing at the place: what it is, its position in the day (on a badge in the day's
+ * colour), its name and its rating.
+ */
 function createPlaceMarker(pin: TripPin, onSelect: () => void): HTMLButtonElement {
   const element = document.createElement("button");
   element.type = "button";
-  element.textContent = String(pin.order);
   element.title = pin.title;
-  element.setAttribute("aria-label", pin.title);
-  element.className =
-    "flex size-7 items-center justify-center rounded-lg border-2 border-white text-xs font-bold text-white shadow-md";
-  element.style.backgroundColor = dayColor(pin.dayNumber);
+  element.setAttribute("aria-label", `${pin.order}. ${pin.title}`);
+  element.className = "group block pb-2";
   element.style.zIndex = "1";
+
+  const card = span(
+    "relative flex items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-3.5 text-slate-800 shadow-lg ring-1 ring-black/5 group-hover:bg-slate-50 group-focus-visible:ring-2 group-focus-visible:ring-slate-900",
+  );
+  const circle = span("flex size-8 shrink-0 items-center justify-center rounded-full text-white");
+  circle.style.backgroundColor =
+    pin.type === "MEAL" ? "#f76707" : pin.type === "HOTEL" ? "#8d5a3b" : "#0ca678";
+  circle.innerHTML = PLACE_ICONS[pin.type === "MEAL" || pin.type === "HOTEL" ? pin.type : "PLACE"];
+  const badge = span(
+    "absolute -left-1 -top-1.5 flex size-5 items-center justify-center rounded-full border-2 border-white text-[11px] font-bold text-white",
+    String(pin.order),
+  );
+  badge.style.backgroundColor = dayColor(pin.dayNumber);
+  card.append(circle, badge, span("max-w-40 truncate text-sm font-bold", pin.title));
+  if (pin.rating !== null) {
+    card.append(span("text-sm font-bold text-amber-500", `★${pin.rating.toFixed(1)}`));
+  }
+  element.append(card, span("absolute bottom-0.5 left-1/2 size-3 -translate-x-1/2 rotate-45 bg-white"));
   element.addEventListener("click", (event) => {
     event.stopPropagation();
     onSelect();
@@ -271,7 +306,7 @@ export function GroupMap(props: GroupMapProps) {
     placeMarkers.current = (props.places ?? []).map((pin) =>
       new mapvinagl.Marker({
         element: createPlaceMarker(pin, () => latest.current.onSelectPlace?.(pin.itemId)),
-        anchor: "center",
+        anchor: "bottom",
       })
         .setLngLat([pin.lng, pin.lat])
         .addTo(map),
@@ -293,7 +328,12 @@ export function GroupMap(props: GroupMapProps) {
     const current = latest.current;
     current.members.forEach((m) => bounds.extend([m.lng, m.lat]));
     if (current.meetup) bounds.extend([current.meetup.lng, current.meetup.lat]);
-    map.fitBounds(bounds, { padding: 70, maxZoom: 15, duration: 600 });
+    // Room for the day chips above and half a place card at the sides.
+    map.fitBounds(bounds, {
+      padding: { top: 120, bottom: 80, left: 110, right: 110 },
+      maxZoom: 15,
+      duration: 600,
+    });
   }, [props.placesFocusKey, props.places]);
 
   // The point being picked for a new flag.

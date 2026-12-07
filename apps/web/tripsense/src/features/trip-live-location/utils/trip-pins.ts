@@ -1,4 +1,8 @@
-import type { ItineraryItemResponse, ItineraryResponse } from "@/features/trip-management/types";
+import type {
+  ItineraryItemResponse,
+  ItineraryItemType,
+  ItineraryResponse,
+} from "@/features/trip-management/types";
 
 /** Which itinerary places the group map shows: a day id, every day or none. */
 export const ALL_DAYS = "all";
@@ -40,6 +44,8 @@ export interface TripPin {
   /** Position within its day, counting only items that are places. */
   order: number;
   title: string;
+  type: ItineraryItemType;
+  rating: number | null;
   time: string | null;
   lat: number;
   lng: number;

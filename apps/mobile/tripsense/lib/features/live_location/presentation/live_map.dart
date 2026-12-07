@@ -1,16 +1,17 @@
 import 'dart:async';
-
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/ui/app_icons.dart';
 import '../../places/domain/place.dart';
+import '../../trips/domain/trips.dart' show ItineraryItemType;
 import '../domain/live_location.dart';
 import '../domain/live_location_logic.dart';
 import '../domain/trip_pins.dart';
@@ -234,33 +235,116 @@ Future<Uint8List> renderMemberMarker(MemberMarkerSpec spec) async {
   return _png(recorder, _markerWidth, _markerHeight);
 }
 
-const _pinSize = 34.0;
+const _pinHeight = 44.0;
+const _pinTail = 8.0;
+const _pinMargin = 6.0;
 
-/// A numbered square, so a place is never mistaken for a person.
-Future<Uint8List> renderPlacePin(int color, int order) async {
-  final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder)..scale(_imageScale);
-  final box = RRect.fromRectAndRadius(
-    const Rect.fromLTWH(3, 3, _pinSize - 6, _pinSize - 6),
-    const Radius.circular(8),
-  );
-  canvas.drawRRect(box.inflate(2), Paint()..color = Colors.white);
-  canvas.drawRRect(box, Paint()..color = Color(color));
-  final number = _paint(
-    '$order',
+/// What the circle of a place pin says it is.
+(Color, IconData) _pinLook(ItineraryItemType type) => switch (type) {
+  ItineraryItemType.meal => (const Color(0xFFF76707), AppIcons.forkKnife),
+  ItineraryItemType.hotel => (const Color(0xFF8D5A3B), AppIcons.bed),
+  ItineraryItemType.activity => (const Color(0xFF0CA678), AppIcons.ticket),
+  _ => (const Color(0xFF0CA678), AppIcons.mapPin),
+};
+
+/// A named card pointing at the place: what it is, its position in the day (on
+/// a badge in the day's colour), its name and its rating.
+Future<Uint8List> renderPlacePin(TripPin pin) async {
+  final name = _paint(
+    pin.title,
     const TextStyle(
-      color: Colors.white,
+      color: Color(0xFF1F2937),
       fontSize: 14,
       fontWeight: FontWeight.w800,
       fontFamily: 'Nunito',
     ),
-    maxWidth: _pinSize,
+    maxWidth: 120,
   );
-  number.paint(
-    canvas,
-    Offset((_pinSize - number.width) / 2, (_pinSize - number.height) / 2),
+  final rating = pin.rating == null
+      ? null
+      : _paint(
+          '★${pin.rating!.toStringAsFixed(1)}',
+          const TextStyle(
+            color: Color(0xFFF59F00),
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            fontFamily: 'Nunito',
+          ),
+          maxWidth: 50,
+        );
+  const circle = 32.0;
+  final cardWidth =
+      6 +
+      circle +
+      8 +
+      name.width +
+      (rating == null ? 0 : rating.width + 6) +
+      14;
+  final width = cardWidth + _pinMargin * 2;
+  const height = _pinMargin + _pinHeight + _pinTail;
+
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)..scale(_imageScale);
+  final card = Path()
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(_pinMargin, _pinMargin, cardWidth, _pinHeight),
+        const Radius.circular(_pinHeight / 2),
+      ),
+    )
+    ..addPath(
+      Path()
+        ..moveTo(width / 2 - 8, _pinMargin + _pinHeight - 1)
+        ..lineTo(width / 2, height)
+        ..lineTo(width / 2 + 8, _pinMargin + _pinHeight - 1)
+        ..close(),
+      Offset.zero,
+    );
+  canvas.drawShadow(card, Colors.black, 3, false);
+  canvas.drawPath(card, Paint()..color = Colors.white);
+
+  final (color, icon) = _pinLook(pin.type);
+  const middle = _pinMargin + _pinHeight / 2;
+  final centre = Offset(_pinMargin + 6 + circle / 2, middle);
+  canvas.drawCircle(centre, circle / 2, Paint()..color = color);
+  final glyph = TextPainter(
+    textDirection: TextDirection.ltr,
+    text: TextSpan(
+      text: String.fromCharCode(icon.codePoint),
+      style: TextStyle(
+        color: Colors.white,
+        fontSize: 18,
+        fontFamily: icon.fontFamily,
+        package: icon.fontPackage,
+      ),
+    ),
+  )..layout();
+  glyph.paint(canvas, centre - Offset(glyph.width / 2, glyph.height / 2));
+
+  const badge = Offset(_pinMargin + 8, _pinMargin + 7);
+  canvas.drawCircle(badge, 11, Paint()..color = Colors.white);
+  canvas.drawCircle(
+    badge,
+    9.5,
+    Paint()..color = Color(dayColor(pin.dayNumber)),
   );
-  return _png(recorder, _pinSize, _pinSize);
+  final order = _paint(
+    '${pin.order}',
+    const TextStyle(
+      color: Colors.white,
+      fontSize: 11.5,
+      fontWeight: FontWeight.w800,
+      fontFamily: 'Nunito',
+    ),
+    maxWidth: 18,
+  );
+  order.paint(canvas, badge - Offset(order.width / 2, order.height / 2));
+
+  var left = _pinMargin + 6 + circle + 8;
+  name.paint(canvas, Offset(left, middle - name.height / 2));
+  left += name.width + 6;
+  rating?.paint(canvas, Offset(left, middle - rating.height / 2));
+  return _png(recorder, width, height);
 }
 
 const _flagWidth = 140.0;
@@ -434,7 +518,16 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
 
   void _onStyleLoaded() {
     _styleLoaded = true;
-    unawaited(_sync());
+    unawaited(_showAllMarkers().then((_) => _sync()));
+  }
+
+  /// The map hides markers that collide unless told not to; every person and
+  /// place must stay visible.
+  Future<void> _showAllMarkers() async {
+    final controller = _controller;
+    if (controller == null) return;
+    await controller.setSymbolIconAllowOverlap(true);
+    await controller.setSymbolIconIgnorePlacement(true);
   }
 
   Future<void> _ensureImage(
@@ -468,20 +561,23 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
   Future<void> _draw(MapLibreMapController controller, LiveMapData data) async {
     final options = <SymbolOptions>[];
     final payloads = <Map<String, Object>>[];
-    const baseSize = 1 / _imageScale;
+    // Android draws a map image pixel for pixel, so scale it to logical size.
+    final density = defaultTargetPlatform == TargetPlatform.android
+        ? MediaQuery.devicePixelRatioOf(context)
+        : 1.0;
+    final baseSize = density / _imageScale;
 
     for (final pin in data.places) {
-      final key = 'p|${pin.dayNumber}|${pin.order}';
-      await _ensureImage(
-        key,
-        () => renderPlacePin(dayColor(pin.dayNumber), pin.order),
-      );
+      final key =
+          'p|${pin.dayNumber}|${pin.order}|${pin.type.name}|'
+          '${pin.rating}|${pin.title}';
+      await _ensureImage(key, () => renderPlacePin(pin));
       options.add(
         SymbolOptions(
           geometry: LatLng(pin.point.lat, pin.point.lng),
           iconImage: key,
           iconSize: baseSize,
-          iconAnchor: 'center',
+          iconAnchor: 'bottom',
           zIndex: 0,
         ),
       );
@@ -628,16 +724,19 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
       west = math.min(west, p.lng);
       east = math.max(east, p.lng);
     }
+    // Keep clear of the day chips above and the sheet over the bottom, and
+    // leave half a place card at the sides.
+    final height = context.size?.height ?? 600;
     return controller.animateCamera(
       CameraUpdate.newLatLngBounds(
         LatLngBounds(
           southwest: LatLng(south, west),
           northeast: LatLng(north, east),
         ),
-        left: 56,
-        top: 56,
-        right: 56,
-        bottom: 56,
+        left: withPlaces ? 90 : 56,
+        top: 130,
+        right: withPlaces ? 90 : 56,
+        bottom: height * 0.3 + 80,
       ),
       duration: Duration.zero,
     );

@@ -46,7 +46,7 @@ Dùng API sẵn có qua Gateway:
 | Thứ tự | Nguồn | Cho |
 | --- | --- | --- |
 | 1 | `latSnapshot`, `lngSnapshot` của mục (mobile cần đọc thêm hai trường này) | tọa độ |
-| 2 | Mục có `placeRef`: web dùng `POST /api/places/batch-snapshots?includePhoto=true`; app dùng API chi tiết địa điểm sẵn có | ảnh, tọa độ |
+| 2 | Mục có `placeRef`: app và web cùng dùng `POST /api/places/batch-snapshots?includePhoto=true`, thiếu ảnh thì tra theo tên | ảnh, tọa độ |
 | 3 | `GET /api/places/search` với `<tiêu đề> <điểm đến>`, tối đa 3 yêu cầu song song | ảnh, tọa độ |
 
 Mỗi mục chỉ tra một lần trong một phiên, kết quả dùng chung cho màn lịch trình và bản đồ.
@@ -75,3 +75,8 @@ Mỗi mục chỉ tra một lần trong một phiên, kết quả dùng chung ch
 - Phase 1, 2, 3 đã viết xong. App: `flutter analyze` sạch, `flutter test` xanh. Web: vitest, tsc, eslint (không lỗi), i18n check đạt.
 - App chỉ có điểm tham chiếu 50 km cho Đà Nẵng, Huế, Hội An; điểm đến khác thì kết quả phải ghi tên điểm đến trong địa chỉ.
 - **Chưa kiểm bằng mắt** ảnh và ghim với dữ liệu thật (khóa ZioMap local hết hạn mức, mục lịch trình local không có tọa độ). Các ô AC để trống đến khi kiểm xong.
+
+## 7. Chỉnh sau khi người dùng xem (2026-12-07)
+- Ghim đổi thành thẻ lớn: icon theo loại, số thứ tự trên huy hiệu màu của ngày, tên, sao (nếu có). Các ghim được phép chồng lên nhau, không ghim nào bị ẩn.
+- App lấy ảnh cùng nguồn với web (trước đó gọi API chi tiết).
+- Đã xem ghim trên Samsung A07 với tọa độ gắn tạm ở local. Ghim web và ảnh thật chưa được xem.
