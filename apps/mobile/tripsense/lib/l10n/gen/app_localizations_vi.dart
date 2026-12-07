@@ -3137,6 +3137,11 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String liveAskGoingNoPlace(String name) {
+    return '$name vừa cắm cờ tập trung. Bạn có đến đó không?';
+  }
+
+  @override
   String get liveAnswerShareToRoute =>
       'Đã chọn đến đó. Bật chia sẻ vị trí để thấy đường đi.';
 

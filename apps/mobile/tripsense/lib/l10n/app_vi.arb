@@ -1395,6 +1395,14 @@
   "liveSharingStarted": "Bạn đang chia sẻ vị trí.",
   "liveSharingStopped": "Đã dừng chia sẻ.",
   "liveAskGoing": "{name} cắm cờ ở {place}. Bạn có đến đó không?",
+  "liveAskGoingNoPlace": "{name} vừa cắm cờ tập trung. Bạn có đến đó không?",
+  "@liveAskGoingNoPlace": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "liveAnswerShareToRoute": "Đã chọn đến đó. Bật chia sẻ vị trí để thấy đường đi.",
   "liveAnswerYes": "Đến đó",
   "liveAnswerNo": "Không",

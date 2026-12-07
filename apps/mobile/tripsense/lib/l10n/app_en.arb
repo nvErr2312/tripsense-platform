@@ -1537,6 +1537,14 @@
   "liveSharingStarted": "You are sharing your location.",
   "liveSharingStopped": "Sharing stopped.",
   "liveAskGoing": "{name} planted a flag at {place}. Are you going there?",
+  "liveAskGoingNoPlace": "{name} planted a meeting flag. Are you going there?",
+  "@liveAskGoingNoPlace": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "liveAnswerShareToRoute": "You are going. Share your location to see your route.",
   "liveAnswerYes": "Go there",
   "liveAnswerNo": "No",

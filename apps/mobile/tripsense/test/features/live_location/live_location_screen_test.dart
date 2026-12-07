@@ -472,6 +472,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('live-answer-card')), findsOneWidget);
+    // The question sits above the flag card, and there is no line of yours yet.
+    expect(
+      tester.getTopLeft(find.byKey(const Key('live-answer-card'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('live-flag-card'))).dy),
+    );
+    expect(find.byKey(const Key('live-toggle-routes')), findsNothing);
+    expect(
+      find.textContaining('planted a meeting flag. Are you going there?'),
+      findsOneWidget,
+    );
     expect(find.text('lines:1'), findsOneWidget);
     expect(find.text('No answer yet'), findsOneWidget);
     expect(find.text('Going to the flag'), findsOneWidget);
@@ -481,6 +491,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.answers.single, (meetupId: 'm1', going: true));
     expect(find.byKey(const Key('live-answer-card')), findsNothing);
+    expect(find.byKey(const Key('live-toggle-routes')), findsOneWidget);
     expect(find.text('lines:2'), findsOneWidget);
   });
 
