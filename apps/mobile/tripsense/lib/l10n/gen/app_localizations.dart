@@ -5732,6 +5732,24 @@ abstract class AppLocalizations {
   /// **'See everyone'**
   String get liveFitAll;
 
+  /// No description provided for @liveDaysAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All days'**
+  String get liveDaysAll;
+
+  /// No description provided for @liveDaysHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide places'**
+  String get liveDaysHidden;
+
+  /// No description provided for @liveNoPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 place has no position} other{{count} places have no position}}'**
+  String liveNoPosition(int count);
+
   /// No description provided for @liveRoutesPending.
   ///
   /// In en, this message translates to:

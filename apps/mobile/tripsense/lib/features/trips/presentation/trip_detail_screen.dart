@@ -17,6 +17,7 @@ import '../data/trips_repository_impl.dart';
 import '../domain/trips.dart';
 import 'add_item_sheet.dart';
 import 'create_trip_screen.dart';
+import 'item_thumb.dart';
 import 'trip_clone.dart';
 import 'trip_labels.dart';
 import 'trip_members_sheet.dart';
@@ -570,7 +571,11 @@ class _ItemTile extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconBadge(itemTypeIcon(item.type), tone),
+          ItemThumb(
+            item: item,
+            destination: ref.watch(tripProvider(tripId)).value?.destinationName,
+            fallback: IconBadge(itemTypeIcon(item.type), tone),
+          ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(

@@ -2788,6 +2788,13 @@
       "moving": "Đang đi ~{{speed}} km/h",
       "permissionDenied": "Quyền vị trí đang bị chặn. Hãy cho phép trong cài đặt trình duyệt để chia sẻ.",
       "pickHint": "Chạm vào bản đồ để chọn điểm.",
+      "places": {
+        "all": "Tất cả",
+        "day": "Ngày {{number}}",
+        "hide": "Ẩn điểm",
+        "label": "Địa điểm lịch trình trên bản đồ",
+        "unplaced": "{{count}} điểm chưa có vị trí"
+      },
       "plantFlag": "Cắm cờ tập trung",
       "removeFlag": "Xóa cờ",
       "routes": {

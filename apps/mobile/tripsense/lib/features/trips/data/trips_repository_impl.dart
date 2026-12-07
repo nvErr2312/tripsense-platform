@@ -60,6 +60,8 @@ ItineraryItem itemFromJson(Map<String, dynamic> json) => ItineraryItem(
   placeRef: _text(json['placeRef']) ?? _text(json['placeId']),
   placeName: _text(json['placeNameSnapshot']),
   placeAddress: _text(json['placeAddressSnapshot']),
+  lat: (json['latSnapshot'] as num?)?.toDouble(),
+  lng: (json['lngSnapshot'] as num?)?.toDouble(),
   version: _int(json['version']) ?? 0,
 );
 

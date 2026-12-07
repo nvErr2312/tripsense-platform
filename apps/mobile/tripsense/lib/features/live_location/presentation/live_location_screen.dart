@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -12,16 +13,28 @@ import '../../../core/ui/snack.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../collections/presentation/collections_controller.dart';
 import '../../places/domain/place.dart';
+import '../../trips/data/trips_repository_impl.dart';
+import '../../trips/domain/item_places.dart';
 import '../../trips/domain/trips.dart';
+import '../../trips/presentation/item_places.dart';
+import '../../trips/presentation/trip_labels.dart' show shortTime;
 import '../../trips/presentation/trips_controller.dart';
 import '../domain/address_search.dart';
 import '../domain/live_location.dart';
 import '../domain/live_location_logic.dart';
+import '../domain/trip_pins.dart';
 import 'address_search_field.dart';
 import 'live_location_controller.dart';
 import 'live_map.dart';
 
 const _durations = [15, 30, 60];
+
+/// The trip's name, destination and plan, read once for the map's places.
+final _mapPlanProvider = FutureProvider.autoDispose
+    .family<(Trip, Itinerary), String>((ref, tripId) async {
+      final repo = ref.watch(tripsRepositoryProvider);
+      return (await repo.get(tripId), await repo.itinerary(tripId));
+    }, retry: (_, _) => null);
 
 /// Buttons inside a Row must not ask for infinite width (the theme's default).
 final _compactButton = ButtonStyle(
@@ -55,6 +68,10 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
   bool _wasSharing = false;
   int _fitNonce = 0;
   bool _showRoutes = true;
+
+  /// Null until the traveler picks which days' places to see.
+  String? _dayChoice;
+  String? _openPin;
   LiveFocus? _focus;
   bool _busy = false;
   Timer? _clock;
@@ -190,6 +207,11 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
       showAll: _showRoutes,
     );
     final self = views.where((v) => v.isSelf).firstOrNull;
+    final plan = ref.watch(_mapPlanProvider(widget.tripId)).value;
+    final dayChoice =
+        _dayChoice ?? (plan == null ? noDays : defaultDayChoice(plan.$2, _now));
+    final (pins, unplaced, pending) = _pins(plan, dayChoice);
+    final openPin = pins.where((p) => p.itemId == _openPin).firstOrNull;
     if (state.sharing && !_wasSharing) {
       _follow = selfId;
     }
@@ -317,6 +339,13 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                           selectedUserId: _selected,
                           followUserId: _follow,
                           fitNonce: _fitNonce,
+                          places: pins,
+                          // Wait for every lookup so the camera fits the whole day.
+                          placesFocusKey: pending == 0 ? _dayChoice : null,
+                          onSelectPlace: (id) => setState(() {
+                            _openPin = id;
+                            _follow = null;
+                          }),
                           pickMode: _picking,
                           pickedPoint: _picked,
                           focus: _focus,
@@ -332,6 +361,24 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                       ),
                     ),
                   ),
+                  if (plan != null && plan.$2.days.isNotEmpty && !_picking)
+                    Positioned(
+                      top: AppSpacing.sm,
+                      left: AppSpacing.sm,
+                      right: 64,
+                      child: _DayPicker(
+                        itinerary: plan.$2,
+                        choice: dayChoice,
+                        unplaced: unplaced,
+                        openPin: openPin,
+                        onChoose: (choice) => setState(() {
+                          _dayChoice = choice;
+                          _openPin = null;
+                          _follow = null;
+                        }),
+                        onClosePin: () => setState(() => _openPin = null),
+                      ),
+                    ),
                   if (self != null)
                     Positioned(
                       top: AppSpacing.sm,
@@ -515,6 +562,48 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
         ),
       ),
     );
+  }
+
+  /// The places of the chosen days, how many of them have no position and how
+  /// many are still being looked up.
+  (List<TripPin>, int, int) _pins((Trip, Itinerary)? plan, String choice) {
+    if (plan == null || choice == noDays) return (const [], 0, 0);
+    final (trip, itinerary) = plan;
+    final pins = <TripPin>[];
+    var unplaced = 0;
+    var pending = 0;
+    for (final day in chosenDays(itinerary, choice)) {
+      var order = 0;
+      for (final item in day.items) {
+        if (!hasPlace(item.type)) continue;
+        order++;
+        final found = ref.watch(
+          itemPlaceProvider(itemPlaceQuery(item, trip.destinationName)),
+        );
+        if (found.isLoading) {
+          pending++;
+          continue;
+        }
+        final point = found.value?.location;
+        if (point == null) {
+          unplaced++;
+          continue;
+        }
+        final time = shortTime(item.startTime);
+        pins.add(
+          TripPin(
+            itemId: item.id,
+            dayNumber: day.dayNumber,
+            order: order,
+            title: item.title,
+            point: point,
+            time: time.isEmpty ? null : time,
+            photoUrl: found.value?.photoUrl,
+          ),
+        );
+      }
+    }
+    return (pins, unplaced, pending);
   }
 
   /// People whose line is only a direction hint, not a road.
@@ -1108,6 +1197,112 @@ class _MemberRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Chips choosing which days' places the map shows, with the tapped place.
+class _DayPicker extends StatelessWidget {
+  const _DayPicker({
+    required this.itinerary,
+    required this.choice,
+    required this.unplaced,
+    required this.openPin,
+    required this.onChoose,
+    required this.onClosePin,
+  });
+
+  final Itinerary itinerary;
+  final String choice;
+  final int unplaced;
+  final TripPin? openPin;
+  final ValueChanged<String> onChoose;
+  final VoidCallback onClosePin;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final options = [
+      (allDays, l10n.liveDaysAll, null),
+      for (final day in itinerary.days)
+        (day.id, l10n.tripDayLabel(day.dayNumber), dayColor(day.dayNumber)),
+      (noDays, l10n.liveDaysHidden, null),
+    ];
+    final pin = openPin;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final (id, label, color) in options)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    key: Key('live-day-$id'),
+                    avatar: color == null
+                        ? null
+                        : CircleAvatar(backgroundColor: Color(color)),
+                    showCheckmark: false,
+                    label: Text(label),
+                    selected: choice == id,
+                    onSelected: (_) => onChoose(id),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (unplaced > 0)
+          Material(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Text(
+                l10n.liveNoPosition(unplaced),
+                key: const Key('live-unplaced'),
+                style: theme.textTheme.labelSmall,
+              ),
+            ),
+          ),
+        if (pin != null)
+          Card(
+            key: const Key('live-pin-card'),
+            child: ListTile(
+              contentPadding: const EdgeInsets.only(left: AppSpacing.sm),
+              leading: pin.photoUrl == null
+                  ? CircleAvatar(
+                      backgroundColor: Color(dayColor(pin.dayNumber)),
+                      foregroundColor: Colors.white,
+                      child: Text('${pin.order}'),
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
+                      child: CachedNetworkImage(
+                        imageUrl: pin.photoUrl!,
+                        width: 52,
+                        height: 52,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, _, _) => const Icon(AppIcons.mapPin),
+                      ),
+                    ),
+              title: Text(
+                pin.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                [l10n.tripDayLabel(pin.dayNumber), ?pin.time].join(' · '),
+              ),
+              trailing: IconButton(
+                icon: const Icon(AppIcons.x, size: 18),
+                onPressed: onClosePin,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

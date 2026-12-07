@@ -1523,6 +1523,8 @@ export function TripDetailScreen({
           onOpenChange={setLiveLocationOpen}
           tripId={trip.id}
           tripName={title}
+          itinerary={itinerary}
+          destinationName={trip.destinationName}
         />
       )}
 

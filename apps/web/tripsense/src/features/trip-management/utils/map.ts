@@ -65,8 +65,13 @@ export function isValidCoordinate(
  * Resolves [lng, lat] center coordinates for a destination name.
  */
 export function getDestinationCenter(destination: string): [number, number] {
+  return findDestinationCenter(destination) ?? [...DEFAULT_DANANG_CENTER];
+}
+
+/** The centre of a destination we know, or null instead of guessing one. */
+export function findDestinationCenter(destination: string): [number, number] | null {
   const normalized = normalizeSearchText(destination || "").replace(/\s+/g, " ").trim();
-  if (!normalized) return [...DEFAULT_DANANG_CENTER];
+  if (!normalized) return null;
 
   for (const entry of DESTINATION_CATALOG) {
     if (entry.aliases.some((alias) => normalized.includes(alias))) {
@@ -74,7 +79,7 @@ export function getDestinationCenter(destination: string): [number, number] {
     }
   }
 
-  return [...DEFAULT_DANANG_CENTER];
+  return null;
 }
 
 function escapeRegExp(text: string): string {

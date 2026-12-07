@@ -11,6 +11,7 @@ import {
 import type { LiveMeetup } from "../types";
 import type { RouteLineCollection } from "../utils/route-lines";
 import type { MemberView } from "../utils/view-model";
+import { dayColor, type TripPin } from "../utils/trip-pins";
 
 const ROUTES_SOURCE = "live-routes";
 const EMPTY_ROUTES: RouteLineCollection = { type: "FeatureCollection", features: [] };
@@ -93,6 +94,29 @@ export interface GroupMapProps {
   fitNonce?: number;
   /** The user dragged the map, so it should stop following anyone. */
   onUserMove?: () => void;
+  /** Itinerary places, drawn under everything that is about people. */
+  places?: TripPin[];
+  /** Set when the user picked days: the camera then shows those places. */
+  placesFocusKey?: string | null;
+  onSelectPlace?: (itemId: string) => void;
+}
+
+/** A numbered square button, so a place is never mistaken for a person. */
+function createPlaceMarker(pin: TripPin, onSelect: () => void): HTMLButtonElement {
+  const element = document.createElement("button");
+  element.type = "button";
+  element.textContent = String(pin.order);
+  element.title = pin.title;
+  element.setAttribute("aria-label", pin.title);
+  element.className =
+    "flex size-7 items-center justify-center rounded-lg border-2 border-white text-xs font-bold text-white shadow-md";
+  element.style.backgroundColor = dayColor(pin.dayNumber);
+  element.style.zIndex = "1";
+  element.addEventListener("click", (event) => {
+    event.stopPropagation();
+    onSelect();
+  });
+  return element;
 }
 
 /** Everyone, the flag and the drawn roads in one view. */
@@ -117,6 +141,8 @@ export function GroupMap(props: GroupMapProps) {
   const memberMarkers = React.useRef(new Map<string, mapvinagl.Marker>());
   const meetupMarker = React.useRef<mapvinagl.Marker | null>(null);
   const pickMarker = React.useRef<mapvinagl.Marker | null>(null);
+  const placeMarkers = React.useRef<mapvinagl.Marker[]>([]);
+  const fittedPlaces = React.useRef<string | null>(null);
   const fitted = React.useRef(false);
   const latest = React.useRef(props);
   React.useEffect(() => {
@@ -237,6 +263,38 @@ export function GroupMap(props: GroupMapProps) {
     meetupMarker.current.setLngLat([props.meetup.lng, props.meetup.lat]);
     renderMeetupMarker(meetupMarker.current.getElement(), props.meetup.label);
   }, [props.meetup]);
+
+  // Itinerary places.
+  React.useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    placeMarkers.current = (props.places ?? []).map((pin) =>
+      new mapvinagl.Marker({
+        element: createPlaceMarker(pin, () => latest.current.onSelectPlace?.(pin.itemId)),
+        anchor: "center",
+      })
+        .setLngLat([pin.lng, pin.lat])
+        .addTo(map),
+    );
+    return () => {
+      placeMarkers.current.forEach((marker) => marker.remove());
+      placeMarkers.current = [];
+    };
+  }, [props.places]);
+
+  // Show the places of the days the user picked, once their positions are all known.
+  React.useEffect(() => {
+    const map = mapRef.current;
+    const key = props.placesFocusKey;
+    if (!map || !key || key === fittedPlaces.current || !props.places?.length) return;
+    fittedPlaces.current = key;
+    const bounds = new mapvinagl.LngLatBounds();
+    props.places.forEach((pin) => bounds.extend([pin.lng, pin.lat]));
+    const current = latest.current;
+    current.members.forEach((m) => bounds.extend([m.lng, m.lat]));
+    if (current.meetup) bounds.extend([current.meetup.lng, current.meetup.lat]);
+    map.fitBounds(bounds, { padding: 70, maxZoom: 15, duration: 600 });
+  }, [props.placesFocusKey, props.places]);
 
   // The point being picked for a new flag.
   React.useEffect(() => {

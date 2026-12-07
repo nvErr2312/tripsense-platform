@@ -13,6 +13,7 @@ import '../../../core/config/app_config.dart';
 import '../../places/domain/place.dart';
 import '../domain/live_location.dart';
 import '../domain/live_location_logic.dart';
+import '../domain/trip_pins.dart';
 
 /// Everything the group map needs; free of MapLibre types so tests can swap it.
 class LiveMapData {
@@ -29,6 +30,9 @@ class LiveMapData {
     this.routeLines = const [],
     this.followUserId,
     this.fitNonce = 0,
+    this.places = const [],
+    this.placesFocusKey,
+    this.onSelectPlace,
     this.center = const GeoPoint(16.0544, 108.2022),
   });
 
@@ -45,6 +49,13 @@ class LiveMapData {
 
   /// Changes every time the whole group should be brought back into view.
   final int fitNonce;
+
+  /// Itinerary places, drawn under everything that is about people.
+  final List<TripPin> places;
+
+  /// Set when the traveler picked days: the camera then shows those places.
+  final String? placesFocusKey;
+  final ValueChanged<String>? onSelectPlace;
 
   /// While true a tap on the map picks a point for the flag.
   final bool pickMode;
@@ -223,6 +234,35 @@ Future<Uint8List> renderMemberMarker(MemberMarkerSpec spec) async {
   return _png(recorder, _markerWidth, _markerHeight);
 }
 
+const _pinSize = 34.0;
+
+/// A numbered square, so a place is never mistaken for a person.
+Future<Uint8List> renderPlacePin(int color, int order) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)..scale(_imageScale);
+  final box = RRect.fromRectAndRadius(
+    const Rect.fromLTWH(3, 3, _pinSize - 6, _pinSize - 6),
+    const Radius.circular(8),
+  );
+  canvas.drawRRect(box.inflate(2), Paint()..color = Colors.white);
+  canvas.drawRRect(box, Paint()..color = Color(color));
+  final number = _paint(
+    '$order',
+    const TextStyle(
+      color: Colors.white,
+      fontSize: 14,
+      fontWeight: FontWeight.w800,
+      fontFamily: 'Nunito',
+    ),
+    maxWidth: _pinSize,
+  );
+  number.paint(
+    canvas,
+    Offset((_pinSize - number.width) / 2, (_pinSize - number.height) / 2),
+  );
+  return _png(recorder, _pinSize, _pinSize);
+}
+
 const _flagWidth = 140.0;
 const _flagHeight = 116.0;
 
@@ -319,6 +359,7 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
   bool _syncing = false;
   bool _dirty = false;
   bool _fitted = false;
+  String? _fittedPlaces;
   final _registered = <String>{};
   Circle? _pick;
 
@@ -382,7 +423,12 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
     _controller = controller;
     controller.onSymbolTapped.add((symbol) {
       final id = symbol.data?['id'];
-      if (id is String) widget.data.onSelectMember(id);
+      if (id is! String) return;
+      if (id.startsWith('place:')) {
+        widget.data.onSelectPlace?.call(id.substring(6));
+      } else {
+        widget.data.onSelectMember(id);
+      }
     });
   }
 
@@ -423,6 +469,24 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
     final options = <SymbolOptions>[];
     final payloads = <Map<String, Object>>[];
     const baseSize = 1 / _imageScale;
+
+    for (final pin in data.places) {
+      final key = 'p|${pin.dayNumber}|${pin.order}';
+      await _ensureImage(
+        key,
+        () => renderPlacePin(dayColor(pin.dayNumber), pin.order),
+      );
+      options.add(
+        SymbolOptions(
+          geometry: LatLng(pin.point.lat, pin.point.lng),
+          iconImage: key,
+          iconSize: baseSize,
+          iconAnchor: 'center',
+          zIndex: 0,
+        ),
+      );
+      payloads.add({'id': 'place:${pin.itemId}'});
+    }
 
     for (final member in data.members) {
       final spec = MemberMarkerSpec(
@@ -492,6 +556,15 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
       _fitted = true;
       await _fit(controller, data);
     }
+
+    // Places arrive after the choice was made, so show them once they are here.
+    final focusKey = data.placesFocusKey;
+    if (focusKey != null &&
+        focusKey != _fittedPlaces &&
+        data.places.isNotEmpty) {
+      _fittedPlaces = focusKey;
+      await _fit(controller, data, withPlaces: true);
+    }
   }
 
   /// Each road route is a white casing with the member's colour on top.
@@ -525,13 +598,19 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
     if (options.isNotEmpty) await controller.addLines(options);
   }
 
-  Future<void> _fit(MapLibreMapController controller, LiveMapData data) {
+  Future<void> _fit(
+    MapLibreMapController controller,
+    LiveMapData data, {
+    bool withPlaces = false,
+  }) {
     final points = <GeoPoint>[
       for (final line in data.routeLines)
         for (final p in line.points) GeoPoint(p.lat, p.lng),
       for (final m in data.members) GeoPoint(m.lat, m.lng),
       if (data.meetup != null) GeoPoint(data.meetup!.lat, data.meetup!.lng),
+      if (withPlaces) ...[for (final pin in data.places) pin.point],
     ];
+    if (points.isEmpty) return Future.value();
     if (points.length == 1) {
       return controller.animateCamera(
         CameraUpdate.newLatLngZoom(
