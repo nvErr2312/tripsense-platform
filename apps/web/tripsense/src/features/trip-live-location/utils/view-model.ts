@@ -52,11 +52,15 @@ export function chosenName(displayName: string | null | undefined): string | nul
   return name && !GENERATED_NAME.test(name) ? name : null;
 }
 
-function nameOf(identity: MemberIdentity | undefined, fallback: string): string {
+function nameOf(identity: MemberIdentity | undefined, fallback: string, userId: string): string {
   const display = chosenName(identity?.displayName);
   if (display) return display;
   const local = identity?.email?.split("@")[0]?.trim();
-  return local || fallback;
+  if (local) return local;
+  // Nothing typed and no email: use the account's generated name so people can still be told
+  // apart, else a short id.
+  const generated = identity?.displayName?.trim();
+  return generated || `${fallback} ${userId.replace(/-/g, "").slice(0, 4).toUpperCase()}`;
 }
 
 /**
@@ -89,7 +93,7 @@ export function buildMemberViews(args: {
 
   const views = snapshot.members.map<MemberView>((member) => {
     const identity = byId.get(member.userId);
-    const name = nameOf(identity, fallbackName);
+    const name = nameOf(identity, fallbackName, member.userId);
     const samples = history.get(member.userId) ?? [];
     const movement = movementOf(member, samples);
     const trend = trendToFlag(samples, snapshot.meetup);

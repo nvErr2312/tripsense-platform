@@ -192,6 +192,9 @@ services:
       SERVER_PORT: 8082
       ZIOMAP_BASE_URL: https://ziomap-api.socibi.com
       ZIOMAP_API_KEY: ${ZIOMAP_API_KEY}
+      # Road routes to the meetup flag and address search. Without a key the live map
+      # can only draw straight "estimate" lines.
+      MAPVINA_API_KEY: ${MAPVINA_API_KEY:-${NEXT_PUBLIC_MAPVINA_API_KEY:-${MAPVINA_BUILD_KEY:-}}}
       ZIOMAP_PHOTO_DISPLAY_APPROVED: ${ZIOMAP_PHOTO_DISPLAY_APPROVED:-true}
       ZIOMAP_PHOTO_PERSISTENCE_APPROVED: ${ZIOMAP_PHOTO_PERSISTENCE_APPROVED:-false}
       ZIOMAP_PHOTO_PERSISTENCE_LICENSE_EVIDENCE_URL: ${ZIOMAP_PHOTO_PERSISTENCE_LICENSE_EVIDENCE_URL:-}
@@ -257,6 +260,7 @@ services:
       RECOMMENDATION_INTERNAL_API_KEY: ${RECOMMENDATION_INTERNAL_API_KEY}
       RECOMMENDATION_CACHE_KEY_SECRET: ${RECOMMENDATION_CACHE_KEY_SECRET}
       PLACE_SERVICE_URL: http://place-service:8082
+      USER_SERVICE_URL: http://user-service:8081
       EMAIL_SERVICE_URL: http://mail-service:8082
       MAIL_INTERNAL_API_KEY: ${MAIL_INTERNAL_API_KEY:-}
       WEB_APP_URL: ${WEB_APP_URL:-https://tripsense.duckdns.org}
@@ -276,6 +280,8 @@ services:
       redis:
         condition: service_healthy
       place-service:
+        condition: service_started
+      user-service:
         condition: service_started
       discovery-server:
         condition: service_healthy

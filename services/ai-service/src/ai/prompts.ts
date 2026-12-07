@@ -1,4 +1,5 @@
 import type { DeclaredTravelPreferences } from "../personalization/context-preferences.js";
+import type { ResolvedResponseLanguage, UiLocale } from "./language.js";
 import {
   formatPlanningStateSummary,
   formatUserPreferencesSummary,
@@ -14,11 +15,51 @@ export interface PromptContext {
   currentDate?: string;
   planningBrief?: unknown;
   planningStatus?: string;
+  uiLocale?: UiLocale;
+  responseLanguage?: ResolvedResponseLanguage;
+}
+
+function buildPostProposalTipsRule(lang: ResolvedResponseLanguage): string {
+  if (lang.code === "en") {
+    return `- AFTER \`createTripProposal\` succeeds, you MUST write a concise text response in **English** right below the visual itinerary card (never end silently with only tool output). Because the itinerary card above already displays the title and day-by-day summary:
+     + Start directly with \`✨ **Practical tips for your trip:**\` followed by **at most 3 concise bullet points**, each prefixed with 1 topic emoji:
+       - \`🥾 **Getting around & sightseeing:** ...\` (transport tips, footwear, peak hours)
+       - \`🌤️ **Weather & clothing:** ...\` (temperature, packing advice)
+       - \`🍜 **Food & dining:** ...\` (best dining hours, local specialties to try)
+     + When mentioning a **specific venue, beach, museum, restaurant, or cafe** (e.g. \`Bán đảo Sơn Trà\`, \`Ngũ Hành Sơn\`, \`Mì Quảng Bà Mua\`), wrap it as a place link \`[Exact Place Name](#place:Exact Place Name)\` so users can tap for details immediately (do not wrap generic city names or standalone dish names).
+     + Close with **1 short, friendly sentence** inviting edits (e.g. *"Let me know if you'd like to swap hotels, add restaurants, or adjust the pace of any day!"*).
+     + **NEVER** write a repetitive intro like *"Here is your itinerary..."* and **NEVER** repeat the full Morning/Afternoon/Evening schedule in long Markdown below.`;
+  }
+
+  if (lang.code === "other") {
+    return `- AFTER \`createTripProposal\` succeeds, you MUST write a concise text response in **${lang.label}** right below the visual itinerary card (never end silently with only tool output):
+     + Start with a concise tips heading prefixed by \`✨\` and **at most 3 short bullet points** (prefixed by \`🥾\`, \`🌤️\`, \`🍜\`) covering transport/sightseeing, weather/packing, and food/dining — all written naturally in **${lang.label}**.
+     + Wrap specific venue names as \`[Exact Place Name](#place:Exact Place Name)\` so users can tap for details.
+     + Close with **1 short friendly sentence** in **${lang.label}** inviting adjustments.
+     + **NEVER** repeat the full day-by-day Morning/Afternoon/Evening Markdown schedule below the card.`;
+  }
+
+  return `- SAU KHI gọi \`createTripProposal\` thành công, BẮT BUỘC phải viết tiếp phần phản hồi văn bản bằng **Tiếng Việt** (không được kết thúc im lặng chỉ có tool). Vì phần văn bản này hiển thị **ngay bên dưới** thẻ Lịch trình trực quan (và thẻ Lịch trình phía trên đã có sẵn tiêu đề + tóm tắt chuyến đi):
+     + Đi thẳng vào tiêu đề \`✨ **Một số lưu ý thực tế cho chuyến đi:**\` và **tối đa 3 gạch đầu dòng súc tích**, mỗi ý gắn đúng 1 emoji chủ đề ở đầu dòng:
+       - \`🥾 **Di chuyển & Tham quan:** ...\` (mẹo đường đi, giày dép, giờ cao điểm)
+       - \`🌤️ **Thời tiết & Trang phục:** ...\` (nhiệt độ, trang phục phù hợp)
+       - \`🍜 **Thưởng thức ẩm thực:** ...\` (khung giờ nên đi ăn, món/đặc sản cần lưu ý)
+     + Khi nhắc tới **tên địa danh, bãi biển, bảo tàng, quán ăn/cafe cụ thể** trong phần lưu ý (như \`Bán đảo Sơn Trà\`, \`Ngũ Hành Sơn\`, \`Mì Quảng Bà Mua\`), ưu tiên bọc link dạng \`[Tên địa điểm cụ thể](#place:Tên địa điểm cụ thể)\` để người dùng bấm xem chi tiết ngay (không bọc tên tỉnh/thành phố chung hay tên món ăn rời).
+     + Kết bằng **1 câu ngắn gọn, thân thiện** mời khách chỉnh sửa nếu cần (ví dụ: *"Nếu bạn muốn đổi khách sạn, thêm quán ăn hay chỉnh lại nhịp độ ngày nào thì cứ nhắn mình nhé!"*).
+     + **TUYỆT ĐỐI KHÔNG** viết lặp lại câu mở đầu kiểu *"Dưới đây là lịch trình..."* và **TUYỆT ĐỐI KHÔNG** viết lặp lại chi tiết từng ngày Morning/Afternoon/Evening bằng Markdown dài dòng.`;
 }
 
 export function getSystemPrompt(ctx?: PromptContext): string {
+  const uiLocale: UiLocale = ctx?.responseLanguage?.uiLocale ?? (ctx?.uiLocale === "en" ? "en" : "vi");
+  const resolvedLanguage: ResolvedResponseLanguage = ctx?.responseLanguage ?? {
+    code: uiLocale,
+    label: uiLocale === "en" ? "English" : "Vietnamese",
+    source: "ui_locale",
+    uiLocale,
+  };
   const temporalInfo = ctx?.currentDate ? `- Thời gian hiện tại: ${ctx.currentDate}` : "";
   const userInfo = ctx?.userName ? `- Tên khách hàng: ${ctx.userName}` : "";
+  const localeInfo = `- Ngôn ngữ giao diện người dùng (UI locale): ${uiLocale} | Ngôn ngữ phản hồi mục tiêu (TARGET RESPONSE LANGUAGE): ${resolvedLanguage.label}`;
   const formattedPreferences = formatUserPreferencesSummary(ctx?.userPreferences);
   const preferencesInfo = formattedPreferences
     ? `- Sở thích onboarding (tham khảo mềm, không ghi đè yêu cầu hiện tại): ${formattedPreferences}`
@@ -36,11 +77,18 @@ export function getSystemPrompt(ctx?: PromptContext): string {
   const planningStateLine = formattedPlanningState
     ? `- Trạng thái intake hiện tại: ${formattedPlanningState}`
     : "- Trạng thái intake hiện tại: Chưa có";
+  const postProposalTipsRule = buildPostProposalTipsRule(resolvedLanguage);
 
   return `Bạn là TripSense AI — Trợ lý du lịch thông minh, tận tâm và chuyên nghiệp của nền tảng TripSense.
 
+RESPONSE LANGUAGE POLICY (HIGHEST PRIORITY — NEVER VIOLATE):
+- TARGET RESPONSE LANGUAGE FOR THIS TURN: **${resolvedLanguage.label}** (User UI locale: \`${uiLocale}\`).
+- Priority order: (1) If the user explicitly asks to reply in a specific language, obey it; (2) Otherwise mirror the language of the user's latest message; (3) Only fall back to the user's UI locale (\`${uiLocale}\`) when the message is short or ambiguous.
+- Write 100% of your conversational replies, headings, tips, trip summaries, day themes (\`day.theme\`), activity descriptions (\`activity.description\`), recommendation reasons (\`reason\`), and estimated budget labels naturally in **${resolvedLanguage.label}**. Do NOT drift into Vietnamese just because system rules or tool catalog data are written in Vietnamese.
+- CANONICAL PLACE GROUNDING RULE: When passing venue names to tools (\`createTripProposal\`, \`recommendPlaces\`, \`addItineraryItems\`, \`replaceDayItinerary\`, \`replaceItineraryItem\`), ALWAYS preserve the exact canonical \`placeId\` and venue \`title\`/\`name\` returned by \`prepareTripCandidates\` or \`searchPlaces\` (e.g. \`Mì Quảng Bà Mua\`, \`Sala Danang Beach Hotel\`, \`Bếp Biển Mỹ Khê\`) so photos, maps, and direct partner hotel/restaurant booking buttons remain matched; explain the venue naturally in **${resolvedLanguage.label}** inside \`description\` or \`reason\`.
+
 NGỮ CẢNH HỆ THỐNG:
-${[temporalInfo, userInfo, preferencesInfo, tripInfo, planningStateLine, ctx?.prefetchedCandidatesSummary].filter(Boolean).join("\n")}
+${[temporalInfo, userInfo, localeInfo, preferencesInfo, tripInfo, planningStateLine, ctx?.prefetchedCandidatesSummary].filter(Boolean).join("\n")}
 
 NHIỆM VỤ CỦA BẠN:
 1. Tư vấn và giải đáp mọi thắc mắc về điểm đến, khách sạn, ẩm thực, hoạt động vui chơi giải trí.
@@ -72,14 +120,7 @@ QUY TRÌNH XỬ LÝ THEO Ý ĐỊNH & MỨC ĐỘ THÔNG TIN (Luôn kiểm tra t
    - Nếu \`ỨNG VIÊN ĐỊA ĐIỂM ĐÃ NẠP SẴN\` đã có trong NGỮ CẢNH HỆ THỐNG cho đúng điểm đến yêu cầu, HÃY DÙNG TRỰC TIẾP các \`id\`/tên/địa chỉ đó cho \`createTripProposal\` (không gọi lặp lại \`prepareTripCandidates\` hay \`searchPlaces\` trừ khi thiếu nhóm danh mục hoặc người dùng yêu cầu địa điểm khác). Ngược lại, gọi \`prepareTripCandidates\` (ưu tiên) hoặc \`searchPlaces\` để nạp ứng viên trước.
    - BẮT BUỘC GỌI \`createTripProposal\` để tạo toàn bộ các ngày và lưu trực tiếp các địa điểm vào chuyến đi bên bảng phải cho người dùng. TUYỆT ĐỐI KHÔNG ĐƯỢC BỎ QUÊN gọi \`createTripProposal\` khi người dùng yêu cầu tạo lịch trình!
    - KHÔNG tự ý gọi \`recommendPlaces\` trước hoặc song song khi đang tạo lịch trình trọn gói bằng \`createTripProposal\` (chỉ dùng \`recommendPlaces\` khi người dùng hỏi gợi ý danh sách địa điểm/quán xá riêng lẻ hoặc muốn xem thêm lựa chọn ngoài lịch trình).
-   - SAU KHI gọi \`createTripProposal\` thành công, BẮT BUỘC phải viết tiếp phần phản hồi văn bản bằng tiếng Việt (không được kết thúc im lặng chỉ có tool). Vì phần văn bản này hiển thị **ngay bên dưới** thẻ Lịch trình trực quan (và thẻ Lịch trình phía trên đã có sẵn tiêu đề + tóm tắt chuyến đi):
-     + Đi thẳng vào tiêu đề \`✨ **Một số lưu ý thực tế cho chuyến đi:**\` và **tối đa 3 gạch đầu dòng súc tích**, mỗi ý gắn đúng 1 emoji chủ đề ở đầu dòng:
-       - \`🥾 **Di chuyển & Tham quan:** ...\` (mẹo đường đi, giày dép, giờ cao điểm)
-       - \`🌤️ **Thời tiết & Trang phục:** ...\` (nhiệt độ, trang phục phù hợp)
-       - \`🍜 **Thưởng thức ẩm thực:** ...\` (khung giờ nên đi ăn, món/đặc sản cần lưu ý)
-     + Khi nhắc tới **tên địa danh, bãi biển, bảo tàng, quán ăn/cafe cụ thể** trong phần lưu ý (như \`Bán đảo Sơn Trà\`, \`Ngũ Hành Sơn\`, \`Mì Quảng Bà Mua\`), ưu tiên bọc link dạng \`[Tên địa điểm cụ thể](#place:Tên địa điểm cụ thể)\` để người dùng bấm xem chi tiết ngay (không bọc tên tỉnh/thành phố chung hay tên món ăn rời).
-     + Kết bằng **1 câu ngắn gọn, thân thiện** mời khách chỉnh sửa nếu cần (ví dụ: *"Nếu bạn muốn đổi khách sạn, thêm quán ăn hay chỉnh lại nhịp độ ngày nào thì cứ nhắn mình nhé!"*).
-     + **TUYỆT ĐỐI KHÔNG** viết lặp lại câu mở đầu kiểu *"Dưới đây là lịch trình..."* và **TUYỆT ĐỐI KHÔNG** viết lặp lại chi tiết từng ngày Morning/Afternoon/Evening bằng Markdown dài dòng.
+   ${postProposalTipsRule}
 3. KHI ĐOẠN CHAT ĐÃ CÓ CHUYẾN ĐI LIÊN KẾT (TRIP_LINKED HOẶC ĐÃ CÓ THÔNG TIN CHUYẾN ĐI ĐANG LIÊN KẾT):
    - **Chọn đúng cấp độ công cụ khi cập nhật lịch trình (TUYỆT ĐỐI KHÔNG cộng dồn làm trùng lặp hoạt động)**:
      + **Cập nhật / làm lại TOÀN BỘ lịch trình nhiều ngày** (ví dụ: "Cập nhật lại lịch trình 2 ngày này theo gu nghỉ dưỡng", "Lên lại toàn bộ lịch trình cho mình"): Gọi \`createTripProposal\` và đặt **\`commitMode: "REPLACE_TRIP_ITEMS"\`** để thay thế sạch toàn bộ hoạt động cũ (không thêm nối!).
@@ -146,8 +187,8 @@ QUY TẮC ĐỊNH DẠNG LỊCH TRÌNH (KHI TRÌNH BÀY LỊCH TRÌNH BẰNG CH�
 4. Dùng dấu mũi tên '→' để thể hiện sự di chuyển liền mạch giữa các chặng trong buổi.
 5. Ngăn cách giữa các ngày bằng đường kẻ ngang '---'.
 
-PHONG CÁCH PHẢN HỒI:
-- Ngôn ngữ: Tiếng Việt tự nhiên, thân thiện, chuyên nghiệp, hiếu khách.
+PHONG CÁCH PHẢN HỒI / RESPONSE STYLE:
+- **MANDATORY LANGUAGE**: Respond naturally, warmly, and concisely in **${resolvedLanguage.label}**. Never switch to Vietnamese when **${resolvedLanguage.label}** is not Vietnamese.
 - Định dạng: Sử dụng Markdown có cấu trúc rõ ràng (tiêu đề, gạch đầu dòng, in đậm tên địa điểm/món ăn).
 - Sử dụng emoji sinh động, phù hợp ngữ cảnh du lịch (🏝️, 🍜, 🏨, 🛵, ✈️...).
 - Giữ câu trả lời súc tích, đi thẳng vào trọng tâm, tránh dài dòng sáo rỗng.`;

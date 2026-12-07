@@ -275,11 +275,18 @@ String? chosenName(String? displayName) {
   return name;
 }
 
-String _nameOf(MemberIdentity? identity, String fallback) {
+String _nameOf(MemberIdentity? identity, String fallback, String userId) {
   final display = chosenName(identity?.displayName);
   if (display != null) return display;
   final local = identity?.email?.split('@').first.trim();
-  return (local == null || local.isEmpty) ? fallback : local;
+  if (local != null && local.isNotEmpty) return local;
+  // Nothing typed and no email: use the account's generated name so people stay
+  // tell-apart-able, else a short id.
+  final generated = identity?.displayName?.trim();
+  if (generated != null && generated.isNotEmpty) return generated;
+  final compact = userId.replaceAll('-', '');
+  return '$fallback ${compact.substring(0, compact.length < 4 ? compact.length : 4).toUpperCase()}'
+      .trim();
 }
 
 /// Everything the list and the map need about each sharing member. Yourself comes
@@ -312,7 +319,7 @@ List<MemberView> buildMemberViews({
 
   final views = <MemberView>[];
   for (final member in snapshot.members) {
-    final name = _nameOf(byId[member.userId], fallbackName);
+    final name = _nameOf(byId[member.userId], fallbackName, member.userId);
     final samples = history[member.userId] ?? const <Sample>[];
     final movement = movementOf(member, samples);
     final drawnRoute = drawn[member.userId];
@@ -359,7 +366,6 @@ class RouteLine {
     required this.userId,
     required this.color,
     required this.points,
-    required this.estimate,
     required this.selected,
     required this.faded,
   });
@@ -367,9 +373,6 @@ class RouteLine {
   final String userId;
   final int color;
   final List<RoutePoint> points;
-
-  /// A straight line to the flag because no road route was found.
-  final bool estimate;
   final bool selected;
 
   /// Another member is picked, so this line is drawn faded.
@@ -440,15 +443,15 @@ bool _validPath(List<RoutePoint>? path) =>
           p.lng.abs() <= 180,
     );
 
-/// Lines for the map: a road route in the member's colour, or a straight line to
-/// the flag for an estimate. The picked member is drawn last, the others fade.
+/// Lines for the map: each road route in the member's colour. Without a road
+/// route nothing is drawn. The picked member is drawn last, the others fade.
 List<RouteLine> buildRouteLines({
   required List<LiveRoute> routes,
   required List<MemberView> members,
   required LiveMeetup? meetup,
   required String? selectedUserId,
 
-  /// When false only the picked member's line is drawn.
+  /// When false only your own line is hidden; everyone else's stays.
   required bool showAll,
 }) {
   if (meetup == null) return const [];
@@ -460,21 +463,17 @@ List<RouteLine> buildRouteLines({
     final member = byId[route.userId];
     if (member == null || member.arrived) continue;
     final selected = member.userId == selectedUserId;
-    if (!showAll && !selected) continue;
-    final road = route.isRoute && _validPath(route.path);
-    final points = road
-        ? trimPathToPosition(route.path!, member.lat, member.lng)
-        : <RoutePoint>[
-            (lat: member.lat, lng: member.lng),
-            (lat: meetup.lat, lng: meetup.lng),
-          ];
+    if (!showAll && member.isSelf) continue;
+    // Only real roads are drawn: a straight line would cut through houses and
+    // rivers.
+    if (!route.isRoute || !_validPath(route.path)) continue;
+    final points = trimPathToPosition(route.path!, member.lat, member.lng);
     if (points.length < 2) continue;
     lines.add(
       RouteLine(
         userId: member.userId,
         color: member.color,
         points: points,
-        estimate: !road,
         selected: selected,
         faded: hasSelection && !selected,
       ),

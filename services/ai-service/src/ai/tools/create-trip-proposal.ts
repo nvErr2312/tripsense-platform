@@ -34,7 +34,7 @@ const activitySchema = z.object({
     ),
   description: z
     .string().max(5000)
-    .describe("Mô tả trải nghiệm chi tiết, lưu ý di chuyển, món ăn nên thử"),
+    .describe("Activity experience description, logistics tips, and recommended dishes in the target response language"),
   placeId: z
     .string()
     .optional()
@@ -56,7 +56,7 @@ const dayPlanSchema = z.object({
   dayNumber: z.number().int().min(1).max(365).describe("Số thứ tự ngày (1, 2, 3...)"),
   theme: z
     .string().trim().min(1).max(200)
-    .describe("Chủ đề nổi bật trong ngày (ví dụ: 'Biển Mỹ Khê & Bán đảo Sơn Trà', 'Phố cổ Hội An & Thả đèn hoa đăng')"),
+    .describe("Concise day highlight theme in the target response language"),
   activities: z
     .array(activitySchema)
     .min(1)
@@ -66,7 +66,7 @@ const dayPlanSchema = z.object({
 export const createTripProposalSchema = z.object({
   title: z
     .string().trim().min(1).max(160)
-    .describe("Tiêu đề chuyến đi hấp dẫn (ví dụ: 'Khám phá Đà Nẵng - Hội An 3 Ngày 2 Đêm')"),
+    .describe("Attractive trip title written in the target response language"),
   destination: z
     .string().trim().min(1).max(255)
     .describe("Điểm đến chính (ví dụ: 'Đà Nẵng', 'Hà Nội', 'Phú Quốc')"),
@@ -79,7 +79,7 @@ export const createTripProposalSchema = z.object({
     .describe("Tổng ngân sách dự trù toàn chuyến đi (ví dụ: '3.500.000 - 5.000.000 VNĐ / người')"),
   summary: z
     .string().max(5000)
-    .describe("Tóm tắt ngắn gọn phong cách và điểm nổi bật của lịch trình"),
+    .describe("Brief itinerary overview and highlights in the target response language"),
   commitMode: z
     .enum(["ADD_TO_TRIP", "REPLACE_DAYS", "REPLACE_TRIP_ITEMS"])
     .optional()

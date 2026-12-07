@@ -19,6 +19,10 @@ abstract interface class PlacesRepository {
 
   Future<Place> details(String id, {String? name, GeoPoint? near});
 
+  /// Stored copies of known places with their saved photos. Unknown ids are
+  /// left out; this does not spend the place provider's quota.
+  Future<List<Place>> snapshots(List<String> ids);
+
   /// Personalized feed (requires a signed-in user).
   Future<List<Place>> exploreForYou({
     required String destinationId,

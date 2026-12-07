@@ -224,7 +224,7 @@ describe("member views", () => {
     const noTravel = { ...snapshot, travel: null };
     const views = buildMemberViews({ snapshot: noTravel, identities: [], selfId: "x", history: new Map(), fallbackName: "Member" });
     const b = views.find((v) => v.userId === "b")!;
-    expect(b.name).toBe("Member");
+    expect(b.name).toBe("Member B");
     expect(b.distanceSource).toBe("ESTIMATE");
     expect(b.distanceM).toBeGreaterThan(1000);
     expect(b.durationS).toBeNull();

@@ -2771,6 +2771,7 @@
       "empty": "No one is sharing right now.",
       "estimate": "estimate",
       "farther": "Moving away",
+      "fitAll": "See everyone",
       "flagBanner": "{{name}} planted a meeting flag",
       "flagBannerNamed": "{{name}} planted a meeting flag at {{place}}",
       "flagBy": "Planted by {{name}}",
@@ -2778,6 +2779,7 @@
       "flagRemoved": "Flag removed.",
       "flagSent": "Flag sent to the group.",
       "flagTitle": "Meeting flag",
+      "followMe": "Follow me",
       "listTitle": "Who is sharing",
       "loadError": "Could not load the group map.",
       "lostSignal": "Signal lost",
@@ -2786,11 +2788,19 @@
       "moving": "Moving ~{{speed}} km/h",
       "permissionDenied": "Location access is blocked. Allow it in your browser settings to share.",
       "pickHint": "Tap the map to choose the spot.",
+      "places": {
+        "all": "All days",
+        "day": "Day {{number}}",
+        "hide": "Hide places",
+        "label": "Itinerary places on the map",
+        "unplaced": "Places without a position: {{count}}"
+      },
       "plantFlag": "Plant a meeting flag",
       "removeFlag": "Remove flag",
       "routes": {
-        "hide": "Hide routes",
-        "show": "Show routes"
+        "hide": "Hide my route",
+        "pending": "No road route yet for {{names}}. Trying again.",
+        "show": "Show my route"
       },
       "search": {
         "clear": "Clear search",

@@ -79,19 +79,6 @@ export function MemberList({ views, selectedUserId, onSelect }: MemberListProps)
                     ? ` · ${t("trip.liveLocation.agoSeconds", { seconds: view.ageSeconds })}`
                     : ""}
                 </span>
-                {hasDistance && !view.arrived && (
-                  <span className="mt-0.5 block text-xs font-medium text-foreground">
-                    {formatDistance(view.distanceM ?? 0, locale)}
-                    {view.durationS !== null
-                      ? ` · ${formatDuration(view.durationS, locale)}`
-                      : ""}
-                    {view.distanceSource === "ESTIMATE" && (
-                      <span className="ml-1 font-normal text-muted-foreground">
-                        ({t("trip.liveLocation.estimate")})
-                      </span>
-                    )}
-                  </span>
-                )}
                 {view.trend === "closer" && !view.arrived && (
                   <span className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-emerald-600">
                     <ArrowDownRight className="size-3" />
@@ -105,6 +92,23 @@ export function MemberList({ views, selectedUserId, onSelect }: MemberListProps)
                   </span>
                 )}
               </span>
+              {hasDistance && !view.arrived && (
+                <span className="shrink-0 text-right tabular-nums">
+                  {view.durationS !== null && (
+                    <span className="block text-base font-bold leading-tight text-foreground">
+                      {formatDuration(view.durationS, locale)}
+                    </span>
+                  )}
+                  <span className="block text-xs text-muted-foreground">
+                    {formatDistance(view.distanceM ?? 0, locale)}
+                  </span>
+                  {view.distanceSource === "ESTIMATE" && (
+                    <span className="block text-[11px] text-amber-700">
+                      {t("trip.liveLocation.estimate")}
+                    </span>
+                  )}
+                </span>
+              )}
             </button>
           </li>
         );

@@ -31,6 +31,8 @@ class FakePlacesRepository implements PlacesRepository {
   List<Place> feedResult = [samplePlace('f1')];
   List<PlaceSuggestion> suggestions = const [];
   Place? detailsResult;
+  List<Place> snapshotsResult = const [];
+  final snapshotCalls = <List<String>>[];
   Object? feedError;
   Object? searchError;
   Object? detailsError;
@@ -65,6 +67,12 @@ class FakePlacesRepository implements PlacesRepository {
   Future<Place> details(String id, {String? name, GeoPoint? near}) async {
     if (detailsError != null) throw detailsError!;
     return detailsResult ?? samplePlace(id);
+  }
+
+  @override
+  Future<List<Place>> snapshots(List<String> ids) async {
+    snapshotCalls.add(ids);
+    return snapshotsResult;
   }
 
   @override

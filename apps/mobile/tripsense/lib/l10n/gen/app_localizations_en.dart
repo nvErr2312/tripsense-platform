@@ -3045,10 +3045,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveRemoveFlag => 'Remove flag';
 
   @override
-  String get liveRoutesHide => 'Hide routes';
+  String get liveFollowMe => 'Follow my location';
 
   @override
-  String get liveRoutesShow => 'Show routes';
+  String get liveRoutesHide => 'Hide my route';
+
+  @override
+  String get liveRoutesShow => 'Show my route';
+
+  @override
+  String get liveFitAll => 'See everyone';
+
+  @override
+  String get liveDaysAll => 'All days';
+
+  @override
+  String get liveDaysHidden => 'Hide places';
+
+  @override
+  String liveNoPosition(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places have no position',
+      one: '1 place has no position',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String liveRoutesPending(String names) {
+    return 'No road route yet for $names. Trying again.';
+  }
 
   @override
   String get liveSearchClear => 'Clear search';

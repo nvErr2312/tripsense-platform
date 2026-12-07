@@ -766,7 +766,7 @@ export function ChatShell() {
           );
           return;
         }
-        await linkChatToTrip(chatId, tripIdParam, null);
+        await linkChatToTrip(chatId, tripIdParam, null, locale);
         const qc = getQueryClient();
         void qc.invalidateQueries({ queryKey: aiChatQueryKeys.all });
       })
@@ -1007,7 +1007,7 @@ export function ChatShell() {
 
       // Link chat to trip first to establish authoritative context
       try {
-        await linkChatToTrip(chatId, newTrip.id, null);
+        await linkChatToTrip(chatId, newTrip.id, null, locale);
       } catch {
         toast.error(
           locale === "vi"

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -12,16 +13,28 @@ import '../../../core/ui/snack.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../collections/presentation/collections_controller.dart';
 import '../../places/domain/place.dart';
+import '../../trips/data/trips_repository_impl.dart';
+import '../../trips/domain/item_places.dart';
 import '../../trips/domain/trips.dart';
+import '../../trips/presentation/item_places.dart';
+import '../../trips/presentation/trip_labels.dart' show shortTime;
 import '../../trips/presentation/trips_controller.dart';
 import '../domain/address_search.dart';
 import '../domain/live_location.dart';
 import '../domain/live_location_logic.dart';
+import '../domain/trip_pins.dart';
 import 'address_search_field.dart';
 import 'live_location_controller.dart';
 import 'live_map.dart';
 
 const _durations = [15, 30, 60];
+
+/// The trip's name, destination and plan, read once for the map's places.
+final _mapPlanProvider = FutureProvider.autoDispose
+    .family<(Trip, Itinerary), String>((ref, tripId) async {
+      final repo = ref.watch(tripsRepositoryProvider);
+      return (await repo.get(tripId), await repo.itinerary(tripId));
+    }, retry: (_, _) => null);
 
 /// Buttons inside a Row must not ask for infinite width (the theme's default).
 final _compactButton = ButtonStyle(
@@ -44,13 +57,21 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
   bool _consent = false;
   int _minutes = 60;
   bool _picking = false;
+  final _sheetController = DraggableScrollableController();
   GeoPoint? _picked;
   TravelMode _mode = TravelMode.moto;
   final _label = TextEditingController();
   bool _labelTouched = false;
   String? _pickedAddress;
   String? _selected;
+  String? _follow;
+  bool _wasSharing = false;
+  int _fitNonce = 0;
   bool _showRoutes = true;
+
+  /// Null until the traveler picks which days' places to see.
+  String? _dayChoice;
+  String? _openPin;
   LiveFocus? _focus;
   bool _busy = false;
   Timer? _clock;
@@ -70,6 +91,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
     WidgetsBinding.instance.removeObserver(this);
     _clock?.cancel();
     _label.dispose();
+    _sheetController.dispose();
     super.dispose();
   }
 
@@ -121,6 +143,20 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
     _pickedAddress = null;
   });
 
+  /// Raises the bottom panel so a form is visible, but keeps most of the map.
+  void _expandSheet() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_sheetController.isAttached) return;
+      if (_sheetController.size < 0.6) {
+        _sheetController.animateTo(
+          0.62,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
   /// Choosing an address puts the flag exactly there and names it after the address.
   void _pickAddress(ResolvedAddress address) {
     setState(() {
@@ -171,6 +207,15 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
       showAll: _showRoutes,
     );
     final self = views.where((v) => v.isSelf).firstOrNull;
+    final plan = ref.watch(_mapPlanProvider(widget.tripId)).value;
+    final dayChoice =
+        _dayChoice ?? (plan == null ? noDays : defaultDayChoice(plan.$2, _now));
+    final (pins, unplaced, pending) = _pins(plan, dayChoice);
+    final openPin = pins.where((p) => p.itemId == _openPin).firstOrNull;
+    if (state.sharing && !_wasSharing) {
+      _follow = selfId;
+    }
+    _wasSharing = state.sharing;
     final recipients = math.max(0, identities.length - 1);
 
     String nameOf(String userId) {
@@ -275,29 +320,113 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                 ),
               ),
             Expanded(
-              flex: 5,
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: ref.watch(liveMapBuilderProvider)(
-                      context,
-                      LiveMapData(
-                        members: views,
-                        meetup: meetup,
-                        routeLines: routeLines,
-                        youLabel: l10n.liveYou,
-                        selectedUserId: _selected,
-                        pickMode: _picking,
-                        pickedPoint: _picked,
-                        focus: _focus,
-                        onSelectMember: (id) => setState(() => _selected = id),
-                        onPick: (point) => setState(() {
-                          _picked = point;
-                          _pickedAddress = null;
-                        }),
+                    child: Listener(
+                      onPointerMove: (event) {
+                        if (_follow != null && event.delta.distance > 2) {
+                          setState(() => _follow = null);
+                        }
+                      },
+                      child: ref.watch(liveMapBuilderProvider)(
+                        context,
+                        LiveMapData(
+                          members: views,
+                          meetup: meetup,
+                          routeLines: routeLines,
+                          youLabel: l10n.liveYou,
+                          selectedUserId: _selected,
+                          followUserId: _follow,
+                          fitNonce: _fitNonce,
+                          places: pins,
+                          // Wait for every lookup so the camera fits the whole day; on
+                          // opening, not while it is already following someone.
+                          placesFocusKey:
+                              pending == 0 &&
+                                  (_dayChoice != null || _follow == null)
+                              ? dayChoice
+                              : null,
+                          onSelectPlace: (id) => setState(() {
+                            _openPin = id;
+                            _follow = null;
+                          }),
+                          pickMode: _picking,
+                          pickedPoint: _picked,
+                          focus: _focus,
+                          onSelectMember: (id) => setState(() {
+                            _selected = id;
+                            _follow = id;
+                          }),
+                          onPick: (point) => setState(() {
+                            _picked = point;
+                            _pickedAddress = null;
+                          }),
+                        ),
                       ),
                     ),
                   ),
+                  if (plan != null && plan.$2.days.isNotEmpty && !_picking)
+                    Positioned(
+                      top: AppSpacing.sm,
+                      left: AppSpacing.sm,
+                      right: 64,
+                      child: _DayPicker(
+                        itinerary: plan.$2,
+                        choice: dayChoice,
+                        unplaced: unplaced,
+                        openPin: openPin,
+                        onChoose: (choice) => setState(() {
+                          _dayChoice = choice;
+                          _openPin = null;
+                          _follow = null;
+                        }),
+                        onClosePin: () => setState(() => _openPin = null),
+                      ),
+                    ),
+                  if (self != null)
+                    Positioned(
+                      top: AppSpacing.sm,
+                      right: AppSpacing.sm,
+                      child: FloatingActionButton.small(
+                        key: const Key('live-follow'),
+                        heroTag: 'live-follow',
+                        tooltip: l10n.liveFollowMe,
+                        backgroundColor: _follow == selfId
+                            ? context.colors.primary
+                            : Colors.white,
+                        foregroundColor: _follow == selfId
+                            ? Colors.white
+                            : Colors.black87,
+                        onPressed: () => setState(() {
+                          _follow = _follow == selfId ? null : selfId;
+                          if (_follow != null) {
+                            _focus = LiveFocus(
+                              GeoPoint(self.lat, self.lng),
+                              DateTime.now().microsecondsSinceEpoch,
+                            );
+                          }
+                        }),
+                        child: const Icon(AppIcons.navigationArrow),
+                      ),
+                    ),
+                  if (views.isNotEmpty || meetup != null)
+                    Positioned(
+                      top: AppSpacing.sm + (self == null ? 0 : 52),
+                      right: AppSpacing.sm,
+                      child: FloatingActionButton.small(
+                        key: const Key('live-fit-all'),
+                        heroTag: 'live-fit-all',
+                        tooltip: l10n.liveFitAll,
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.black87,
+                        onPressed: () => setState(() {
+                          _follow = null;
+                          _fitNonce++;
+                        }),
+                        child: const Icon(AppIcons.users),
+                      ),
+                    ),
                   if (_picking)
                     Align(
                       alignment: Alignment.topCenter,
@@ -320,68 +449,117 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                         ),
                       ),
                     ),
-                ],
-              ),
-            ),
-            Expanded(
-              flex: 6,
-              child: ListView(
-                key: const Key('live-panel'),
-                padding: const EdgeInsets.all(AppSpacing.page),
-                children: [
-                  if (state.featureDisabled)
-                    Text(l10n.liveDisabled)
-                  else if (state.error != null && snapshot == null)
-                    _LoadError(
-                      message: l10n.liveLoadError,
-                      retry: l10n.liveRetry,
-                      onRetry: _controller.refresh,
-                    )
-                  else ...[
-                    if (_senderMessage(l10n, state.sender) case final text?)
-                      _Notice(text: text),
-                    if (!state.sharing && !_consent)
-                      FilledButton.icon(
-                        key: const Key('live-share'),
-                        icon: const Icon(AppIcons.navigationArrow),
-                        label: Text(l10n.liveShare),
-                        onPressed: () => setState(() => _consent = true),
+                  DraggableScrollableSheet(
+                    controller: _sheetController,
+                    initialChildSize: 0.3,
+                    minChildSize: 0.13,
+                    maxChildSize: 0.9,
+                    snap: true,
+                    snapSizes: const [0.3, 0.62],
+                    builder: (context, scroll) => DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(AppRadius.xxl),
+                        ),
+                        boxShadow: const [
+                          BoxShadow(blurRadius: 16, color: Color(0x33000000)),
+                        ],
                       ),
-                    if (!state.sharing && _consent) _consentCard(l10n),
-                    if (meetup != null) _flagCard(l10n, meetup, nameOf),
-                    const SizedBox(height: AppSpacing.sm),
-                    if (!_picking)
-                      OutlinedButton.icon(
-                        key: const Key('live-plant-flag'),
-                        icon: const Icon(AppIcons.flag),
-                        label: Text(l10n.livePlantFlag),
-                        onPressed: () => setState(() => _picking = true),
-                      )
-                    else
-                      _flagForm(l10n, self, recipients),
-                    const SizedBox(height: AppSpacing.lg),
-                    Text(
-                      l10n.liveListTitle,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+                      child: ListView(
+                        key: const Key('live-panel'),
+                        controller: scroll,
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.page,
+                          AppSpacing.sm,
+                          AppSpacing.page,
+                          AppSpacing.page,
+                        ),
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 40,
+                              height: 4,
+                              margin: const EdgeInsets.only(
+                                bottom: AppSpacing.md,
+                              ),
+                              decoration: BoxDecoration(
+                                color: context.colors.border,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
+                          if (state.featureDisabled)
+                            Text(l10n.liveDisabled)
+                          else if (state.error != null && snapshot == null)
+                            _LoadError(
+                              message: l10n.liveLoadError,
+                              retry: l10n.liveRetry,
+                              onRetry: _controller.refresh,
+                            )
+                          else ...[
+                            if (_senderMessage(l10n, state.sender)
+                                case final text?)
+                              _Notice(text: text),
+                            if (!state.sharing && !_consent)
+                              FilledButton.icon(
+                                key: const Key('live-share'),
+                                icon: const Icon(AppIcons.navigationArrow),
+                                label: Text(l10n.liveShare),
+                                onPressed: () {
+                                  setState(() => _consent = true);
+                                  _expandSheet();
+                                },
+                              ),
+                            if (!state.sharing && _consent) _consentCard(l10n),
+                            if (meetup != null) _flagCard(l10n, meetup, nameOf),
+                            if (_unrouted(state.routes, views, nameOf)
+                                case final names when names.isNotEmpty)
+                              _Notice(text: l10n.liveRoutesPending(names)),
+                            const SizedBox(height: AppSpacing.sm),
+                            if (!_picking)
+                              OutlinedButton.icon(
+                                key: const Key('live-plant-flag'),
+                                icon: const Icon(AppIcons.flag),
+                                label: Text(l10n.livePlantFlag),
+                                onPressed: () {
+                                  setState(() => _picking = true);
+                                  _expandSheet();
+                                },
+                              )
+                            else
+                              _flagForm(l10n, self, recipients),
+                            const SizedBox(height: AppSpacing.lg),
+                            Text(
+                              l10n.liveListTitle,
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            if (views.isEmpty)
+                              Text(
+                                l10n.liveEmpty,
+                                key: const Key('live-empty'),
+                                style: TextStyle(
+                                  color: context.colors.mutedForeground,
+                                ),
+                              )
+                            else
+                              for (final view in views)
+                                _MemberRow(
+                                  key: Key('live-member-${view.userId}'),
+                                  view: view,
+                                  selected: view.userId == _selected,
+                                  onTap: () => setState(() {
+                                    _selected = view.userId;
+                                    _follow = view.userId;
+                                  }),
+                                ),
+                          ],
+                        ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    if (views.isEmpty)
-                      Text(
-                        l10n.liveEmpty,
-                        key: const Key('live-empty'),
-                        style: TextStyle(color: context.colors.mutedForeground),
-                      )
-                    else
-                      for (final view in views)
-                        _MemberRow(
-                          key: Key('live-member-${view.userId}'),
-                          view: view,
-                          selected: view.userId == _selected,
-                          onTap: () => setState(() => _selected = view.userId),
-                        ),
-                  ],
+                  ),
                 ],
               ),
             ),
@@ -390,6 +568,63 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
       ),
     );
   }
+
+  /// The places of the chosen days, how many of them have no position and how
+  /// many are still being looked up.
+  (List<TripPin>, int, int) _pins((Trip, Itinerary)? plan, String choice) {
+    if (plan == null || choice == noDays) return (const [], 0, 0);
+    final (trip, itinerary) = plan;
+    final pins = <TripPin>[];
+    var unplaced = 0;
+    var pending = 0;
+    for (final day in chosenDays(itinerary, choice)) {
+      final numbers = placeNumbers(day.items);
+      for (final item in day.items) {
+        final order = numbers[item.id];
+        if (order == null) continue;
+        final found = ref.watch(
+          itemPlaceProvider(itemPlaceQuery(item, trip.destinationName)),
+        );
+        if (found.isLoading) {
+          pending++;
+          continue;
+        }
+        final point = found.value?.location;
+        if (point == null) {
+          unplaced++;
+          continue;
+        }
+        final time = shortTime(item.startTime);
+        pins.add(
+          TripPin(
+            itemId: item.id,
+            dayNumber: day.dayNumber,
+            order: order,
+            title: item.title,
+            point: point,
+            type: item.type,
+            rating: found.value?.rating,
+            isCafe: found.value?.isCafe ?? false,
+            time: time.isEmpty ? null : time,
+            photoUrl: found.value?.photoUrl,
+          ),
+        );
+      }
+    }
+    return (pins, unplaced, pending);
+  }
+
+  /// People whose line is only a direction hint, not a road.
+  String _unrouted(
+    List<LiveRoute> routes,
+    List<MemberView> views,
+    String Function(String) nameOf,
+  ) => [
+    for (final route in routes)
+      if (!route.isRoute &&
+          views.any((v) => v.userId == route.userId && !v.arrived))
+        nameOf(route.userId),
+  ].join(', ');
 
   String? _senderMessage(AppLocalizations l10n, SenderStatus status) =>
       switch (status) {
@@ -524,34 +759,32 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        Row(
+        // Stacked, so neither label is cut off on a narrow phone.
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const Key('live-view-flag'),
-                style: _compactButton,
-                icon: const Icon(AppIcons.mapPin, size: 18),
-                label: Text(
-                  l10n.liveViewFlag,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                onPressed: () => setState(
-                  () => _focus = LiveFocus(
-                    GeoPoint(meetup.lat, meetup.lng),
-                    DateTime.now().microsecondsSinceEpoch,
-                  ),
+            OutlinedButton.icon(
+              key: const Key('live-view-flag'),
+              style: _compactButton,
+              icon: const Icon(AppIcons.mapPin, size: 18),
+              label: Text(
+                l10n.liveViewFlag,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              onPressed: () => setState(
+                () => _focus = LiveFocus(
+                  GeoPoint(meetup.lat, meetup.lng),
+                  DateTime.now().microsecondsSinceEpoch,
                 ),
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: _routesButton(
-                key: const Key('live-toggle-routes'),
-                label: _showRoutes ? l10n.liveRoutesHide : l10n.liveRoutesShow,
-                on: _showRoutes,
-                onPressed: () => setState(() => _showRoutes = !_showRoutes),
-              ),
+            const SizedBox(height: AppSpacing.sm),
+            _routesButton(
+              key: const Key('live-toggle-routes'),
+              label: _showRoutes ? l10n.liveRoutesHide : l10n.liveRoutesShow,
+              on: _showRoutes,
+              onPressed: () => setState(() => _showRoutes = !_showRoutes),
             ),
           ],
         ),
@@ -914,32 +1147,6 @@ class _MemberRow extends StatelessWidget {
                         color: colors.mutedForeground,
                       ),
                     ),
-                    if (view.distanceM != null && !view.arrived)
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text:
-                                  formatDistance(
-                                    view.distanceM!,
-                                    decimalSeparator: separator,
-                                  ) +
-                                  (view.durationS == null
-                                      ? ''
-                                      : ' · ${formatDuration(view.durationS!, minUnit: l10n.liveMinUnit, hourUnit: l10n.liveHourUnit)}'),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            if (view.isRoute == false)
-                              TextSpan(
-                                text: ' (${l10n.liveEstimate})',
-                                style: TextStyle(color: colors.mutedForeground),
-                              ),
-                          ],
-                        ),
-                        style: theme.textTheme.bodySmall,
-                      ),
                     if (view.trend == Trend.closer && !view.arrived)
                       Text(
                         l10n.liveCloser,
@@ -961,10 +1168,149 @@ class _MemberRow extends StatelessWidget {
                   ],
                 ),
               ),
+              if (view.distanceM != null && !view.arrived) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (view.durationS != null)
+                      Text(
+                        formatDuration(
+                          view.durationS!,
+                          minUnit: l10n.liveMinUnit,
+                          hourUnit: l10n.liveHourUnit,
+                        ),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    Text(
+                      formatDistance(
+                        view.distanceM!,
+                        decimalSeparator: separator,
+                      ),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.mutedForeground,
+                      ),
+                    ),
+                    if (view.isRoute == false)
+                      Text(
+                        l10n.liveEstimate,
+                        style: TextStyle(color: colors.amber, fontSize: 11),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Chips choosing which days' places the map shows, with the tapped place.
+class _DayPicker extends StatelessWidget {
+  const _DayPicker({
+    required this.itinerary,
+    required this.choice,
+    required this.unplaced,
+    required this.openPin,
+    required this.onChoose,
+    required this.onClosePin,
+  });
+
+  final Itinerary itinerary;
+  final String choice;
+  final int unplaced;
+  final TripPin? openPin;
+  final ValueChanged<String> onChoose;
+  final VoidCallback onClosePin;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final options = [
+      (allDays, l10n.liveDaysAll, null),
+      for (final day in itinerary.days)
+        (day.id, l10n.tripDayLabel(day.dayNumber), dayColor(day.dayNumber)),
+      (noDays, l10n.liveDaysHidden, null),
+    ];
+    final pin = openPin;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final (id, label, color) in options)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    key: Key('live-day-$id'),
+                    avatar: color == null
+                        ? null
+                        : CircleAvatar(backgroundColor: Color(color)),
+                    showCheckmark: false,
+                    label: Text(label),
+                    selected: choice == id,
+                    onSelected: (_) => onChoose(id),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (unplaced > 0)
+          Material(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: Text(
+                l10n.liveNoPosition(unplaced),
+                key: const Key('live-unplaced'),
+                style: theme.textTheme.labelSmall,
+              ),
+            ),
+          ),
+        if (pin != null)
+          Card(
+            key: const Key('live-pin-card'),
+            child: ListTile(
+              contentPadding: const EdgeInsets.only(left: AppSpacing.sm),
+              leading: pin.photoUrl == null
+                  ? CircleAvatar(
+                      backgroundColor: Color(dayColor(pin.dayNumber)),
+                      foregroundColor: Colors.white,
+                      child: Text('${pin.order}'),
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
+                      child: CachedNetworkImage(
+                        imageUrl: pin.photoUrl!,
+                        width: 52,
+                        height: 52,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, _, _) => const Icon(AppIcons.mapPin),
+                      ),
+                    ),
+              title: Text(
+                pin.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                [l10n.tripDayLabel(pin.dayNumber), ?pin.time].join(' · '),
+              ),
+              trailing: IconButton(
+                icon: const Icon(AppIcons.x, size: 18),
+                onPressed: onClosePin,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -205,6 +205,7 @@ jobs:
           IMAGE_OWNER: ${{ secrets.DOCKERHUB_USERNAME }}
           IMAGE_PROJECT: tripsense
           IMAGE_TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+          MAPVINA_BUILD_KEY: ${{ secrets.NEXT_PUBLIC_MAPVINA_API_KEY }}
 
         run: |
           /opt/tripsense/deploy/deploy.sh

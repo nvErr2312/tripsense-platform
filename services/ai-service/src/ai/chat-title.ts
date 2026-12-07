@@ -78,7 +78,10 @@ export function cleanUserPrompt(prompt: string): string {
 function stripTrailingFillers(str: string): string {
   return str
     .replace(/[,.?!]+$/g, "")
-    .replace(/\s+(?:nhé|nha|với|ạ|nè|giúp\s+mình|giúp\s+tôi|hộ\s+mình|hộ\s+em|đi\s+bạn)$/i, "")
+    .replace(
+      /\s+(?:nhé|nha|với|ạ|nè|giúp\s+mình|giúp\s+tôi|hộ\s+mình|hộ\s+em|đi\s+bạn|please|thanks|thank\s+you)$/i,
+      "",
+    )
     .trim();
 }
 
@@ -101,6 +104,8 @@ function cleanDestination(rawDest: string): string {
   dest = dest.replace(/\s+(?:cho|với|cùng)?\s*(?:khoảng\s+)?\d+\s*(?:người|khách|thành viên|bạn).*$/i, "");
   dest = dest.replace(/\s+(?:for\s+)?\d+\s*(?:days?|nights?|hours?).*$/i, "");
   dest = dest.replace(/\s+(?:for|with)\s+(?:about\s+)?\d+\s*(?:people|persons?|travelers?|guests?).*$/i, "");
+  dest = dest.replace(/\s+(?:this|next)\s+(?:week|weekend|month|year|summer|winter|spring|autumn|fall).*$/i, "");
+  dest = dest.replace(/\s+(?:today|tomorrow|tonight|in\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)).*$/i, "");
   dest = dest.replace(/\s+(?:vào\s+)?(?:buổi\s+)?(?:sáng|trưa|chiều|tối|đêm).*$/i, "");
   dest = dest.replace(/\s+(?:tháng\s+\d+|mùa\s+[a-zà-ỹ]+).*$/i, "");
   dest = dest.replace(/\s+(?:thế\s+nào|ra\s+sao|như\s+thế\s+nào|sao|không|chưa).*$/i, "");
@@ -116,25 +121,38 @@ function cleanDestination(rawDest: string): string {
  */
 export function generateSmartTitle(
   userPrompt: string,
-  destinationHint?: string
+  destinationHint?: string,
+  locale: "vi" | "en" = "vi",
 ): string {
+  const isEn = locale === "en";
   const cleaned = cleanUserPrompt(userPrompt);
   if (!cleaned) {
     if (destinationHint && destinationHint.trim()) {
-      return `Lịch trình ${capitalizeWords(destinationHint.trim())}`;
+      return isEn
+        ? `Trip to ${capitalizeWords(destinationHint.trim())}`
+        : `Lịch trình ${capitalizeWords(destinationHint.trim())}`;
     }
-    return "Cuộc trò chuyện mới";
+    return isEn ? "New chat" : "Cuộc trò chuyện mới";
   }
 
-  // 1. Check if user is asking about a specific day (e.g., "Gợi ý lịch trình cho Ngày 1", "Ăn gì ngày 2")
+  // 1. Check if user is asking about a specific day (e.g., "Gợi ý lịch trình cho Ngày 1", "Day 2 itinerary")
   const dayMatch = cleaned.match(/(?:ngày|day)\s*(\d+)/i);
   if (dayMatch && destinationHint && destinationHint.trim()) {
-    return `Lịch trình ${capitalizeWords(destinationHint.trim())}`;
+    return isEn
+      ? `Trip to ${capitalizeWords(destinationHint.trim())}`
+      : `Lịch trình ${capitalizeWords(destinationHint.trim())}`;
   }
   if (dayMatch && !destinationHint) {
     const dayNum = dayMatch[1];
-    if (cleaned.toLowerCase().includes("lịch trình") || cleaned.toLowerCase().includes("gợi ý")) {
-      return `Lịch trình Ngày ${dayNum}`;
+    const lowerCleaned = cleaned.toLowerCase();
+    if (
+      lowerCleaned.includes("lịch trình") ||
+      lowerCleaned.includes("gợi ý") ||
+      lowerCleaned.includes("itinerary") ||
+      lowerCleaned.includes("plan") ||
+      lowerCleaned.includes("schedule")
+    ) {
+      return isEn ? `Day ${dayNum} Itinerary` : `Lịch trình Ngày ${dayNum}`;
     }
   }
 
@@ -145,13 +163,15 @@ export function generateSmartTitle(
   if (planMatch && planMatch[1]?.trim()) {
     const dest = cleanDestination(planMatch[1]);
     if (dest.length > 1 && dest.length <= 40) {
-      return `Lịch trình ${capitalizeWords(dest)}`;
+      return isEn
+        ? `Trip to ${capitalizeWords(dest)}`
+        : `Lịch trình ${capitalizeWords(dest)}`;
     }
   }
 
-  // English itinerary pattern
+  // English itinerary pattern (supports accented Vietnamese destinations like "Đà Nẵng")
   const enPlanMatch = cleaned.match(
-    /(?:plan\s+(?:a\s+)?trip\s+to|itinerary\s+for|travel\s+to|visit)\s+([A-Za-z0-9\s]+)/i
+    /(?:plan\s+(?:a\s+)?(?:\d+[-\s]day\s+)?trip\s+to|itinerary\s+(?:for|in)|travel\s+to|visit)\s+([A-ZÀ-Ỹa-zà-ỹ0-9\s]+)/i
   );
   if (enPlanMatch && enPlanMatch[1]?.trim()) {
     const dest = cleanDestination(enPlanMatch[1]);
@@ -167,18 +187,40 @@ export function generateSmartTitle(
   if (foodMatch && foodMatch[1]?.trim()) {
     const dest = cleanDestination(foodMatch[1]);
     if (dest.length > 1 && dest.length <= 40) {
-      return `Ẩm thực ${capitalizeWords(dest)}`;
+      return isEn
+        ? `Food in ${capitalizeWords(dest)}`
+        : `Ẩm thực ${capitalizeWords(dest)}`;
+    }
+  }
+  const enFoodMatch = cleaned.match(
+    /(?:restaurants?|food|seafood|dining|street\s+food|places\s+to\s+eat)\s+(?:in|at|near|around)\s+([A-ZÀ-Ỹa-zà-ỹ0-9\s]+)/i
+  );
+  if (enFoodMatch && enFoodMatch[1]?.trim()) {
+    const dest = cleanDestination(enFoodMatch[1]);
+    if (dest.length > 1 && dest.length <= 40) {
+      return `Food in ${capitalizeWords(dest)}`;
     }
   }
 
   // 4. Cafe & Coffee Shops
   const cafeMatch = cleaned.match(
-    /(?:quán\s+cafe|cà\s+phê|tiệm\s+cafe|coffee)\s+(?:ở\s+|tại\s+|gần\s+)?([A-ZÀ-Ỹa-zà-ỹ0-9\s]+)/i
+    /(?:quán\s+cafe|cà\s+phê|tiệm\s+cafe)\s+(?:ở\s+|tại\s+|gần\s+)?([A-ZÀ-Ỹa-zà-ỹ0-9\s]+)/i
   );
   if (cafeMatch && cafeMatch[1]?.trim()) {
     const dest = cleanDestination(cafeMatch[1]);
     if (dest.length > 1 && dest.length <= 40) {
-      return `Quán cafe ${capitalizeWords(dest)}`;
+      return isEn
+        ? `Cafes in ${capitalizeWords(dest)}`
+        : `Quán cafe ${capitalizeWords(dest)}`;
+    }
+  }
+  const enCafeMatch = cleaned.match(
+    /(?:cafes?|coffee(?:\s+shops?)?)\s+(?:in|at|near|around)\s+([A-ZÀ-Ỹa-zà-ỹ0-9\s]+)/i
+  );
+  if (enCafeMatch && enCafeMatch[1]?.trim()) {
+    const dest = cleanDestination(enCafeMatch[1]);
+    if (dest.length > 1 && dest.length <= 40) {
+      return `Cafes in ${capitalizeWords(dest)}`;
     }
   }
 
@@ -189,7 +231,18 @@ export function generateSmartTitle(
   if (hotelMatch && hotelMatch[1]?.trim()) {
     const dest = cleanDestination(hotelMatch[1]);
     if (dest.length > 1 && dest.length <= 40) {
-      return `Khách sạn ${capitalizeWords(dest)}`;
+      return isEn
+        ? `Hotels in ${capitalizeWords(dest)}`
+        : `Khách sạn ${capitalizeWords(dest)}`;
+    }
+  }
+  const enHotelMatch = cleaned.match(
+    /(?:hotels?|resorts?|stays?|accommodation|places\s+to\s+stay)\s+(?:in|at|near|around)\s+([A-ZÀ-Ỹa-zà-ỹ0-9\s]+)/i
+  );
+  if (enHotelMatch && enHotelMatch[1]?.trim()) {
+    const dest = cleanDestination(enHotelMatch[1]);
+    if (dest.length > 1 && dest.length <= 40) {
+      return `Hotels in ${capitalizeWords(dest)}`;
     }
   }
 
@@ -200,7 +253,18 @@ export function generateSmartTitle(
   if (sightMatch && sightMatch[1]?.trim()) {
     const dest = cleanDestination(sightMatch[1]);
     if (dest.length > 1 && dest.length <= 40) {
-      return `Điểm tham quan ${capitalizeWords(dest)}`;
+      return isEn
+        ? `Attractions in ${capitalizeWords(dest)}`
+        : `Điểm tham quan ${capitalizeWords(dest)}`;
+    }
+  }
+  const enSightMatch = cleaned.match(
+    /(?:attractions?|things\s+to\s+do|places\s+to\s+visit|sightseeing)\s+(?:in|at|near|around)\s+([A-ZÀ-Ỹa-zà-ỹ0-9\s]+)/i
+  );
+  if (enSightMatch && enSightMatch[1]?.trim()) {
+    const dest = cleanDestination(enSightMatch[1]);
+    if (dest.length > 1 && dest.length <= 40) {
+      return `Attractions in ${capitalizeWords(dest)}`;
     }
   }
 
@@ -211,13 +275,26 @@ export function generateSmartTitle(
   if (weatherMatch && weatherMatch[1]?.trim()) {
     const dest = cleanDestination(weatherMatch[1]);
     if (dest.length > 1 && dest.length <= 40) {
-      return `Thời tiết ${capitalizeWords(dest)}`;
+      return isEn
+        ? `Weather in ${capitalizeWords(dest)}`
+        : `Thời tiết ${capitalizeWords(dest)}`;
+    }
+  }
+  const enWeatherMatch = cleaned.match(
+    /(?:weather|forecast|climate|temperature)\s+(?:in|at|for)\s+([A-ZÀ-Ỹa-zà-ỹ0-9\s]+)/i
+  );
+  if (enWeatherMatch && enWeatherMatch[1]?.trim()) {
+    const dest = cleanDestination(enWeatherMatch[1]);
+    if (dest.length > 1 && dest.length <= 40) {
+      return `Weather in ${capitalizeWords(dest)}`;
     }
   }
 
   // 8. If destination hint is known from linked trip/brief, fallback to that destination
   if (destinationHint && destinationHint.trim()) {
-    return `Lịch trình ${capitalizeWords(destinationHint.trim())}`;
+    return isEn
+      ? `Trip to ${capitalizeWords(destinationHint.trim())}`
+      : `Lịch trình ${capitalizeWords(destinationHint.trim())}`;
   }
 
   // 9. General Question / Snippet Fallback
