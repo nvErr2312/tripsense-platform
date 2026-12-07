@@ -501,7 +501,7 @@ export function PlaceDetailContent({
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <span>{t("places.reviews")}</span>
+              <span>{t("places.map.tabReviews")}</span>
               {place.reviews && place.reviews.length > 0 && (
                 <span className="text-[11px] font-normal px-1.5 py-0.2 rounded-full bg-muted text-muted-foreground">
                   {place.reviews.length}
@@ -665,7 +665,7 @@ export function PlaceDetailContent({
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1">
                 <h3 className="text-lg font-bold text-foreground">
-                  {t("places.reviews")}
+                  {t("places.map.tabReviews")}
                 </h3>
                 {typeof place.rating === "number" && place.rating > 0 ? (
                   <div className="flex items-baseline gap-2">

@@ -3515,7 +3515,8 @@
       "saved": "Saved",
       "tabAmenities": "Amenities",
       "tabLocation": "Location",
-      "tabOverview": "Overview"
+      "tabOverview": "Overview",
+      "tabReviews": "Reviews"
     },
     "mapTab": "Map",
     "mentionedBy": "Mentioned by {{count}} people",

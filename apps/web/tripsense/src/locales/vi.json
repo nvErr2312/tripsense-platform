@@ -3515,7 +3515,8 @@
       "saved": "Đã lưu",
       "tabAmenities": "Tiện nghi",
       "tabLocation": "Vị trí",
-      "tabOverview": "Tổng quan"
+      "tabOverview": "Tổng quan",
+      "tabReviews": "Đánh giá"
     },
     "mapTab": "Bản đồ",
     "mentionedBy": "Được nhắc đến bởi {{count}} người",
