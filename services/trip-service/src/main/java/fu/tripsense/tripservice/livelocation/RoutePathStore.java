@@ -36,6 +36,11 @@ public interface RoutePathStore {
   /** Counts one lookup in the given minute; true while the count stays within [limit]. */
   boolean tryConsumeBudget(UUID tripId, long minute, int limit, Duration ttl);
 
+  /** Counts a failed lookup; returns how many there were in a row within [memory]. */
+  int recordFailure(UUID tripId, Duration memory);
+
+  void clearFailures(UUID tripId);
+
   boolean inBackoff(UUID tripId);
 
   void startBackoff(UUID tripId, Duration window);

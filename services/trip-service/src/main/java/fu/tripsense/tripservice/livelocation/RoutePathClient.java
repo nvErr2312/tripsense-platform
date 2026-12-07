@@ -12,8 +12,10 @@ public interface RoutePathClient {
   record RoutePath(double distanceM, double durationS, List<List<Double>> path) {}
 
   /**
+   * @param headingDeg the way the traveler is moving (0-359), or null; a route that starts that
+   *     way is preferred
    * @return the route, or null when the points cannot be joined by road
    * @throws RuntimeException when the route service cannot answer in time
    */
-  RoutePath route(String profile, LatLng origin, LatLng destination);
+  RoutePath route(String profile, LatLng origin, LatLng destination, Integer headingDeg);
 }

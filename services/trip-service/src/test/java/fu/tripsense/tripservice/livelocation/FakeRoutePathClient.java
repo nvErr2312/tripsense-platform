@@ -10,12 +10,14 @@ class FakeRoutePathClient implements RoutePathClient {
   record Call(String profile, LatLng origin, LatLng destination) {}
 
   final List<Call> calls = new ArrayList<>();
+  final List<Integer> headings = new ArrayList<>();
   boolean fail;
   boolean noRoute;
 
   @Override
-  public RoutePath route(String profile, LatLng origin, LatLng destination) {
+  public RoutePath route(String profile, LatLng origin, LatLng destination, Integer headingDeg) {
     calls.add(new Call(profile, origin, destination));
+    headings.add(headingDeg);
     if (fail) {
       throw new IllegalStateException("route service down");
     }

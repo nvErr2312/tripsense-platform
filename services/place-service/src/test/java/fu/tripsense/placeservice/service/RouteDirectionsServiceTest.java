@@ -84,6 +84,25 @@ class RouteDirectionsServiceTest {
   }
 
   @Test
+  void sendsTheHeadingAndAsksAgainWithoutItWhenNoRoadFits() {
+    server
+        .expect(requestTo(Matchers.containsString("bearings=90,60")))
+        .andRespond(
+            withStatus(HttpStatus.BAD_REQUEST)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"code\":\"NoSegment\"}"));
+    server
+        .expect(requestTo(Matchers.not(Matchers.containsString("bearings"))))
+        .andRespond(
+            withSuccess(
+                ok(route(500, 60, "[108.2208,16.0678]", "[108.2250,16.0610]")),
+                MediaType.APPLICATION_JSON));
+
+    assertThat(service.route("moto", ORIGIN, DESTINATION, 90).distanceM()).isEqualTo(500.0);
+    server.verify();
+  }
+
+  @Test
   void keepsTheFastestRoute() {
     server
         .expect(requestTo(Matchers.anything()))

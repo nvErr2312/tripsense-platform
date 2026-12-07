@@ -15,13 +15,13 @@ public class RoutePathProperties {
   public static final Duration REFRESH_AFTER = Duration.ofSeconds(45);
 
   /** A member this far from their route is off it and gets a new one. */
-  public static final double OFF_ROUTE_METERS = 80;
+  public static final double OFF_ROUTE_METERS = 40;
 
   /** Closer than this to the flag counts as arrived: no route is drawn or computed. */
   public static final double ARRIVED_METERS = 30;
 
   /** A fix less precise than this never triggers a new route on its own. */
-  public static final double MAX_USABLE_ACCURACY_M = 150;
+  public static final double MAX_USABLE_ACCURACY_M = 50;
 
   /** Upper bound of route lookups for one trip in one minute. */
   public static final int MAX_CALLS_PER_MINUTE = 30;
@@ -33,9 +33,18 @@ public class RoutePathProperties {
   public static final Duration ROUTE_TTL = Duration.ofSeconds(120);
 
   /** One member's route is never computed twice within this window. */
-  public static final Duration MEMBER_LOCK = Duration.ofSeconds(10);
+  public static final Duration MEMBER_LOCK = Duration.ofSeconds(5);
 
-  /** After the route service fails, no trip request calls it for this long. */
+  /** At least this speed before the heading is trusted to steer a new route. */
+  public static final double STEERING_SPEED_MPS = 1.5;
+
+  /** This many failures in a row pause lookups; one slow answer does not. */
+  public static final int FAILURES_BEFORE_BACKOFF = 2;
+
+  /** A failure is forgotten after this long. */
+  public static final Duration FAILURE_MEMORY = Duration.ofSeconds(30);
+
+  /** Once paused, no trip request calls the route service for this long. */
   public static final Duration FAILURE_BACKOFF = Duration.ofSeconds(15);
 
   /** Counters for the per-minute budget outlive their minute by a little. */
