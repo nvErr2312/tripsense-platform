@@ -4,6 +4,7 @@ Track every feature that enters the multi-agent workflow.
 
 | Feature | Status | Affected Services | Documentation |
 | --- | --- | --- | --- |
+| `mapvina-key-validation-and-auto-rotation` | DONE | `services/place-service` | [Docs](./mapvina-key-validation-and-auto-rotation.md) |
 | `itinerary-place-photos-and-map-pins` | APPROVED; đã viết xong, chờ kiểm trên dữ liệu thật | `apps/mobile/tripsense`, `apps/web/tripsense` (không đổi backend) | [Docs](./itinerary-place-photos-and-map-pins.md) |
 | `live-map-realtime-and-reroute` | APPROVED | `apps/mobile/tripsense`, `apps/web/tripsense`, `trip-service`, `place-service` | [Docs](./live-map-realtime-and-reroute.md) |
 | `ai-chat-multilingual-response-and-locale` | DONE | `services/ai-service`, `apps/web/tripsense` | [Docs](./ai-chat-multilingual-response-and-locale.md) |

@@ -2,7 +2,10 @@ package fu.tripsense.placeservice.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
@@ -11,10 +14,13 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import fu.tripsense.placeservice.domain.model.ApiKeyPoolItem;
 import fu.tripsense.placeservice.domain.model.ApiKeyProvider;
+import fu.tripsense.placeservice.domain.model.ApiKeyStatus;
 import fu.tripsense.placeservice.exception.PlaceActionException;
 import fu.tripsense.placeservice.providers.mapvina.config.MapVinaProperties;
 import java.util.List;
+import java.util.Optional;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -220,6 +226,38 @@ class AddressSearchServiceTest {
     assertCode(() -> service.resolve("has space"), "INVALID_PLACE_ID", HttpStatus.BAD_REQUEST);
     assertCode(() -> service.resolve("../../etc/passwd"), "INVALID_PLACE_ID", HttpStatus.BAD_REQUEST);
     assertCode(() -> service.resolve("a?key=other"), "INVALID_PLACE_ID", HttpStatus.BAD_REQUEST);
+    server.verify();
+  }
+
+  @Test
+  void rotatesKeyAndRetriesOnceOnRateLimit_andRecordsSuccess() {
+    ApiKeyPoolItem standby =
+        ApiKeyPoolItem.builder()
+            .id("vina-2")
+            .provider(ApiKeyProvider.MAPVINA)
+            .rawKey("backup-key")
+            .maskedKey("backup...key")
+            .status(ApiKeyStatus.ACTIVE)
+            .build();
+    when(keyPool.markExhaustedAndRotate(
+            eq(ApiKeyProvider.MAPVINA), eq("server-key"), eq(ApiKeyStatus.EXHAUSTED), anyString()))
+        .thenReturn(Optional.of(standby));
+
+    server
+        .expect(queryParam("key", "server-key"))
+        .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+    server
+        .expect(queryParam("key", "backup-key"))
+        .andRespond(
+            withSuccess(
+                autocomplete(prediction(PLACE_ID, "12 Hải Phòng, Đà Nẵng", "12 Hải Phòng")),
+                MediaType.APPLICATION_JSON));
+
+    List<AddressSearchService.Suggestion> result = service.suggest("hải phòng", null, null);
+
+    assertThat(result).hasSize(1);
+    assertThat(result.get(0).title()).isEqualTo("12 Hải Phòng");
+    verify(keyPool).recordSuccess(ApiKeyProvider.MAPVINA, "backup-key");
     server.verify();
   }
 

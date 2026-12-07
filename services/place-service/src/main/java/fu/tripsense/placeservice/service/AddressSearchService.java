@@ -1,11 +1,8 @@
 package fu.tripsense.placeservice.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import fu.tripsense.placeservice.domain.model.ApiKeyProvider;
 import fu.tripsense.placeservice.exception.PlaceActionException;
 import fu.tripsense.placeservice.providers.mapvina.config.MapVinaProperties;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -14,7 +11,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 /**
  * Finds addresses (house number and street, or a named place) through MapVina so a trip member can
@@ -29,7 +25,6 @@ public class AddressSearchService {
 
   private static final int MAX_RESPONSE_BYTES = 262144;
   private static final Pattern PLACE_ID = Pattern.compile("[A-Za-z0-9:_.\\-]{1,160}");
-  private static final ObjectMapper MAPPER = new ObjectMapper();
 
   /** One result of typing; resolve it with {@link #resolve(String)} to get its coordinates. */
   public record Suggestion(String placeId, String title, String address) {}
@@ -37,17 +32,13 @@ public class AddressSearchService {
   public record ResolvedAddress(
       String placeId, String title, String address, double lat, double lng) {}
 
-  private final RestClient client;
-  private final ApiKeyPoolService keyPool;
-  private final MapVinaProperties properties;
+  private final MapVinaApiExecutor executor;
 
   public AddressSearchService(
       @Qualifier("mapVinaRestClient") RestClient client,
       ApiKeyPoolService keyPool,
       MapVinaProperties properties) {
-    this.client = client;
-    this.keyPool = keyPool;
-    this.properties = properties;
+    this.executor = new MapVinaApiExecutor(client, keyPool, properties);
   }
 
   public List<Suggestion> suggest(String query, Double lat, Double lng) {
@@ -58,10 +49,9 @@ public class AddressSearchService {
     if (lat != null) {
       requireCoordinates(lat, lng);
     }
-    String key = apiKey();
     JsonNode body =
-        fetch(
-            builder -> {
+        executor.getJson(
+            (builder, key) -> {
               builder
                   .path("/api/v2/place/autocomplete/json")
                   .queryParam("input", text)
@@ -71,7 +61,11 @@ public class AddressSearchService {
                 builder.queryParam("location", String.format(Locale.ROOT, "%.6f,%.6f", lat, lng));
               }
               return builder.build();
-            });
+            },
+            MAX_RESPONSE_BYTES,
+            false,
+            "Address lookup rate limited",
+            "Address lookup unavailable");
     String status = body.path("status").asText();
     if ("ZERO_RESULTS".equals(status)) {
       return List.of();
@@ -99,16 +93,19 @@ public class AddressSearchService {
     if (placeId == null || !PLACE_ID.matcher(placeId).matches()) {
       throw invalid("INVALID_PLACE_ID", "Invalid place id");
     }
-    String key = apiKey();
     JsonNode body =
-        fetch(
-            builder ->
+        executor.getJson(
+            (builder, key) ->
                 builder
                     .path("/api/v2/place/details/json")
                     .queryParam("place_id", placeId)
                     .queryParam("new_admin", true)
                     .queryParam("key", key)
-                    .build());
+                    .build(),
+            MAX_RESPONSE_BYTES,
+            false,
+            "Address lookup rate limited",
+            "Address lookup unavailable");
     String status = body.path("status").asText();
     if ("NOT_FOUND".equals(status) || "ZERO_RESULTS".equals(status)) {
       throw new PlaceActionException(HttpStatus.NOT_FOUND, "ADDRESS_NOT_FOUND", "Address not found");
@@ -133,39 +130,6 @@ public class AddressSearchService {
         lng);
   }
 
-  private JsonNode fetch(java.util.function.Function<org.springframework.web.util.UriBuilder, java.net.URI> uri) {
-    try {
-      return client
-          .get()
-          .uri(uri)
-          .exchange(
-              (request, upstream) -> {
-                if (upstream.getStatusCode().value() == 429) {
-                  throw new PlaceActionException(
-                      HttpStatus.TOO_MANY_REQUESTS,
-                      "MAPVINA_RATE_LIMITED",
-                      "Address lookup rate limited");
-                }
-                if (!upstream.getStatusCode().is2xxSuccessful()) {
-                  throw unavailable();
-                }
-                try {
-                  byte[] bytes = upstream.getBody().readNBytes(MAX_RESPONSE_BYTES + 1);
-                  if (bytes.length > MAX_RESPONSE_BYTES) {
-                    throw unavailable();
-                  }
-                  return MAPPER.readTree(bytes);
-                } catch (IOException invalid) {
-                  throw unavailable();
-                }
-              });
-    } catch (PlaceActionException expected) {
-      throw expected;
-    } catch (RestClientException providerFailure) {
-      throw unavailable();
-    }
-  }
-
   private static String cleanQuery(String query) {
     String text = query == null ? "" : query.replaceAll("\\p{Cntrl}", " ").trim().replaceAll("\\s+", " ");
     // Spaces do not count: "a b" is not enough to search for.
@@ -187,18 +151,6 @@ public class AddressSearchService {
         || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
       throw invalid("INVALID_COORDINATES", "Invalid coordinates");
     }
-  }
-
-  private String apiKey() {
-    String active = keyPool.getActiveKey(ApiKeyProvider.MAPVINA);
-    String key =
-        active == null && keyPool.listKeys(ApiKeyProvider.MAPVINA).isEmpty()
-            ? properties.getApiKey()
-            : active;
-    if (key == null || key.isBlank()) {
-      throw unavailable();
-    }
-    return key;
   }
 
   private static PlaceActionException invalid(String code, String message) {

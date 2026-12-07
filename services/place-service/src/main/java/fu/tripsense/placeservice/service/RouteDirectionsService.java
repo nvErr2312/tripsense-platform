@@ -1,12 +1,9 @@
 package fu.tripsense.placeservice.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import fu.tripsense.placeservice.domain.model.ApiKeyProvider;
 import fu.tripsense.placeservice.exception.PlaceActionException;
 import fu.tripsense.placeservice.providers.mapvina.config.MapVinaProperties;
 import fu.tripsense.placeservice.service.RouteMatrixService.Point;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -16,7 +13,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 /**
  * The road route (its shape, distance and time) from one point to another, through the MapVina
@@ -36,7 +32,6 @@ public class RouteDirectionsService {
   private static final int HEADING_RANGE_DEG = 60;
 
   private static final int MAX_RESPONSE_BYTES = 1_048_576;
-  private static final ObjectMapper MAPPER = new ObjectMapper();
 
   /** {@code path} is a list of {@code [lng, lat]} pairs, at most {@link #MAX_PATH_POINTS}. */
   public record Result(
@@ -44,17 +39,13 @@ public class RouteDirectionsService {
 
   private record Candidate(double distanceM, double durationS, List<double[]> points) {}
 
-  private final RestClient client;
-  private final ApiKeyPoolService keyPool;
-  private final MapVinaProperties properties;
+  private final MapVinaApiExecutor executor;
 
   public RouteDirectionsService(
       @Qualifier("mapVinaRestClient") RestClient client,
       ApiKeyPoolService keyPool,
       MapVinaProperties properties) {
-    this.client = client;
-    this.keyPool = keyPool;
-    this.properties = properties;
+    this.executor = new MapVinaApiExecutor(client, keyPool, properties);
   }
 
   public Result route(String profile, Point origin, Point destination) {
@@ -81,64 +72,35 @@ public class RouteDirectionsService {
             destination.lng(),
             destination.lat());
 
-    String key = apiKey();
     if (headingDeg != null && headingDeg >= 0 && headingDeg < 360) {
       try {
-        return fetch(mode, coordinates, key, headingDeg + "," + HEADING_RANGE_DEG + ";");
+        return fetch(mode, coordinates, headingDeg + "," + HEADING_RANGE_DEG + ";");
       } catch (PlaceActionException failure) {
         if (!"NO_ROUTE".equals(failure.code())) {
           throw failure;
         }
       }
     }
-    return fetch(mode, coordinates, key, null);
+    return fetch(mode, coordinates, null);
   }
 
-  private Result fetch(String mode, String coordinates, String key, String bearings) {
-    JsonNode body;
-    try {
-      body =
-          client
-              .get()
-              .uri(
-                  builder ->
-                      builder
-                          .path("/route/v1/" + mode + "/" + coordinates)
-                          .queryParam("overview", "full")
-                          .queryParam("geometries", "geojson")
-                          .queryParam("alternatives", "true")
-                          .queryParam("steps", "false")
-                          .queryParam("key", key)
-                          .queryParamIfPresent("bearings", Optional.ofNullable(bearings))
-                          .build())
-              .exchange(
-                  (request, upstream) -> {
-                    if (upstream.getStatusCode().value() == 429) {
-                      throw new PlaceActionException(
-                          HttpStatus.TOO_MANY_REQUESTS,
-                          "MAPVINA_RATE_LIMITED",
-                          "Route lookup rate limited");
-                    }
-                    // OSRM answers "no road here" with 400 and a code in the body.
-                    if (!upstream.getStatusCode().is2xxSuccessful()
-                        && upstream.getStatusCode().value() != 400) {
-                      throw unavailable();
-                    }
-                    try {
-                      byte[] bytes = upstream.getBody().readNBytes(MAX_RESPONSE_BYTES + 1);
-                      if (bytes.length > MAX_RESPONSE_BYTES) {
-                        throw unavailable();
-                      }
-                      return MAPPER.readTree(bytes);
-                    } catch (IOException invalid) {
-                      throw unavailable();
-                    }
-                  });
-    } catch (PlaceActionException expected) {
-      throw expected;
-    } catch (RestClientException providerFailure) {
-      throw unavailable();
-    }
+  private Result fetch(String mode, String coordinates, String bearings) {
+    JsonNode body =
+        executor.getJson(
+            (builder, key) ->
+                builder
+                    .path("/route/v1/" + mode + "/" + coordinates)
+                    .queryParam("overview", "full")
+                    .queryParam("geometries", "geojson")
+                    .queryParam("alternatives", "true")
+                    .queryParam("steps", "false")
+                    .queryParam("key", key)
+                    .queryParamIfPresent("bearings", Optional.ofNullable(bearings))
+                    .build(),
+            MAX_RESPONSE_BYTES,
+            true,
+            "Route lookup rate limited",
+            "Route lookup unavailable");
     return parse(body);
   }
 
@@ -296,18 +258,6 @@ public class RouteDirectionsService {
 
   private static double round5(double value) {
     return Math.round(value * 100000.0) / 100000.0;
-  }
-
-  private String apiKey() {
-    String active = keyPool.getActiveKey(ApiKeyProvider.MAPVINA);
-    String key =
-        active == null && keyPool.listKeys(ApiKeyProvider.MAPVINA).isEmpty()
-            ? properties.getApiKey()
-            : active;
-    if (key == null || key.isBlank()) {
-      throw unavailable();
-    }
-    return key;
   }
 
   private static void requireValid(Point point) {
