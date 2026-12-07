@@ -151,7 +151,7 @@ export function ActiveChatProvider({
   const router = useRouter();
   const params = useParams<{ chatId?: string }>();
   const searchParams = useSearchParams();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
 
   const resolvedChatId =
     initialChatId || params?.chatId || searchParams?.get("chatId") || null;
