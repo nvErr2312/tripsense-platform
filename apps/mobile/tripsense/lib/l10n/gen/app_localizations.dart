@@ -5912,6 +5912,12 @@ abstract class AppLocalizations {
   /// **'{name} planted a flag at {place}. Are you going there?'**
   String liveAskGoing(String name, String place);
 
+  /// No description provided for @liveAskGoingNoPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} planted a meeting flag. Are you going there?'**
+  String liveAskGoingNoPlace(String name);
+
   /// No description provided for @liveAnswerShareToRoute.
   ///
   /// In en, this message translates to:

@@ -301,6 +301,24 @@ export function LiveLocationDialog({
     )
     .map((route) => nameOf(route.userId));
   const ModeIcon = meetup ? MODE_ICONS[meetup.travelMode] : Flag;
+  // Null with no flag, or from a server that does not ask.
+  const myAnswer = selfId && meetup?.goingUserIds ? answerOf(meetup, selfId) : null;
+  const hasOwnRoute = ownPath !== null && myAnswer !== "pending" && myAnswer !== "declined";
+  const answerCard = meetup && myAnswer && (
+    <FlagAnswerCard
+      answer={myAnswer}
+      question={
+        meetup.label
+          ? t("trip.liveLocation.answer.ask", {
+              name: nameOf(meetup.setByUserId),
+              place: meetup.label,
+            })
+          : t("trip.liveLocation.answer.askNoPlace", { name: nameOf(meetup.setByUserId) })
+      }
+      busy={actions.answerMeetup.isPending}
+      onAnswer={(going) => answerFlag(meetup.id, going)}
+    />
+  );
   const mapButton =
     "flex h-10 items-center gap-2 rounded-full border bg-background px-3.5 text-xs font-semibold shadow-md transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -552,6 +570,9 @@ export function LiveLocationDialog({
                     </p>
                   )}
 
+                  {/* A question waiting for you comes first. */}
+                  {myAnswer === "pending" && answerCard}
+
                   {meetup && (
                     <section className="space-y-3 border-b pb-4">
                       <div className="flex items-start gap-3">
@@ -582,33 +603,25 @@ export function LiveLocationDialog({
                           <Trash2 className="size-4" />
                         </Button>
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className={cn("grid gap-2", hasOwnRoute && "grid-cols-2")}>
                         <Button size="sm" variant="outline" className="gap-1.5" onClick={focusFlag}>
                           <MapPin className="size-3.5" />
                           {t("trip.liveLocation.viewFlag")}
                         </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className={cn("gap-1.5", showRoutes && "border-primary text-primary")}
-                          aria-pressed={showRoutes}
-                          onClick={() => setShowRoutes((value) => !value)}
-                        >
-                          <Route className="size-3.5" />
-                          {showRoutes ? t("trip.liveLocation.routes.hide") : t("trip.liveLocation.routes.show")}
-                        </Button>
+                        {hasOwnRoute && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className={cn("gap-1.5", showRoutes && "border-primary text-primary")}
+                            aria-pressed={showRoutes}
+                            onClick={() => setShowRoutes((value) => !value)}
+                          >
+                            <Route className="size-3.5" />
+                            {showRoutes ? t("trip.liveLocation.routes.hide") : t("trip.liveLocation.routes.show")}
+                          </Button>
+                        )}
                       </div>
-                      {selfId && meetup.goingUserIds && (
-                        <FlagAnswerCard
-                          answer={answerOf(meetup, selfId)}
-                          question={t("trip.liveLocation.answer.ask", {
-                            name: nameOf(meetup.setByUserId),
-                            place: meetup.label ?? t("trip.liveLocation.flagTitle"),
-                          })}
-                          busy={actions.answerMeetup.isPending}
-                          onAnswer={(going) => answerFlag(meetup.id, going)}
-                        />
-                      )}
+                      {myAnswer !== "pending" && answerCard}
                       {unrouted.length > 0 && (
                         <p role="status" className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
                           {t("trip.liveLocation.routes.pending", { names: unrouted.join(", ") })}

@@ -499,6 +499,18 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                               onRetry: _controller.refresh,
                             )
                           else ...[
+                            // A question waiting for you comes first, so it is
+                            // seen without scrolling the panel.
+                            if (meetup != null &&
+                                selfId != null &&
+                                meetup.answerOf(selfId) == FlagAnswer.pending)
+                              _answerCard(
+                                l10n,
+                                meetup,
+                                selfId,
+                                nameOf,
+                                sharing: state.sharing,
+                              ),
                             if (_senderMessage(l10n, state.sender)
                                 case final text?)
                               _Notice(text: text),
@@ -513,8 +525,23 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                                 },
                               ),
                             if (!state.sharing && _consent) _consentCard(l10n),
-                            if (meetup != null) _flagCard(l10n, meetup, nameOf),
-                            if (meetup != null && selfId != null)
+                            if (meetup != null)
+                              _flagCard(
+                                l10n,
+                                meetup,
+                                nameOf,
+                                // Only with a line of yours to hide.
+                                hasOwnRoute:
+                                    selfId != null &&
+                                    meetup.answerOf(selfId) ==
+                                        FlagAnswer.going &&
+                                    state.routes.any(
+                                      (r) => r.userId == selfId && r.isRoute,
+                                    ),
+                              ),
+                            if (meetup != null &&
+                                selfId != null &&
+                                meetup.answerOf(selfId) != FlagAnswer.pending)
                               _answerCard(
                                 l10n,
                                 meetup,
@@ -715,8 +742,9 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
   Widget _flagCard(
     AppLocalizations l10n,
     LiveMeetup meetup,
-    String Function(String) nameOf,
-  ) {
+    String Function(String) nameOf, {
+    required bool hasOwnRoute,
+  }) {
     final theme = Theme.of(context);
     final colors = context.colors;
     return SectionCard(
@@ -793,13 +821,15 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            _routesButton(
-              key: const Key('live-toggle-routes'),
-              label: _showRoutes ? l10n.liveRoutesHide : l10n.liveRoutesShow,
-              on: _showRoutes,
-              onPressed: () => setState(() => _showRoutes = !_showRoutes),
-            ),
+            if (hasOwnRoute) ...[
+              const SizedBox(height: AppSpacing.sm),
+              _routesButton(
+                key: const Key('live-toggle-routes'),
+                label: _showRoutes ? l10n.liveRoutesHide : l10n.liveRoutesShow,
+                on: _showRoutes,
+                onPressed: () => setState(() => _showRoutes = !_showRoutes),
+              ),
+            ],
           ],
         ),
       ],
@@ -827,7 +857,10 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
             ? l10n.liveAnswerGoing
             : l10n.liveAnswerDeclined,
       );
-      if (needsSharing && mounted) setState(() => _consent = true);
+      if (needsSharing && mounted) {
+        setState(() => _consent = true);
+        _expandSheet();
+      }
     }
 
     if (answer != FlagAnswer.pending) {
@@ -851,10 +884,13 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           Text(
-            l10n.liveAskGoing(
-              nameOf(meetup.setByUserId),
-              meetup.label ?? l10n.liveFlagTitle,
-            ),
+            switch (meetup.label) {
+              final place? => l10n.liveAskGoing(
+                nameOf(meetup.setByUserId),
+                place,
+              ),
+              null => l10n.liveAskGoingNoPlace(nameOf(meetup.setByUserId)),
+            },
             style: Theme.of(
               context,
             ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
