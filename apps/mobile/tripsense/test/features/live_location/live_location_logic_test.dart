@@ -273,7 +273,7 @@ void main() {
         fallbackName: 'Member',
       );
       final b = views.firstWhere((v) => v.userId == 'b');
-      expect(b.name, 'Member');
+      expect(b.name, 'Member B');
       expect(b.isRoute, isFalse);
       expect(b.distanceM, greaterThan(1000));
       expect(b.durationS, isNull);

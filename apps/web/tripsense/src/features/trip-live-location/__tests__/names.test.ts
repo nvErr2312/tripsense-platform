@@ -40,7 +40,7 @@ describe("member names in the list and on the map", () => {
     travel: null,
   };
 
-  it("shows the profile name of others and falls back for a made-up one", () => {
+  it("shows the profile name of others and keeps people apart when they only have a made-up one", () => {
     const views = buildMemberViews({
       snapshot,
       identities: [
@@ -53,6 +53,6 @@ describe("member names in the list and on the map", () => {
     });
     const byId = Object.fromEntries(views.map((v) => [v.userId, v]));
     expect(byId.a).toMatchObject({ name: "Nhicute", initial: "N", isSelf: true });
-    expect(byId.b).toMatchObject({ name: "Thành viên", isSelf: false });
+    expect(byId.b).toMatchObject({ name: "TripSense traveler 1A2B3C4D", isSelf: false });
   });
 });

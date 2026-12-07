@@ -5708,17 +5708,35 @@ abstract class AppLocalizations {
   /// **'Remove flag'**
   String get liveRemoveFlag;
 
+  /// No description provided for @liveFollowMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow my location'**
+  String get liveFollowMe;
+
   /// No description provided for @liveRoutesHide.
   ///
   /// In en, this message translates to:
-  /// **'Hide routes'**
+  /// **'Hide my route'**
   String get liveRoutesHide;
 
   /// No description provided for @liveRoutesShow.
   ///
   /// In en, this message translates to:
-  /// **'Show routes'**
+  /// **'Show my route'**
   String get liveRoutesShow;
+
+  /// No description provided for @liveFitAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See everyone'**
+  String get liveFitAll;
+
+  /// No description provided for @liveRoutesPending.
+  ///
+  /// In en, this message translates to:
+  /// **'No road route yet for {names}. Trying again.'**
+  String liveRoutesPending(String names);
 
   /// No description provided for @liveSearchClear.
   ///

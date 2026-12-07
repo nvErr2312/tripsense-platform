@@ -2,7 +2,20 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { Flag, MapPin, Navigation, Radio, Route, Trash2, X } from "lucide-react";
+import {
+  Bike,
+  Car,
+  Flag,
+  Footprints,
+  LocateFixed,
+  MapPin,
+  Maximize,
+  Navigation,
+  Radio,
+  Route,
+  Trash2,
+  X,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -44,6 +57,7 @@ interface LiveLocationDialogProps {
 
 const DURATIONS: SharingDuration[] = [15, 30, 60];
 const MODES: TravelMode[] = ["walk", "moto", "car"];
+const MODE_ICONS = { walk: Footprints, moto: Bike, car: Car } as const;
 
 export function LiveLocationDialog({
   open,
@@ -70,6 +84,8 @@ export function LiveLocationDialog({
   const [selectedUserId, setSelectedUserId] = React.useState<string | null>(null);
   const [focusPoint, setFocusPoint] = React.useState<FocusPoint | null>(null);
   const [showRoutes, setShowRoutes] = React.useState(true);
+  const [following, setFollowing] = React.useState(false);
+  const [fitNonce, setFitNonce] = React.useState(0);
 
   const sharing = snapshot?.self.sharing === true;
   const sender = useLocationSender({
@@ -141,6 +157,7 @@ export function LiveLocationDialog({
     actions.startSharing.mutate(duration, {
       onSuccess: () => {
         setConsentOpen(false);
+        setFollowing(true);
         toast.success(t("trip.liveLocation.sharingStarted"));
       },
       onError: fail,
@@ -194,6 +211,7 @@ export function LiveLocationDialog({
     });
 
   const focusFlag = () => {
+    setFollowing(false);
     if (snapshot?.meetup) {
       setFocusPoint({ lat: snapshot.meetup.lat, lng: snapshot.meetup.lng, nonce: Date.now() });
     }
@@ -211,11 +229,24 @@ export function LiveLocationDialog({
 
   const disabled = isFeatureDisabledError(snapshotQuery.error);
   const meetup = snapshot?.meetup ?? null;
+  const ready = !disabled && !(snapshotQuery.isError && !snapshot);
+  const selectMember = (userId: string) => {
+    setFollowing(false);
+    setSelectedUserId(userId);
+  };
+  // People whose line is only a direction hint, once the routes have actually been answered.
+  const unrouted = routes
+    .filter((route) => route.source === "ESTIMATE")
+    .filter((route) => views.some((v) => v.userId === route.userId && !v.arrived))
+    .map((route) => nameOf(route.userId));
+  const ModeIcon = meetup ? MODE_ICONS[meetup.travelMode] : Flag;
+  const mapButton =
+    "flex h-10 items-center gap-2 rounded-full border bg-background px-3.5 text-xs font-semibold shadow-md transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl gap-0 overflow-hidden p-0">
-        <DialogHeader className="px-5 pb-3 pt-5">
+      <DialogContent className="flex h-[92dvh] max-h-[820px] w-[calc(100vw-1rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl p-0">
+        <DialogHeader className="space-y-0.5 border-b py-3 pl-5 pr-14">
           <DialogTitle className="flex items-center gap-2">
             <Radio className="size-5 text-primary" />
             {t("trip.liveLocation.title")} · {tripName}
@@ -226,7 +257,7 @@ export function LiveLocationDialog({
         {announcer.announced && (
           <div
             role="status"
-            className="mx-5 mb-3 flex items-center gap-3 rounded-xl bg-primary px-4 py-3 text-primary-foreground"
+            className="flex items-center gap-3 bg-primary px-5 py-2.5 text-primary-foreground"
           >
             <Flag className="size-5 shrink-0" />
             <p className="flex-1 text-sm font-semibold">
@@ -253,35 +284,15 @@ export function LiveLocationDialog({
           </div>
         )}
 
-        {sharing && (
-          <div className="mx-5 mb-3 flex items-center justify-between gap-3 rounded-xl bg-emerald-50 px-4 py-2.5 text-emerald-800">
-            <p className="flex items-center gap-2 text-sm font-semibold">
-              <span className="relative flex size-2.5">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-                <span className="relative inline-flex size-2.5 rounded-full bg-emerald-600" />
-              </span>
-              {t("trip.liveLocation.sharingBar", { minutes: minutesLeft })}
-            </p>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={stopSharing}
-              disabled={actions.stopSharing.isPending}
-            >
-              {t("trip.liveLocation.stop")}
-            </Button>
-          </div>
-        )}
-
-        <div className="grid md:grid-cols-[1fr_340px]">
-          <div className="relative h-[380px] md:h-[560px]">
+        <div className="grid min-h-0 flex-1 grid-rows-[minmax(220px,44%)_minmax(0,1fr)] md:grid-cols-[minmax(0,1fr)_360px] md:grid-rows-1">
+          <div className="relative min-h-0">
             <GroupMap
               members={views}
               meetup={meetup}
               routeLines={routeLines}
               youLabel={t("trip.liveLocation.you")}
               selectedUserId={selectedUserId}
-              onSelectMember={setSelectedUserId}
+              onSelectMember={selectMember}
               pickMode={pickMode}
               pickedPoint={pickedPoint}
               onPickPoint={(point) => {
@@ -289,136 +300,58 @@ export function LiveLocationDialog({
                 setPickedAddress(null);
               }}
               focusPoint={focusPoint}
+              followUserId={following ? selfId : null}
+              fitNonce={fitNonce}
+              onUserMove={() => setFollowing(false)}
             />
             {pickMode && (
-              <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-black/70 px-4 py-1.5 text-xs font-semibold text-white">
+              <p className="pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-full bg-black/75 px-4 py-1.5 text-xs font-semibold text-white">
                 {t("trip.liveLocation.pickHint")}
               </p>
             )}
+            <div className="absolute bottom-8 left-3 flex flex-wrap gap-2">
+              {(views.length > 0 || meetup) && (
+                <button
+                  type="button"
+                  className={mapButton}
+                  onClick={() => {
+                    setFollowing(false);
+                    setFitNonce((value) => value + 1);
+                  }}
+                >
+                  <Maximize aria-hidden className="size-4" />
+                  {t("trip.liveLocation.fitAll")}
+                </button>
+              )}
+              {self && (
+                <button
+                  type="button"
+                  aria-pressed={following}
+                  className={cn(
+                    mapButton,
+                    following && "border-primary bg-primary text-primary-foreground hover:bg-primary/90",
+                  )}
+                  onClick={() => setFollowing((value) => !value)}
+                >
+                  <LocateFixed aria-hidden className="size-4" />
+                  {t("trip.liveLocation.followMe")}
+                </button>
+              )}
+            </div>
           </div>
 
-          <aside className="max-h-[560px] space-y-4 overflow-y-auto border-t p-4 md:border-l md:border-t-0">
-            {disabled ? (
-              <p className="text-sm text-muted-foreground">{t("trip.liveLocation.disabled")}</p>
-            ) : snapshotQuery.isError && !snapshot ? (
-              <div className="space-y-2 text-sm">
-                <p className="text-muted-foreground">{t("trip.liveLocation.loadError")}</p>
-                <Button size="sm" variant="outline" onClick={() => void snapshotQuery.refetch()}>
-                  {t("common.retry")}
-                </Button>
-              </div>
-            ) : (
-              <>
-                {senderMessage && (
-                  <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                    {senderMessage}
-                  </p>
-                )}
-
-                {!sharing && !consentOpen && (
-                  <Button className="w-full gap-2" onClick={() => setConsentOpen(true)}>
-                    <Navigation className="size-4" />
-                    {t("trip.liveLocation.share")}
+          <aside className="flex min-h-0 flex-col border-t md:border-l md:border-t-0">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+              {disabled ? (
+                <p className="text-sm text-muted-foreground">{t("trip.liveLocation.disabled")}</p>
+              ) : !ready ? (
+                <div className="space-y-2 text-sm">
+                  <p className="text-muted-foreground">{t("trip.liveLocation.loadError")}</p>
+                  <Button size="sm" variant="outline" onClick={() => void snapshotQuery.refetch()}>
+                    {t("common.retry")}
                   </Button>
-                )}
-
-                {!sharing && consentOpen && (
-                  <section className="space-y-3 rounded-xl border p-3">
-                    <h3 className="text-sm font-bold">{t("trip.liveLocation.consentTitle")}</h3>
-                    <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
-                      <li>{t("trip.liveLocation.consentWho")}</li>
-                      <li>{t("trip.liveLocation.consentDuration")}</li>
-                      <li>{t("trip.liveLocation.consentNoHistory")}</li>
-                      <li>{t("trip.liveLocation.consentProvider")}</li>
-                    </ul>
-                    <div>
-                      <p className="mb-1.5 text-xs font-semibold">{t("trip.liveLocation.duration")}</p>
-                      <div className="flex gap-2">
-                        {DURATIONS.map((minutes) => (
-                          <button
-                            key={minutes}
-                            type="button"
-                            aria-pressed={duration === minutes}
-                            onClick={() => setDuration(minutes)}
-                            className={cn(
-                              "flex-1 rounded-lg border px-2 py-1.5 text-xs font-semibold",
-                              duration === minutes
-                                ? "border-primary bg-primary/10 text-primary"
-                                : "hover:bg-muted",
-                            )}
-                          >
-                            {t("trip.liveLocation.durationOption", { minutes })}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        className="flex-1"
-                        onClick={startSharing}
-                        disabled={actions.startSharing.isPending}
-                      >
-                        {t("trip.liveLocation.start")}
-                      </Button>
-                      <Button variant="outline" onClick={() => setConsentOpen(false)}>
-                        {t("common.cancel")}
-                      </Button>
-                    </div>
-                  </section>
-                )}
-
-                {meetup && (
-                  <section className="space-y-3 rounded-2xl border border-primary/25 bg-primary/5 p-3.5">
-                    <div className="flex items-start gap-2.5">
-                      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                        <Flag className="size-4" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-sm font-bold">
-                          {meetup.label ?? t("trip.liveLocation.flagTitle")}
-                        </h3>
-                        <p className="text-xs text-muted-foreground">
-                          {t("trip.liveLocation.flagBy", { name: nameOf(meetup.setByUserId) })} ·{" "}
-                          {t(`trip.liveLocation.${meetup.travelMode}`)}
-                        </p>
-                      </div>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="size-8 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        aria-label={t("trip.liveLocation.removeFlag")}
-                        title={t("trip.liveLocation.removeFlag")}
-                        onClick={removeFlag}
-                        disabled={actions.clearMeetup.isPending}
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button size="sm" variant="outline" className="gap-1.5" onClick={focusFlag}>
-                        <MapPin className="size-3.5" />
-                        {t("trip.liveLocation.viewFlag")}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant={showRoutes ? "default" : "outline"}
-                        className="gap-1.5"
-                        aria-pressed={showRoutes}
-                        onClick={() => setShowRoutes((value) => !value)}
-                      >
-                        <Route className="size-3.5" />
-                        {showRoutes ? t("trip.liveLocation.routes.hide") : t("trip.liveLocation.routes.show")}
-                      </Button>
-                    </div>
-                  </section>
-                )}
-
-                {!pickMode ? (
-                  <Button variant="outline" className="w-full gap-2" onClick={() => setPickMode(true)}>
-                    <Flag className="size-4" />
-                    {t("trip.liveLocation.plantFlag")}
-                  </Button>
-                ) : (
+                </div>
+              ) : pickMode ? (
                   <section className="space-y-3 rounded-xl border p-3">
                     <AddressSearch near={self ? { lat: self.lat, lng: self.lng } : null} onSelect={pickAddress} />
                     {pickedAddress && (
@@ -482,19 +415,153 @@ export function LiveLocationDialog({
                       </Button>
                     </div>
                   </section>
-                )}
+              ) : consentOpen && !sharing ? (
+                <>
+                  <section className="space-y-3 rounded-xl border p-3">
+                    <h3 className="text-sm font-bold">{t("trip.liveLocation.consentTitle")}</h3>
+                    <ul className="list-disc space-y-1 pl-4 text-xs text-muted-foreground">
+                      <li>{t("trip.liveLocation.consentWho")}</li>
+                      <li>{t("trip.liveLocation.consentDuration")}</li>
+                      <li>{t("trip.liveLocation.consentNoHistory")}</li>
+                      <li>{t("trip.liveLocation.consentProvider")}</li>
+                    </ul>
+                    <div>
+                      <p className="mb-1.5 text-xs font-semibold">{t("trip.liveLocation.duration")}</p>
+                      <div className="flex gap-2">
+                        {DURATIONS.map((minutes) => (
+                          <button
+                            key={minutes}
+                            type="button"
+                            aria-pressed={duration === minutes}
+                            onClick={() => setDuration(minutes)}
+                            className={cn(
+                              "flex-1 rounded-lg border px-2 py-1.5 text-xs font-semibold",
+                              duration === minutes
+                                ? "border-primary bg-primary/10 text-primary"
+                                : "hover:bg-muted",
+                            )}
+                          >
+                            {t("trip.liveLocation.durationOption", { minutes })}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        className="flex-1"
+                        onClick={startSharing}
+                        disabled={actions.startSharing.isPending}
+                      >
+                        {t("trip.liveLocation.start")}
+                      </Button>
+                      <Button variant="outline" onClick={() => setConsentOpen(false)}>
+                        {t("common.cancel")}
+                      </Button>
+                    </div>
+                  </section>
+                </>
+              ) : (
+                <>
+                  {senderMessage && (
+                    <p role="alert" className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                      {senderMessage}
+                    </p>
+                  )}
 
-                <div>
-                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                    {t("trip.liveLocation.listTitle")}
-                  </h3>
-                  <MemberList
-                    views={views}
-                    selectedUserId={selectedUserId}
-                    onSelect={setSelectedUserId}
-                  />
-                </div>
-              </>
+                  {meetup && (
+                    <section className="space-y-3 border-b pb-4">
+                      <div className="flex items-start gap-3">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                          <Flag className="size-5" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="line-clamp-2 text-base font-bold leading-snug">
+                            {meetup.label ?? t("trip.liveLocation.flagTitle")}
+                          </h3>
+                          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <ModeIcon aria-hidden className="size-3.5 shrink-0" />
+                            <span>{t(`trip.liveLocation.${meetup.travelMode}`)}.</span>
+                            <span className="truncate">
+                              {t("trip.liveLocation.flagBy", { name: nameOf(meetup.setByUserId) })}
+                            </span>
+                          </p>
+                        </div>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="size-9 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          aria-label={t("trip.liveLocation.removeFlag")}
+                          title={t("trip.liveLocation.removeFlag")}
+                          onClick={removeFlag}
+                          disabled={actions.clearMeetup.isPending}
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button size="sm" variant="outline" className="gap-1.5" onClick={focusFlag}>
+                          <MapPin className="size-3.5" />
+                          {t("trip.liveLocation.viewFlag")}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className={cn("gap-1.5", showRoutes && "border-primary text-primary")}
+                          aria-pressed={showRoutes}
+                          onClick={() => setShowRoutes((value) => !value)}
+                        >
+                          <Route className="size-3.5" />
+                          {showRoutes ? t("trip.liveLocation.routes.hide") : t("trip.liveLocation.routes.show")}
+                        </Button>
+                      </div>
+                      {unrouted.length > 0 && (
+                        <p role="status" className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                          {t("trip.liveLocation.routes.pending", { names: unrouted.join(", ") })}
+                        </p>
+                      )}
+                    </section>
+                  )}
+
+                  <div>
+                    <h3 className="mb-2 text-sm font-bold">{t("trip.liveLocation.listTitle")}</h3>
+                    <MemberList views={views} selectedUserId={selectedUserId} onSelect={selectMember} />
+                  </div>
+                </>
+              )}
+            </div>
+
+            {ready && !pickMode && !(consentOpen && !sharing) && (
+              <div className="space-y-2 border-t bg-background p-3">
+                {sharing ? (
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="flex items-center gap-2 text-xs font-semibold text-emerald-700">
+                      <span className="relative flex size-2.5 shrink-0">
+                        <span className="absolute inline-flex size-full rounded-full bg-emerald-500 opacity-75 motion-safe:animate-ping" />
+                        <span className="relative inline-flex size-2.5 rounded-full bg-emerald-600" />
+                      </span>
+                      {t("trip.liveLocation.sharingBar", { minutes: minutesLeft })}
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="shrink-0"
+                      onClick={stopSharing}
+                      disabled={actions.stopSharing.isPending}
+                    >
+                      {t("trip.liveLocation.stop")}
+                    </Button>
+                  </div>
+                ) : (
+                  <Button className="w-full gap-2" onClick={() => setConsentOpen(true)}>
+                    <Navigation className="size-4" />
+                    {t("trip.liveLocation.share")}
+                  </Button>
+                )}
+                <Button variant="outline" className="w-full gap-2" onClick={() => setPickMode(true)}>
+                  <Flag className="size-4" />
+                  {t("trip.liveLocation.plantFlag")}
+                </Button>
+              </div>
             )}
           </aside>
         </div>

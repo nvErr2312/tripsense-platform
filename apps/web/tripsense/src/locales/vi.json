@@ -2771,6 +2771,7 @@
       "empty": "Hiện chưa ai chia sẻ vị trí.",
       "estimate": "ước tính",
       "farther": "Đang xa dần",
+      "fitAll": "Xem cả nhóm",
       "flagBanner": "{{name}} cắm cờ tập trung",
       "flagBannerNamed": "{{name}} cắm cờ tập trung ở {{place}}",
       "flagBy": "Do {{name}} cắm",
@@ -2778,6 +2779,7 @@
       "flagRemoved": "Đã xóa cờ.",
       "flagSent": "Đã gửi cờ cho cả nhóm.",
       "flagTitle": "Cờ tập trung",
+      "followMe": "Đi theo tôi",
       "listTitle": "Ai đang chia sẻ",
       "loadError": "Không tải được bản đồ nhóm.",
       "lostSignal": "Mất tín hiệu",
@@ -2789,8 +2791,9 @@
       "plantFlag": "Cắm cờ tập trung",
       "removeFlag": "Xóa cờ",
       "routes": {
-        "hide": "Ẩn đường đi",
-        "show": "Hiện đường đi"
+        "hide": "Ẩn đường của tôi",
+        "pending": "Chưa có đường đi thực tế của {{names}}. Đang thử lại.",
+        "show": "Hiện đường của tôi"
       },
       "search": {
         "clear": "Xóa nội dung tìm kiếm",

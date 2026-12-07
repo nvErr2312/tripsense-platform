@@ -89,3 +89,11 @@ Phase 2 tiếp: tìm kiếm nâng cao/lọc, bản đồ (MapLibre + tile MapVin
 - Khi cần test màn sau đăng nhập: nhờ người dùng tự đăng nhập trên emulator.
 - Khi nào push các nhánh lên GitHub / tạo PR (chưa làm gì).
 - Ghi chú: trong `docs/reports/` có `session-review-and-audit-report.md` không phải do tôi tạo.
+
+
+## Nhật ký 2026-12-07 (đường đi thật trên bản đồ nhóm)
+
+- Nhánh `nhiby/fix/live-route-real-roads`, PR https://github.com/tripsense-team/tripsense-platform/pull/134 vào `dev` (chưa merge).
+- Nguyên nhân đường thẳng: compose prod không truyền `MAPVINA_API_KEY` cho place-service.
+- App và web: đường ước tính vẽ mờ, giao diện bản đồ làm trung tâm. `flutter test` 453 đạt; web live-location 78 đạt.
+- Còn lại: bật Gỡ lỗi USB trên Samsung A07 rồi cài bản dev, thử hai máy + web, merge vào `dev`, kiểm tra trên server.

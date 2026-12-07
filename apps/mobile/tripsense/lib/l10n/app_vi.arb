@@ -1337,8 +1337,11 @@
     }
   },
   "liveRemoveFlag": "Xóa cờ",
-  "liveRoutesHide": "Ẩn đường đi",
-  "liveRoutesShow": "Hiện đường đi",
+  "liveFollowMe": "Theo dõi vị trí của tôi",
+  "liveRoutesHide": "Ẩn đường của tôi",
+  "liveRoutesShow": "Hiện đường của tôi",
+  "liveFitAll": "Xem cả nhóm",
+  "liveRoutesPending": "Chưa có đường đi thực tế của {names}. Đang thử lại.",
   "liveSearchClear": "Xóa nội dung tìm kiếm",
   "liveSearchEmpty": "Không tìm thấy địa chỉ phù hợp.",
   "liveSearchError": "Chưa tìm được địa chỉ lúc này. Bạn vẫn có thể chạm vào bản đồ để chọn điểm.",

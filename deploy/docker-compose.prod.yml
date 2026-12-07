@@ -192,6 +192,9 @@ services:
       SERVER_PORT: 8082
       ZIOMAP_BASE_URL: https://ziomap-api.socibi.com
       ZIOMAP_API_KEY: ${ZIOMAP_API_KEY}
+      # Road routes to the meetup flag and address search. Without a key the live map
+      # can only draw straight "estimate" lines.
+      MAPVINA_API_KEY: ${MAPVINA_API_KEY:-${NEXT_PUBLIC_MAPVINA_API_KEY:-${MAPVINA_BUILD_KEY:-}}}
       ZIOMAP_PHOTO_DISPLAY_APPROVED: ${ZIOMAP_PHOTO_DISPLAY_APPROVED:-true}
       ZIOMAP_PHOTO_PERSISTENCE_APPROVED: ${ZIOMAP_PHOTO_PERSISTENCE_APPROVED:-false}
       ZIOMAP_PHOTO_PERSISTENCE_LICENSE_EVIDENCE_URL: ${ZIOMAP_PHOTO_PERSISTENCE_LICENSE_EVIDENCE_URL:-}

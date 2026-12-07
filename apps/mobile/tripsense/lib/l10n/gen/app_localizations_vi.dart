@@ -3017,10 +3017,21 @@ class AppLocalizationsVi extends AppLocalizations {
   String get liveRemoveFlag => 'Xóa cờ';
 
   @override
-  String get liveRoutesHide => 'Ẩn đường đi';
+  String get liveFollowMe => 'Theo dõi vị trí của tôi';
 
   @override
-  String get liveRoutesShow => 'Hiện đường đi';
+  String get liveRoutesHide => 'Ẩn đường của tôi';
+
+  @override
+  String get liveRoutesShow => 'Hiện đường của tôi';
+
+  @override
+  String get liveFitAll => 'Xem cả nhóm';
+
+  @override
+  String liveRoutesPending(String names) {
+    return 'Chưa có đường đi thực tế của $names. Đang thử lại.';
+  }
 
   @override
   String get liveSearchClear => 'Xóa nội dung tìm kiếm';

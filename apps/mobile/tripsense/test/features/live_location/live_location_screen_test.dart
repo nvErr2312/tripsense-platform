@@ -184,7 +184,8 @@ void main() {
     expect(find.byKey(const Key('live-member-u1')), findsOneWidget);
     expect(find.text('You'), findsWidgets);
     expect(find.text('Owner'), findsNothing); // you are shown as "You"
-    expect(find.textContaining('1.5 km · 3 min'), findsOneWidget);
+    expect(find.text('1.5 km'), findsOneWidget);
+    expect(find.text('3 min'), findsOneWidget);
     expect(find.text('Arrived'), findsOneWidget);
     expect(find.textContaining('Signal lost'), findsOneWidget);
     expect(find.textContaining('estimate'), findsWidgets);
@@ -343,20 +344,20 @@ void main() {
     },
   );
 
-  testWidgets('draws the route of each member and lets you hide them', (
+  testWidgets('draws the route of each member and lets you hide yours', (
     tester,
   ) async {
     await pump(
       tester,
       snapshot: liveSnapshot(
-        members: [liveMember('u2')],
+        members: [liveMember('u1')],
         meetup: liveMeetup(id: 'm1'),
       ),
       routes: LiveRoutes(
         meetupId: 'm1',
         routes: [
           LiveRoute(
-            userId: 'u2',
+            userId: 'u1',
             isRoute: true,
             distanceM: 1234,
             durationS: 321,
@@ -371,13 +372,13 @@ void main() {
     );
     await tester.pump();
     expect(find.text('lines:1'), findsOneWidget);
-    expect(find.text('Hide routes'), findsOneWidget);
+    expect(find.text('Hide my route'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('live-toggle-routes')));
     await tester.tap(find.byKey(const Key('live-toggle-routes')));
     await tester.pump();
     expect(find.text('lines:0'), findsOneWidget);
-    expect(find.text('Show routes'), findsOneWidget);
+    expect(find.text('Show my route'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('live-toggle-routes')));
     await tester.pump();

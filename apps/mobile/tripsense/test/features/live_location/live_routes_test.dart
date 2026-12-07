@@ -38,12 +38,13 @@ MemberView _view(
   double lng = 108.22,
   bool arrived = false,
   int color = 0xFFE8590C,
+  bool isSelf = false,
 }) => MemberView(
   userId: id,
   name: id,
   initial: id.toUpperCase(),
   color: color,
-  isSelf: false,
+  isSelf: isSelf,
   lat: lat,
   lng: lng,
   stale: false,
@@ -73,7 +74,7 @@ void main() {
       expect(chosenName('TripSense traveler Minh'), 'TripSense traveler Minh');
     });
 
-    test('others show their profile name, a made-up one falls back', () {
+    test('others show their profile name, else the generated one', () {
       final snapshot = liveSnapshot(
         members: [liveMember('a'), liveMember('b')],
         sharing: true,
@@ -94,7 +95,7 @@ void main() {
       final byId = {for (final v in views) v.userId: v};
       expect(byId['a']!.name, 'Nhicute');
       expect(byId['a']!.isSelf, isTrue);
-      expect(byId['b']!.name, 'Thành viên');
+      expect(byId['b']!.name, 'TripSense traveler 1A2B3C4D');
     });
   });
 
@@ -138,12 +139,11 @@ void main() {
       );
       expect(lines, hasLength(1));
       expect(lines.single.color, 0xFFE8590C);
-      expect(lines.single.estimate, isFalse);
       expect(lines.single.faded, isFalse);
       expect(lines.single.points.first.lat, closeTo(16.07, 1e-6));
     });
 
-    test('an estimate is a straight line from the member to the flag', () {
+    test('no line at all when there is no road route', () {
       final lines = buildRouteLines(
         routes: [_route('a', road: false)],
         members: [_view('a')],
@@ -151,9 +151,7 @@ void main() {
         selectedUserId: null,
         showAll: true,
       );
-      expect(lines.single.estimate, isTrue);
-      expect(lines.single.points, hasLength(2));
-      expect(lines.single.points.last.lat, 16.06);
+      expect(lines, isEmpty);
     });
 
     test('nothing without a flag, for arrived or unknown members', () {
@@ -176,7 +174,7 @@ void main() {
       expect(build(meetup: flag, id: 'ghost'), isEmpty);
     });
 
-    test('a malformed path falls back to the estimate', () {
+    test('nothing is drawn for a malformed path', () {
       final lines = buildRouteLines(
         routes: [
           _route(
@@ -189,7 +187,7 @@ void main() {
         selectedUserId: null,
         showAll: true,
       );
-      expect(lines.single.estimate, isTrue);
+      expect(lines, isEmpty);
     });
 
     test('the picked member stands out, the others fade, picked is last', () {
@@ -207,16 +205,15 @@ void main() {
       expect(lines.last.userId, 'a');
     });
 
-    test('with "show all" off only the picked member is drawn', () {
-      List<RouteLine> build(String? picked) => buildRouteLines(
+    test('switching your route off hides only your own line', () {
+      final lines = buildRouteLines(
         routes: [_route('a'), _route('b')],
-        members: [_view('a'), _view('b')],
+        members: [_view('a', isSelf: true), _view('b')],
         meetup: flag,
-        selectedUserId: picked,
+        selectedUserId: null,
         showAll: false,
       );
-      expect(build(null), isEmpty);
-      expect(build('b').map((l) => l.userId), ['b']);
+      expect(lines.map((l) => l.userId), ['b']);
     });
 
     test('list figures follow the road route being drawn', () {

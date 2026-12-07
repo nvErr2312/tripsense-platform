@@ -3045,10 +3045,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveRemoveFlag => 'Remove flag';
 
   @override
-  String get liveRoutesHide => 'Hide routes';
+  String get liveFollowMe => 'Follow my location';
 
   @override
-  String get liveRoutesShow => 'Show routes';
+  String get liveRoutesHide => 'Hide my route';
+
+  @override
+  String get liveRoutesShow => 'Show my route';
+
+  @override
+  String get liveFitAll => 'See everyone';
+
+  @override
+  String liveRoutesPending(String names) {
+    return 'No road route yet for $names. Trying again.';
+  }
 
   @override
   String get liveSearchClear => 'Clear search';
