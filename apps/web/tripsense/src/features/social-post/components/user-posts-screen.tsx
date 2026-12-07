@@ -55,7 +55,8 @@ export function UserPostsScreen({ userId }: UserPostsScreenProps) {
   const standardPosts = posts.filter((post) => post.type !== "TRIP_SHARE");
   const tripPosts = posts.filter((post) => post.type === "TRIP_SHARE");
 
-  const authorName = profile?.displayName || author?.name || "Người dùng";
+  const authorName =
+    profile?.displayName || author?.name || t("social.profile.defaultUser");
   const authorInitials = React.useMemo(() => {
     const name = profile?.displayName || author?.name;
     if (!name) return "U";
@@ -147,7 +148,7 @@ export function UserPostsScreen({ userId }: UserPostsScreenProps) {
           {coverUrl ? (
             <Image
               src={coverUrl}
-              alt="Ảnh bìa hồ sơ"
+              alt={t("social.profile.coverAlt")}
               fill
               sizes="(max-width: 768px) 100vw, 1100px"
               className="object-cover"
@@ -173,7 +174,7 @@ export function UserPostsScreen({ userId }: UserPostsScreenProps) {
                 className="gap-2 rounded-full font-semibold mt-12 sm:mt-0"
                 onClick={() => setIsEditModalOpen(true)}
               >
-                <Edit className="w-4 h-4" /> Chỉnh sửa cá nhân
+                <Edit className="w-4 h-4" /> {t("social.profile.editProfile")}
               </Button>
             ) : (
               <div className="flex items-center gap-2.5 mt-12 sm:mt-0 flex-wrap">
@@ -251,7 +252,7 @@ export function UserPostsScreen({ userId }: UserPostsScreenProps) {
                   {posts.length}
                 </span>
                 <span className="text-muted-foreground text-sm font-medium">
-                  Bài viết
+                  {t("social.profile.postsCountLabel")}
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -259,7 +260,7 @@ export function UserPostsScreen({ userId }: UserPostsScreenProps) {
                   {tripPosts.length}
                 </span>
                 <span className="text-muted-foreground text-sm font-medium">
-                  Hành trình công khai
+                  {t("social.profile.publicTripsLabel")}
                 </span>
               </div>
             </div>
@@ -273,13 +274,13 @@ export function UserPostsScreen({ userId }: UserPostsScreenProps) {
             value="posts"
             className="rounded-none border-b-2 border-transparent px-4 py-3 font-semibold data-[state=active]:border-primary data-[state=active]:text-primary"
           >
-            Bài viết đã đăng
+            {t("social.profile.tabPosts")}
           </TabsTrigger>
           <TabsTrigger
             value="trips"
             className="rounded-none border-b-2 border-transparent px-4 py-3 font-semibold data-[state=active]:border-primary data-[state=active]:text-primary"
           >
-            Chuyến đi đã chia sẻ
+            {t("social.profile.tabSharedTrips")}
           </TabsTrigger>
         </TabsList>
 
@@ -294,8 +295,8 @@ export function UserPostsScreen({ userId }: UserPostsScreenProps) {
           ) : standardPosts.length === 0 ? (
             <EmptyState
               icon={FileText}
-              title="Chưa có bài viết nào"
-              description="Chưa có bài viết nào từ người dùng này."
+              title={t("social.profile.noPostsTitle")}
+              description={t("social.profile.noPostsDesc")}
             />
           ) : (
             standardPosts.map((post) => (
@@ -310,8 +311,8 @@ export function UserPostsScreen({ userId }: UserPostsScreenProps) {
           ) : tripPosts.length === 0 ? (
             <EmptyState
               icon={Briefcase}
-              title="Chưa có chuyến đi nào"
-              description="Người dùng này chưa chia sẻ chuyến đi nào công khai."
+              title={t("social.profile.noTripsTitle")}
+              description={t("social.profile.noTripsDesc")}
             />
           ) : (
             <div className="space-y-4">

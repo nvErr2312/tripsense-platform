@@ -46,6 +46,7 @@ export function TripMembersDialog({
 }: TripMembersDialogProps) {
   const { t } = useTranslation();
   const router = useRouter();
+  const { t, locale } = useTranslation();
   const {
     members,
     pendingInvitations,
@@ -80,7 +81,7 @@ export function TripMembersDialog({
     setFormSuccess(null);
 
     if (!email || !email.includes('@')) {
-      setFormError('Please enter a valid email address.');
+      setFormError(t('auth.invalidEmail'));
       return;
     }
 
@@ -90,14 +91,14 @@ export function TripMembersDialog({
         role,
         message: message.trim() || undefined,
       });
-      setFormSuccess(`Invitation sent to ${email}!`);
+      setFormSuccess(t('trip.collab.inviteSent', { email }));
       setEmail('');
       setMessage('');
     } catch (err: unknown) {
       const errorMsg =
         err instanceof Error
           ? err.message
-          : 'Failed to send invitation. Please try again.';
+          : t('trip.collab.inviteFailed');
       setFormError(errorMsg);
     }
   };
@@ -119,7 +120,7 @@ export function TripMembersDialog({
       const msg =
         err instanceof Error
           ? err.message
-          : 'Action failed. Please try again.';
+          : t('trip.collab.actionFailed');
       setActionError(msg);
     }
   };
@@ -132,13 +133,19 @@ export function TripMembersDialog({
     setTimeout(() => setCopiedToken(null), 3000);
   };
 
+  const roleDisplay = (r: string) => {
+    if (r === 'OWNER') return t('trip.collab.ownerRole');
+    if (r === 'EDITOR') return t('trip.collab.editorRole');
+    return t('trip.collab.viewerRole');
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md sm:max-w-lg rounded-3xl p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl font-bold">
             <Users className="h-5 w-5 text-primary" />
-            Trip Collaboration
+            {t('trip.collab.title')}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground line-clamp-1">
             {tripName}
@@ -159,17 +166,17 @@ export function TripMembersDialog({
               value="members"
               className="rounded-xl font-bold text-xs data-[state=active]:bg-background data-[state=active]:shadow-2xs"
             >
-              Members ({members.length})
+              {t('trip.collab.membersTab', { count: members.length })}
             </TabsTrigger>
             <TabsTrigger
               value="invite"
               className="rounded-xl font-bold text-xs data-[state=active]:bg-background data-[state=active]:shadow-2xs"
             >
-              Invite ({pendingInvitations.length})
+              {t('trip.collab.inviteTab', { count: pendingInvitations.length })}
             </TabsTrigger>
           </TabsList>
 
-          {/* Tab 1: Members (TF-79, TF-80, TF-81) */}
+          {/* Tab 1: Members */}
           <TabsContent value="members" className="mt-4 space-y-4">
             <div className="max-h-[300px] overflow-y-auto space-y-2 pr-1">
               {members.map((m) => {
@@ -200,17 +207,17 @@ export function TripMembersDialog({
                         <div className="flex items-center gap-1.5 mt-0.5">
                           {m.role === 'OWNER' && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-400">
-                              <Crown className="h-3 w-3" /> Owner
+                              <Crown className="h-3 w-3" /> {t('trip.collab.ownerRole')}
                             </span>
                           )}
                           {m.role === 'EDITOR' && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2 py-0.5 text-xs font-bold text-blue-600 dark:text-blue-400">
-                              <Shield className="h-3 w-3" /> Editor
+                              <Shield className="h-3 w-3" /> {t('trip.collab.editorRole')}
                             </span>
                           )}
                           {m.role === 'VIEWER' && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-bold text-muted-foreground">
-                              Viewer
+                              {t('trip.collab.viewerRole')}
                             </span>
                           )}
                         </div>
@@ -232,7 +239,7 @@ export function TripMembersDialog({
                             })
                           }
                           disabled={isRemovingMember}
-                          title="Remove member"
+                          title={t('trip.collab.removeMember')}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -254,8 +261,8 @@ export function TripMembersDialog({
               <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4 space-y-3">
                 <p className="text-xs font-bold text-destructive">
                   {confirmAction.type === 'REMOVE'
-                    ? `Are you sure you want to remove ${confirmAction.memberName} from the trip?`
-                    : 'Are you sure you want to leave this shared trip? You will lose access.'}
+                    ? t('trip.collab.removeConfirm', { name: confirmAction.memberName || '' })
+                    : t('trip.collab.leaveConfirm')}
                 </p>
                 <div className="flex items-center gap-2">
                   <Button
@@ -264,7 +271,7 @@ export function TripMembersDialog({
                     className="h-8 rounded-xl text-xs font-bold flex-1"
                     onClick={() => setConfirmAction(null)}
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </Button>
                   <Button
                     size="sm"
@@ -272,13 +279,15 @@ export function TripMembersDialog({
                     onClick={executeConfirmAction}
                     disabled={isRemovingMember || isLeavingTrip}
                   >
-                    {isRemovingMember || isLeavingTrip ? 'Processing...' : 'Confirm'}
+                    {isRemovingMember || isLeavingTrip
+                      ? t('common.processing')
+                      : t('common.confirm')}
                   </Button>
                 </div>
               </div>
             )}
 
-            {/* TF-81: Leave trip button for non-owners */}
+            {/* Leave trip button for non-owners */}
             {!isOwner && currentUserRole !== 'NON_MEMBER' && !confirmAction && (
               <div className="pt-2 border-t border-border">
                 <Button
@@ -292,25 +301,25 @@ export function TripMembersDialog({
                   disabled={isLeavingTrip}
                 >
                   <LogOut className="mr-2 h-4 w-4" />
-                  Leave this trip
+                  {t('trip.collab.leaveTrip')}
                 </Button>
               </div>
             )}
           </TabsContent>
 
-          {/* Tab 2: Invite Collaborator (TF-76, TF-79) */}
+          {/* Tab 2: Invite Collaborator */}
           <TabsContent value="invite" className="mt-4 space-y-4">
             {canInvite ? (
               <form onSubmit={handleSendInvite} className="space-y-3">
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-muted-foreground">
-                    Collaborator Email
+                    {t('trip.collab.collaboratorEmail')}
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       type="email"
-                      placeholder="friend@example.com"
+                      placeholder={t('auth.emailPlaceholder')}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="pl-9 rounded-2xl h-10 text-sm"
@@ -321,25 +330,25 @@ export function TripMembersDialog({
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-muted-foreground">
-                    Role & Permissions
+                    {t('trip.collab.roleLabel')}
                   </label>
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as TripMemberRole)}
-                    aria-label="Role & Permissions"
+                    aria-label={t('trip.collab.roleLabel')}
                     className="w-full h-10 px-3 rounded-2xl border border-input bg-background text-sm font-semibold focus:outline-hidden focus:ring-2 focus:ring-primary"
                   >
-                    <option value="EDITOR">Editor (Can add & edit itinerary items)</option>
-                    <option value="VIEWER">Viewer (Can view only)</option>
+                    <option value="EDITOR">{t('trip.collab.editorOption')}</option>
+                    <option value="VIEWER">{t('trip.collab.viewerOption')}</option>
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-muted-foreground">
-                    Note / Message (Optional)
+                    {t('trip.collab.noteLabel')}
                   </label>
                   <Input
-                    placeholder="Hey! Join me to plan our itinerary..."
+                    placeholder={t('trip.collab.inviteNotePlaceholder')}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     className="rounded-2xl h-10 text-sm"
@@ -366,12 +375,14 @@ export function TripMembersDialog({
                   className="w-full rounded-2xl font-bold h-10 bg-primary text-primary-foreground"
                 >
                   <Send className="mr-2 h-4 w-4" />
-                  {isInviting ? 'Sending Invite...' : 'Send Invitation'}
+                  {isInviting
+                    ? t('trip.collab.sendingInvite')
+                    : t('trip.collab.sendInvitation')}
                 </Button>
               </form>
             ) : (
               <div className="rounded-2xl border border-border p-4 text-center text-xs text-muted-foreground">
-                Only the trip owner and editors can invite collaborators.
+                {t('trip.collab.onlyOwnerCanInvite')}
               </div>
             )}
 
@@ -379,7 +390,7 @@ export function TripMembersDialog({
             {pendingInvitations.length > 0 && (
               <div className="pt-3 border-t border-border">
                 <p className="text-xs font-bold text-muted-foreground mb-2">
-                  Pending Invitations ({pendingInvitations.length})
+                  {t('trip.collab.pendingInvitations', { count: pendingInvitations.length })}
                 </p>
                 <div className="max-h-[160px] overflow-y-auto space-y-2">
                   {pendingInvitations.map((inv) => (
@@ -391,8 +402,16 @@ export function TripMembersDialog({
                         <p className="font-bold truncate">{inv.inviteeEmail}</p>
                         <div className="flex items-center gap-1.5 text-muted-foreground text-xs mt-0.5">
                           <Clock className="h-3 w-3" />
-                          <span>Expires {new Date(inv.expiresAt).toLocaleDateString()}</span>
-                          <span className="font-semibold text-primary">({inv.role})</span>
+                          <span>
+                            {t('trip.collab.expiresOn', {
+                              date: new Date(inv.expiresAt).toLocaleDateString(
+                                locale === 'vi' ? 'vi-VN' : 'en-US',
+                              ),
+                            })}
+                          </span>
+                          <span className="font-semibold text-primary">
+                            ({roleDisplay(inv.role)})
+                          </span>
                         </div>
                       </div>
                       <Button
@@ -404,12 +423,12 @@ export function TripMembersDialog({
                         {copiedToken === inv.invitationToken ? (
                           <>
                             <Check className="mr-1 h-3 w-3 text-emerald-500" />
-                            Copied
+                            {t('common.copied')}
                           </>
                         ) : (
                           <>
                             <Copy className="mr-1 h-3 w-3" />
-                            Link
+                            {t('trip.collab.link')}
                           </>
                         )}
                       </Button>

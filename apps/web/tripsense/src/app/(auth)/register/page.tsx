@@ -7,10 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { AlertCircle } from "lucide-react";
 import { useAuth, getAuthErrorMessage } from "@/features/auth";
+import { useTranslation } from "@/i18n";
+import { siteConfig } from "@/config/site";
 
 export default function RegisterPage() {
   const router = useRouter();
   const { register } = useAuth();
+  const { t } = useTranslation();
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -24,15 +27,15 @@ export default function RegisterPage() {
     if (loading) return;
 
     if (!email.trim() || !email.includes("@")) {
-      setErrorMsg("Vui lòng nhập địa chỉ email hợp lệ");
+      setErrorMsg(t("auth.invalidEmail"));
       return;
     }
     if (!password || password.length < 6) {
-      setErrorMsg("Mật khẩu phải có ít nhất 6 ký tự");
+      setErrorMsg(t("auth.minPasswordLength"));
       return;
     }
     if (password !== confirmPassword) {
-      setErrorMsg("Mật khẩu xác nhận không khớp");
+      setErrorMsg(t("auth.passwordMismatch"));
       return;
     }
 
@@ -41,16 +44,13 @@ export default function RegisterPage() {
 
     try {
       await register({ email: email.trim(), password });
-      setSuccessMsg("Đăng ký thành công! Đang chuyển hướng sang đăng nhập...");
+      setSuccessMsg(t("auth.registerRedirectSuccess"));
       setTimeout(() => {
         router.replace("/login");
       }, 1200);
     } catch (err: unknown) {
       setErrorMsg(
-        getAuthErrorMessage(
-          err,
-          "Đăng ký không thành công. Email có thể đã được sử dụng.",
-        ),
+        getAuthErrorMessage(err, t("errors.emailInUse"), t),
       );
     } finally {
       setLoading(false);
@@ -61,10 +61,10 @@ export default function RegisterPage() {
     <div className="w-full rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-xl text-card-foreground">
       <div className="flex flex-col items-center text-center space-y-2 mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Tạo tài khoản TripSense
+          {t("auth.registerPageTitle", { name: siteConfig.name })}
         </h1>
         <p className="text-xs text-muted-foreground">
-          Bắt đầu hành trình khám phá và lập kế hoạch du lịch dễ dàng
+          {t("auth.registerPageSubtitle")}
         </p>
       </div>
 
@@ -93,14 +93,14 @@ export default function RegisterPage() {
             htmlFor="register-email"
             className="text-xs font-medium text-muted-foreground"
           >
-            Email
+            {t("auth.email")}
           </label>
           <Input
             id="register-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="ban@example.com"
+            placeholder={t("auth.emailPlaceholder")}
             autoComplete="email"
             disabled={loading}
             className="h-11 rounded-xl px-3.5 text-sm"
@@ -113,14 +113,14 @@ export default function RegisterPage() {
             htmlFor="register-password"
             className="text-xs font-medium text-muted-foreground"
           >
-            Mật khẩu
+            {t("auth.password")}
           </label>
           <Input
             id="register-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Tối thiểu 6 ký tự"
+            placeholder={t("auth.passwordPlaceholderMin6")}
             autoComplete="new-password"
             disabled={loading}
             className="h-11 rounded-xl px-3.5 text-sm"
@@ -132,14 +132,14 @@ export default function RegisterPage() {
             htmlFor="register-confirm-password"
             className="text-xs font-medium text-muted-foreground"
           >
-            Xác nhận mật khẩu
+            {t("auth.confirmPassword")}
           </label>
           <Input
             id="register-confirm-password"
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder="Nhập lại mật khẩu"
+            placeholder={t("auth.reenterPasswordPlaceholder")}
             autoComplete="new-password"
             disabled={loading}
             className="h-11 rounded-xl px-3.5 text-sm"
@@ -150,20 +150,20 @@ export default function RegisterPage() {
           type="submit"
           disabled={loading}
           loading={loading}
-          loadingText="Đang tạo tài khoản..."
+          loadingText={t("auth.creatingAccount")}
           className="w-full h-11 rounded-xl font-semibold text-sm shadow-sm mt-2"
         >
-          Đăng ký tài khoản
+          {t("auth.registerButton")}
         </Button>
       </form>
 
       <div className="mt-6 text-center text-xs text-muted-foreground">
-        Đã có tài khoản?{" "}
+        {t("auth.alreadyHaveAccount")}{" "}
         <Link
           href="/login"
           className="font-semibold text-primary hover:underline underline-offset-4"
         >
-          Đăng nhập
+          {t("auth.login")}
         </Link>
       </div>
     </div>

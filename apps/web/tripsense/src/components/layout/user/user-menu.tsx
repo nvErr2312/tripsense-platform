@@ -80,7 +80,7 @@ export function UserMenu({ user: customUser }: UserMenuProps) {
                   className="flex items-center gap-2 cursor-pointer font-semibold text-primary"
                 >
                   <ShieldCheck className="h-4 w-4" />
-                  <span>Admin Dashboard</span>
+                  <span>{t("nav.adminDashboard")}</span>
                 </Link>
               </DropdownMenuItem>
             )}
@@ -91,7 +91,7 @@ export function UserMenu({ user: customUser }: UserMenuProps) {
                   className="flex items-center gap-2 cursor-pointer font-semibold text-amber-600 dark:text-amber-400"
                 >
                   <Store className="h-4 w-4" />
-                  <span>Trung tâm Đối tác (Partner Hub)</span>
+                  <span>{t("nav.partnerHub")}</span>
                 </Link>
               </DropdownMenuItem>
             )}

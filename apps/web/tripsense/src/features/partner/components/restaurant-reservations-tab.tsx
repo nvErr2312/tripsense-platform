@@ -58,7 +58,8 @@ export function isReservationExpired(item: RestaurantReservationDto): boolean {
 }
 
 export function RestaurantReservationsTab({ businessId }: RestaurantReservationsTabProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const dateLocale = locale === "vi" ? "vi-VN" : "en-US";
   const [reservations, setReservations] = React.useState<RestaurantReservationDto[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [filterState, setFilterState] = React.useState<string>("ALL");
@@ -114,8 +115,12 @@ export function RestaurantReservationsTab({ businessId }: RestaurantReservations
       setActionSuccess(t("partner.restaurant.confirmSuccess", { defaultValue: "Đã xác nhận đặt bàn thành công!" }));
 
       if (item.customerId) {
-        const timeStr = new Date(item.startAt).toLocaleString("vi-VN");
-        const confirmMsg = `✅ [Xác nhận đặt bàn] Chào bạn, quán đã xác nhận yêu cầu đặt bàn của bạn vào lúc ${timeStr} (${item.adults + item.children} khách). Mã đặt bàn: #TS-RES-${item.id.slice(-8).toUpperCase()}. Quán rất hân hạnh được đón tiếp bạn!`;
+        const timeStr = new Date(item.startAt).toLocaleString(dateLocale);
+        const confirmMsg = t("partner.restaurantTab.confirmChatMessage", {
+          time: timeStr,
+          guests: item.adults + item.children,
+          code: `#TS-RES-${item.id.slice(-8).toUpperCase()}`,
+        });
         void chatApi.sendDirectMessage(item.customerId, confirmMsg).catch(() => undefined);
       }
 
@@ -124,8 +129,11 @@ export function RestaurantReservationsTab({ businessId }: RestaurantReservations
         window.dispatchEvent(
           new CustomEvent("app:notification-toast", {
             detail: {
-              title: "Đã xác nhận đặt bàn thành công!",
-              body: `Đã xác nhận đặt bàn cho ${item.customerName || "khách hàng"} (${item.adults + item.children} khách).`,
+              title: t("partner.restaurant.confirmSuccess"),
+              body: t("partner.restaurantTab.confirmToastBody", {
+                customerName: item.customerName || t("partner.restaurant.anonymousCustomer"),
+                guests: item.adults + item.children,
+              }),
               clickActionUrl: `/partner/businesses/${businessId}/restaurant-menu`,
             },
           }),
@@ -160,8 +168,13 @@ export function RestaurantReservationsTab({ businessId }: RestaurantReservations
       setActionSuccess(t("partner.restaurant.rejectSuccess", { defaultValue: "Đã từ chối yêu cầu đặt bàn." }));
 
       if (targetReservation.customerId) {
-        const reasonPart = rejectReason.trim() ? ` Lý do: ${rejectReason.trim()}` : "";
-        const rejectMsg = `❌ [Thông báo đặt bàn] Rất tiếc, quán hiện không thể tiếp nhận yêu cầu đặt bàn #TS-RES-${targetReservation.id.slice(-8).toUpperCase()} của bạn.${reasonPart} Rất mong có dịp được đón tiếp bạn vào thời gian khác.`;
+        const reasonPart = rejectReason.trim()
+          ? ` ${t("partner.restaurantTab.rejectChatReason", { reason: rejectReason.trim() })}`
+          : "";
+        const rejectMsg = t("partner.restaurantTab.rejectChatMessage", {
+          code: `#TS-RES-${targetReservation.id.slice(-8).toUpperCase()}`,
+          reasonPart,
+        });
         void chatApi.sendDirectMessage(targetReservation.customerId, rejectMsg).catch(() => undefined);
       }
 
@@ -170,8 +183,10 @@ export function RestaurantReservationsTab({ businessId }: RestaurantReservations
         window.dispatchEvent(
           new CustomEvent("app:notification-toast", {
             detail: {
-              title: "Đã từ chối yêu cầu đặt bàn",
-              body: `Đã từ chối yêu cầu đặt bàn của ${targetReservation.customerName || "khách hàng"}.`,
+              title: t("partner.restaurantTab.rejectToastTitle"),
+              body: t("partner.restaurantTab.rejectToastBody", {
+                customerName: targetReservation.customerName || t("partner.restaurant.anonymousCustomer"),
+              }),
               clickActionUrl: `/partner/businesses/${businessId}/restaurant-menu`,
             },
           }),
@@ -187,7 +202,7 @@ export function RestaurantReservationsTab({ businessId }: RestaurantReservations
   const formatDateTime = (iso: string) => {
     try {
       const d = new Date(iso);
-      return d.toLocaleString("vi-VN", {
+      return d.toLocaleString(dateLocale, {
         weekday: "short",
         day: "2-digit",
         month: "2-digit",
@@ -295,12 +310,14 @@ export function RestaurantReservationsTab({ businessId }: RestaurantReservations
         <div className="flex items-center gap-2.5">
           <Calendar className="h-4 w-4 text-primary shrink-0" />
           <span>
-            TripSense đã có <strong>Trung tâm Quản lý Booking Đối tác</strong> tập trung — xem toàn bộ đơn đặt bàn & đặt phòng từ khách trực tiếp lẫn qua Chat tại một nơi duy nhất.
+            {t("partner.restaurantTab.hubBannerPrefix")}{" "}
+            <strong>{t("partner.restaurantTab.hubBannerName")}</strong>{" "}
+            {t("partner.restaurantTab.hubBannerSuffix")}
           </span>
         </div>
         <Button asChild size="sm" variant="outline" className="h-8 text-xs shrink-0 border-primary/30 text-primary hover:bg-primary/10">
           <Link href="/partner/bookings">
-            Mở Trung tâm Booking &rarr;
+            {t("partner.restaurantTab.openBookingsHub")} &rarr;
           </Link>
         </Button>
       </div>
@@ -335,7 +352,7 @@ export function RestaurantReservationsTab({ businessId }: RestaurantReservations
             className="h-8 text-xs gap-1.5 shadow-xs"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Tạo đặt bàn trực tiếp</span>
+            <span>{t("partner.restaurantTab.createDirectBooking")}</span>
           </Button>
 
           <Button
@@ -387,10 +404,10 @@ export function RestaurantReservationsTab({ businessId }: RestaurantReservations
         <Card className="border-dashed border-border/70 p-8 text-center">
           <Calendar className="mx-auto h-10 w-10 text-muted-foreground/50 mb-2" />
           <h3 className="text-sm font-semibold text-foreground">
-            Không có yêu cầu nào trong danh mục này
+            {t("partner.restaurantTab.emptyFilterTitle")}
           </h3>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-            Hãy thử chọn lại trạng thái khác như &ldquo;Tất cả&rdquo; để xem toàn bộ danh sách đặt bàn.
+            {t("partner.restaurantTab.emptyFilterDesc")}
           </p>
         </Card>
       ) : (
@@ -523,7 +540,11 @@ export function RestaurantReservationsTab({ businessId }: RestaurantReservations
           {totalPages > 1 && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border/60 pt-4 px-1">
               <span className="text-xs text-muted-foreground">
-                Trang {safePage} / {totalPages} ({filteredReservations.length} yêu cầu)
+                {t("partner.restaurantTab.paginationSummary", {
+                  page: safePage,
+                  totalPages,
+                  count: filteredReservations.length,
+                })}
               </span>
               <div className="flex items-center gap-1.5 self-center sm:self-auto">
                 <Button
@@ -534,7 +555,7 @@ export function RestaurantReservationsTab({ businessId }: RestaurantReservations
                   className="h-8 px-2.5 text-xs font-medium"
                 >
                   <ChevronLeft className="h-3.5 w-3.5 mr-1" />
-                  Trước
+                  {t("common.previous")}
                 </Button>
 
                 <div className="flex items-center gap-1">
@@ -574,7 +595,7 @@ export function RestaurantReservationsTab({ businessId }: RestaurantReservations
                   disabled={safePage >= totalPages}
                   className="h-8 px-2.5 text-xs font-medium"
                 >
-                  Sau
+                  {t("common.next")}
                   <ChevronRight className="h-3.5 w-3.5 ml-1" />
                 </Button>
               </div>

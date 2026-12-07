@@ -1,10 +1,15 @@
+"use client";
+
 import Image from "next/image";
 import { Link2, Sparkles, CheckCircle2, ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/i18n";
 
 export function LandingInspiration() {
+  const { t } = useTranslation();
+
   return (
     <section className="py-16 md:py-24 bg-accent/40 border-y border-border/50">
       <div className="container max-w-7xl mx-auto px-4 sm:px-6">
@@ -15,38 +20,36 @@ export function LandingInspiration() {
               variant="secondary"
               className="px-3.5 py-1 text-xs font-semibold rounded-full"
             >
-              Instant Import
+              {t("landing.inspiration.badge")}
             </Badge>
 
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-foreground leading-tight">
-              Start with an idea <br />
-              or a photo.
+              {t("landing.inspiration.titleLine1")} <br />
+              {t("landing.inspiration.titleLine2")}
             </h2>
 
             <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
-              Saw a stunning place on Instagram, TikTok, or a travel blog? Paste
-              the URL or drop a photo to instantly identify the location and add
-              it to your trip itinerary.
+              {t("landing.inspiration.description")}
             </p>
 
             <div className="space-y-3 pt-2">
               <div className="flex items-center gap-3 text-sm font-medium text-foreground">
                 <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
-                <span>Extract exact locations from social photos & URLs</span>
+                <span>{t("landing.inspiration.bullet1")}</span>
               </div>
               <div className="flex items-center gap-3 text-sm font-medium text-foreground">
                 <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
-                <span>Auto-generate opening hours, reviews & nearby spots</span>
+                <span>{t("landing.inspiration.bullet2")}</span>
               </div>
               <div className="flex items-center gap-3 text-sm font-medium text-foreground">
                 <CheckCircle2 className="h-5 w-5 text-primary shrink-0" />
-                <span>One-click add to your personal trip planner</span>
+                <span>{t("landing.inspiration.bullet3")}</span>
               </div>
             </div>
 
             <div className="pt-4">
               <Button className="rounded-full gap-2 px-6 py-5 text-sm font-semibold">
-                <span>Try Instant Import</span>
+                <span>{t("landing.inspiration.cta")}</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
@@ -64,7 +67,7 @@ export function LandingInspiration() {
                   variant="outline"
                   className="ml-auto text-micro shrink-0 bg-background"
                 >
-                  Imported
+                  {t("landing.inspiration.imported")}
                 </Badge>
               </div>
 
@@ -89,7 +92,7 @@ export function LandingInspiration() {
                     className="gap-1 text-xs px-2.5 py-1 rounded-lg"
                   >
                     <Sparkles className="h-3 w-3 text-amber-200" />
-                    <span>Matched</span>
+                    <span>{t("landing.inspiration.matched")}</span>
                   </Badge>
                 </div>
               </div>

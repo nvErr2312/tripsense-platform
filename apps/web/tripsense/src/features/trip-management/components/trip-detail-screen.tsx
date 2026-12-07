@@ -111,6 +111,15 @@ const LiveLocationDialog = dynamic(
   { ssr: false },
 );
 
+function MapLoadingFallback() {
+  const { t } = useTranslation();
+  return (
+    <div className="flex h-full w-full items-center justify-center rounded-3xl border border-border bg-muted/40 text-muted-foreground text-sm font-medium animate-pulse">
+      <span>{t("common.loadingMap")}</span>
+    </div>
+  );
+}
+
 const MapVinaContainer = dynamic(
   () =>
     import("@/features/map/components/mapvina-container").then(
@@ -118,11 +127,7 @@ const MapVinaContainer = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-full w-full items-center justify-center rounded-3xl border border-border bg-muted/40 text-muted-foreground text-sm font-medium animate-pulse">
-        <span>Loading map...</span>
-      </div>
-    ),
+    loading: () => <MapLoadingFallback />,
   },
 );
 

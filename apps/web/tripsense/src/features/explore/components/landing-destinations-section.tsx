@@ -5,47 +5,47 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DestinationCard } from "./destination-card";
-
-const popularDestinations = [
-  {
-    name: "Paris",
-    location: "France",
-    description:
-      "The city of light, world-class art, culinary delights, and iconic landmarks.",
-    image: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=600",
-    rating: 4.9,
-    reviewCount: 3420,
-    category: "Culture",
-    priceLevel: 3 as const,
-    tags: ["Art", "Romance", "Food"],
-  },
-  {
-    name: "Tokyo",
-    location: "Japan",
-    description:
-      "Futuristic skyscrapers meet ancient temples, incredible street food, and vibrant nightlife.",
-    image: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=600",
-    rating: 4.95,
-    reviewCount: 5120,
-    category: "Metropolis",
-    priceLevel: 3 as const,
-    tags: ["Technology", "Food", "Shopping"],
-  },
-  {
-    name: "Swiss Alps",
-    location: "Switzerland",
-    description:
-      "Breathtaking mountain peaks, crystal-clear lakes, and world-renowned alpine railways.",
-    image: "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?w=600",
-    rating: 4.88,
-    reviewCount: 1890,
-    category: "Adventure",
-    priceLevel: 4 as const,
-    tags: ["Nature", "Skiing", "Scenic"],
-  },
-];
+import { useTranslation } from "@/i18n";
 
 export function LandingDestinationsSection() {
+  const { t } = useTranslation();
+
+  const popularDestinations = [
+    {
+      name: "Paris",
+      location: t("landing.destinations.parisLoc"),
+      description: t("landing.destinations.parisDesc"),
+      image: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=600",
+      rating: 4.9,
+      reviewCount: 3420,
+      category: t("landing.destinations.parisCat"),
+      priceLevel: 3 as const,
+      tags: ["Art", "Romance", "Food"],
+    },
+    {
+      name: "Tokyo",
+      location: t("landing.destinations.tokyoLoc"),
+      description: t("landing.destinations.tokyoDesc"),
+      image: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=600",
+      rating: 4.95,
+      reviewCount: 5120,
+      category: t("landing.destinations.tokyoCat"),
+      priceLevel: 3 as const,
+      tags: ["Technology", "Food", "Shopping"],
+    },
+    {
+      name: "Swiss Alps",
+      location: t("landing.destinations.swissLoc"),
+      description: t("landing.destinations.swissDesc"),
+      image: "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?w=600",
+      rating: 4.88,
+      reviewCount: 1890,
+      category: t("landing.destinations.swissCat"),
+      priceLevel: 4 as const,
+      tags: ["Nature", "Skiing", "Scenic"],
+    },
+  ];
+
   return (
     <section id="explore" className="py-16 md:py-24 bg-background">
       <div className="container max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
@@ -55,14 +55,13 @@ export function LandingDestinationsSection() {
               variant="outline"
               className="px-3.5 py-1 text-xs font-semibold rounded-full border-border"
             >
-              Popular Destinations
+              {t("landing.destinations.badge")}
             </Badge>
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-foreground">
-              Explore handpicked places loved by travelers.
+              {t("landing.destinations.title")}
             </h2>
             <p className="text-base text-muted-foreground">
-              Get inspired by curated locations, intelligent itineraries, and
-              real traveler insights.
+              {t("landing.destinations.subtitle")}
             </p>
           </div>
 
@@ -71,7 +70,7 @@ export function LandingDestinationsSection() {
               variant="outline"
               className="rounded-full gap-2 px-5 font-semibold shrink-0"
             >
-              <span>View all destinations</span>
+              <span>{t("landing.destinations.viewAll")}</span>
               <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>

@@ -100,12 +100,16 @@ function formatSlotChipLabel(startsAtIso: string): {
   return { label, localInputValue };
 }
 
-function formatDishPrice(price: number, currency?: string): string {
+function formatDishPrice(
+  price: number,
+  currency?: string,
+  numberLocale = "vi-VN",
+): string {
   const curr = (currency || "VND").toUpperCase();
   if (curr === "VND") {
-    return `${new Intl.NumberFormat("vi-VN").format(Math.round(price))}₫`;
+    return `${new Intl.NumberFormat(numberLocale).format(Math.round(price))}₫`;
   }
-  return `${new Intl.NumberFormat("en-US").format(price)} ${curr}`;
+  return `${new Intl.NumberFormat(numberLocale).format(price)} ${curr}`;
 }
 
 function RestaurantReservationFormContent({
@@ -124,7 +128,8 @@ function RestaurantReservationFormContent({
 }: Omit<RestaurantReservationDialogProps, "onOpenChange"> & {
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
   const user = useAuthStore((state) => state.user);
   const initialFullName = user ? resolveUserDisplayName(user) || "" : "";
   const initialAdults =
@@ -315,7 +320,23 @@ function RestaurantReservationFormContent({
 
       // Automatically dispatch consultation message to the restaurant owner
       if (ownerUserId && user?.id && ownerUserId !== user.id) {
-        const bookingSummaryMsg = `[Yêu cầu đặt bàn mới] Chào quán, mình đã gửi yêu cầu đặt bàn tại ${restaurantName}:\n- Thời gian: ${new Date(startInstant).toLocaleString("vi-VN")}\n- Số khách: ${numAdults} người lớn${numChildren > 0 ? `, ${numChildren} trẻ em` : ""}\n- Người đặt: ${trimmedName} (SĐT: ${cleanPhone})${notes.trim() ? `\n- Ghi chú: ${notes.trim()}` : ""}\nMã yêu cầu: #TS-RES-${res.id.slice(-8).toUpperCase()}\nNhờ quán kiểm tra và xác nhận giúp mình nhé!`;
+        const childrenText =
+          numChildren > 0
+            ? t("partner.dialogs.childrenCountSuffix", { count: numChildren })
+            : "";
+        const notesLine = notes.trim()
+          ? t("partner.dialogs.restaurantChatNote", { note: notes.trim() })
+          : "";
+        const bookingSummaryMsg = t("partner.dialogs.restaurantChatSummary", {
+          restaurantName,
+          dateTime: new Date(startInstant).toLocaleString(numberLocale),
+          adults: numAdults,
+          childrenText,
+          customerName: trimmedName,
+          phone: cleanPhone,
+          notesLine,
+          code: res.id.slice(-8).toUpperCase(),
+        });
         void chatApi
           .sendDirectMessage(ownerUserId, bookingSummaryMsg)
           .catch(() => undefined);
@@ -450,7 +471,7 @@ function RestaurantReservationFormContent({
               <span className="font-semibold">
                 {confirmedContact?.name ||
                   createdReservation.customerName ||
-                  "Quý khách"}
+                  t("partner.dialogs.defaultGuestName")}
               </span>
             </div>
             <div className="flex justify-between">
@@ -461,7 +482,7 @@ function RestaurantReservationFormContent({
                 :
               </span>
               <span className="font-mono font-bold text-primary">
-                {confirmedContact?.phone || "Đã lưu"}
+                {confirmedContact?.phone || t("partner.dialogs.savedFallback")}
               </span>
             </div>
             <div className="flex justify-between">
@@ -469,7 +490,9 @@ function RestaurantReservationFormContent({
                 {t("partner.restaurant.time", { defaultValue: "Thời gian" })}:
               </span>
               <span className="font-semibold">
-                {new Date(createdReservation.startAt).toLocaleString("vi-VN")}
+                {new Date(createdReservation.startAt).toLocaleString(
+                  numberLocale,
+                )}
               </span>
             </div>
             <div className="flex justify-between">
@@ -603,7 +626,11 @@ function RestaurantReservationFormContent({
                         {dish.name}
                       </p>
                       <p className="text-micro text-muted-foreground tabular-nums">
-                        {formatDishPrice(dish.price, dish.currency)}
+                        {formatDishPrice(
+                          dish.price,
+                          dish.currency,
+                          numberLocale,
+                        )}
                       </p>
                     </div>
                   </div>

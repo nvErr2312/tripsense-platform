@@ -41,7 +41,7 @@ interface UnifiedReservationsHubProps {
 export function UnifiedReservationsHub({
   defaultTab = "hotels",
 }: UnifiedReservationsHubProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -120,7 +120,7 @@ export function UnifiedReservationsHub({
   }, [activeTab, loadRentalOrders]);
 
   const handleCancelRental = async (orderId: string) => {
-    if (!confirm("Bạn có chắc muốn hủy đơn đặt thuê này?")) return;
+    if (!confirm(t("reservations.cancelRentalConfirm"))) return;
     setCancellingRentalId(orderId);
     try {
       await cancelMyRentalBooking(orderId);
@@ -314,11 +314,11 @@ export function UnifiedReservationsHub({
         ) : (
           <div className="mx-auto max-w-5xl px-4 sm:px-6 space-y-6">
             {rentalOffers.length > 0 && (
-              <section className="space-y-3" aria-label="Đơn thuê chốt qua Chat">
+              <section className="space-y-3" aria-label={t("reservations.inChatRentalsTitle", { count: rentalOffers.length })}>
                 <div className="flex items-center gap-2">
                   <Ticket className="h-4 w-4 text-primary" />
                   <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                    Đơn thuê chốt qua Chat ({rentalOffers.length})
+                    {t("reservations.inChatRentalsTitle", { count: rentalOffers.length })}
                   </h2>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -339,7 +339,7 @@ export function UnifiedReservationsHub({
                 <div className="flex items-center gap-2">
                   <Car className="h-4 w-4 text-teal-600" />
                   <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                    Đơn đặt thuê phương tiện & dịch vụ ({rentalOrders.length})
+                    {t("reservations.directRentalsTitle", { count: rentalOrders.length })}
                   </h2>
                 </div>
                 <Button
@@ -350,7 +350,7 @@ export function UnifiedReservationsHub({
                   className="h-7 text-xs gap-1"
                 >
                   <Clock className={`h-3 w-3 ${loadingRentals ? "animate-spin" : ""}`} />
-                  Làm mới
+                  {t("common.refresh")}
                 </Button>
               </div>
 
@@ -362,9 +362,9 @@ export function UnifiedReservationsHub({
                 <Card className="border-dashed border-2">
                   <CardContent className="flex flex-col items-center justify-center py-12 text-center space-y-2">
                     <Car className="h-8 w-8 text-muted-foreground/60" />
-                    <p className="text-sm font-medium text-foreground">Bạn chưa có đơn đặt thuê nào</p>
+                    <p className="text-sm font-medium text-foreground">{t("reservations.noRentalsTitle")}</p>
                     <p className="text-xs text-muted-foreground max-w-sm">
-                      Khám phá các dịch vụ cho thuê xe máy, ô tô tự lái, đồ cắm trại từ các đối tác tin cậy của TripSense.
+                      {t("reservations.noRentalsDesc")}
                     </p>
                   </CardContent>
                 </Card>
@@ -375,7 +375,7 @@ export function UnifiedReservationsHub({
                     const isConfirmed = order.status === "CONFIRMED";
                     const isInUse = order.status === "IN_USE";
                     const isReturned = order.status === "RETURNED";
-                    const isCancelled = order.status === "CANCELLED" || order.status === "REJECTED";
+                    const intlLocale = locale === "vi" ? "vi-VN" : "en-US";
 
                     return (
                       <Card key={order.id} className="overflow-hidden border-border/80 shadow-2xs">
@@ -386,7 +386,7 @@ export function UnifiedReservationsHub({
                                 {order.bookingCode}
                               </Badge>
                               <span className="text-xs font-semibold text-foreground truncate max-w-[150px]">
-                                {order.businessName || "Cơ sở đối tác"}
+                                {order.businessName || t("reservations.partnerBusinessFallback")}
                               </span>
                             </div>
                             <Badge
@@ -402,16 +402,16 @@ export function UnifiedReservationsHub({
                               }`}
                             >
                               {isPending
-                                ? "Chờ xác nhận"
+                                ? t("reservations.rentalStatusPending")
                                 : isConfirmed
-                                ? "Đã xác nhận"
+                                ? t("reservations.rentalStatusConfirmed")
                                 : isInUse
-                                ? "Đang thuê"
+                                ? t("reservations.rentalStatusInUse")
                                 : isReturned
-                                ? "Đã trả đồ"
+                                ? t("reservations.rentalStatusReturned")
                                 : order.status === "REJECTED"
-                                ? "Bị từ chối"
-                                : "Đã hủy"}
+                                ? t("reservations.rentalStatusRejected")
+                                : t("reservations.rentalStatusCancelled")}
                             </Badge>
                           </div>
 
@@ -420,17 +420,17 @@ export function UnifiedReservationsHub({
                               {order.rentalItemName} <span className="text-muted-foreground font-normal">(x{order.quantity})</span>
                             </div>
                             <div className="text-muted-foreground">
-                              Nhận: {new Date(order.pickupAt).toLocaleDateString("vi-VN")} → Trả: {new Date(order.returnAt).toLocaleDateString("vi-VN")}
+                              {t("reservations.pickupLabel")}: {new Date(order.pickupAt).toLocaleDateString(intlLocale)} → {t("reservations.returnLabel")}: {new Date(order.returnAt).toLocaleDateString(intlLocale)}
                             </div>
                             <div className="flex justify-between font-medium">
-                              <span className="text-muted-foreground">Tổng tiền thuê:</span>
+                              <span className="text-muted-foreground">{t("reservations.totalRentalAmount")}:</span>
                               <span className="font-bold text-emerald-600">
-                                {new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(order.totalAmount)}
+                                {new Intl.NumberFormat(intlLocale, { style: "currency", currency: "VND" }).format(order.totalAmount)}
                               </span>
                             </div>
                             {order.deliveryAddress && (
                               <div className="text-muted-foreground truncate">
-                                Giao tận nơi: {order.deliveryAddress}
+                                {t("reservations.deliveryAddress")}: {order.deliveryAddress}
                               </div>
                             )}
                           </div>
@@ -444,7 +444,7 @@ export function UnifiedReservationsHub({
                                 onClick={() => handleCancelRental(order.id)}
                                 className="h-7 text-xs text-destructive hover:bg-destructive/10 border-destructive/30"
                               >
-                                {cancellingRentalId === order.id ? <Loader2 className="h-3 w-3 animate-spin" /> : "Hủy đơn đặt"}
+                                {cancellingRentalId === order.id ? <Loader2 className="h-3 w-3 animate-spin" /> : t("reservations.cancelRentalButton")}
                               </Button>
                             </div>
                           )}

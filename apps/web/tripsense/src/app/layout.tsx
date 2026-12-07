@@ -40,7 +40,7 @@ export default function RootLayout({
   const gaMeasurementId = getGaMeasurementId();
 
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+    <html lang="vi" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         <AppProvider>{children}</AppProvider>
         {gaMeasurementId ? <GoogleAnalytics gaId={gaMeasurementId} /> : null}

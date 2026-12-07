@@ -108,15 +108,15 @@ function parseReservationNotes(rawNotes?: string | null): ParsedNotes {
   };
 }
 
-function formatCurrency(amount: number, currency: string = "VND"): string {
+function formatCurrency(amount: number, currency: string = "VND", numberLocale: string = "vi-VN"): string {
   try {
-    return new Intl.NumberFormat("vi-VN", {
+    return new Intl.NumberFormat(numberLocale, {
       style: "currency",
       currency: currency || "VND",
       maximumFractionDigits: 0,
     }).format(amount);
   } catch {
-    return `${amount.toLocaleString()} ${currency}`;
+    return `${amount.toLocaleString(numberLocale)} ${currency}`;
   }
 }
 
@@ -128,7 +128,7 @@ export function CustomerReservationsView({
   targetBookingId,
 }: CustomerReservationsViewProps) {
   const { t, locale } = useTranslation();
-  const currentLocale = locale === "en" ? "en-US" : "vi-VN";
+  const currentLocale = locale === "vi" ? "vi-VN" : "en-US";
 
   const [directReservations, setDirectReservations] = React.useState<RestaurantReservationDto[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -272,7 +272,7 @@ export function CustomerReservationsView({
           source: "DIRECT",
           bookingCode: `TS-RES-${r.id.slice(-8).toUpperCase()}`,
           businessId: r.businessId,
-          businessName: r.businessName || r.businessNameSnapshot || "Nhà hàng đối tác",
+          businessName: r.businessName || r.businessNameSnapshot || t("reservations.customer.partnerRestaurantFallback"),
           itemTitle: r.businessNameSnapshot || undefined,
           startAt: r.startAt,
           formattedDate,
@@ -298,7 +298,7 @@ export function CustomerReservationsView({
       const timeB = new Date(b.startAt).getTime();
       return timeB - timeA;
     });
-  }, [chatOffers, directReservations, currentLocale]);
+  }, [chatOffers, directReservations, currentLocale, t]);
 
   // Sync reviews from localStorage
   React.useEffect(() => {
@@ -567,7 +567,7 @@ export function CustomerReservationsView({
         {/* Secondary Channel Pills: All / In-Chat / Direct */}
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground pt-0.5">
           <span className="text-micro uppercase font-bold text-muted-foreground mr-1">
-            {t("reservations.channelAll", { defaultValue: "Kênh đặt:" })}
+            {t("reservations.customer.channelLabel")}
           </span>
           {[
             { key: "ALL", label: t("common.all", { defaultValue: "Tất cả" }) },
@@ -618,7 +618,7 @@ export function CustomerReservationsView({
           </h3>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto mb-4">
             {searchQuery
-              ? "Không tìm thấy lượt đặt bàn nào phù hợp với từ khóa tìm kiếm của bạn."
+              ? t("reservations.customer.noSearchResults")
               : t("partner.restaurant.noReservationsCustomerHelp", {
                   defaultValue: "Khám phá các nhà hàng đối tác trên bản đồ và đặt trước chỗ ngồi cho chuyến đi của bạn.",
                 })}
@@ -711,7 +711,7 @@ export function CustomerReservationsView({
                         </div>
                       ) : (
                         <span className="text-base font-bold text-primary">
-                          {formatCurrency(item.totalPrice, item.currency)}
+                          {formatCurrency(item.totalPrice, item.currency, currentLocale)}
                         </span>
                       )}
                     </div>

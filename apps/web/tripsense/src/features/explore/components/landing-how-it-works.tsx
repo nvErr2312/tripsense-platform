@@ -7,30 +7,32 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-
-const samplePlaces = [
-  {
-    title: "Kyoto Gardens",
-    location: "Kyoto, Japan",
-    image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=500",
-    tag: "Nature",
-  },
-  {
-    title: "Amalfi Coast",
-    location: "Salerno, Italy",
-    image: "https://images.unsplash.com/photo-1533105079780-92b9be482077?w=500",
-    tag: "Coastal",
-  },
-  {
-    title: "Santorini Sunset",
-    location: "Cyclades, Greece",
-    image: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=500",
-    tag: "Romantic",
-  },
-];
+import { useTranslation } from "@/i18n";
 
 export function LandingHowItWorks() {
+  const { t } = useTranslation();
   const [query, setQuery] = React.useState("");
+
+  const samplePlaces = [
+    {
+      title: "Kyoto Gardens",
+      location: "Kyoto, Japan",
+      image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=500",
+      tag: t("landing.howItWorks.tagNature"),
+    },
+    {
+      title: "Amalfi Coast",
+      location: "Salerno, Italy",
+      image: "https://images.unsplash.com/photo-1533105079780-92b9be482077?w=500",
+      tag: t("landing.howItWorks.tagCoastal"),
+    },
+    {
+      title: "Santorini Sunset",
+      location: "Cyclades, Greece",
+      image: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=500",
+      tag: t("landing.howItWorks.tagRomantic"),
+    },
+  ];
 
   return (
     <section id="how-it-works" className="py-16 md:py-24 bg-background">
@@ -40,14 +42,13 @@ export function LandingHowItWorks() {
             variant="outline"
             className="px-3.5 py-1 text-xs font-semibold rounded-full border-border"
           >
-            How it works
+            {t("landing.howItWorks.badge")}
           </Badge>
           <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-foreground">
-            From inspiration to itinerary in seconds.
+            {t("landing.howItWorks.title")}
           </h2>
           <p className="text-base sm:text-lg text-muted-foreground">
-            Type any destination, upload a photo, or ask our AI to create your
-            dream trip itinerary tailored to your exact pace and taste.
+            {t("landing.howItWorks.description")}
           </p>
         </div>
 
@@ -58,11 +59,11 @@ export function LandingHowItWorks() {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Where do you want to go? e.g. 5 days in Switzerland with scenic trains"
+              placeholder={t("landing.howItWorks.placeholder")}
               className="border-0 shadow-none focus-visible:ring-0 text-sm sm:text-base placeholder:text-muted-foreground/70"
             />
             <Button size="sm" className="rounded-xl px-4 py-5 gap-2 shrink-0">
-              <span>Ask AI</span>
+              <span>{t("landing.howItWorks.askAi")}</span>
               <Sparkles className="h-4 w-4 text-amber-200" />
             </Button>
           </Card>

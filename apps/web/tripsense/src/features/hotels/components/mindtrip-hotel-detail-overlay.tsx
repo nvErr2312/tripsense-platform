@@ -58,7 +58,7 @@ export function MindtripHotelDetailOverlay({
   guestCount: propGuestCount,
   quantity = 1,
 }: MindtripHotelDetailOverlayProps) {
-  const { locale } = useTranslation();
+  const { t, locale } = useTranslation();
 
   const [isBookModalOpen, setIsBookModalOpen] = React.useState(false);
   const [isAvailableRoomsViewOpen, setIsAvailableRoomsViewOpen] = React.useState(false);
@@ -320,15 +320,15 @@ export function MindtripHotelDetailOverlay({
           {/* 3-Segment Date & Guest Picker Box */}
           <div className="grid grid-cols-2 gap-px rounded-2xl border border-border bg-muted/30 overflow-hidden text-xs">
             <div className="bg-card p-3 space-y-0.5">
-              <span className="text-[11px] text-muted-foreground block font-medium">Check in</span>
+              <span className="text-[11px] text-muted-foreground block font-medium">{t("trip.hotels.checkIn")}</span>
               <span className="font-semibold text-foreground block text-sm">{activeCheckIn}</span>
             </div>
             <div className="bg-card p-3 space-y-0.5">
-              <span className="text-[11px] text-muted-foreground block font-medium">Check out</span>
+              <span className="text-[11px] text-muted-foreground block font-medium">{t("trip.hotels.checkOut")}</span>
               <span className="font-semibold text-foreground block text-sm">{activeCheckOut}</span>
             </div>
             <div className="col-span-2 bg-card p-3 space-y-0.5 border-t border-border">
-              <span className="text-[11px] text-muted-foreground block font-medium">Guests</span>
+              <span className="text-[11px] text-muted-foreground block font-medium">{t("trip.hotels.guests")}</span>
               <span className="font-semibold text-foreground block text-sm">
                 {activeGuests} {activeGuests === 1 ? (locale === "vi" ? "khách" : "adult") : locale === "vi" ? "khách" : "adults"}
               </span>

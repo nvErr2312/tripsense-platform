@@ -95,14 +95,14 @@ export function PlaceDetailContent({
   const isProgrammaticScrollRef = React.useRef(false);
 
   const primaryCategory =
-    categoryLabel || place.categories?.[0] || t("places.defaultCategory", { defaultValue: "Restaurant" });
+    categoryLabel || place.categories?.[0] || t("places.defaultCategory");
 
   const locationDisplay =
     [place.district, place.city].filter(Boolean).join(", ") ||
     place.address ||
-    (locale === "vi" ? "Đà Nẵng" : "Da Nang");
+    t("places.destinations.danang");
 
-  const reviewsLabel = locale === "vi" ? "đánh giá" : "reviews";
+  const reviewsLabel = t("places.map.reviewsLower");
 
   const [failedUrls, setFailedUrls] = React.useState<Record<string, boolean>>({});
 
@@ -126,10 +126,12 @@ export function PlaceDetailContent({
     if (place.description?.trim()) return place.description;
     const addressStr = place.address || locationDisplay;
     const catStr = primaryCategory.replace(/_/g, " ");
-    return locale === "vi"
-      ? `${place.name} là điểm đến thuộc danh mục ${catStr} tại ${addressStr}.`
-      : `${place.name} is a ${catStr} destination located at ${addressStr}.`;
-  }, [place.description, place.name, place.address, locationDisplay, primaryCategory, locale]);
+    return t("places.map.defaultDescription", {
+      name: place.name,
+      category: catStr,
+      address: addressStr,
+    });
+  }, [place.description, place.name, place.address, locationDisplay, primaryCategory, t]);
 
   const handleShare = () => {
     if (typeof navigator !== "undefined" && navigator.share) {
@@ -236,8 +238,8 @@ export function PlaceDetailContent({
             <button
               type="button"
               onClick={onClose}
-              aria-label={locale === "vi" ? "Đóng" : "Close"}
-              title={locale === "vi" ? "Đóng" : "Close"}
+              aria-label={t("common.close")}
+              title={t("common.close")}
               className="h-8.5 w-8.5 rounded-full border border-border/70 flex items-center justify-center text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
               <X className="h-4.5 w-4.5" />
@@ -248,8 +250,8 @@ export function PlaceDetailContent({
                 <SidebarCollapseButton
                   collapsed={Boolean(isPanelCollapsed)}
                   onToggleCollapse={onTogglePanel}
-                  collapseTitle={locale === "vi" ? "Thu gọn danh sách" : "Collapse list"}
-                  expandTitle={locale === "vi" ? "Hiện danh sách" : "Expand list"}
+                  collapseTitle={t("places.collapseFeed")}
+                  expandTitle={t("places.expandFeed")}
                   tooltipSide="bottom"
                   className="hidden lg:flex h-8.5 w-8.5 rounded-full border border-border/70 items-center justify-center text-foreground hover:bg-muted transition-colors cursor-pointer bg-background/95 dark:bg-card/95 shadow-none"
                 />
@@ -274,9 +276,7 @@ export function PlaceDetailContent({
                 )}
               />
               <span>
-                {isFavorite
-                  ? (locale === "vi" ? "Đã lưu" : "Saved")
-                  : (locale === "vi" ? "Lưu" : "Save")}
+                {isFavorite ? t("places.map.saved") : t("common.save")}
               </span>
             </button>
 
@@ -293,8 +293,8 @@ export function PlaceDetailContent({
               )}
               <span>
                 {isAddedToTrip
-                  ? t("places.addedToTrip", { defaultValue: "Added" })
-                  : t("places.addToTrip", { defaultValue: "Add to trip" })}
+                  ? t("places.addedToTrip")
+                  : t("places.addToTrip")}
               </span>
             </button>
 
@@ -305,8 +305,8 @@ export function PlaceDetailContent({
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={locale === "vi" ? "Chỉ đường" : "Directions"}
-              title={locale === "vi" ? "Chỉ đường" : "Directions"}
+              aria-label={t("places.directions")}
+              title={t("places.directions")}
               className="h-8.5 w-8.5 rounded-full border border-border/70 flex items-center justify-center text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
               <MapPin className="h-4 w-4 text-foreground" />
@@ -316,8 +316,8 @@ export function PlaceDetailContent({
             <button
               type="button"
               onClick={handleAudioGuide}
-              aria-label={locale === "vi" ? "Nghe thuyết minh" : "Audio guide"}
-              title={locale === "vi" ? "Nghe thuyết minh" : "Audio guide"}
+              aria-label={t("places.map.audioGuide")}
+              title={t("places.map.audioGuide")}
               className="h-8.5 w-8.5 rounded-full border border-border/70 flex items-center justify-center text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
               <Headphones className="h-4 w-4" />
@@ -327,8 +327,8 @@ export function PlaceDetailContent({
             <button
               type="button"
               onClick={handleShare}
-              aria-label={locale === "vi" ? "Chia sẻ" : "Share"}
-              title={locale === "vi" ? "Chia sẻ" : "Share"}
+              aria-label={t("places.share")}
+              title={t("places.share")}
               className="h-8.5 w-8.5 rounded-full border border-border/70 flex items-center justify-center text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
               <Share2 className="h-4 w-4" />
@@ -475,7 +475,7 @@ export function PlaceDetailContent({
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              {locale === "vi" ? "Tổng quan" : "Overview"}
+              {t("places.map.tabOverview")}
             </button>
             {amenitiesSection && (
               <button
@@ -488,7 +488,7 @@ export function PlaceDetailContent({
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {locale === "vi" ? "Tiện nghi" : "Amenities"}
+                {t("places.map.tabAmenities")}
               </button>
             )}
             <button
@@ -501,7 +501,7 @@ export function PlaceDetailContent({
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <span>{locale === "vi" ? "Đánh giá" : "Reviews"}</span>
+              <span>{t("places.reviews")}</span>
               {place.reviews && place.reviews.length > 0 && (
                 <span className="text-[11px] font-normal px-1.5 py-0.2 rounded-full bg-muted text-muted-foreground">
                   {place.reviews.length}
@@ -518,7 +518,7 @@ export function PlaceDetailContent({
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              {locale === "vi" ? "Vị trí" : "Location"}
+              {t("places.map.tabLocation")}
             </button>
           </div>
 
@@ -543,7 +543,9 @@ export function PlaceDetailContent({
                       onClick={() => setIsExpandedDesc((prev) => !prev)}
                       className="px-4 py-1.5 rounded-full border border-border/80 text-xs font-semibold hover:bg-muted text-foreground transition-colors cursor-pointer"
                     >
-                      {isExpandedDesc ? "Show less" : "Read more"}
+                      {isExpandedDesc
+                        ? t("common.showLess")
+                        : t("places.map.readMore")}
                     </button>
                   )}
                 </div>
@@ -562,7 +564,7 @@ export function PlaceDetailContent({
                     <MapPin className="h-4.5 w-4.5 text-muted-foreground mt-0.5 shrink-0" />
                     <div className="space-y-1">
                       <span className="font-bold text-foreground text-xs uppercase tracking-wider block">
-                        Address
+                        {t("places.addressLabel")}
                       </span>
                       <p className="text-foreground/90 text-sm leading-snug">
                         {place.address || locationDisplay}
@@ -575,7 +577,7 @@ export function PlaceDetailContent({
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-xs text-primary font-medium hover:underline pt-0.5"
                       >
-                        <span>Get directions</span>
+                        <span>{t("places.getDirections")}</span>
                         <ChevronRight className="h-3 w-3" />
                       </a>
                     </div>
@@ -586,7 +588,7 @@ export function PlaceDetailContent({
                     <ExternalLink className="h-4.5 w-4.5 text-muted-foreground mt-0.5 shrink-0" />
                     <div className="space-y-1">
                       <span className="font-bold text-foreground text-xs uppercase tracking-wider block">
-                        Website
+                        {t("places.websiteLabel")}
                       </span>
                       {place.website ? (
                         <a
@@ -598,7 +600,7 @@ export function PlaceDetailContent({
                           {place.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
                         </a>
                       ) : (
-                        <p className="text-muted-foreground text-xs">Not available</p>
+                        <p className="text-muted-foreground text-xs">{t("common.notAvailable")}</p>
                       )}
                     </div>
                   </div>
@@ -609,7 +611,7 @@ export function PlaceDetailContent({
                       <Clock className="h-4.5 w-4.5 text-muted-foreground mt-0.5 shrink-0" />
                       <div className="space-y-1.5 min-w-0 flex-1">
                         <span className="font-bold text-foreground text-xs uppercase tracking-wider block">
-                          {t("places.openingHours", { defaultValue: "Hours" })}
+                          {t("places.openingHours")}
                         </span>
                         <OpeningHoursDisplay
                           openingHours={place.openingHours}
@@ -624,7 +626,7 @@ export function PlaceDetailContent({
                     <Phone className="h-4.5 w-4.5 text-muted-foreground mt-0.5 shrink-0" />
                     <div className="space-y-1">
                       <span className="font-bold text-foreground text-xs uppercase tracking-wider block">
-                        Phone
+                        {t("places.phoneLabel")}
                       </span>
                       {place.phone ? (
                         <a
@@ -634,7 +636,7 @@ export function PlaceDetailContent({
                           {place.phone}
                         </a>
                       ) : (
-                        <p className="text-muted-foreground text-xs">Not available</p>
+                        <p className="text-muted-foreground text-xs">{t("common.notAvailable")}</p>
                       )}
                     </div>
                   </div>
@@ -663,7 +665,7 @@ export function PlaceDetailContent({
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1">
                 <h3 className="text-lg font-bold text-foreground">
-                  {locale === "vi" ? "Đánh giá" : "Reviews"}
+                  {t("places.reviews")}
                 </h3>
                 {typeof place.rating === "number" && place.rating > 0 ? (
                   <div className="flex items-baseline gap-2">
@@ -672,20 +674,20 @@ export function PlaceDetailContent({
                     </span>
                     <span className="text-sm font-semibold text-foreground">
                       {Number(place.rating || 0) >= 4.5
-                        ? (locale === "vi" ? "Xuất sắc" : "Excellent")
+                        ? t("places.map.ratingExcellent")
                         : Number(place.rating || 0) >= 4.0
-                        ? (locale === "vi" ? "Rất tốt" : "Very Good")
-                        : (locale === "vi" ? "Tốt" : "Good")}
+                        ? t("places.map.ratingVeryGood")
+                        : t("places.map.ratingGood")}
                     </span>
                     {typeof place.userRatingCount === "number" && place.userRatingCount > 0 && (
                       <span className="text-xs text-muted-foreground">
-                        · ★ {formatReviewCount(place.userRatingCount, locale)} {locale === "vi" ? "đánh giá" : "reviews"}
+                        · ★ {formatReviewCount(place.userRatingCount, locale)} {reviewsLabel}
                       </span>
                     )}
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    {locale === "vi" ? "Chưa có đánh giá nào" : "No reviews yet"}
+                    {t("places.map.noReviewsYet")}
                   </p>
                 )}
               </div>
@@ -694,7 +696,7 @@ export function PlaceDetailContent({
                 type="button"
                 className="px-4 py-1.5 rounded-full border border-border/80 text-xs font-semibold hover:bg-muted text-foreground transition-colors cursor-pointer"
               >
-                + {locale === "vi" ? "Viết đánh giá" : "Add review"}
+                + {t("places.addReview")}
               </button>
             </div>
 
@@ -713,7 +715,7 @@ export function PlaceDetailContent({
                 <div className="text-xs text-muted-foreground">
                   {formatRating(place.rating, locale)}/5
                   {typeof place.userRatingCount === "number" && place.userRatingCount > 0 && (
-                    <> · {formatReviewCount(place.userRatingCount, locale)} {locale === "vi" ? "đánh giá" : "reviews"}</>
+                    <> · {formatReviewCount(place.userRatingCount, locale)} {reviewsLabel}</>
                   )}
                 </div>
               </div>
@@ -723,7 +725,7 @@ export function PlaceDetailContent({
             {place.reviews && place.reviews.length > 0 ? (
               <div className="space-y-3.5 pt-2">
                 <h4 className="text-sm font-bold text-foreground">
-                  {locale === "vi" ? "Đánh giá từ khách hàng" : "Customer reviews"}
+                  {t("places.customerReviews")}
                 </h4>
                 <div className="space-y-3">
                   {place.reviews.map((rev, idx) => (
@@ -792,7 +794,7 @@ export function PlaceDetailContent({
 
           {/* 6. Section 3: Location */}
           <div ref={locationRef} id="section-location" className="space-y-4 pt-6 border-t border-border/60 scroll-mt-28">
-            <h3 className="text-lg font-bold text-foreground">Location</h3>
+            <h3 className="text-lg font-bold text-foreground">{t("places.map.tabLocation")}</h3>
             <div className="flex items-start gap-2 text-sm text-foreground/90">
               <MapPin className="h-4.5 w-4.5 text-muted-foreground mt-0.5 shrink-0" />
               <span>{place.address || locationDisplay}</span>
@@ -827,7 +829,7 @@ export function PlaceDetailContent({
                 className="absolute top-3 left-3 px-3.5 py-1.5 rounded-full bg-background/90 hover:bg-background text-foreground text-xs font-semibold shadow-md flex items-center gap-1.5 transition-all cursor-pointer backdrop-blur-xs"
               >
                 <Navigation className="h-3.5 w-3.5 text-primary" />
-                <span>Get directions</span>
+                <span>{t("places.getDirections")}</span>
               </a>
 
               {/* Top-Right Expand button */}
@@ -838,7 +840,7 @@ export function PlaceDetailContent({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="absolute top-3 right-3 h-8 w-8 rounded-full bg-background/90 hover:bg-background text-foreground shadow-md flex items-center justify-center transition-all cursor-pointer backdrop-blur-xs"
-                aria-label="Expand map"
+                aria-label={t("places.expandMap")}
               >
                 <Maximize2 className="h-3.5 w-3.5" />
               </a>

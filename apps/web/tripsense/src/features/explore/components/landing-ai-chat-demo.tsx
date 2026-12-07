@@ -5,38 +5,39 @@ import { Sparkles, Bot, User } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { PlaceCardCompact } from "@/features/places";
+import { useTranslation } from "@/i18n";
 
 export function LandingAiChatDemo() {
-  const [messages] = React.useState([
+  const { t } = useTranslation();
+
+  const messages = [
     {
       id: "1",
       role: "user" as const,
-      content:
-        "Plan a 3-day itinerary for Rome focusing on local food and historic spots.",
+      content: t("landing.aiChat.demoUserMsg"),
     },
     {
       id: "2",
       role: "assistant" as const,
-      content:
-        "Here is a curated 3-day Rome itinerary for you! Day 1 covers the Colosseum & Trastevere food walk:",
+      content: t("landing.aiChat.demoAssistantMsg"),
       richContent: (
         <div className="space-y-2 mt-2">
           <PlaceCardCompact
             name="Colosseum & Roman Forum"
-            category="Historic Landmark"
+            category={t("landing.aiChat.demoPlace1Cat")}
             rating={4.9}
             image="https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=300"
           />
           <PlaceCardCompact
             name="Trastevere Food Tour"
-            category="Culinary Experience"
+            category={t("landing.aiChat.demoPlace2Cat")}
             rating={4.95}
             image="https://images.unsplash.com/photo-1515542622106-78bda8ba0e5b?w=300"
           />
         </div>
       ),
     },
-  ]);
+  ];
 
   return (
     <section
@@ -49,36 +50,34 @@ export function LandingAiChatDemo() {
           <div className="space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full bg-accent border border-border px-3.5 py-1 text-xs font-semibold text-accent-foreground">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
-              <span>AI Trip Planning</span>
+              <span>{t("landing.aiChat.badge")}</span>
             </div>
 
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-foreground leading-tight">
-              Plan a trip by <br />
-              talking to AI.
+              {t("landing.aiChat.titleLine1")} <br />
+              {t("landing.aiChat.titleLine2")}
             </h2>
 
             <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
-              Describe your dream vacation in plain English. Our AI understands
-              your preferences, recommends authentic local spots, and formats
-              your schedule into a drag-and-drop itinerary.
+              {t("landing.aiChat.description")}
             </p>
 
             <div className="grid grid-cols-2 gap-4 pt-2">
               <div className="p-4 rounded-xl border border-border bg-card shadow-2xs space-y-1">
                 <h4 className="font-bold text-lg text-primary">
-                  Instant Schedule
+                  {t("landing.aiChat.card1Title")}
                 </h4>
                 <p className="text-xs text-muted-foreground">
-                  Generates day-by-day travel timelines in seconds.
+                  {t("landing.aiChat.card1Desc")}
                 </p>
               </div>
 
               <div className="p-4 rounded-xl border border-border bg-card shadow-2xs space-y-1">
                 <h4 className="font-bold text-lg text-primary">
-                  Rich Card Embeds
+                  {t("landing.aiChat.card2Title")}
                 </h4>
                 <p className="text-xs text-muted-foreground">
-                  Places, restaurants & hotels render as interactive cards.
+                  {t("landing.aiChat.card2Desc")}
                 </p>
               </div>
             </div>
@@ -94,11 +93,11 @@ export function LandingAiChatDemo() {
                 </div>
                 <div>
                   <h4 className="font-bold text-sm text-foreground">
-                    TripSense AI Assistant
+                    {t("landing.aiChat.assistantName")}
                   </h4>
                   <p className="text-micro text-muted-foreground flex items-center gap-1">
                     <span className="h-2 w-2 rounded-full bg-green-500 inline-block animate-pulse" />
-                    <span>Online & Ready</span>
+                    <span>{t("landing.aiChat.onlineStatus")}</span>
                   </p>
                 </div>
               </div>

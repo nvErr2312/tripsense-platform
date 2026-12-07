@@ -235,15 +235,15 @@ export function MindtripAvailableRoomsView({
         {/* Right: Date & Guest Info Card */}
         <div className="flex items-center divide-x divide-border rounded-2xl border border-border bg-muted/30 px-4 py-2.5 text-xs self-start sm:self-auto">
           <div className="pr-4 space-y-0.5">
-            <span className="text-[11px] text-muted-foreground block font-medium">Check in</span>
+            <span className="text-[11px] text-muted-foreground block font-medium">{t("trip.hotels.checkIn")}</span>
             <span className="font-semibold text-foreground block text-sm">{checkInDate}</span>
           </div>
           <div className="px-4 space-y-0.5">
-            <span className="text-[11px] text-muted-foreground block font-medium">Check out</span>
+            <span className="text-[11px] text-muted-foreground block font-medium">{t("trip.hotels.checkOut")}</span>
             <span className="font-semibold text-foreground block text-sm">{checkOutDate}</span>
           </div>
           <div className="pl-4 space-y-0.5">
-            <span className="text-[11px] text-muted-foreground block font-medium">Guests</span>
+            <span className="text-[11px] text-muted-foreground block font-medium">{t("trip.hotels.guests")}</span>
             <span className="font-semibold text-foreground block text-sm">
               {guestCount} {guestCount === 1 ? (locale === "vi" ? "khách" : "adult") : (locale === "vi" ? "khách" : "adults")}
             </span>
@@ -491,8 +491,8 @@ export function MindtripAvailableRoomsView({
                       <button
                         type="button"
                         onClick={() => togglePriceAlert(room.id)}
-                        title={isAlertActive ? "Price alert set" : "Set price alert"}
-                        aria-label="Set price alert"
+                        title={isAlertActive ? t("trip.hotels.priceAlertSet") : t("trip.hotels.setPriceAlert")}
+                        aria-label={t("trip.hotels.setPriceAlert")}
                         className={cn(
                           "h-10 w-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer shrink-0",
                           isAlertActive
@@ -557,22 +557,22 @@ export function MindtripAvailableRoomsView({
             <div className="grid grid-cols-2 gap-3 text-xs text-muted-foreground py-2 border-y border-border">
               {selectedRoomForDetails.sqFt && (
                 <div>
-                  <span className="font-semibold text-foreground block">Size:</span>
+                  <span className="font-semibold text-foreground block">{t("trip.hotels.size")}:</span>
                   <span>{selectedRoomForDetails.sqFt} sq ft ({selectedRoomForDetails.sqM} m²)</span>
                 </div>
               )}
               {selectedRoomForDetails.bedType && (
                 <div>
-                  <span className="font-semibold text-foreground block">Bedding:</span>
+                  <span className="font-semibold text-foreground block">{t("trip.hotels.bedding")}:</span>
                   <span className="capitalize">{selectedRoomForDetails.bedType}</span>
                 </div>
               )}
               <div>
-                <span className="font-semibold text-foreground block">Capacity:</span>
-                <span>Up to {selectedRoomForDetails.sleeps} guests</span>
+                <span className="font-semibold text-foreground block">{t("trip.hotels.capacity")}:</span>
+                <span>{t("trip.hotels.upToGuests", { count: selectedRoomForDetails.sleeps })}</span>
               </div>
               <div>
-                <span className="font-semibold text-foreground block">Policy:</span>
+                <span className="font-semibold text-foreground block">{t("trip.hotels.policy")}:</span>
                 <span>{selectedRoomForDetails.refundPolicyText}</span>
               </div>
             </div>
@@ -580,7 +580,7 @@ export function MindtripAvailableRoomsView({
             {selectedRoomForDetails.amenities && selectedRoomForDetails.amenities.length > 0 && (
               <div>
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block mb-2">
-                  Room Amenities
+                  {t("trip.hotels.roomAmenities")}
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {selectedRoomForDetails.amenities.map((amenity) => (
@@ -604,7 +604,10 @@ export function MindtripAvailableRoomsView({
               }}
               className="w-full py-3 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm transition-colors cursor-pointer"
             >
-              Book this room for {selectedRoomForDetails.pricePerNight} {selectedRoomForDetails.currency}
+              {t("trip.hotels.bookThisRoom", {
+                price: selectedRoomForDetails.pricePerNight,
+                currency: selectedRoomForDetails.currency,
+              })}
             </button>
           </div>
         </div>
@@ -639,25 +642,25 @@ export function MindtripAvailableRoomsView({
 
             <div className="p-4 rounded-2xl bg-muted/40 border border-border text-left space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Mã đặt phòng:</span>
+                <span className="text-muted-foreground">{t("trip.hotels.bookingCode")}:</span>
                 <span className="font-mono font-bold text-foreground text-[11px] bg-primary/10 text-primary px-2 py-0.5 rounded">
                   #TS-HTL-{confirmedBooking.booking.id.slice(0, 8).toUpperCase()}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Hotel:</span>
+                <span className="text-muted-foreground">{t("trip.hotels.hotelLabel")}:</span>
                 <span className="font-semibold text-foreground">{hotel.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Room:</span>
+                <span className="text-muted-foreground">{t("trip.hotels.roomLabel")}:</span>
                 <span className="font-semibold text-foreground">{confirmedBooking.room.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Dates:</span>
+                <span className="text-muted-foreground">{t("trip.hotels.dates")}:</span>
                 <span className="font-semibold text-foreground">{checkInDate} → {checkOutDate}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Total:</span>
+                <span className="text-muted-foreground">{t("trip.hotels.totalLabel")}:</span>
                 <span className="font-bold text-emerald-600 dark:text-emerald-400 text-sm">
                   {confirmedBooking.booking.total || confirmedBooking.room.totalForStay} {confirmedBooking.booking.currency || confirmedBooking.room.currency}
                 </span>

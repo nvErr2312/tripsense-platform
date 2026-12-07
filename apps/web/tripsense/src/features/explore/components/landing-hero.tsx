@@ -6,6 +6,7 @@ import { Sparkles, Play, Star, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/features/auth";
+import { useTranslation } from "@/i18n";
 
 interface LandingHeroProps {
   onOpenAuthModal?: (mode: "signin" | "signup") => void;
@@ -13,6 +14,8 @@ interface LandingHeroProps {
 
 export function LandingHero({ onOpenAuthModal }: LandingHeroProps) {
   const { isAuthenticated, user } = useAuth();
+  const { t } = useTranslation();
+
   return (
     <section className="relative overflow-hidden pt-8 pb-16 md:pt-12 md:pb-24">
       <div className="container max-w-7xl mx-auto px-4 sm:px-6">
@@ -25,27 +28,27 @@ export function LandingHero({ onOpenAuthModal }: LandingHeroProps) {
           <div className="relative z-10 max-w-2xl space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/20 backdrop-blur-md px-3.5 py-1.5 text-xs font-semibold text-white border border-white/30 shadow-xs">
               <Sparkles className="h-3.5 w-3.5 text-amber-200" />
-              <span>Next-Gen AI Travel Companion</span>
+              <span>{t("landing.hero.badge")}</span>
             </div>
 
             <h1 className="text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight leading-[1.08] text-white">
               {isAuthenticated && user?.name ? (
                 <>
-                  Welcome back, <br className="hidden sm:inline" />
+                  {t("landing.hero.welcomeBack")} <br className="hidden sm:inline" />
                   {user.name.split(" ")[0]}.
                 </>
               ) : (
                 <>
-                  Travel <br className="hidden sm:inline" />
-                  differently.
+                  {t("landing.hero.titleGuestLine1")} <br className="hidden sm:inline" />
+                  {t("landing.hero.titleGuestLine2")}
                 </>
               )}
             </h1>
 
             <p className="text-base sm:text-xl text-white/90 font-medium max-w-lg leading-relaxed">
               {isAuthenticated
-                ? "Continue planning your next adventure with intelligent AI recommendations and custom itineraries."
-                : "Plan trips, get personalized recommendations, and book all in one place with intelligent AI assistance."}
+                ? t("landing.hero.subtitleSignedIn")
+                : t("landing.hero.subtitleGuest")}
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -56,7 +59,7 @@ export function LandingHero({ onOpenAuthModal }: LandingHeroProps) {
                   className="rounded-full bg-black text-white hover:bg-black/80 px-8 py-6 text-base font-semibold shadow-lg gap-2 border border-white/10"
                 >
                   <Link href="/ai-planner">
-                    <span>Plan your next trip</span>
+                    <span>{t("landing.hero.ctaSignedIn")}</span>
                     <Sparkles className="h-4 w-4" />
                   </Link>
                 </Button>
@@ -66,7 +69,7 @@ export function LandingHero({ onOpenAuthModal }: LandingHeroProps) {
                   onClick={() => onOpenAuthModal?.("signup")}
                   className="rounded-full bg-black text-white hover:bg-black/80 px-8 py-6 text-base font-semibold shadow-lg gap-2 border border-white/10"
                 >
-                  <span>Start a trip</span>
+                  <span>{t("landing.hero.ctaGuest")}</span>
                   <Sparkles className="h-4 w-4" />
                 </Button>
               )}
@@ -78,7 +81,7 @@ export function LandingHero({ onOpenAuthModal }: LandingHeroProps) {
                 <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-black">
                   <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
                 </div>
-                <span>Play video</span>
+                <span>{t("landing.hero.playVideo")}</span>
               </Button>
             </div>
           </div>
@@ -95,9 +98,11 @@ export function LandingHero({ onOpenAuthModal }: LandingHeroProps) {
                 <AvatarFallback>AI</AvatarFallback>
               </Avatar>
               <div className="text-xs">
-                <p className="font-bold text-foreground">AI Travel Assistant</p>
+                <p className="font-bold text-foreground">
+                  {t("landing.hero.aiAssistantLabel")}
+                </p>
                 <p className="text-muted-foreground line-clamp-1">
-                  &quot;Suggesting 3-day Paris itinerary...&quot;
+                  {t("landing.hero.aiPromptPreview")}
                 </p>
               </div>
             </div>
@@ -118,7 +123,7 @@ export function LandingHero({ onOpenAuthModal }: LandingHeroProps) {
                 </div>
                 <div className="flex items-center gap-1 text-micro text-amber-300 mt-0.5">
                   <Star className="h-3 w-3 fill-current" />
-                  <span>4.9 (12.4k reviews)</span>
+                  <span>{t("landing.hero.reviewsLabel")}</span>
                 </div>
               </div>
               <Heart className="h-4 w-4 text-red-400 fill-current ml-1" />

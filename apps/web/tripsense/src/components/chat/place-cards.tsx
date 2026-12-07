@@ -35,6 +35,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useAuthStore } from "@/features/auth";
+import { useTranslation } from "@/i18n";
 
 interface PlaceCardsProps {
   places: PlaceSearchResult[];
@@ -49,24 +50,27 @@ function isCatalogPlaceId(id?: string): boolean {
   return Boolean(id && id.trim() && !id.startsWith("ai-rec-"));
 }
 
-function getCategoryMeta(categories?: string[]) {
+function getCategoryMeta(
+  categories: string[] | undefined,
+  t: (key: string) => string,
+) {
   const catStr = (categories?.join(" ") || "").toLowerCase();
   if (catStr.includes("hotel") || catStr.includes("khách sạn") || catStr.includes("resort") || catStr.includes("lưu trú")) {
-    return { icon: BedDouble, label: "Khách sạn" };
+    return { icon: BedDouble, label: t("chat.placeCards.catHotel") };
   }
   if (catStr.includes("restaurant") || catStr.includes("nhà hàng") || catStr.includes("quán ăn") || catStr.includes("ẩm thực") || catStr.includes("food")) {
-    return { icon: Utensils, label: "Nhà hàng" };
+    return { icon: Utensils, label: t("chat.placeCards.catRestaurant") };
   }
   if (catStr.includes("cafe") || catStr.includes("cà phê") || catStr.includes("coffee") || catStr.includes("trà")) {
-    return { icon: Coffee, label: "Quán Cafe" };
+    return { icon: Coffee, label: t("chat.placeCards.catCafe") };
   }
   if (catStr.includes("park") || catStr.includes("công viên") || catStr.includes("hồ") || catStr.includes("thác")) {
-    return { icon: Landmark, label: "Điểm thiên nhiên" };
+    return { icon: Landmark, label: t("chat.placeCards.catNature") };
   }
   if (catStr.includes("attraction") || catStr.includes("tham quan") || catStr.includes("bảo tàng") || catStr.includes("di tích") || catStr.includes("chùa")) {
-    return { icon: Landmark, label: "Điểm tham quan" };
+    return { icon: Landmark, label: t("chat.placeCards.catAttraction") };
   }
-  return { icon: Compass, label: categories?.[0] || "Địa điểm" };
+  return { icon: Compass, label: categories?.[0] || t("chat.placeCards.catDefault") };
 }
 
 export function PlaceCards({
@@ -76,6 +80,7 @@ export function PlaceCards({
   activeTrip,
   onSelectPlace,
 }: PlaceCardsProps) {
+  const { t } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
   const { openPlaceDetail } = usePlaceDetailAction();
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -188,10 +193,10 @@ export function PlaceCards({
       const next = new Set(prev);
       if (next.has(place.id)) {
         next.delete(place.id);
-        toast.info(`Đã bỏ ${place.name} khỏi danh sách yêu thích`);
+        toast.info(t("chat.placeCards.removedFavorite", { name: place.name }));
       } else {
         next.add(place.id);
-        toast.success(`Đã lưu ${place.name} vào danh sách yêu thích!`);
+        toast.success(t("chat.placeCards.addedFavorite", { name: place.name }));
       }
       try {
         localStorage.setItem("tripsense_favorites", JSON.stringify(Array.from(next)));
@@ -208,7 +213,7 @@ export function PlaceCards({
     tripName: string,
   ) => {
     if (!isCatalogPlaceId(place.id)) {
-      toast.error("Thông tin địa điểm này chưa được đồng bộ với danh mục để lưu vào Ý tưởng.");
+      toast.error(t("chat.placeCards.notSyncedError"));
       return;
     }
 
@@ -225,7 +230,7 @@ export function PlaceCards({
           [place.id]: (prev[place.id] ?? []).filter((id) => id !== tripId),
         }));
         dispatchTripIdeasUpdated(tripId, place.id);
-        toast.info(`Đã gỡ ${place.name} khỏi Ý tưởng của "${tripName}"`);
+        toast.info(t("chat.placeCards.removedIdea", { name: place.name, tripName }));
       } else {
         await addPlaceToTrip(tripId, place.id);
         setTripMemberships((prev) => {
@@ -236,13 +241,13 @@ export function PlaceCards({
           };
         });
         dispatchTripIdeasUpdated(tripId, place.id);
-        toast.success(`Đã lưu ${place.name} vào Ý tưởng của "${tripName}"!`);
+        toast.success(t("chat.placeCards.addedIdea", { name: place.name, tripName }));
       }
     } catch (error) {
       toast.error(
         getSafeErrorMessage(
           error,
-          "Không thể cập nhật Ý tưởng chuyến đi. Vui lòng thử lại!",
+          t("chat.placeCards.updateIdeaError"),
         ),
       );
     } finally {
@@ -283,9 +288,11 @@ export function PlaceCards({
       <div className="flex items-center justify-between text-xs text-muted-foreground px-0.5">
         <span className="font-semibold text-foreground flex items-center gap-1.5 text-xs sm:text-[13px]">
           <Sparkles className="size-3.5 text-primary" />
-          {title || "Địa điểm gợi ý cho chuyến đi"}
+          {title || t("chat.placeCards.defaultTitle")}
         </span>
-        <span className="text-[11px] font-medium">{total ?? places.length} địa điểm</span>
+        <span className="text-[11px] font-medium">
+          {t("chat.placeCards.countLabel", { count: total ?? places.length })}
+        </span>
       </div>
 
       {/* Mindtrip Horizontal Carousel Container */}
@@ -295,7 +302,7 @@ export function PlaceCards({
           <button
             type="button"
             onClick={() => handleScroll("left")}
-            aria-label="Cuộn sang trái"
+            aria-label={t("chat.placeCards.scrollLeft")}
             className="absolute -left-3 top-1/3 -translate-y-1/2 z-20 flex size-8 items-center justify-center rounded-full bg-background/95 text-foreground shadow-md border border-border/80 hover:bg-background hover:scale-105 transition-all opacity-0 group-hover/carousel:opacity-100 cursor-pointer"
           >
             <ChevronLeft className="size-4" />
@@ -307,7 +314,7 @@ export function PlaceCards({
           <button
             type="button"
             onClick={() => handleScroll("right")}
-            aria-label="Cuộn sang phải"
+            aria-label={t("chat.placeCards.scrollRight")}
             className="absolute -right-3 top-1/3 -translate-y-1/2 z-20 flex size-8 items-center justify-center rounded-full bg-background/95 text-foreground shadow-md border border-border/80 hover:bg-background hover:scale-105 transition-all opacity-0 group-hover/carousel:opacity-100 cursor-pointer"
           >
             <ChevronRight className="size-4" />
@@ -323,7 +330,7 @@ export function PlaceCards({
             const isFav = favorites.has(place.id);
             const savedTripIds = tripMemberships[place.id] ?? [];
             const isSavedAsIdea = savedTripIds.length > 0;
-            const meta = getCategoryMeta(place.categories);
+            const meta = getCategoryMeta(place.categories, t);
             const CategoryIcon = meta.icon;
 
             return (
@@ -368,7 +375,11 @@ export function PlaceCards({
                     <button
                       type="button"
                       onClick={(e) => toggleFavorite(place, e)}
-                      title={isFav ? "Bỏ yêu thích" : "Lưu vào yêu thích"}
+                      title={
+                        isFav
+                          ? t("chat.placeCards.removeFavorite")
+                          : t("chat.placeCards.addFavorite")
+                      }
                       className={cn(
                         "size-7 flex items-center justify-center rounded-full bg-black/45 backdrop-blur-md transition-transform active:scale-90 cursor-pointer shadow-xs",
                         isFav
@@ -391,8 +402,8 @@ export function PlaceCards({
                           type="button"
                           title={
                             isSavedAsIdea
-                              ? "Đã lưu vào ý tưởng chuyến đi"
-                              : "Thêm vào ý tưởng chuyến đi"
+                              ? t("chat.placeCards.savedIdeaTooltip")
+                              : t("chat.placeCards.addIdeaTooltip")
                           }
                           onClick={async (e) => {
                             e.stopPropagation();
@@ -423,20 +434,20 @@ export function PlaceCards({
                         <div className="px-2 py-1 border-b border-border/40">
                           <p className="font-semibold text-foreground flex items-center gap-1.5">
                             <Lightbulb className="size-3.5 text-primary shrink-0" />
-                            <span>Lưu vào Ý tưởng chuyến đi</span>
+                            <span>{t("chat.placeCards.saveIdeaTitle")}</span>
                           </p>
                           <p className="text-[11px] text-muted-foreground mt-0.5">
-                            Lưu làm ý tưởng dự phòng, chưa thêm vào ngày lịch trình
+                            {t("chat.placeCards.saveIdeaSubtitle")}
                           </p>
                         </div>
                         <div className="mt-1 max-h-44 overflow-y-auto space-y-0.5">
                           {!isAuthenticated ? (
                             <p className="text-muted-foreground p-2 text-center text-[11px]">
-                              Vui lòng đăng nhập để lưu vào Ý tưởng chuyến đi.
+                              {t("chat.placeCards.loginToSaveIdea")}
                             </p>
                           ) : tripOptions.length === 0 ? (
                             <p className="text-muted-foreground p-2 text-center text-[11px]">
-                              Chưa có chuyến đi nào. Hãy tạo chuyến đi mới trước!
+                              {t("chat.placeCards.noTripsYet")}
                             </p>
                           ) : (
                             tripOptions.map((trip) => {
@@ -461,7 +472,7 @@ export function PlaceCards({
                                     <span className="truncate">{trip.name}</span>
                                     {trip.isActive && (
                                       <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold text-primary">
-                                        Đang mở
+                                        {t("chat.placeCards.openBadge")}
                                       </span>
                                     )}
                                   </span>

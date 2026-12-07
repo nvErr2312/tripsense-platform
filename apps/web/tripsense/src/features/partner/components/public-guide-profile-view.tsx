@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { useTranslation } from "@/i18n";
 import { GuideInquiryFormModal } from "./guide-inquiry-form-modal";
 import { getPublicGuideProfile } from "../services/partner-api";
 import type { GuidePromotionSummaryDto, PublicGuideProfileDto } from "../types";
@@ -27,6 +28,8 @@ interface PublicGuideProfileViewProps {
 }
 
 export function PublicGuideProfileView({ guideId }: PublicGuideProfileViewProps) {
+  const { t, locale } = useTranslation();
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
   const [profile, setProfile] = React.useState<PublicGuideProfileDto | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -46,13 +49,13 @@ export function PublicGuideProfileView({ guideId }: PublicGuideProfileViewProps)
         const data = await getPublicGuideProfile(guideId);
         setProfile(data);
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : "Không thể tải hồ sơ hướng dẫn viên");
+        setError(err instanceof Error ? err.message : t("partner.marketplace.guideLoadFailed"));
       } finally {
         setLoading(false);
       }
     }
     load();
-  }, [guideId]);
+  }, [guideId, t]);
 
   if (loading) {
     return (
@@ -66,7 +69,7 @@ export function PublicGuideProfileView({ guideId }: PublicGuideProfileViewProps)
     return (
       <div className="container mx-auto max-w-5xl px-4 py-8">
         <div className="rounded-lg bg-destructive/10 p-4 text-destructive">
-          {error || "Không tìm thấy hồ sơ hướng dẫn viên"}
+          {error || t("partner.marketplace.guideNotFound")}
         </div>
       </div>
     );
@@ -100,22 +103,24 @@ export function PublicGuideProfileView({ guideId }: PublicGuideProfileViewProps)
                     {profile.displayName}
                   </h1>
                   <Badge className="bg-emerald-600 text-white gap-1 text-xs">
-                    <UserCheck className="h-3.5 w-3.5" /> Hồ sơ đã duyệt
+                    <UserCheck className="h-3.5 w-3.5" /> {t("partner.marketplace.guideVerifiedBadge")}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {profile.yearsExperience ? `${profile.yearsExperience} năm kinh nghiệm thực địa` : "Hướng dẫn viên được chứng nhận"}
+                  {profile.yearsExperience
+                    ? t("partner.marketplace.guideYearsExp", { years: profile.yearsExperience })
+                    : t("partner.marketplace.guideCertifiedFallback")}
                 </p>
               </div>
             </div>
 
             <Button onClick={() => handleOpenInquiry()} size="lg" className="shadow-md">
-              <Send className="mr-2 h-4 w-4" /> Gửi yêu cầu tư vấn
+              <Send className="mr-2 h-4 w-4" /> {t("partner.marketplace.guideSendInquiry")}
             </Button>
           </div>
 
           <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
-            {profile.bio || "Hướng dẫn viên am hiểu địa phương, cung cấp những trải nghiệm giàu tính văn hóa và cá nhân hóa lộ trình du lịch."}
+            {profile.bio || t("partner.marketplace.guideDefaultBio")}
           </p>
 
           <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground mt-4 pt-4 border-t border-border/50">
@@ -123,7 +128,11 @@ export function PublicGuideProfileView({ guideId }: PublicGuideProfileViewProps)
               <div className="flex items-center gap-1.5">
                 <Languages className="h-4 w-4 text-primary" />
                 <span>
-                  Ngôn ngữ: {profile.languages.map((l) => `${l.code.toUpperCase()} (${l.selfAssessedLevel})`).join(", ")}
+                  {t("partner.marketplace.guideLanguages", {
+                    languages: profile.languages
+                      .map((l) => `${l.code.toUpperCase()} (${l.selfAssessedLevel})`)
+                      .join(", "),
+                  })}
                 </span>
               </div>
             )}
@@ -132,7 +141,11 @@ export function PublicGuideProfileView({ guideId }: PublicGuideProfileViewProps)
               <div className="flex items-center gap-1.5">
                 <Clock className="h-4 w-4 text-primary" />
                 <span>
-                  Mức giá tham khảo: {profile.indicativePrice.amount.toLocaleString("vi-VN")} {profile.indicativePrice.currency} / {profile.indicativePrice.unit}
+                  {t("partner.marketplace.guideIndicativePrice", {
+                    amount: profile.indicativePrice.amount.toLocaleString(numberLocale),
+                    currency: profile.indicativePrice.currency,
+                    unit: profile.indicativePrice.unit,
+                  })}
                 </span>
               </div>
             )}
@@ -145,7 +158,7 @@ export function PublicGuideProfileView({ guideId }: PublicGuideProfileViewProps)
         <Card className="border-border/80">
           <CardHeader className="p-5 pb-3">
             <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-              <Award className="h-5 w-5 text-primary" /> Kỹ năng & Chuyên môn
+              <Award className="h-5 w-5 text-primary" /> {t("partner.marketplace.guideSkillsTitle")}
             </h2>
           </CardHeader>
           <CardContent className="p-5 pt-0 space-y-3">
@@ -177,27 +190,35 @@ export function PublicGuideProfileView({ guideId }: PublicGuideProfileViewProps)
         <Card className="border-border/80">
           <CardHeader className="p-5 pb-3">
             <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-              <Info className="h-5 w-5 text-primary" /> Giới hạn & Đối tượng phù hợp
+              <Info className="h-5 w-5 text-primary" /> {t("partner.marketplace.guideLimitationsTitle")}
             </h2>
           </CardHeader>
           <CardContent className="p-5 pt-0 space-y-3 text-xs">
             <div>
-              <span className="font-semibold text-foreground block mb-1">Phù hợp với du khách:</span>
+              <span className="font-semibold text-foreground block mb-1">
+                {t("partner.marketplace.guideAudienceLabel")}
+              </span>
               <div className="flex flex-wrap gap-1.5">
                 {profile.audienceTags?.map((tag) => (
                   <Badge key={tag} variant="outline" className="text-[11px]">
                     {tag}
                   </Badge>
-                )) || <span className="text-muted-foreground">Mọi đối tượng du khách</span>}
+                )) || (
+                  <span className="text-muted-foreground">
+                    {t("partner.marketplace.guideAudienceAll")}
+                  </span>
+                )}
               </div>
             </div>
 
             <div className="pt-2 border-t border-border/50">
-              <span className="font-semibold text-foreground block mb-1">Giới hạn hỗ trợ dịch vụ:</span>
+              <span className="font-semibold text-foreground block mb-1">
+                {t("partner.marketplace.guideServiceLimitationsLabel")}
+              </span>
               <ul className="list-disc list-inside space-y-1 text-muted-foreground">
                 {profile.serviceLimitations?.map((lim, idx) => (
                   <li key={idx}>{lim}</li>
-                )) || <li>Chỉ tư vấn và hướng dẫn, không nhận vận chuyển hàng hóa độc lập.</li>}
+                )) || <li>{t("partner.marketplace.guideDefaultLimitation")}</li>}
               </ul>
             </div>
           </CardContent>
@@ -210,16 +231,16 @@ export function PublicGuideProfileView({ guideId }: PublicGuideProfileViewProps)
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
               <Clock className="h-5 w-5 text-emerald-600" />
-              Lịch làm việc & Độ sẵn sàng phục vụ
+              {t("partner.marketplace.guideScheduleTitle")}
             </h2>
             <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 text-xs font-semibold w-fit">
-              <ShieldCheck className="h-3.5 w-3.5 mr-1" /> Xác nhận dịch vụ uy tín
+              <ShieldCheck className="h-3.5 w-3.5 mr-1" /> {t("partner.marketplace.guideTrustedServiceBadge")}
             </Badge>
           </div>
         </CardHeader>
         <CardContent className="p-5 pt-0 space-y-4 text-xs">
           <p className="text-muted-foreground leading-relaxed">
-            Hướng dẫn viên tiếp nhận trao đổi và gửi đề xuất phương án lộ trình trong vòng 24 giờ. Lịch làm việc trong 7 ngày tới:
+            {t("partner.marketplace.guideScheduleDesc")}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
             {Array.from({ length: 7 }).map((_, i) => {
@@ -229,7 +250,7 @@ export function PublicGuideProfileView({ guideId }: PublicGuideProfileViewProps)
               return (
                 <div key={i} className="rounded-xl border border-border/60 p-2.5 text-center bg-muted/20 space-y-1">
                   <span className="text-[11px] font-mono font-semibold block text-muted-foreground">
-                    {d.toLocaleDateString("vi-VN", { weekday: "short", day: "numeric", month: "numeric" })}
+                    {d.toLocaleDateString(numberLocale, { weekday: "short", day: "numeric", month: "numeric" })}
                   </span>
                   <Badge
                     variant={isWeekend ? "outline" : "secondary"}
@@ -239,7 +260,9 @@ export function PublicGuideProfileView({ guideId }: PublicGuideProfileViewProps)
                         : "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
                     }`}
                   >
-                    {isWeekend ? "Sắp kín" : "Nhận khách"}
+                    {isWeekend
+                      ? t("partner.marketplace.guideAlmostFull")
+                      : t("partner.marketplace.guideAvailable")}
                   </Badge>
                 </div>
               );
@@ -251,12 +274,12 @@ export function PublicGuideProfileView({ guideId }: PublicGuideProfileViewProps)
       {/* Guide's Promotions */}
       <div className="space-y-4">
         <h2 className="text-lg font-bold text-foreground">
-          Các bài giới thiệu & Gói trải nghiệm của hướng dẫn viên
+          {t("partner.marketplace.guidePromotionsTitle")}
         </h2>
 
         {(!profile.promotions || profile.promotions.length === 0) ? (
           <div className="p-8 text-center text-xs text-muted-foreground border rounded-xl border-dashed">
-            Hướng dẫn viên chưa đăng bài quảng bá dịch vụ nào.
+            {t("partner.marketplace.guidePromotionsEmpty")}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -281,14 +304,17 @@ export function PublicGuideProfileView({ guideId }: PublicGuideProfileViewProps)
 
                   {promo.indicativePriceAmount && (
                     <p className="text-xs font-semibold text-primary pt-1">
-                      Giá từ: {promo.indicativePriceAmount.toLocaleString("vi-VN")} VND /{" "}
-                      {promo.indicativePriceUnit === "PERSON" || promo.indicativePriceUnit === "PER_PERSON"
-                        ? "người"
-                        : promo.indicativePriceUnit === "GROUP" || promo.indicativePriceUnit === "PER_GROUP"
-                          ? "đoàn"
-                          : promo.indicativePriceUnit === "HOUR" || promo.indicativePriceUnit === "PER_HOUR"
-                            ? "giờ"
-                            : "ngày"}
+                      {t("partner.marketplace.guidePromoPriceFrom", {
+                        amount: promo.indicativePriceAmount.toLocaleString(numberLocale),
+                        unit:
+                          promo.indicativePriceUnit === "PERSON" || promo.indicativePriceUnit === "PER_PERSON"
+                            ? t("partner.marketplace.unitPerson")
+                            : promo.indicativePriceUnit === "GROUP" || promo.indicativePriceUnit === "PER_GROUP"
+                              ? t("partner.marketplace.unitGroup")
+                              : promo.indicativePriceUnit === "HOUR" || promo.indicativePriceUnit === "PER_HOUR"
+                                ? t("partner.marketplace.unitHour")
+                                : t("partner.marketplace.unitDay"),
+                      })}
                     </p>
                   )}
                 </CardContent>
@@ -300,7 +326,9 @@ export function PublicGuideProfileView({ guideId }: PublicGuideProfileViewProps)
                     className="w-full text-xs"
                     disabled={promo.canRequestInquiry === false}
                   >
-                    {promo.canRequestInquiry === false ? "Tạm ngưng tiếp nhận" : "Gửi yêu cầu tư vấn gói này"}
+                    {promo.canRequestInquiry === false
+                      ? t("partner.marketplace.guideInquiryPaused")
+                      : t("partner.marketplace.guideInquirePackage")}
                   </Button>
                 </CardFooter>
               </Card>

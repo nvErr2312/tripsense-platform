@@ -1,8 +1,13 @@
+"use client";
+
 import Link from "next/link";
 import { Compass, Globe, Share2, MessageCircle } from "lucide-react";
 import { siteConfig } from "@/config/site";
+import { useTranslation } from "@/i18n";
 
 export function LandingFooter() {
+  const { t } = useTranslation();
+
   return (
     <footer className="w-full border-t border-border bg-card text-card-foreground transition-colors">
       <div className="container max-w-7xl mx-auto px-4 sm:px-6 py-12 md:py-16">
@@ -19,8 +24,7 @@ export function LandingFooter() {
               <span>{siteConfig.name}</span>
             </Link>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              AI-powered smart travel planning platform built for modern
-              explorers.
+              {t("landing.footer.description")}
             </p>
             <div className="flex items-center gap-3 pt-2">
               <Link
@@ -47,7 +51,7 @@ export function LandingFooter() {
           {/* Product Links */}
           <div className="space-y-3">
             <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
-              Product
+              {t("landing.footer.product")}
             </h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
@@ -55,7 +59,7 @@ export function LandingFooter() {
                   href="/explore"
                   className="hover:text-foreground transition-colors"
                 >
-                  Explore Places
+                  {t("landing.footer.explorePlaces")}
                 </Link>
               </li>
               <li>
@@ -63,7 +67,7 @@ export function LandingFooter() {
                   href="/ai-planner"
                   className="hover:text-foreground transition-colors"
                 >
-                  AI Itinerary Planner
+                  {t("landing.footer.aiItineraryPlanner")}
                 </Link>
               </li>
               <li>
@@ -71,7 +75,7 @@ export function LandingFooter() {
                   href="/trips"
                   className="hover:text-foreground transition-colors"
                 >
-                  Trip Manager
+                  {t("landing.footer.tripManager")}
                 </Link>
               </li>
               <li>
@@ -79,7 +83,7 @@ export function LandingFooter() {
                   href="/collections"
                   className="hover:text-foreground transition-colors"
                 >
-                  Curated Collections
+                  {t("landing.footer.curatedCollections")}
                 </Link>
               </li>
             </ul>
@@ -88,7 +92,7 @@ export function LandingFooter() {
           {/* Company Links */}
           <div className="space-y-3">
             <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
-              Company
+              {t("landing.footer.company")}
             </h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
@@ -96,7 +100,7 @@ export function LandingFooter() {
                   href="#about"
                   className="hover:text-foreground transition-colors"
                 >
-                  About Us
+                  {t("landing.footer.aboutUs")}
                 </Link>
               </li>
               <li>
@@ -104,7 +108,7 @@ export function LandingFooter() {
                   href="#careers"
                   className="hover:text-foreground transition-colors"
                 >
-                  Careers
+                  {t("landing.footer.careers")}
                 </Link>
               </li>
               <li>
@@ -112,7 +116,7 @@ export function LandingFooter() {
                   href="#blog"
                   className="hover:text-foreground transition-colors"
                 >
-                  Travel Blog
+                  {t("landing.footer.travelBlog")}
                 </Link>
               </li>
               <li>
@@ -120,7 +124,7 @@ export function LandingFooter() {
                   href="#press"
                   className="hover:text-foreground transition-colors"
                 >
-                  Press & Media
+                  {t("landing.footer.pressMedia")}
                 </Link>
               </li>
             </ul>
@@ -129,7 +133,7 @@ export function LandingFooter() {
           {/* Legal Links */}
           <div className="space-y-3">
             <h4 className="text-xs font-semibold text-foreground uppercase tracking-wider">
-              Legal
+              {t("landing.footer.legal")}
             </h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
@@ -137,7 +141,7 @@ export function LandingFooter() {
                   href="#privacy"
                   className="hover:text-foreground transition-colors"
                 >
-                  Privacy Policy
+                  {t("landing.footer.privacyPolicy")}
                 </Link>
               </li>
               <li>
@@ -145,7 +149,7 @@ export function LandingFooter() {
                   href="#terms"
                   className="hover:text-foreground transition-colors"
                 >
-                  Terms of Service
+                  {t("landing.footer.termsOfService")}
                 </Link>
               </li>
               <li>
@@ -153,7 +157,7 @@ export function LandingFooter() {
                   href="#security"
                   className="hover:text-foreground transition-colors"
                 >
-                  Security
+                  {t("landing.footer.security")}
                 </Link>
               </li>
               <li>
@@ -161,7 +165,7 @@ export function LandingFooter() {
                   href="#cookies"
                   className="hover:text-foreground transition-colors"
                 >
-                  Cookie Preferences
+                  {t("landing.footer.cookiePreferences")}
                 </Link>
               </li>
             </ul>
@@ -170,9 +174,11 @@ export function LandingFooter() {
 
         {/* Bottom Bar */}
         <div className="mt-12 pt-8 border-t border-border/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
-          <p>© {new Date().getFullYear()} TripSense. All rights reserved.</p>
+          <p>
+            © {new Date().getFullYear()} TripSense. {t("landing.footer.allRightsReserved")}
+          </p>
           <p className="flex items-center gap-1">
-            <span>Powered by Microservices Architecture & AI</span>
+            <span>{t("landing.footer.poweredBy")}</span>
           </p>
         </div>
       </div>

@@ -31,8 +31,9 @@ export interface RentalOverviewCardProps {
   placePhone?: string;
 }
 
-function formatVnd(amount: number): string {
-  return `${Math.round(amount).toLocaleString("vi-VN")} đ`;
+function formatVnd(amount: number, locale: string): string {
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
+  return `${Math.round(amount).toLocaleString(numberLocale)} ${locale === "vi" ? "đ" : "VND"}`;
 }
 
 const CATEGORY_EMOJI: Record<string, string> = {
@@ -53,7 +54,7 @@ export function RentalOverviewCard({
   placeAddress,
   placePhone,
 }: RentalOverviewCardProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const currentUserId = useAuthStore((state) => state.user?.id);
   const [selectedItem, setSelectedItem] = React.useState<RentalItemDto | null>(null);
   const [bookingOpen, setBookingOpen] = React.useState(false);
@@ -78,7 +79,7 @@ export function RentalOverviewCard({
     const activeItems = rental.items || [];
     const canBookOnline = rental.acceptingNew && activeItems.length > 0;
     const inquiryMessage = encodeURIComponent(
-      `Xin chào ${rental.displayName}, tôi muốn hỏi thuê xe/thiết bị. Bạn có thể tư vấn lịch trống và gửi phiếu thuê qua chat giúp tôi được không?`,
+      t("partner.marketplace.rentalOverviewChatInquiry", { name: rental.displayName }),
     );
     const chatHref = rental.ownerUserId
       ? `/chat?userId=${rental.ownerUserId}&message=${inquiryMessage}`
@@ -87,7 +88,7 @@ export function RentalOverviewCard({
 
     return (
       <div className="space-y-3">
-        {/* Section 1: Thông tin cơ sở */}
+        {/* Section 1: Business info */}
         <Card className="border-teal-500/25 bg-card shadow-sm rounded-2xl overflow-hidden">
           <CardContent className="p-4 sm:p-5 space-y-3">
             <div className="flex items-start gap-2.5">
@@ -105,7 +106,7 @@ export function RentalOverviewCard({
                       className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-micro font-medium gap-0.5 whitespace-nowrap shrink-0"
                     >
                       <ShieldCheck className="h-3 w-3" />
-                      {t("partner.rental.verifiedPartnerDesc", { defaultValue: "Đối tác xác thực trên TripSense" })}
+                      {t("partner.rental.verifiedPartnerDesc")}
                     </Badge>
                   )}
                   {canBookOnline ? (
@@ -113,14 +114,14 @@ export function RentalOverviewCard({
                       variant="outline"
                       className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-micro font-medium whitespace-nowrap shrink-0"
                     >
-                      {t("partner.rental.directBookingAvailable", { defaultValue: "Sẵn sàng đặt thuê" })}
+                      {t("partner.rental.directBookingAvailable")}
                     </Badge>
                   ) : (
                     <Badge
                       variant="outline"
                       className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 text-micro font-medium whitespace-nowrap shrink-0"
                     >
-                      {t("partner.rental.temporarilyPaused", { defaultValue: "Chưa mở đặt online" })}
+                      {t("partner.rental.temporarilyPaused")}
                     </Badge>
                   )}
                 </div>
@@ -156,7 +157,7 @@ export function RentalOverviewCard({
                 >
                   <Link href={`/partner/businesses/${rental.id}/rentals`}>
                     <Store className="h-4 w-4" />
-                    <span>{t("partner.rental.manageMyRental", { defaultValue: "Quản lý danh mục & Mở đón khách" })}</span>
+                    <span>{t("partner.rental.manageMyRental")}</span>
                   </Link>
                 </Button>
               ) : chatHref ? (
@@ -168,7 +169,7 @@ export function RentalOverviewCard({
                 >
                   <Link href={chatHref}>
                     <MessageSquare className="h-4 w-4 text-teal-600" />
-                    <span>{t("partner.rental.reserveViaChat", { defaultValue: "Nhắn tin & Đặt thuê qua Chat" })}</span>
+                    <span>{t("partner.rental.reserveViaChat")}</span>
                   </Link>
                 </Button>
               ) : null}
@@ -176,7 +177,7 @@ export function RentalOverviewCard({
           </CardContent>
         </Card>
 
-        {/* Section 2: Danh mục dịch vụ & đặt thuê */}
+        {/* Section 2: Service catalog & booking */}
         <Card className="border-border/60 bg-card shadow-sm rounded-2xl overflow-hidden">
           <CardHeader className="p-4 sm:p-5 pb-3">
             <div className="flex items-center justify-between gap-2">
@@ -186,10 +187,10 @@ export function RentalOverviewCard({
                 </div>
                 <div className="min-w-0">
                   <CardTitle className="text-sm font-bold text-foreground truncate">
-                    {t("partner.rental.catalogHighlights", { defaultValue: "Danh mục xe & dịch vụ" })}
+                    {t("partner.rental.catalogHighlights")}
                   </CardTitle>
                   <CardDescription className="text-micro text-muted-foreground">
-                    {activeItems.length} phương tiện / thiết bị
+                    {t("partner.marketplace.rentalItemsCount", { count: activeItems.length })}
                   </CardDescription>
                 </div>
               </div>
@@ -199,7 +200,7 @@ export function RentalOverviewCard({
                   target="_blank"
                   className="text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline inline-flex items-center gap-0.5 shrink-0"
                 >
-                  {t("partner.rental.viewFullCatalog", { defaultValue: "Xem tất cả" })}
+                  {t("partner.rental.viewFullCatalog")}
                   <ChevronRight className="h-3 w-3" />
                 </Link>
               )}
@@ -217,23 +218,20 @@ export function RentalOverviewCard({
                 <span>
                   {rental.minPricePerDay
                     ? t("partner.rental.bookFromPrice", {
-                        price: formatVnd(rental.minPricePerDay),
-                        defaultValue: `Đặt thuê ngay · Từ ${formatVnd(rental.minPricePerDay)}/ngày`,
+                        price: formatVnd(rental.minPricePerDay, locale),
                       })
-                    : t("partner.rental.bookDirect", { defaultValue: "Đặt thuê xe / thiết bị trực tuyến" })}
+                    : t("partner.rental.bookDirect")}
                 </span>
               </Button>
             ) : (
               <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-800 dark:text-amber-200 space-y-1">
                 <p className="font-semibold">
                   {activeItems.length === 0
-                    ? t("partner.rental.noItemsConfiguredTitle", { defaultValue: "Đối tác chưa đăng tải danh mục xe/thiết bị" })
-                    : t("partner.rental.intakePausedTitle", { defaultValue: "Cơ sở đang tạm dừng nhận đặt trực tuyến" })}
+                    ? t("partner.rental.noItemsConfiguredTitle")
+                    : t("partner.rental.intakePausedTitle")}
                 </p>
                 <p className="text-[11px] opacity-90">
-                  {t("partner.rental.chatFallbackHint", {
-                    defaultValue: "Bạn có thể nhắn tin trực tiếp với chủ cơ sở qua Chat để kiểm tra xe trống và nhận phiếu đặt nhanh.",
-                  })}
+                  {t("partner.rental.chatFallbackHint")}
                 </p>
               </div>
             )}
@@ -251,8 +249,13 @@ export function RentalOverviewCard({
                           <p className="font-semibold text-foreground truncate">{item.name}</p>
                         </div>
                         <p className="text-micro text-muted-foreground mt-0.5 tabular-nums">
-                          {formatVnd(item.pricePerDay)}/ngày
-                          {item.depositAmount > 0 ? ` · Cọc ${formatVnd(item.depositAmount)}` : ""}
+                          {formatVnd(item.pricePerDay, locale)}
+                          {t("partner.marketplace.perDayShort")}
+                          {item.depositAmount > 0
+                            ? t("partner.marketplace.depositShort", {
+                                amount: formatVnd(item.depositAmount, locale),
+                              })
+                            : ""}
                         </p>
                       </div>
                       {rental.acceptingNew ? (
@@ -263,7 +266,7 @@ export function RentalOverviewCard({
                           onClick={() => openBookingFor(item)}
                           className="h-7 px-2.5 text-[11px] font-semibold bg-teal-600/10 text-teal-700 dark:text-teal-300 hover:bg-teal-600/20 shrink-0"
                         >
-                          {t("partner.rental.bookShort", { defaultValue: "Đặt thuê" })}
+                          {t("partner.rental.bookShort")}
                         </Button>
                       ) : null}
                     </div>
@@ -271,9 +274,7 @@ export function RentalOverviewCard({
                 </div>
 
                 <p className="text-[11px] text-muted-foreground text-center pt-0.5">
-                  {t("partner.rental.bookingHelp", {
-                    defaultValue: "Kiểm tra lịch trống theo giờ/ngày · Hỗ trợ nhận tại điểm hoặc giao tận nơi",
-                  })}
+                  {t("partner.rental.bookingHelp")}
                 </p>
               </>
             )}
@@ -307,7 +308,7 @@ export function RentalOverviewCard({
           </div>
           <div>
             <CardTitle className="text-sm sm:text-base font-bold text-foreground">
-              {t("partner.rental.reserveCardTitle", { defaultValue: "Thuê xe & Dịch vụ" })}
+              {t("partner.rental.reserveCardTitle")}
             </CardTitle>
             <CardDescription className="text-micro text-muted-foreground">
               {placeName}
@@ -321,16 +322,11 @@ export function RentalOverviewCard({
           <div className="flex items-center gap-1.5 font-medium text-foreground">
             <Info className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             <span>
-              {t("partner.rental.notLinkedNoticeTitle", {
-                defaultValue: "Chưa kích hoạt đặt thuê trực tuyến",
-              })}
+              {t("partner.rental.notLinkedNoticeTitle")}
             </span>
           </div>
           <p className="text-[11px] leading-relaxed">
-            {t("partner.rental.notLinkedNoticeDesc", {
-              defaultValue:
-                "Cơ sở cho thuê này chưa mở danh mục đặt trực tuyến hoặc chưa kích hoạt nhận khách trên TripSense. Quý khách vui lòng liên hệ trực tiếp qua số điện thoại để kiểm tra xe và giá.",
-            })}
+            {t("partner.rental.notLinkedNoticeDesc")}
           </p>
         </div>
 
@@ -345,7 +341,7 @@ export function RentalOverviewCard({
               <a href={`tel:${placePhone}`}>
                 <Phone className="h-3.5 w-3.5" />
                 <span>
-                  {t("partner.rental.callAction", { phone: placePhone, defaultValue: `Gọi ngay: ${placePhone}` })}
+                  {t("partner.rental.callAction", { phone: placePhone })}
                 </span>
               </a>
             </Button>
@@ -359,7 +355,7 @@ export function RentalOverviewCard({
           >
             <a href={mapSearchUrl} target="_blank" rel="noopener noreferrer">
               <MapPin className="h-3.5 w-3.5 text-primary" />
-              <span>{t("partner.rental.viewOnMaps", { defaultValue: "Xem chỉ đường" })}</span>
+              <span>{t("partner.rental.viewOnMaps")}</span>
               <ExternalLink className="h-3 w-3 text-muted-foreground" />
             </a>
           </Button>

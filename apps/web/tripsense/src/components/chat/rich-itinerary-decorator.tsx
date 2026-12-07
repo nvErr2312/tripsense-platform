@@ -133,6 +133,7 @@ export interface DecorateItineraryOptions {
   placeTargets?: ReadonlyArray<PlaceMentionTarget>;
   excludedNames?: ReadonlyArray<string>;
   isStreaming?: boolean;
+  locale?: string;
 }
 
 const PLACE_HREF_PREFIX = "#place:";
@@ -395,19 +396,20 @@ export function decorateItineraryMarkdown(
   if (!raw) return "";
 
   let text = raw;
+  const isVi = options?.locale === "vi";
 
   // 1. Normalize time-of-day markers to standard bold format with emojis
   text = text.replace(
     /(?:^|\n)\s*(?:☀️\s*)?(?:Morning|Buổi sáng|Sáng)\s*[:：]/gi,
-    "\n\n☀️ **Morning:**"
+    isVi ? "\n\n☀️ **Buổi sáng:**" : "\n\n☀️ **Morning:**"
   );
   text = text.replace(
     /(?:^|\n)\s*(?:🌤️\s*)?(?:Afternoon|Buổi trưa|Buổi chiều|Chiều|Trưa)\s*[:：]/gi,
-    "\n\n🌤️ **Afternoon:**"
+    isVi ? "\n\n🌤️ **Buổi chiều:**" : "\n\n🌤️ **Afternoon:**"
   );
   text = text.replace(
     /(?:^|\n)\s*(?:🌙\s*)?(?:Evening|Buổi tối|Tối)\s*[:：]/gi,
-    "\n\n🌙 **Evening:**"
+    isVi ? "\n\n🌙 **Buổi tối:**" : "\n\n🌙 **Evening:**"
   );
 
   // 2. Normalize Day headings: e.g. "Day 1 – ...", "### Day 1: ...", "Ngày 1: ..."
@@ -420,7 +422,8 @@ export function decorateItineraryMarkdown(
     // Check if title already contains an emoji
     const hasEmoji = HAS_EMOJI_RE.test(cleanTitle);
     const icon = hasEmoji ? "" : `${dayIcons[(num - 1) % dayIcons.length]} `;
-    const heading = `### Day ${num} – ${icon}${cleanTitle}`;
+    const dayPrefix = isVi ? `Ngày ${num}` : `Day ${num}`;
+    const heading = `### ${dayPrefix} – ${icon}${cleanTitle}`;
     // Add divider before Day 2, Day 3, etc. if not preceded by ---
     return num > 1 ? `\n\n---\n\n${heading}` : `\n\n${heading}`;
   });

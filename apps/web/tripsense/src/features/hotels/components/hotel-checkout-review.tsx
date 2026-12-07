@@ -112,10 +112,10 @@ export function HotelCheckoutReview({
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>
               {booking.status === "EXPIRED"
-                ? "Đơn giữ phòng trước đó đã hết hạn."
+                ? t("trip.hotels.checkoutExpiredMsg")
                 : booking.status === "CHECKED_OUT"
-                ? "Đơn đặt phòng này đã hoàn tất lưu trú."
-                : `Đơn phòng này ở trạng thái: ${booking.status}.`}
+                ? t("trip.hotels.checkoutCheckedOutMsg")
+                : t("trip.hotels.checkoutStatusMsg", { status: booking.status })}
             </span>
           </div>
           {onDismiss && (
@@ -123,14 +123,14 @@ export function HotelCheckoutReview({
               type="button"
               onClick={onDismiss}
               className="h-8 w-8 rounded-full border border-border bg-background hover:bg-muted flex items-center justify-center transition-colors cursor-pointer text-muted-foreground hover:text-foreground"
-              aria-label="Đóng"
+              aria-label={t("common.close")}
             >
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
         <p className="text-xs text-muted-foreground">
-          Vui lòng chọn phòng ở danh sách bên dưới và bấm nút <strong>&quot;Đặt ngay&quot;</strong> để tạo đơn mới và chuyển đến trang thanh toán.
+          {t("trip.hotels.checkoutRebookHint")}
         </p>
       </section>
     );
@@ -141,9 +141,9 @@ export function HotelCheckoutReview({
       <div className="flex items-center justify-between gap-3 border-b border-primary/10 pb-3">
         <div>
           <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-            <span>{t("trip.hotels.review", { defaultValue: "Xác nhận đặt phòng" })}</span>
+            <span>{t("trip.hotels.review")}</span>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 border border-amber-500/20">
-              Đang giữ chỗ
+              {t("trip.hotels.status.HELD")}
             </span>
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -155,7 +155,7 @@ export function HotelCheckoutReview({
             type="button"
             onClick={onDismiss}
             className="h-8 w-8 rounded-full border border-border bg-background hover:bg-muted flex items-center justify-center transition-colors cursor-pointer text-muted-foreground hover:text-foreground"
-            aria-label="Đóng"
+            aria-label={t("common.close")}
           >
             <X className="h-4 w-4" />
           </button>
@@ -164,10 +164,10 @@ export function HotelCheckoutReview({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-muted-foreground">
         <p>
-          <span className="font-medium text-foreground">Thời gian:</span> {booking.check_in} → {booking.check_out}
+          <span className="font-medium text-foreground">{t("trip.hotels.timeRangeLabel")}:</span> {booking.check_in} → {booking.check_out}
         </p>
         <p>
-          <span className="font-medium text-foreground">Số lượng:</span> {booking.quantity} {t("trip.hotels.quantity", { defaultValue: "phòng" })} · {booking.guests} {t("trip.hotels.guests", { defaultValue: "khách" })}
+          <span className="font-medium text-foreground">{t("trip.hotels.quantityLabel")}:</span> {booking.quantity} {t("trip.hotels.quantity")} · {booking.guests} {t("trip.hotels.guests")}
         </p>
       </div>
 
@@ -290,9 +290,7 @@ export function HotelCheckoutReview({
 
       <div className="rounded-lg bg-background/80 border border-border p-3 text-xs text-muted-foreground flex items-start gap-2">
         <Clock className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
-        <span>
-          Yêu cầu đặt phòng đã được gửi tới khách sạn và đang <strong>chờ khách sạn xác nhận</strong>. Bạn thanh toán trực tiếp tại khách sạn khi nhận phòng (nền tảng không thu tiền phòng trung gian).
-        </span>
+        <span>{t("trip.hotels.checkoutDirectPayNote")}</span>
       </div>
 
       {message && <p className="text-xs text-destructive font-medium" role="status">{message}</p>}
