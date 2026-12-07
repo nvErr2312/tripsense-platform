@@ -273,6 +273,10 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const { t } = useTranslation();
+  const tRef = React.useRef(t);
+  React.useEffect(() => {
+    tRef.current = t;
+  }, [t]);
   const [trips, setTrips] = React.useState<TripResponse[]>([]);
   const [trip, setTrip] = React.useState<TripResponse | null>(null);
   const [itinerary, setItinerary] = React.useState<ItineraryResponse | null>(null);
@@ -392,11 +396,11 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
       setTrip(data.trip);
       setItinerary(data.itinerary);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("trip.share.loadTripDataError"));
+      setError(err instanceof Error ? err.message : tRef.current("trip.share.loadTripDataError"));
     } finally {
       setLoading(false);
     }
-  }, [applyWorkspaceData, t]);
+  }, [applyWorkspaceData]);
 
   React.useEffect(() => {
     let ignore = false;
@@ -411,7 +415,7 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
         }
       } catch (err) {
         if (!ignore) {
-          setError(err instanceof Error ? err.message : t("trip.share.loadTripDataError"));
+          setError(err instanceof Error ? err.message : tRef.current("trip.share.loadTripDataError"));
         }
       } finally {
         if (!ignore) {
@@ -425,7 +429,7 @@ export function TripSharingWorkspace({ initialTripId }: TripSharingWorkspaceProp
     return () => {
       ignore = true;
     };
-  }, [applyWorkspaceData, t]);
+  }, [applyWorkspaceData]);
 
   React.useEffect(() => {
     let ignore = false;

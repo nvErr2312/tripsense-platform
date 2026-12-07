@@ -284,7 +284,7 @@ export function CreateTripDialog({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-3">
-                <span className="text-base font-bold">{t("trip.travelers")}</span>
+                <span className="text-base font-bold">{t("trip.travelersLabel")}</span>
                 <Input
                   type="number"
                   min={1}

@@ -305,8 +305,8 @@ export function PlaceDetailContent({
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={t("places.directions")}
-              title={t("places.directions")}
+              aria-label={t("places.getDirections")}
+              title={t("places.getDirections")}
               className="h-8.5 w-8.5 rounded-full border border-border/70 flex items-center justify-center text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
               <MapPin className="h-4 w-4 text-foreground" />

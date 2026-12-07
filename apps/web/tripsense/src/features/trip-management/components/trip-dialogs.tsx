@@ -999,7 +999,7 @@ export function EditTripDialog({
                   className="cursor-pointer"
                 />
               </Field>
-              <Field label={t("trip.travelers")}>
+              <Field label={t("trip.travelersLabel")}>
                 <Input
                   type="number"
                   min={1}
