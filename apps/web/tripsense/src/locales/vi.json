@@ -1420,6 +1420,57 @@
       },
       "subtitle": "Xem cách hàng nghìn du khách lên kế hoạch thông minh hơn cùng TripSense.",
       "title": "Được du khách khắp nơi tin dùng."
+    },
+    "userGuide": {
+      "badge": "Hướng dẫn sử dụng",
+      "cta": "Bắt đầu ngay",
+      "faq": {
+        "q1": {
+          "a": "Bạn chỉ cần gõ ý tưởng vào ô Hỏi AI hoặc bấm Bắt đầu chuyến đi. Sau 1 phút chọn sở thích du lịch ban đầu, bạn có thể lướt địa điểm thật ở Khám phá hoặc nhờ AI tạo lịch trình chi tiết.",
+          "q": "Mới vào web lần đầu thì nên bắt đầu từ đâu?"
+        },
+        "q2": {
+          "a": "Vào Chuyến đi của tôi, mở mục Thành viên rồi mời bạn bè qua email hoặc gửi link tham gia. Mọi người có thể cùng sửa lịch từng ngày, sắp xếp thứ tự và bình chọn địa điểm theo thời gian thực.",
+          "q": "Làm sao rủ bạn bè cùng lên lịch trên một chuyến đi?"
+        },
+        "q3": {
+          "a": "Bạn có thể tìm và đặt khách sạn, nhà hàng, thuê xe hoặc hỏi hướng dẫn viên ở mục Dịch vụ & Đặt chỗ hoặc ngay trong AI Planner. Toàn bộ đơn đặt được theo dõi tập trung tại Đơn đặt của tôi.",
+          "q": "Đặt khách sạn, quán ăn, thuê xe và xem đơn ở đâu?"
+        },
+        "q4": {
+          "a": "Có! Bạn có thể xem lịch trên Calendar, xuất file .ics, in lịch trình, dùng Checklist chuẩn bị và bật chia sẻ vị trí trực tiếp (Live Location) kèm dẫn đường nhóm trên bản đồ.",
+          "q": "Khi đi du lịch có xem và dùng lại lịch trình được không?"
+        }
+      },
+      "faqTitle": "Giải đáp nhanh cho người mới",
+      "steps": {
+        "step1": {
+          "desc": "Tạo tài khoản nhanh, chọn thành phố yêu thích, ngân sách mỗi ngày, kiểu lưu trú, ẩm thực và sở thích để AI gợi ý đúng gu của bạn.",
+          "highlight": "Thiết lập 1 phút",
+          "label": "Bước 01",
+          "title": "Đăng ký & Chọn gu du lịch"
+        },
+        "step2": {
+          "desc": "Tìm địa điểm thật trên bản đồ tương tác, lọc theo điểm tham quan, cà phê, ẩm thực hay lưu trú rồi lưu vào bộ sưu tập riêng.",
+          "highlight": "Khám phá & Lưu trữ",
+          "label": "Bước 02",
+          "title": "Khám phá & Lưu địa điểm"
+        },
+        "step3": {
+          "desc": "Nhắn nhu cầu cho TripSense AI để tự động xếp lịch từng ngày, lưu thành chuyến đi và đặt khách sạn, nhà hàng, thuê xe.",
+          "highlight": "AI Planner & Đặt chỗ",
+          "label": "Bước 03",
+          "title": "Nhờ AI lập lịch & Đặt dịch vụ"
+        },
+        "step4": {
+          "desc": "Mời bạn bè cùng sửa và bình chọn địa điểm, chia sẻ vị trí nhóm trên bản đồ, xuất lịch .ics và chia sẻ lên Cộng đồng.",
+          "highlight": "Nhóm & Cộng đồng",
+          "label": "Bước 04",
+          "title": "Đi cùng nhóm & Chia sẻ"
+        }
+      },
+      "subtitle": "Chỉ với 4 bước đơn giản để biến ý tưởng thành lịch trình hoàn chỉnh cùng bạn bè.",
+      "title": "Hướng dẫn sử dụng TripSense trong 4 bước."
     }
   },
   "nav": {
@@ -1458,7 +1509,8 @@
     "settings": "Cài đặt",
     "startTrip": "Bắt đầu chuyến đi",
     "support": "Trợ giúp & Hỗ trợ",
-    "trips": "Chuyến đi của tôi"
+    "trips": "Chuyến đi của tôi",
+    "userGuide": "Hướng dẫn"
   },
   "notifications": {
     "acceptInvite": "Chấp nhận",

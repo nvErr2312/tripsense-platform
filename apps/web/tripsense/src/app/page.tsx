@@ -11,6 +11,7 @@ import {
   LandingAiChatDemo,
   LandingFeaturesGrid,
   LandingTestimonials,
+  LandingUserGuide,
   useLandingData,
 } from "@/features/explore";
 import {
@@ -120,6 +121,7 @@ function LandingContent() {
           onSelectPlace={() => handleOpenAuthModal("signin", "/explore")}
           onOpenAuthModal={handleOpenAuthModal}
         />
+        <LandingUserGuide onOpenAuthModal={handleOpenAuthModal} />
         <LandingInspiration
           featuredTripShare={featuredTripShare}
           featuredPlace={heroPlace}

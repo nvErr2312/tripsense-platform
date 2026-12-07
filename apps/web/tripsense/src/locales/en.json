@@ -1420,6 +1420,57 @@
       },
       "subtitle": "See how thousands of adventurers plan smarter trips with TripSense.",
       "title": "Loved by travelers worldwide."
+    },
+    "userGuide": {
+      "badge": "User Guide",
+      "cta": "Get started now",
+      "faq": {
+        "q1": {
+          "a": "Type any trip idea in the Ask AI box or click Start a trip. After a quick 1-minute preference setup, you can browse real spots in Explore or generate a full itinerary in AI Planner.",
+          "q": "Where should I start if I'm new to TripSense?"
+        },
+        "q2": {
+          "a": "Open any trip in My Trips, select Members, and invite friends by email or shareable link. Everyone can edit days, reorder stops, and vote on places in real time.",
+          "q": "How do I plan a trip together with friends?"
+        },
+        "q3": {
+          "a": "Browse Hotels & Services or book directly from recommendations inside AI Planner. All your hotel, restaurant, and vehicle rental bookings are tracked in My Bookings.",
+          "q": "Where do I book hotels, restaurants, or rentals?"
+        },
+        "q4": {
+          "a": "Yes! View trips on the Calendar, export .ics files, print your itinerary, check preparation checklists, and share real-time Live Location with route lines on the group map.",
+          "q": "Can I use my itinerary while traveling?"
+        }
+      },
+      "faqTitle": "Quick answers for new travelers",
+      "steps": {
+        "step1": {
+          "desc": "Sign up and set your travel pace, budget tier, stay style, food taste, and favorite cities so AI personalizes every suggestion.",
+          "highlight": "1-minute setup",
+          "label": "Step 01",
+          "title": "Sign up & Set Your Style"
+        },
+        "step2": {
+          "desc": "Search real places on the interactive map, filter by attractions, cafes, food, or stays, and save favorites into custom collections.",
+          "highlight": "Explore & Collections",
+          "label": "Step 02",
+          "title": "Explore & Save Places"
+        },
+        "step3": {
+          "desc": "Chat with TripSense AI to build a day-by-day schedule, save it to My Trips, and book hotels, restaurants, rentals, or local guides.",
+          "highlight": "AI Planner & Booking",
+          "label": "Step 03",
+          "title": "Plan with AI & Book"
+        },
+        "step4": {
+          "desc": "Invite friends to edit and vote together, share Live Location on the map, export calendars, and share your trip with the community.",
+          "highlight": "Group & Community",
+          "label": "Step 04",
+          "title": "Travel Together & Share"
+        }
+      },
+      "subtitle": "Follow 4 simple steps to go from an idea to a ready-to-go trip with friends.",
+      "title": "How to use TripSense in 4 easy steps."
     }
   },
   "nav": {
@@ -1458,7 +1509,8 @@
     "settings": "Settings",
     "startTrip": "Start a trip",
     "support": "Help & Support",
-    "trips": "My Trips"
+    "trips": "My Trips",
+    "userGuide": "User Guide"
   },
   "notifications": {
     "acceptInvite": "Accept",

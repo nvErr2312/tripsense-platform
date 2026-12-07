@@ -10,6 +10,7 @@ import { LandingDestinationsSection } from "./landing-destinations-section";
 import { LandingTestimonials } from "./landing-testimonials";
 import { LandingAiChatDemo } from "./landing-ai-chat-demo";
 import { LandingHowItWorks } from "./landing-how-it-works";
+import { LandingUserGuide } from "./landing-user-guide";
 
 vi.mock("@/features/auth", () => ({
   useAuth: () => ({ isAuthenticated: false, user: null }),
@@ -231,6 +232,57 @@ describe("Landing sections with original layout and real DB data", () => {
       </I18nProvider>,
     );
     expect(enDiscoveryCardHtml).toContain("Discovery Spot");
+  });
+
+  it("renders 4-step User Guide with FAQ toggle and EN/VI localization", () => {
+    const onOpenAuthModal = vi.fn();
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(
+        <I18nProvider initialLocale="vi">
+          <LandingUserGuide onOpenAuthModal={onOpenAuthModal} />
+        </I18nProvider>,
+      );
+    });
+
+    expect(container.textContent).toContain("Hướng dẫn sử dụng TripSense trong 4 bước.");
+    expect(container.textContent).toContain("Đăng ký & Chọn gu du lịch");
+    expect(container.textContent).toContain("Đi cùng nhóm & Chia sẻ");
+
+    const faqButtons = Array.from(container.querySelectorAll("button[aria-expanded]"));
+    expect(faqButtons).toHaveLength(4);
+    expect(faqButtons[0]?.getAttribute("aria-expanded")).toBe("true");
+    expect(faqButtons[1]?.getAttribute("aria-expanded")).toBe("false");
+
+    act(() => {
+      (faqButtons[1] as HTMLButtonElement).click();
+    });
+    expect(faqButtons[1]?.getAttribute("aria-expanded")).toBe("true");
+    expect(container.textContent).toContain("Chuyến đi của tôi");
+
+    const ctaBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Bắt đầu ngay"),
+    );
+    expect(ctaBtn).toBeDefined();
+    act(() => {
+      ctaBtn?.click();
+    });
+    expect(onOpenAuthModal).toHaveBeenCalledWith("signup", "/ai-planner");
+
+    act(() => {
+      root.unmount();
+    });
+
+    const enGuideHtml = renderToStaticMarkup(
+      <I18nProvider initialLocale="en">
+        <LandingUserGuide />
+      </I18nProvider>,
+    );
+    expect(enGuideHtml).toContain("How to use TripSense in 4 easy steps.");
+    expect(enGuideHtml).toContain("Get started now");
   });
 });
 

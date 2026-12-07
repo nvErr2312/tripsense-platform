@@ -45,6 +45,12 @@ export function LandingHeader({ onOpenAuthModal }: LandingHeaderProps) {
             {t("nav.howItWorks")}
           </Link>
           <Link
+            href="#user-guide"
+            className="hover:text-foreground transition-colors"
+          >
+            {t("nav.userGuide")}
+          </Link>
+          <Link
             href="#explore"
             className="hover:text-foreground transition-colors"
           >
@@ -124,6 +130,12 @@ export function LandingHeader({ onOpenAuthModal }: LandingHeaderProps) {
                   className="text-control text-muted-foreground hover:text-foreground"
                 >
                   {t("nav.howItWorks")}
+                </Link>
+                <Link
+                  href="#user-guide"
+                  className="text-control text-muted-foreground hover:text-foreground"
+                >
+                  {t("nav.userGuide")}
                 </Link>
                 <Link
                   href="#explore"
