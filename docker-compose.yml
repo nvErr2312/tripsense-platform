@@ -451,6 +451,7 @@ services:
       COMMUNITY_IMPORT_INTERNAL_KEY: ${COMMUNITY_IMPORT_INTERNAL_KEY:?COMMUNITY_IMPORT_INTERNAL_KEY must be set; run Docker Compose with --env-file env/.env}
       SOCIAL_SERVICE_URL: http://social-service:8086
       PLACE_SERVICE_URL: http://place-service:8082
+      USER_SERVICE_URL: http://user-service:8081
       EMAIL_SERVICE_URL: http://mail-service:8082
       WEB_APP_URL: ${WEB_APP_URL:-http://localhost:3000}
       EUREKA_DEFAULT_ZONE: http://discovery-server:8761/eureka/
@@ -465,6 +466,8 @@ services:
       discovery-server:
         condition: service_healthy
       mail-service:
+        condition: service_started
+      user-service:
         condition: service_started
     ports:
       - "8084:8084"
