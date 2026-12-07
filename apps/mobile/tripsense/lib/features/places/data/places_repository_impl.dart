@@ -86,6 +86,8 @@ class PlacesRepositoryImpl implements PlacesRepository {
       '/api/places/batch-snapshots',
       queryParameters: {'includePhoto': true},
       data: ids,
+      // A list of strings is not recognised as JSON on its own.
+      options: Options(contentType: Headers.jsonContentType),
     );
     return [for (final item in jsonList(_data(response))) placeFromJson(item)];
   });

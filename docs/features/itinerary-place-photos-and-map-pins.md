@@ -80,3 +80,8 @@ Mỗi mục chỉ tra một lần trong một phiên, kết quả dùng chung ch
 - Ghim đổi thành thẻ lớn: icon theo loại, số thứ tự trên huy hiệu màu của ngày, tên, sao (nếu có). Các ghim được phép chồng lên nhau, không ghim nào bị ẩn.
 - App lấy ảnh cùng nguồn với web (trước đó gọi API chi tiết).
 - Đã xem ghim trên Samsung A07 với tọa độ gắn tạm ở local. Ghim web và ảnh thật chưa được xem.
+
+## 8. Sửa lỗi ảnh và đánh số theo ngày (2026-12-07)
+- Lỗi: app gửi danh sách mã tới `batch-snapshots` không khai báo JSON nên server trả 500, và bước tra theo tên bị bỏ qua. Đã sửa cả hai, có test.
+- Danh sách lịch trình (app) và ghim đánh số theo từng ngày, bắt đầu từ 1; mục di chuyển và ghi chú không có số.
+- Đã xem trên Samsung A50s với server thật: ảnh trong lịch trình, ghim có tên, sao, số. Web chưa xem bằng mắt.

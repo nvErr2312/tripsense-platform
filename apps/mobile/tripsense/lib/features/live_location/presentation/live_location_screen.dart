@@ -340,8 +340,13 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                           followUserId: _follow,
                           fitNonce: _fitNonce,
                           places: pins,
-                          // Wait for every lookup so the camera fits the whole day.
-                          placesFocusKey: pending == 0 ? _dayChoice : null,
+                          // Wait for every lookup so the camera fits the whole day; on
+                          // opening, not while it is already following someone.
+                          placesFocusKey:
+                              pending == 0 &&
+                                  (_dayChoice != null || _follow == null)
+                              ? dayChoice
+                              : null,
                           onSelectPlace: (id) => setState(() {
                             _openPin = id;
                             _follow = null;
@@ -573,10 +578,10 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
     var unplaced = 0;
     var pending = 0;
     for (final day in chosenDays(itinerary, choice)) {
-      var order = 0;
+      final numbers = placeNumbers(day.items);
       for (final item in day.items) {
-        if (!hasPlace(item.type)) continue;
-        order++;
+        final order = numbers[item.id];
+        if (order == null) continue;
         final found = ref.watch(
           itemPlaceProvider(itemPlaceQuery(item, trip.destinationName)),
         );
@@ -599,6 +604,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
             point: point,
             type: item.type,
             rating: found.value?.rating,
+            isCafe: found.value?.isCafe ?? false,
             time: time.isEmpty ? null : time,
             photoUrl: found.value?.photoUrl,
           ),

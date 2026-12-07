@@ -323,7 +323,10 @@ export function LiveLocationDialog({
               fitNonce={fitNonce}
               onUserMove={() => setFollowing(false)}
               places={places.pins}
-              placesFocusKey={places.pending === 0 ? dayChoice : null}
+              // On opening too, but not while the camera is already following someone.
+              placesFocusKey={
+                places.pending === 0 && (dayChoice !== null || !following) ? shownDays : null
+              }
               onSelectPlace={(itemId) => {
                 setFollowing(false);
                 setOpenPinId(itemId);

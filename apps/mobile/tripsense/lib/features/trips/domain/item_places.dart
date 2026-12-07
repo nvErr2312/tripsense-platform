@@ -7,11 +7,17 @@ import 'trips.dart';
 
 /// What an itinerary item looks like in the real world.
 class ItemPlace {
-  const ItemPlace({this.photoUrl, this.location, this.rating});
+  const ItemPlace({
+    this.photoUrl,
+    this.location,
+    this.rating,
+    this.isCafe = false,
+  });
 
   final String? photoUrl;
   final double? rating;
   final GeoPoint? location;
+  final bool isCafe;
 }
 
 /// What is needed to look an item up; equal queries share one answer.
@@ -73,4 +79,14 @@ double _km(double lat1, double lng1, double lat2, double lng2) {
   final x = (lng2 - lng1) * rad * math.cos((lat1 + lat2) / 2 * rad);
   final y = (lat2 - lat1) * rad;
   return math.sqrt(x * x + y * y) * 6371;
+}
+
+/// Each place's number within its day (1, 2, 3…), the same on the list and on
+/// the map. Moves and notes are not places, so they get none.
+Map<String, int> placeNumbers(List<ItineraryItem> dayItems) {
+  var next = 0;
+  return {
+    for (final item in dayItems)
+      if (hasPlace(item.type)) item.id: ++next,
+  };
 }

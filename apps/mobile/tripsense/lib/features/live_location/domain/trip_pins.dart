@@ -43,6 +43,7 @@ class TripPin {
     required this.point,
     this.type = ItineraryItemType.place,
     this.rating,
+    this.isCafe = false,
     this.time,
     this.photoUrl,
   });
@@ -56,6 +57,7 @@ class TripPin {
   final GeoPoint point;
   final ItineraryItemType type;
   final double? rating;
+  final bool isCafe;
   final String? time;
   final String? photoUrl;
 }

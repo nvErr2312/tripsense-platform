@@ -27,6 +27,20 @@ void main() {
     expect(hasPlace(ItineraryItemType.note), isFalse);
   });
 
+  test('places are numbered from 1 within their day, skipping moves', () {
+    const items = [
+      ItineraryItem(id: 'a', dayId: 'd', title: 'A'),
+      ItineraryItem(
+        id: 'taxi',
+        dayId: 'd',
+        title: 'Taxi',
+        type: ItineraryItemType.transfer,
+      ),
+      ItineraryItem(id: 'b', dayId: 'd', title: 'B'),
+    ];
+    expect(placeNumbers(items), {'a': 1, 'b': 2});
+  });
+
   test('the map starts on today during the trip, otherwise on every day', () {
     const itinerary = Itinerary(
       tripId: 't1',

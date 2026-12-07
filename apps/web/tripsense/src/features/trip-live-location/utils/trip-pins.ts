@@ -46,6 +46,7 @@ export interface TripPin {
   title: string;
   type: ItineraryItemType;
   rating: number | null;
+  isCafe: boolean;
   time: string | null;
   lat: number;
   lng: number;

@@ -108,7 +108,8 @@ const SVG = (paths: string) =>
 const PLACE_ICONS = {
   MEAL: SVG('<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>'),
   HOTEL: SVG('<path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/>'),
-  PLACE: SVG('<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>'),
+  CAFE: SVG('<path d="M10 2v2"/><path d="M14 2v2"/><path d="M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>'),
+  PLACE: SVG('<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>'),
 };
 
 const span = (className: string, text = "") => {
@@ -134,9 +135,9 @@ function createPlaceMarker(pin: TripPin, onSelect: () => void): HTMLButtonElemen
     "relative flex items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-3.5 text-slate-800 shadow-lg ring-1 ring-black/5 group-hover:bg-slate-50 group-focus-visible:ring-2 group-focus-visible:ring-slate-900",
   );
   const circle = span("flex size-8 shrink-0 items-center justify-center rounded-full text-white");
-  circle.style.backgroundColor =
-    pin.type === "MEAL" ? "#f76707" : pin.type === "HOTEL" ? "#8d5a3b" : "#0ca678";
-  circle.innerHTML = PLACE_ICONS[pin.type === "MEAL" || pin.type === "HOTEL" ? pin.type : "PLACE"];
+  const kind = pin.isCafe ? "CAFE" : pin.type === "MEAL" || pin.type === "HOTEL" ? pin.type : "PLACE";
+  circle.style.backgroundColor = { CAFE: "#d9730d", MEAL: "#f76707", HOTEL: "#8d5a3b", PLACE: "#12b886" }[kind];
+  circle.innerHTML = PLACE_ICONS[kind];
   const badge = span(
     "absolute -left-1 -top-1.5 flex size-5 items-center justify-center rounded-full border-2 border-white text-[11px] font-bold text-white",
     String(pin.order),

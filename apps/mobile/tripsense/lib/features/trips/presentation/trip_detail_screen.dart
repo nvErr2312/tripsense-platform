@@ -14,6 +14,7 @@ import '../../../core/ui/sections.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/trips_repository_impl.dart';
+import '../domain/item_places.dart';
 import '../domain/trips.dart';
 import 'add_item_sheet.dart';
 import 'create_trip_screen.dart';
@@ -475,12 +476,18 @@ class _DaySection extends ConsumerWidget {
                     item: day.items[i],
                     canEdit: canEdit,
                     dragIndex: i,
+                    number: placeNumbers(day.items)[day.items[i].id],
                   ),
               ],
             )
           else
             for (final item in day.items)
-              _ItemTile(tripId: tripId, item: item, canEdit: canEdit),
+              _ItemTile(
+                tripId: tripId,
+                item: item,
+                canEdit: canEdit,
+                number: placeNumbers(day.items)[item.id],
+              ),
         ],
       ),
     );
@@ -496,8 +503,10 @@ class _ItemTile extends ConsumerWidget {
     required this.item,
     required this.canEdit,
     this.dragIndex,
+    this.number,
   });
 
+  final int? number;
   final String tripId;
   final ItineraryItem item;
   final bool canEdit;
@@ -575,6 +584,7 @@ class _ItemTile extends ConsumerWidget {
             item: item,
             destination: ref.watch(tripProvider(tripId)).value?.destinationName,
             fallback: IconBadge(itemTypeIcon(item.type), tone),
+            number: number,
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(

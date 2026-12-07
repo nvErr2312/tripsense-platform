@@ -240,12 +240,15 @@ const _pinTail = 8.0;
 const _pinMargin = 6.0;
 
 /// What the circle of a place pin says it is.
-(Color, IconData) _pinLook(ItineraryItemType type) => switch (type) {
-  ItineraryItemType.meal => (const Color(0xFFF76707), AppIcons.forkKnife),
-  ItineraryItemType.hotel => (const Color(0xFF8D5A3B), AppIcons.bed),
-  ItineraryItemType.activity => (const Color(0xFF0CA678), AppIcons.ticket),
-  _ => (const Color(0xFF0CA678), AppIcons.mapPin),
-};
+(Color, IconData) _pinLook(TripPin pin) {
+  if (pin.isCafe) return (const Color(0xFFD9730D), AppIcons.coffee);
+  return switch (pin.type) {
+    ItineraryItemType.meal => (const Color(0xFFF76707), AppIcons.forkKnife),
+    ItineraryItemType.hotel => (const Color(0xFF8D5A3B), AppIcons.bed),
+    ItineraryItemType.activity => (const Color(0xFF12B886), AppIcons.ticket),
+    _ => (const Color(0xFF12B886), AppIcons.globeHemisphereEast),
+  };
+}
 
 /// A named card pointing at the place: what it is, its position in the day (on
 /// a badge in the day's colour), its name and its rating.
@@ -303,7 +306,7 @@ Future<Uint8List> renderPlacePin(TripPin pin) async {
   canvas.drawShadow(card, Colors.black, 3, false);
   canvas.drawPath(card, Paint()..color = Colors.white);
 
-  final (color, icon) = _pinLook(pin.type);
+  final (color, icon) = _pinLook(pin);
   const middle = _pinMargin + _pinHeight / 2;
   final centre = Offset(_pinMargin + 6 + circle / 2, middle);
   canvas.drawCircle(centre, circle / 2, Paint()..color = color);
@@ -570,7 +573,7 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
     for (final pin in data.places) {
       final key =
           'p|${pin.dayNumber}|${pin.order}|${pin.type.name}|'
-          '${pin.rating}|${pin.title}';
+          '${pin.rating}|${pin.isCafe}|${pin.title}';
       await _ensureImage(key, () => renderPlacePin(pin));
       options.add(
         SymbolOptions(
@@ -733,9 +736,9 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
           southwest: LatLng(south, west),
           northeast: LatLng(north, east),
         ),
-        left: withPlaces ? 90 : 56,
+        left: withPlaces ? 105 : 56,
         top: 130,
-        right: withPlaces ? 90 : 56,
+        right: withPlaces ? 105 : 56,
         bottom: height * 0.3 + 80,
       ),
       duration: Duration.zero,

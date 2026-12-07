@@ -7,6 +7,8 @@ import '../../places/data/places_repository_impl.dart';
 import '../../places/domain/place.dart';
 import '../domain/item_places.dart';
 
+final _cafeKind = RegExp('cafe|coffee', caseSensitive: false);
+
 /// At most this many place lookups run at once, to spare the provider quota.
 const _maxLookups = 3;
 
@@ -53,7 +55,12 @@ final itemPlaceProvider = FutureProvider.autoDispose
           // The same source as the web: the stored copy first, then by name.
           final id = query.placeRef;
           if (id != null && id.isNotEmpty) {
-            saved = (await repo.snapshots([id])).firstOrNull;
+            try {
+              saved = (await repo.snapshots([id])).firstOrNull;
+            } on Object {
+              // The search below still gets its chance; ask again next time.
+              link.close();
+            }
           }
           if (saved?.coverUrl == null && query.name.isNotEmpty) {
             final preset = presetFor(query.destination);
@@ -76,5 +83,6 @@ final itemPlaceProvider = FutureProvider.autoDispose
         photoUrl: saved?.coverUrl ?? hit?.coverUrl,
         location: snapshot ?? saved?.location ?? hit?.location,
         rating: saved?.rating ?? hit?.rating,
+        isCafe: (saved ?? hit)?.categories.any(_cafeKind.hasMatch) ?? false,
       );
     }, retry: (_, _) => null);

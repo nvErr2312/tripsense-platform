@@ -16,6 +16,7 @@ interface Found {
   lng: number | null;
   photoUrl: string | null;
   rating: number | null;
+  isCafe: boolean;
 }
 
 const plain = (text: string) =>
@@ -54,6 +55,7 @@ async function lookUp(
     lng: item.lngSnapshot ?? place?.location?.lng ?? hit?.location?.lng ?? null,
     photoUrl: (place && getPlacePhotoUrl(place)) || (hit ? getPlacePhotoUrl(hit) : null),
     rating: place?.rating ?? hit?.rating ?? null,
+    isCafe: (place ?? hit)?.categories?.some((kind) => /cafe|coffee/i.test(kind)) ?? false,
   };
 }
 
@@ -106,6 +108,7 @@ export function useTripPins({
                 lng: item.lngSnapshot,
                 photoUrl: null,
                 rating: null,
+                isCafe: false,
               };
               return [item.id, fallback, false] as const;
             }
@@ -139,6 +142,7 @@ export function useTripPins({
           title: item.title,
           type: item.type,
           rating: value.rating,
+          isCafe: value.isCafe,
           time: item.startTime?.slice(0, 5) ?? null,
           lat: value.lat,
           lng: value.lng,
