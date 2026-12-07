@@ -2792,7 +2792,7 @@
       "removeFlag": "Remove flag",
       "routes": {
         "hide": "Hide my route",
-        "pending": "No road route yet for {{names}}. The faint dotted line only shows the direction.",
+        "pending": "No road route yet for {{names}}. Trying again.",
         "show": "Show my route"
       },
       "search": {

@@ -366,7 +366,6 @@ class RouteLine {
     required this.userId,
     required this.color,
     required this.points,
-    required this.estimate,
     required this.selected,
     required this.faded,
   });
@@ -374,9 +373,6 @@ class RouteLine {
   final String userId;
   final int color;
   final List<RoutePoint> points;
-
-  /// A straight line to the flag because no road route was found.
-  final bool estimate;
   final bool selected;
 
   /// Another member is picked, so this line is drawn faded.
@@ -447,8 +443,8 @@ bool _validPath(List<RoutePoint>? path) =>
           p.lng.abs() <= 180,
     );
 
-/// Lines for the map: a road route in the member's colour, or a straight line to
-/// the flag for an estimate. The picked member is drawn last, the others fade.
+/// Lines for the map: each road route in the member's colour. Without a road
+/// route nothing is drawn. The picked member is drawn last, the others fade.
 List<RouteLine> buildRouteLines({
   required List<LiveRoute> routes,
   required List<MemberView> members,
@@ -468,20 +464,16 @@ List<RouteLine> buildRouteLines({
     if (member == null || member.arrived) continue;
     final selected = member.userId == selectedUserId;
     if (!showAll && member.isSelf) continue;
-    final road = route.isRoute && _validPath(route.path);
-    final points = road
-        ? trimPathToPosition(route.path!, member.lat, member.lng)
-        : <RoutePoint>[
-            (lat: member.lat, lng: member.lng),
-            (lat: meetup.lat, lng: meetup.lng),
-          ];
+    // Only real roads are drawn: a straight line would cut through houses and
+    // rivers.
+    if (!route.isRoute || !_validPath(route.path)) continue;
+    final points = trimPathToPosition(route.path!, member.lat, member.lng);
     if (points.length < 2) continue;
     lines.add(
       RouteLine(
         userId: member.userId,
         color: member.color,
         points: points,
-        estimate: !road,
         selected: selected,
         faded: hasSelection && !selected,
       ),

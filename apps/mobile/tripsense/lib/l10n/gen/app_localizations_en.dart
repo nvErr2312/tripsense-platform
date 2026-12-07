@@ -3058,7 +3058,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String liveRoutesPending(String names) {
-    return 'No road route yet for $names. The faint dotted line only shows the direction.';
+    return 'No road route yet for $names. Trying again.';
   }
 
   @override

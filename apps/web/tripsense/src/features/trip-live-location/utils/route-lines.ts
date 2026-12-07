@@ -10,8 +10,6 @@ import type { MemberView } from "./view-model";
 export interface RouteLineProperties {
   userId: string;
   color: string;
-  /** Straight line to the flag because no road route was found. */
-  estimate: boolean;
   /** This member is the one picked in the list or on the map. */
   selected: boolean;
   /** Another member is picked, so this line is drawn faded. */
@@ -114,13 +112,9 @@ export function buildRouteLines(args: {
     const selected = member.userId === selectedUserId;
     if (!showAll && member.isSelf) continue;
 
-    const coordinates: [number, number][] =
-      route.source === "ROUTE" && validPath(route.path)
-        ? trimPathToPosition(route.path, member.lat, member.lng)
-        : [
-            [member.lng, member.lat],
-            [meetup.lng, meetup.lat],
-          ];
+    // Only real roads are drawn: a straight line would cut through houses and rivers.
+    if (route.source !== "ROUTE" || !validPath(route.path)) continue;
+    const coordinates = trimPathToPosition(route.path, member.lat, member.lng);
     if (coordinates.length < 2) continue;
 
     features.push({
@@ -129,7 +123,6 @@ export function buildRouteLines(args: {
       properties: {
         userId: member.userId,
         color: member.color,
-        estimate: !(route.source === "ROUTE" && validPath(route.path)),
         selected,
         faded: hasSelection && !selected,
       },

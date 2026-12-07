@@ -29,7 +29,6 @@ function drawRoutes(map: mapvinagl.Map, data: RouteLineCollection) {
     id: "live-routes-casing",
     type: "line",
     source: ROUTES_SOURCE,
-    filter: ["!", ["get", "estimate"]],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
       "line-color": "#ffffff",
@@ -41,23 +40,8 @@ function drawRoutes(map: mapvinagl.Map, data: RouteLineCollection) {
     id: "live-routes-line",
     type: "line",
     source: ROUTES_SOURCE,
-    filter: ["!", ["get", "estimate"]],
     layout: { "line-cap": "round", "line-join": "round" },
     paint: { "line-color": ["get", "color"], "line-width": width, "line-opacity": opacity },
-  });
-  // An estimate is not a road: thin, faint dots so nobody mistakes it for the way to walk.
-  map.addLayer({
-    id: "live-routes-estimate",
-    type: "line",
-    source: ROUTES_SOURCE,
-    filter: ["get", "estimate"],
-    layout: { "line-cap": "round", "line-join": "round" },
-    paint: {
-      "line-color": ["get", "color"],
-      "line-width": 2.5,
-      "line-opacity": ["case", ["get", "faded"], 0.2, 0.55] as mapvinagl.ExpressionSpecification,
-      "line-dasharray": [0.1, 2.5],
-    },
   });
 }
 

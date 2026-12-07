@@ -339,7 +339,7 @@ flutter analyze ; flutter test test/features/live_location
 ## Sửa sau khi dùng thử (2026-12-07)
 
 - **Đường đi vẽ thẳng trên server:** `deploy/docker-compose.prod.yml` không truyền `MAPVINA_API_KEY` cho `place-service`, nên mọi thành viên rơi về `ESTIMATE`. Nay lấy theo thứ tự `MAPVINA_API_KEY`, `NEXT_PUBLIC_MAPVINA_API_KEY` trong `.env` của VPS, rồi GitHub secret của web (qua `MAPVINA_BUILD_KEY` ở bước deploy).
-- **Đường `ESTIMATE`** (thay mô tả "nét đứt" ở trên): chỉ còn đường chấm mảnh, mờ, không viền, kèm thông báo tên người chưa có đường thật.
+- **Đường `ESTIMATE`** (thay mô tả "nét đứt" ở trên): không vẽ gì (đoạn thẳng đi xuyên nhà, sông gây hiểu nhầm); chỉ thông báo tên người chưa có đường và tự thử lại. Compose cục bộ cũng truyền khóa MapVina cho `place-service`.
 - **Công tắc ẩn đường** (thay mục 1.2 bước 3): chỉ ẩn đường của chính mình.
 - **Tên thành viên:** tên đã đặt, rồi phần trước `@` của email, rồi tên hệ thống sinh, cuối cùng là "Thành viên XXXX".
 - **Giao diện:** bản đồ làm trung tâm; thời gian tới cờ nằm bên phải mỗi người; thêm "Xem cả nhóm" và "Đi theo tôi"; kéo bản đồ bằng tay thì ngừng bám theo.

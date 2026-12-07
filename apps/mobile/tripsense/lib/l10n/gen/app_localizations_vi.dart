@@ -3030,7 +3030,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String liveRoutesPending(String names) {
-    return 'Chưa có đường đi thực tế của $names. Đường chấm mờ chỉ cho biết hướng.';
+    return 'Chưa có đường đi thực tế của $names. Đang thử lại.';
   }
 
   @override

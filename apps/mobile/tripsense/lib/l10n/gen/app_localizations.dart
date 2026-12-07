@@ -5735,7 +5735,7 @@ abstract class AppLocalizations {
   /// No description provided for @liveRoutesPending.
   ///
   /// In en, this message translates to:
-  /// **'No road route yet for {names}. The faint dotted line only shows the direction.'**
+  /// **'No road route yet for {names}. Trying again.'**
   String liveRoutesPending(String names);
 
   /// No description provided for @liveSearchClear.

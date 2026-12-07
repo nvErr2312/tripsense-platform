@@ -494,9 +494,7 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
     }
   }
 
-  /// Each road route is a white casing with the member's colour on top. An
-  /// estimate is not a road, so it is only a thin faint dotted hint (cut by hand
-  /// because lines here have no dash pattern).
+  /// Each road route is a white casing with the member's colour on top.
   Future<void> _drawRoutes(
     MapLibreMapController controller,
     List<RouteLine> lines,
@@ -504,34 +502,25 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
     await controller.clearLines();
     final options = <LineOptions>[];
     for (final line in lines) {
-      final casingOpacity = line.faded ? 0.3 : 0.9;
-      final opacity = line.faded ? 0.35 : 0.95;
-      final colour = _hex(line.color);
-      final width = line.selected ? 6.0 : 4.0;
-      final segments = line.estimate ? _dashes(line.points) : [line.points];
-      for (final segment in segments) {
-        final geometry = [for (final p in segment) LatLng(p.lat, p.lng)];
-        if (!line.estimate) {
-          options.add(
-            LineOptions(
-              geometry: geometry,
-              lineColor: '#FFFFFF',
-              lineWidth: line.selected ? 10.0 : 7.0,
-              lineOpacity: casingOpacity,
-              lineJoin: 'round',
-            ),
-          );
-        }
-        options.add(
-          LineOptions(
-            geometry: geometry,
-            lineColor: colour,
-            lineWidth: line.estimate ? 2.5 : width,
-            lineOpacity: line.estimate ? (line.faded ? 0.2 : 0.55) : opacity,
-            lineJoin: 'round',
-          ),
-        );
-      }
+      final geometry = [for (final p in line.points) LatLng(p.lat, p.lng)];
+      options.add(
+        LineOptions(
+          geometry: geometry,
+          lineColor: '#FFFFFF',
+          lineWidth: line.selected ? 10.0 : 7.0,
+          lineOpacity: line.faded ? 0.3 : 0.9,
+          lineJoin: 'round',
+        ),
+      );
+      options.add(
+        LineOptions(
+          geometry: geometry,
+          lineColor: _hex(line.color),
+          lineWidth: line.selected ? 6.0 : 4.0,
+          lineOpacity: line.faded ? 0.35 : 0.95,
+          lineJoin: 'round',
+        ),
+      );
     }
     if (options.isNotEmpty) await controller.addLines(options);
   }
@@ -600,26 +589,3 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
 
 String _hex(int argb) =>
     '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
-
-/// A straight estimate cut into short pieces: at most 30 of them, each at least
-/// 12 m long, so it reads as a dotted hint.
-List<List<RoutePoint>> _dashes(List<RoutePoint> points) {
-  if (points.length < 2) return const [];
-  final a = points.first;
-  final b = points.last;
-  final metres = haversineMeters(a.lat, a.lng, b.lat, b.lng);
-  final pieces = math.max(2, math.min(60, (metres / 12).floor()));
-  final out = <List<RoutePoint>>[];
-  for (var i = 0; i < pieces; i += 2) {
-    final from = i / pieces;
-    final to = math.min(1.0, (i + 0.5) / pieces);
-    out.add([
-      (
-        lat: a.lat + (b.lat - a.lat) * from,
-        lng: a.lng + (b.lng - a.lng) * from,
-      ),
-      (lat: a.lat + (b.lat - a.lat) * to, lng: a.lng + (b.lng - a.lng) * to),
-    ]);
-  }
-  return out;
-}

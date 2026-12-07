@@ -106,24 +106,19 @@ describe("buildRouteLines", () => {
     expect(lines.features[0].properties).toEqual({
       userId: "a",
       color: "#E8590C",
-      estimate: false,
       selected: false,
       faded: false,
     });
     expect(lines.features[0].geometry.coordinates[0]).toEqual([108.22, 16.07]);
   });
 
-  it("draws a straight dashed estimate from the member to the flag", () => {
+  it("draws no line at all when there is no road route", () => {
     const lines = buildRouteLines({
       ...base,
       routes: [route({ source: "ESTIMATE", path: null })],
       members: [view()],
     });
-    expect(lines.features[0].properties.estimate).toBe(true);
-    expect(lines.features[0].geometry.coordinates).toEqual([
-      [108.22, 16.07],
-      [108.22, 16.06],
-    ]);
+    expect(lines.features).toEqual([]);
   });
 
   it("draws nothing without a flag, for arrived members, or for unknown members", () => {
@@ -132,10 +127,9 @@ describe("buildRouteLines", () => {
     expect(buildRouteLines({ ...base, routes: [route({ userId: "ghost" })], members: [view()] }).features).toEqual([]);
   });
 
-  it("ignores a malformed path and falls back to the estimate", () => {
+  it("draws nothing for a malformed path", () => {
     const bad = route({ path: [[999, 16.07], [108.22, 16.06]] as [number, number][] });
-    const lines = buildRouteLines({ ...base, routes: [bad], members: [view()] });
-    expect(lines.features[0].properties.estimate).toBe(true);
+    expect(buildRouteLines({ ...base, routes: [bad], members: [view()] }).features).toEqual([]);
   });
 
   it("highlights the selected member, fades the others, and draws the selected one last", () => {

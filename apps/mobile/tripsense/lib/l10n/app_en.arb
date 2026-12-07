@@ -1464,7 +1464,7 @@
   "liveRoutesHide": "Hide my route",
   "liveRoutesShow": "Show my route",
   "liveFitAll": "See everyone",
-  "liveRoutesPending": "No road route yet for {names}. The faint dotted line only shows the direction.",
+  "liveRoutesPending": "No road route yet for {names}. Trying again.",
   "@liveRoutesPending": {"placeholders": {"names": {"type": "String"}}},
   "liveSearchClear": "Clear search",
   "liveSearchEmpty": "No matching address found.",

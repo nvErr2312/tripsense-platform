@@ -2792,7 +2792,7 @@
       "removeFlag": "Xóa cờ",
       "routes": {
         "hide": "Ẩn đường của tôi",
-        "pending": "Chưa có đường đi thực tế của {{names}}. Đường chấm mờ chỉ cho biết hướng.",
+        "pending": "Chưa có đường đi thực tế của {{names}}. Đang thử lại.",
         "show": "Hiện đường của tôi"
       },
       "search": {

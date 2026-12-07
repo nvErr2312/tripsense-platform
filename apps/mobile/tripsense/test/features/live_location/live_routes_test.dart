@@ -139,12 +139,11 @@ void main() {
       );
       expect(lines, hasLength(1));
       expect(lines.single.color, 0xFFE8590C);
-      expect(lines.single.estimate, isFalse);
       expect(lines.single.faded, isFalse);
       expect(lines.single.points.first.lat, closeTo(16.07, 1e-6));
     });
 
-    test('an estimate is a straight line from the member to the flag', () {
+    test('no line at all when there is no road route', () {
       final lines = buildRouteLines(
         routes: [_route('a', road: false)],
         members: [_view('a')],
@@ -152,9 +151,7 @@ void main() {
         selectedUserId: null,
         showAll: true,
       );
-      expect(lines.single.estimate, isTrue);
-      expect(lines.single.points, hasLength(2));
-      expect(lines.single.points.last.lat, 16.06);
+      expect(lines, isEmpty);
     });
 
     test('nothing without a flag, for arrived or unknown members', () {
@@ -177,7 +174,7 @@ void main() {
       expect(build(meetup: flag, id: 'ghost'), isEmpty);
     });
 
-    test('a malformed path falls back to the estimate', () {
+    test('nothing is drawn for a malformed path', () {
       final lines = buildRouteLines(
         routes: [
           _route(
@@ -190,7 +187,7 @@ void main() {
         selectedUserId: null,
         showAll: true,
       );
-      expect(lines.single.estimate, isTrue);
+      expect(lines, isEmpty);
     });
 
     test('the picked member stands out, the others fade, picked is last', () {
