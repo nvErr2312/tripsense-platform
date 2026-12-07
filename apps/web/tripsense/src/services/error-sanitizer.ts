@@ -7,6 +7,8 @@
  * Part of TripSense Zero-Leak Policy (see docs/ERROR_HANDLING_AND_LOGGING_STANDARDS.md).
  */
 
+import { LOCALE_STORAGE_KEY } from "@/i18n/config";
+
 const SENSITIVE_PATTERNS: RegExp[] = [
   /jdbc/i,
   /\bsql\b/i,
@@ -87,7 +89,7 @@ export interface SanitizedResult {
 function getActiveClientLocale(): "vi" | "en" {
   try {
     if (typeof window !== "undefined" && window.localStorage) {
-      const stored = window.localStorage.getItem("tripsense-locale");
+      const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
       if (stored === "en") return "en";
     }
   } catch {

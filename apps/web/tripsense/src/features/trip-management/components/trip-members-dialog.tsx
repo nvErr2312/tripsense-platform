@@ -44,7 +44,6 @@ export function TripMembersDialog({
   tripId,
   tripName,
 }: TripMembersDialogProps) {
-  const { t } = useTranslation();
   const router = useRouter();
   const { t, locale } = useTranslation();
   const {

@@ -2226,12 +2226,6 @@
       "rentalUnavailableStatus": "Fully booked for this time slot",
       "restaurantChatNote": "\n- Note: {{note}}",
       "restaurantChatSummary": "[New Table Reservation Request] Hello, I have sent a table reservation request at {{restaurantName}}:\n- Time: {{dateTime}}\n- Guests: {{adults}} adults{{childrenText}}\n- Booked by: {{customerName}} (Phone: {{phone}}){{notesLine}}\nRequest ID: #TS-RES-{{code}}\nPlease check and confirm for me!",
-      "restaurantErrorCapacityExceeded": "The party size exceeds the remaining capacity for this time slot. Please choose another time.",
-      "restaurantErrorNoAvailability": "This restaurant has not configured online reservation time slots yet. Please call the hotline or message the restaurant to book.",
-      "restaurantErrorNotAccepting": "This restaurant is temporarily not accepting online table reservations.",
-      "restaurantErrorOutsideHours": "The selected time is outside the restaurant's opening hours (08:00 - 22:00). Please choose another time.",
-      "restaurantToastBody": "Your table reservation request at {{restaurantName}} for {{customerName}} ({{totalGuests}} guests) has been sent. The restaurant will call {{phone}} to confirm.",
-      "restaurantToastTitle": "Table reservation request sent!",
       "savedFallback": "Saved",
       "specialRequestsLabel": "Special requests",
       "viewMyBookings": "View my bookings"
@@ -4148,12 +4142,6 @@
     "chatPlaceholder": "Start a new chat for this trip",
     "chats": "Chats",
     "checklist": {
-      "categories": {
-        "clothing": "Clothing & Luggage",
-        "documents": "Documents & Tickets",
-        "medical": "Health & Medical",
-        "todo": "To-Do"
-      },
       "categoryClothing": "Clothing & Luggage",
       "categoryDocuments": "Documents & Tickets",
       "categoryMedical": "Health & Medical",
@@ -4167,18 +4155,6 @@
       "presetJacket": "Windbreaker & umbrella / rain gear",
       "presetMedicine": "Cold, digestion medicine & first-aid bandages",
       "presetPassport": "Passport / ID card / Travel documents",
-      "presets": {
-        "charger": "Power bank & phone charger",
-        "firstAid": "Cold & digestive medicine, bandages",
-        "homeSafety": "Turn off gas valve & unplug appliances at home",
-        "idDocuments": "Passport / National ID / Travel documents",
-        "insurance": "Travel insurance",
-        "payment": "Exchange cash or enable QR payment",
-        "rainGear": "Windbreaker & umbrella / raincoat",
-        "sunscreen": "Sunscreen & insect repellent",
-        "tickets": "Flight tickets / Hotel booking confirmations",
-        "weatherClothing": "Weather-appropriate clothes & swimwear"
-      },
       "presetSunscreen": "Sunscreen & insect repellent",
       "presetTickets": "Flight tickets / Hotel booking confirmations",
       "resetTooltip": "Reset to packing presets"
@@ -4827,17 +4803,6 @@
     },
     "recentActivity": "Recent activity",
     "recentTrips": "Recent trips",
-    "reminder": {
-      "done": "Done",
-      "enableBrowserNotifications": "Enable browser notifications",
-      "oneDayBeforeDesc": "Double-check your luggage and confirm departure times.",
-      "oneDayBeforeTitle": "Remind 1 day before departure",
-      "oneHourBeforeDesc": "Get notified about the next stop on your daily itinerary.",
-      "oneHourBeforeTitle": "Remind 1 hour before each activity",
-      "savedNotice": "Reminder preferences saved!",
-      "threeDaysBeforeDesc": "Prepare your shopping list and finish your packing checklist.",
-      "threeDaysBeforeTitle": "Remind 3 days before for packing"
-    },
     "reminders": {
       "activity1HourDesc": "Notify about your next scheduled stop of the day.",
       "activity1HourTitle": "Remind 1 hour before each activity",
@@ -4869,31 +4834,8 @@
       "emergencyFire": "Fire & Rescue",
       "emergencyMedical": "Medical Emergency",
       "emergencyPolice": "Police Emergency",
-      "hotlines": {
-        "fire": "Fire & Rescue",
-        "medical": "Medical Emergency",
-        "police": "Rapid-Response Police"
-      },
-      "support": {
-        "daNangCity": "Da Nang",
-        "daNangDesc": "Da Nang Visitor Support Center (24/7)",
-        "hanoiCity": "Hanoi",
-        "hanoiDesc": "Hanoi Tourist Information & Assistance Hotline",
-        "hcmcCity": "Ho Chi Minh City",
-        "hcmcDesc": "Visitor Feedback & Assistance Hotline (ext. 8)",
-        "khanhHoaCity": "Khanh Hoa",
-        "khanhHoaDesc": "Nha Trang Tourist Support Hotline"
-      },
       "tipBelongingsDesc": "Keep passports and original documents in the hotel safe; carry copies or phone photos instead.",
       "tipBelongingsTitle": "Protect personal belongings",
-      "tips": {
-        "belongingsDesc": "Keep your original passport and ID in the hotel safe; carry copies or photos on your phone.",
-        "belongingsTitle": "Protect your belongings",
-        "transportDesc": "Prefer booking rides through ride-hailing apps that display license plates and transparent fares.",
-        "transportTitle": "Traffic & transit safety",
-        "weatherDesc": "Always follow beach warning flags (red flag: no swimming) and check seasonal storm forecasts.",
-        "weatherTitle": "Weather & beach precautions"
-      },
       "tipTransportDesc": "Prefer ride-hailing apps that show license plates and upfront transparent fares.",
       "tipTransportTitle": "Transport & mobility safety",
       "tipWeatherDesc": "Always watch beach warning flags (red flag: no swimming) and check seasonal storm forecasts.",

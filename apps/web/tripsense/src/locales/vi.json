@@ -2226,12 +2226,6 @@
       "rentalUnavailableStatus": "Đã kín lịch trong khung giờ này",
       "restaurantChatNote": "\n- Ghi chú: {{note}}",
       "restaurantChatSummary": "[Yêu cầu đặt bàn mới] Chào quán, mình đã gửi yêu cầu đặt bàn tại {{restaurantName}}:\n- Thời gian: {{dateTime}}\n- Số khách: {{adults}} người lớn{{childrenText}}\n- Người đặt: {{customerName}} (SĐT: {{phone}}){{notesLine}}\nMã yêu cầu: #TS-RES-{{code}}\nNhờ quán kiểm tra và xác nhận giúp mình nhé!",
-      "restaurantErrorCapacityExceeded": "Số lượng khách vượt quá công suất phục vụ còn trống trong khung giờ này. Vui lòng chọn thời gian khác.",
-      "restaurantErrorNoAvailability": "Nhà hàng hiện chưa cấu hình khung giờ nhận đặt bàn trực tuyến. Quý khách vui lòng gọi hotline hoặc nhắn tin cho quán để đặt chỗ.",
-      "restaurantErrorNotAccepting": "Nhà hàng hiện đang tạm dừng tiếp nhận đặt bàn trực tuyến.",
-      "restaurantErrorOutsideHours": "Khung giờ bạn chọn nằm ngoài thời gian mở cửa của nhà hàng (08:00 - 22:00). Vui lòng chọn giờ khác.",
-      "restaurantToastBody": "Yêu cầu đặt bàn tại {{restaurantName}} cho {{customerName}} ({{totalGuests}} khách) đã được gửi. Quán sẽ gọi xác nhận qua SĐT: {{phone}}.",
-      "restaurantToastTitle": "Đã gửi yêu cầu đặt bàn thành công!",
       "savedFallback": "Đã lưu",
       "specialRequestsLabel": "Yêu cầu đặc biệt",
       "viewMyBookings": "Xem đơn đặt của tôi"
@@ -4148,12 +4142,6 @@
     "chatPlaceholder": "Bắt đầu cuộc trò chuyện mới cho chuyến đi này",
     "chats": "Đoạn chat",
     "checklist": {
-      "categories": {
-        "clothing": "Trang phục & Hành lý",
-        "documents": "Giấy tờ & Vé",
-        "medical": "Y tế & Sức khỏe",
-        "todo": "Việc cần làm"
-      },
       "categoryClothing": "Trang phục & Hành lý",
       "categoryDocuments": "Giấy tờ & Vé",
       "categoryMedical": "Y tế & Sức khỏe",
@@ -4167,18 +4155,6 @@
       "presetJacket": "Áo khoác gió & ô/dù che mưa",
       "presetMedicine": "Thuốc cảm, tiêu hóa, urgo cứu thương",
       "presetPassport": "Hộ chiếu / CCCD / Giấy tờ tùy thân",
-      "presets": {
-        "charger": "Sạc dự phòng & củ sạc điện thoại",
-        "firstAid": "Thuốc cảm, tiêu hóa, urgo cứu thương",
-        "homeSafety": "Khóa van gas & tắt thiết bị điện ở nhà",
-        "idDocuments": "Hộ chiếu / CCCD / Giấy tờ tùy thân",
-        "insurance": "Bảo hiểm du lịch",
-        "payment": "Đổi tiền mặt hoặc kích hoạt thanh toán QR",
-        "rainGear": "Áo khoác gió & ô/dù che mưa",
-        "sunscreen": "Kem chống nắng & thuốc xịt côn trùng",
-        "tickets": "Vé máy bay / Xác nhận đặt phòng khách sạn",
-        "weatherClothing": "Quần áo phù hợp thời tiết & đồ bơi"
-      },
       "presetSunscreen": "Kem chống nắng & thuốc xịt côn trùng",
       "presetTickets": "Vé máy bay / Xác nhận đặt phòng khách sạn",
       "resetTooltip": "Đặt lại mẫu chuẩn bị"
@@ -4827,17 +4803,6 @@
     },
     "recentActivity": "Hoạt động gần đây",
     "recentTrips": "Chuyến đi gần đây",
-    "reminder": {
-      "done": "Xong",
-      "enableBrowserNotifications": "Bật quyền thông báo trình duyệt",
-      "oneDayBeforeDesc": "Kiểm tra hành lý và xác nhận thời gian di chuyển.",
-      "oneDayBeforeTitle": "Nhắc trước ngày khởi hành 1 ngày",
-      "oneHourBeforeDesc": "Thông báo điểm đến tiếp theo trong ngày theo lịch trình.",
-      "oneHourBeforeTitle": "Nhắc trước mỗi hoạt động 1 giờ",
-      "savedNotice": "Đã lưu tùy chọn nhắc nhở!",
-      "threeDaysBeforeDesc": "Lên danh sách mua sắm và hoàn tất checklist.",
-      "threeDaysBeforeTitle": "Nhắc trước 3 ngày để chuẩn bị đồ"
-    },
     "reminders": {
       "activity1HourDesc": "Thông báo điểm đến tiếp theo trong ngày theo lịch trình.",
       "activity1HourTitle": "Nhắc trước mỗi hoạt động 1 giờ",
@@ -4869,31 +4834,8 @@
       "emergencyFire": "Cứu nạn & Cứu hỏa",
       "emergencyMedical": "Cấp cứu y tế",
       "emergencyPolice": "Cảnh sát phản ứng nhanh",
-      "hotlines": {
-        "fire": "Cứu nạn & Cứu hỏa",
-        "medical": "Cấp cứu y tế",
-        "police": "Cảnh sát phản ứng nhanh"
-      },
-      "support": {
-        "daNangCity": "Đà Nẵng",
-        "daNangDesc": "Trung tâm Hỗ trợ Du khách Đà Nẵng (24/7)",
-        "hanoiCity": "Hà Nội",
-        "hanoiDesc": "Tổng đài Thông tin & Trợ giúp Du lịch Hà Nội",
-        "hcmcCity": "TP. Hồ Chí Minh",
-        "hcmcDesc": "Tổng đài Tiếp nhận phản ánh du khách (nhánh 8)",
-        "khanhHoaCity": "Khánh Hòa",
-        "khanhHoaDesc": "Đường dây nóng Hỗ trợ du lịch Nha Trang"
-      },
       "tipBelongingsDesc": "Để hộ chiếu và giấy tờ gốc tại két an toàn khách sạn, mang theo bản sao hoặc ảnh chụp trên điện thoại.",
       "tipBelongingsTitle": "Bảo quản tài sản cá nhân",
-      "tips": {
-        "belongingsDesc": "Để hộ chiếu và giấy tờ gốc tại két an toàn khách sạn, mang theo bản sao hoặc ảnh chụp trên điện thoại.",
-        "belongingsTitle": "Bảo quản tài sản cá nhân",
-        "transportDesc": "Ưu tiên đặt xe qua các ứng dụng gọi xe có biển số và giá cước hiển thị minh bạch.",
-        "transportTitle": "An toàn giao thông & Di chuyển",
-        "weatherDesc": "Luôn chú ý cờ báo động tại các bãi biển (cờ đỏ: cấm tắm) và kiểm tra dự báo mưa bão theo mùa.",
-        "weatherTitle": "Lưu ý thời tiết & Biển"
-      },
       "tipTransportDesc": "Ưu tiên đặt xe qua các ứng dụng gọi xe có biển số và giá cước hiển thị minh bạch.",
       "tipTransportTitle": "An toàn giao thông & Di chuyển",
       "tipWeatherDesc": "Luôn chú ý cờ báo động tại các bãi biển (cờ đỏ: cấm tắm) và kiểm tra dự báo mưa bão theo mùa.",

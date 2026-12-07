@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { LOCALE_STORAGE_KEY } from "@/i18n/config";
 import {
   isSensitiveErrorMessage,
   sanitizeErrorMessage,
@@ -101,5 +102,29 @@ describe("Frontend Error Sanitizer", () => {
     const message = getSafeErrorMessage(errorObj);
     expect(message).toContain("Hệ thống đang bận");
     expect(message).not.toContain("DataAccessException");
+  });
+
+  it("returns English sanitized messages when active client locale is en", () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
+    try {
+      const sanitized = sanitizeErrorMessage(
+        "JDBC exception executing SQL [select * from users]",
+        500,
+        "ERR-EN123",
+      );
+      expect(sanitized.isSanitized).toBe(true);
+      expect(sanitized.message).toContain("The system is temporarily busy");
+      expect(sanitized.message).toContain("(Ref: ERR-EN123)");
+      expect(sanitized.message).not.toContain("SQL");
+
+      const empty4xx = sanitizeErrorMessage("", 400);
+      expect(empty4xx.message).toBe("Something went wrong (400). Please try again.");
+
+      expect(getSafeErrorMessage(null)).toBe(
+        "Something went wrong. Please try again later.",
+      );
+    } finally {
+      window.localStorage.removeItem(LOCALE_STORAGE_KEY);
+    }
   });
 });

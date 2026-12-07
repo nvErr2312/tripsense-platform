@@ -186,7 +186,7 @@ describe("AddItemDialog Component (Zero-Mock Integration)", () => {
     });
 
     const addButton = [...document.querySelectorAll("button")].find(
-      (btn) => btn.textContent?.includes("Add"),
+      (btn) => btn.textContent?.includes("Add") || btn.textContent?.includes("common.add"),
     );
     expect(addButton).toBeDefined();
 
@@ -243,7 +243,7 @@ describe("AddItemDialog Component (Zero-Mock Integration)", () => {
     });
 
     const addButton = [...document.querySelectorAll("button")].find(
-      (btn) => btn.textContent?.includes("Add"),
+      (btn) => btn.textContent?.includes("Add") || btn.textContent?.includes("common.add"),
     );
     expect(addButton).toBeDefined();
 

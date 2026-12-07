@@ -580,7 +580,7 @@ export function TripDetailScreen({
     if (trip.startDate && trip.endDate) {
       return formatShortRange(trip.startDate, trip.endDate, locale);
     }
-    return `${daysCount} ${t("trip.daysCount")}`;
+    return t("trip.daysCount", { count: daysCount });
   }, [trip, locale, daysCount, t]);
 
   // Preview thumbnails for the borderless Mindtrip AI coach section
