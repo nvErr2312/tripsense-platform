@@ -1,5 +1,8 @@
+"use client";
+
 import * as React from "react";
 import { Compass } from "lucide-react";
+import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 interface AuthLoadingScreenProps {
@@ -8,9 +11,11 @@ interface AuthLoadingScreenProps {
 }
 
 export function AuthLoadingScreen({
-  message = "Đang tải...",
+  message,
   className,
 }: AuthLoadingScreenProps) {
+  const { t } = useTranslation();
+
   return (
     <div
       role="status"
@@ -36,10 +41,10 @@ export function AuthLoadingScreen({
         {/* Loading Text */}
         <div className="flex flex-col items-center gap-1 text-center">
           <p className="text-sm font-medium tracking-tight text-foreground/80">
-            {message}
+            {message ?? t("common.loading")}
           </p>
           <span className="sr-only">
-            Hệ thống đang xác thực phiên đăng nhập
+            {t("auth.verifyingSession")}
           </span>
         </div>
       </div>

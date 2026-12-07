@@ -6,6 +6,7 @@ import { useAuth } from "../context/auth-context";
 import { useAuthStore } from "../store/use-auth-store";
 import { UserRole } from "../types";
 import { AuthLoadingScreen } from "@/components/shared";
+import { useTranslation } from "@/i18n";
 
 import { normalizeRole, isUserAdmin } from "../utils/role-helpers";
 
@@ -20,6 +21,7 @@ export function AuthGuard({
   allowedRoles,
   requireAuth = false,
 }: AuthGuardProps) {
+  const { t } = useTranslation();
   const { user, status, isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
@@ -78,7 +80,7 @@ export function AuthGuard({
 
   // Zero Flicker: while checking OR if unauthorized/unauthenticated, render loading screen
   if (isChecking || !isAuthorized) {
-    return <AuthLoadingScreen message="Đang kiểm tra quyền truy cập..." />;
+    return <AuthLoadingScreen message={t("auth.checkingAccess")} />;
   }
 
   return <>{children}</>;

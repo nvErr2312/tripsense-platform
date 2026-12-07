@@ -28,7 +28,7 @@ import {
 type PartnerTab = "properties" | "inventory" | "guests";
 
 export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () => void }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [activeTab, setActiveTab] = useState<PartnerTab>("properties");
   const [businesses, setBusinesses] = useState<BusinessDetailDto[]>([]);
   const [businessId, setBusinessId] = useState("");
@@ -130,7 +130,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
       const revision = apps.find((a) => a.id === business.approvedRevisionId);
       const snapshot = revision?.profileSnapshot;
       if (!snapshot?.destination || !snapshot?.address) {
-        throw new Error("Approved profile snapshot is incomplete");
+        throw new Error(t("partner.hotelMgmt.incompleteSnapshotError"));
       }
       await hotelApi(`/properties/${p.id}`, "PUT", {
         businessId: business.id,
@@ -161,12 +161,12 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
       });
       setSuccessMessage(
         targetAcceptingNew
-          ? "Đã mở nhận khách đặt phòng online thành công! Khách sạn hiện đã sẵn sàng đón tiếp du khách."
-          : "Đã tạm dừng nhận khách đặt phòng online."
+          ? t("partner.hotelMgmt.intakeOpenedSuccess")
+          : t("partner.hotelMgmt.intakePausedSuccess")
       );
       await loadContext();
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể thay đổi trạng thái nhận khách"));
+      setError(getSafeErrorMessage(err, t("partner.hotelMgmt.intakeToggleFailed")));
     } finally {
       setTogglingIntake(false);
     }
@@ -191,9 +191,9 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
       const updatedRooms = await hotelApi<HotelRoom[]>(`/properties/${selectedProperty.id}/rooms`);
       setRooms(updatedRooms);
       if (!approvedBusiness?.acceptingNew) {
-        setSuccessMessage("Đã tạo hạng phòng và mở bán 90 ngày thành công! Bạn có thể bấm 'Bật mở đón khách ngay' ở thanh trạng thái phía trên để khách hàng bắt đầu đặt phòng.");
+        setSuccessMessage(t("partner.hotelMgmt.roomCreatedNeedIntakeSuccess"));
       } else {
-        setSuccessMessage(t("trip.hotels.roomCreatedSuccess", { defaultValue: "Đã tạo loại phòng và mở bán 90 ngày thành công!" }));
+        setSuccessMessage(t("trip.hotels.roomCreatedSuccess"));
       }
     } catch (err) {
       setError(getSafeErrorMessage(err, t("trip.hotels.failed")));
@@ -252,7 +252,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
   };
 
   const money = (val: number, cur: string) =>
-    new Intl.NumberFormat(undefined, { style: "currency", currency: cur || "VND" }).format(val);
+    new Intl.NumberFormat(locale === "vi" ? "vi-VN" : "en-US", { style: "currency", currency: cur || "VND" }).format(val);
 
   return (
     <div className="space-y-6">
@@ -262,7 +262,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary text-xs font-semibold px-2.5 py-0.5 border border-primary/20">
               <Building2 className="h-3 w-3" />
-              <span>{t("trip.hotels.partnerBadge", { defaultValue: "Kênh Đối tác khách sạn" })}</span>
+              <span>{t("trip.hotels.partnerBadge")}</span>
             </span>
             {approvedBusiness && (
               <span className="text-xs text-muted-foreground font-medium">
@@ -271,20 +271,20 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
             )}
           </div>
           <h2 className="text-xl font-bold text-foreground">
-            {t("trip.hotels.partnerWorkspaceTitle", { defaultValue: "Bảng điều khiển quản lý khách sạn" })}
+            {t("trip.hotels.partnerWorkspaceTitle")}
           </h2>
         </div>
 
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" disabled={busy} onClick={() => void loadContext()} className="gap-1.5">
             <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
-            <span>{t("common.refresh", { defaultValue: "Làm mới" })}</span>
+            <span>{t("common.refresh")}</span>
           </Button>
 
           {onBackToStays && (
             <Button variant="secondary" size="sm" onClick={onBackToStays} className="gap-1.5 shadow-2xs">
               <ArrowRight className="h-3.5 w-3.5" />
-              <span>{t("trip.hotels.backToStays", { defaultValue: "Xem trang tìm phòng" })}</span>
+              <span>{t("trip.hotels.backToStays")}</span>
             </Button>
           )}
         </div>
@@ -336,17 +336,17 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
             <div>
               <div className="font-semibold text-sm">
                 {rooms.length === 0
-                  ? "Chưa đủ điều kiện mở đón khách: Bắt buộc tạo ít nhất 1 loại phòng"
+                  ? t("partner.hotelMgmt.intakeNoRoomsTitle")
                   : approvedBusiness.acceptingNew
-                  ? "Khách sạn đang MỞ ĐÓN KHÁCH và cho phép đặt phòng trực tuyến"
-                  : "Đã có phòng sẵn sàng: Hiện đang tạm dừng nhận khách"}
+                  ? t("partner.hotelMgmt.intakeActiveTitle")
+                  : t("partner.hotelMgmt.intakePausedTitle")}
               </div>
               <p className="text-xs opacity-85 mt-0.5">
                 {rooms.length === 0
-                  ? "Quy định nghiệp vụ: Khách sạn bắt buộc phải tạo loại phòng và giá niêm yết trước khi được bật đón khách online."
+                  ? t("partner.hotelMgmt.intakeNoRoomsDesc")
                   : approvedBusiness.acceptingNew
-                  ? `Đang có ${rooms.length} hạng phòng mở bán. Khách du lịch có thể xem thông tin và đặt phòng trực tiếp.`
-                  : `Đang có ${rooms.length} hạng phòng. Bật mở đón khách ngay để khách du lịch tìm thấy và đặt phòng trên TripSense.`}
+                  ? t("partner.hotelMgmt.intakeActiveDesc", { count: rooms.length })
+                  : t("partner.hotelMgmt.intakePausedDesc", { count: rooms.length })}
               </p>
             </div>
           </div>
@@ -371,7 +371,11 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                 ) : (
                   <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
                 )}
-                <span>{approvedBusiness.acceptingNew ? "Tạm dừng đón khách" : "🟢 Bật mở đón khách ngay"}</span>
+                <span>
+                  {approvedBusiness.acceptingNew
+                    ? t("partner.hotelMgmt.pauseIntakeButton")
+                    : t("partner.hotelMgmt.openIntakeButton")}
+                </span>
               </Button>
             )}
           </div>
@@ -381,9 +385,9 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
       {/* Sub-Navigation Tabs */}
       <div className="flex items-center gap-2 border-b border-border pb-3 overflow-x-auto no-scrollbar">
         {[
-          { key: "properties", label: t("trip.hotels.tabProperties", { defaultValue: "Cơ sở & Loại phòng" }), icon: Building2 },
-          { key: "inventory", label: t("trip.hotels.tabInventory", { defaultValue: "Lịch phòng & Giá" }), icon: CalendarDays },
-          { key: "guests", label: t("trip.hotels.tabGuests", { defaultValue: "Quản lý khách lưu trú" }), icon: Users, badge: bookings.length },
+          { key: "properties", label: t("trip.hotels.tabProperties"), icon: Building2 },
+          { key: "inventory", label: t("trip.hotels.tabInventory"), icon: CalendarDays },
+          { key: "guests", label: t("trip.hotels.tabGuests"), icon: Users, badge: bookings.length },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.key;
@@ -420,14 +424,12 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
           {/* Properties List */}
           <div className="space-y-3">
             <h3 className="font-semibold text-sm text-foreground">
-              {t("trip.hotels.myProperties", { defaultValue: "Danh sách cơ sở lưu trú của bạn" })}
+              {t("trip.hotels.myProperties")}
             </h3>
 
             {properties.length === 0 ? (
               <p className="text-sm text-muted-foreground py-4">
-                {t("trip.hotels.noPropertiesRegistered", {
-                  defaultValue: "Bạn chưa đăng ký cơ sở lưu trú nào dưới doanh nghiệp này.",
-                })}
+                {t("trip.hotels.noPropertiesRegistered")}
               </p>
             ) : (
               <div className="grid gap-4 md:grid-cols-2">
@@ -466,8 +468,8 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                       <div className="flex items-center justify-between gap-2 pt-4 mt-3 border-t border-border/50">
                         <span className="text-xs font-semibold text-primary">
                           {isSelected
-                            ? t("trip.hotels.selectedProperty", { defaultValue: "Đang chọn quản lý" })
-                            : t("trip.hotels.clickToManage", { defaultValue: "Bấm để quản lý" })}
+                            ? t("trip.hotels.selectedProperty")
+                            : t("trip.hotels.clickToManage")}
                         </span>
                         {canSync && (
                           <Button
@@ -480,7 +482,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                             }}
                             className="h-7 text-xs"
                           >
-                            {t("trip.hotels.syncApproved", { defaultValue: "Đồng bộ từ hồ sơ" })}
+                            {t("trip.hotels.syncApproved")}
                           </Button>
                         )}
                       </div>
@@ -498,10 +500,10 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                 <div>
                   <h3 className="font-semibold text-base text-foreground flex items-center gap-2">
                     <BedDouble className="h-4 w-4 text-primary" />
-                    <span>{t("trip.hotels.roomsFor", { defaultValue: "Loại phòng tại" })}: {selectedProperty.name}</span>
+                    <span>{t("trip.hotels.roomsFor")}: {selectedProperty.name}</span>
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    {t("trip.hotels.roomsSubtitle", { defaultValue: "Cấu hình tên loại phòng và số lượng khách tối đa" })}
+                    {t("trip.hotels.roomsSubtitle")}
                   </p>
                 </div>
               </div>
@@ -516,25 +518,25 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
 
               <form onSubmit={handleAddRoom} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end bg-muted/40 p-4 rounded-xl border border-border/60">
                 <label className="space-y-1 text-xs font-medium sm:col-span-2 lg:col-span-1">
-                  <span>{t("trip.hotels.roomName", { defaultValue: "Tên loại phòng" })}</span>
-                  <Input name="roomName" required placeholder="ví dụ: Deluxe Ocean View" className="h-9 text-xs" />
+                  <span>{t("trip.hotels.roomName")}</span>
+                  <Input name="roomName" required placeholder={t("partner.hotelMgmt.roomNamePlaceholder")} className="h-9 text-xs" />
                 </label>
                 <label className="space-y-1 text-xs font-medium">
-                  <span>{t("trip.hotels.capacity", { defaultValue: "Sức chứa (khách)" })}</span>
+                  <span>{t("trip.hotels.capacity")}</span>
                   <Input name="capacity" type="number" required defaultValue="2" min={1} max={20} className="h-9 text-xs" />
                 </label>
                 <label className="space-y-1 text-xs font-medium">
-                  <span>{t("trip.hotels.nightlyPrice", { defaultValue: "Giá mỗi đêm (VND)" })}</span>
+                  <span>{t("trip.hotels.nightlyPrice")}</span>
                   <Input name="nightlyPrice" type="number" required defaultValue="500000" min={1000} step={1000} className="h-9 text-xs" />
                 </label>
                 <div className="flex gap-2">
                   <label className="space-y-1 text-xs font-medium flex-1">
-                    <span>{t("trip.hotels.allocation", { defaultValue: "Số phòng mở bán" })}</span>
+                    <span>{t("trip.hotels.allocation")}</span>
                     <Input name="allocation" type="number" required defaultValue="5" min={1} max={1000} className="h-9 text-xs" />
                   </label>
                   <Button disabled={busy} type="submit" size="sm" className="h-9 text-xs gap-1 shadow-2xs self-end">
                     <Plus className="h-3.5 w-3.5" />
-                    <span>{t("trip.hotels.addRoom", { defaultValue: "Thêm phòng" })}</span>
+                    <span>{t("trip.hotels.addRoom")}</span>
                   </Button>
                 </div>
               </form>
@@ -543,7 +545,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
               <div className="space-y-2">
                 {rooms.length === 0 ? (
                   <p className="text-xs text-muted-foreground py-2">
-                    {t("trip.hotels.noRoomsYet", { defaultValue: "Chưa có loại phòng nào. Hãy thêm loại phòng đầu tiên ở trên." })}
+                    {t("trip.hotels.noRoomsYet")}
                   </p>
                 ) : (
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -552,7 +554,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                         <div className="space-y-0.5">
                           <p className="font-semibold text-foreground">{r.name}</p>
                           <p className="text-muted-foreground">
-                            {r.capacity} {t("trip.hotels.guests", { defaultValue: "khách tối đa" })}
+                            {t("partner.hotelMgmt.maxGuests", { count: r.capacity })}
                           </p>
                         </div>
                       </div>
@@ -567,7 +569,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
           {businesses.length > 0 && (
             <div className="rounded-2xl border border-dashed border-border p-6 space-y-4 bg-muted/20">
               <h3 className="font-semibold text-sm text-foreground">
-                {t("trip.hotels.registerNewPropertyTitle", { defaultValue: "Đăng ký cơ sở lưu trú mới" })}
+                {t("trip.hotels.registerNewPropertyTitle")}
               </h3>
               <form
                 key={`new-prop-${formVersion}-${businessId}`}
@@ -600,7 +602,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                 }}
               >
                 <label className="space-y-1 text-xs font-medium sm:col-span-2">
-                  <span>{t("trip.commerce.business", { defaultValue: "Doanh nghiệp đã duyệt" })}</span>
+                  <span>{t("trip.commerce.business")}</span>
                   <select
                     name="businessId"
                     required
@@ -617,35 +619,35 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                 </label>
 
                 <label className="space-y-1 text-xs font-medium">
-                  <span>{t("trip.hotels.name", { defaultValue: "Tên cơ sở" })}</span>
+                  <span>{t("trip.hotels.name")}</span>
                   <Input name="name" required defaultValue={approvedBusiness?.displayName ?? ""} readOnly className="h-9 text-xs bg-muted/50" />
                 </label>
 
                 <label className="space-y-1 text-xs font-medium">
-                  <span>{t("trip.hotels.destination", { defaultValue: "Điểm đến" })}</span>
+                  <span>{t("trip.hotels.destination")}</span>
                   <Input name="destination" required defaultValue={profileText("destination")} readOnly className="h-9 text-xs bg-muted/50" />
                 </label>
 
                 <label className="space-y-1 text-xs font-medium sm:col-span-2">
-                  <span>{t("trip.hotels.address", { defaultValue: "Địa chỉ" })}</span>
+                  <span>{t("trip.hotels.address")}</span>
                   <Input name="address" required defaultValue={profileText("address")} readOnly className="h-9 text-xs bg-muted/50" />
                 </label>
 
                 <label className="space-y-1 text-xs font-medium">
-                  <span>{t("trip.hotels.timeZone", { defaultValue: "Múi giờ" })}</span>
+                  <span>{t("trip.hotels.timeZone")}</span>
                   <Input name="timeZone" required defaultValue="Asia/Ho_Chi_Minh" className="h-9 text-xs" />
                 </label>
 
                 <div className="grid grid-cols-2 gap-2">
                   <HotelAmPmTimeField
                     name="checkInTime"
-                    label={t("trip.hotels.checkInTime", { defaultValue: "Giờ nhận" })}
+                    label={t("trip.hotels.checkInTime")}
                     defaultValue="14:00"
                     compact
                   />
                   <HotelAmPmTimeField
                     name="checkOutTime"
-                    label={t("trip.hotels.checkOutTime", { defaultValue: "Giờ trả" })}
+                    label={t("trip.hotels.checkOutTime")}
                     defaultValue="11:00"
                     compact
                   />
@@ -653,7 +655,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
 
                 <div className="sm:col-span-2 pt-2">
                   <Button disabled={busy || !businessId || !profileText("destination")} type="submit" size="sm" className="text-xs shadow-2xs">
-                    {t("common.save", { defaultValue: "Lưu cơ sở" })}
+                    {t("common.save")}
                   </Button>
                 </div>
               </form>
@@ -667,70 +669,68 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
         <div className="space-y-6">
           {!selectedProperty ? (
             <p className="text-sm text-muted-foreground py-8 text-center">
-              {t("trip.hotels.selectPropertyFirst", { defaultValue: "Vui lòng chọn một cơ sở lưu trú ở tab Cơ sở & Phòng trước." })}
+              {t("trip.hotels.selectPropertyFirst")}
             </p>
           ) : rooms.length === 0 ? (
             <p className="text-sm text-muted-foreground py-8 text-center">
-              {t("trip.hotels.addRoomsFirst", { defaultValue: "Cơ sở này chưa có loại phòng nào. Hãy thêm loại phòng trước." })}
+              {t("trip.hotels.addRoomsFirst")}
             </p>
           ) : (
             <div className="space-y-6">
               {/* Form to update inventory */}
               <form onSubmit={handleUpdateInventory} className="rounded-2xl border border-border bg-card p-6 space-y-4 shadow-2xs">
                 <h3 className="font-semibold text-sm text-foreground">
-                  {t("trip.hotels.updateInventoryTitle", { defaultValue: "Thiết lập giá và số lượng phòng mở bán" })}
+                  {t("trip.hotels.updateInventoryTitle")}
                 </h3>
 
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <label className="space-y-1 text-xs font-medium sm:col-span-2 lg:col-span-1">
-                    <span>{t("trip.hotels.roomName", { defaultValue: "Loại phòng" })}</span>
+                    <span>{t("trip.hotels.roomName")}</span>
                     <select name="room" className="h-9 w-full rounded-md border border-input bg-background px-3 text-xs">
                       {rooms.map((r) => (
                         <option key={r.id} value={r.id}>
-                          {r.name} ({r.capacity} khách)
+                          {r.name} ({t("partner.hotelMgmt.guestsCount", { count: r.capacity })})
                         </option>
                       ))}
                     </select>
                   </label>
 
                   <label className="space-y-1 text-xs font-medium">
-                    <span>{t("trip.hotels.from", { defaultValue: "Từ ngày" })}</span>
+                    <span>{t("trip.hotels.from")}</span>
                     <Input name="from" type="date" required className="h-9 text-xs" />
                   </label>
 
                   <label className="space-y-1 text-xs font-medium">
-                    <span>{t("trip.hotels.to", { defaultValue: "Đến ngày" })}</span>
+                    <span>{t("trip.hotels.to")}</span>
                     <Input name="to" type="date" required className="h-9 text-xs" />
                   </label>
 
                   <label className="space-y-1 text-xs font-medium">
-                    <span>{t("trip.hotels.allocation", { defaultValue: "Số phòng mở bán" })}</span>
+                    <span>{t("trip.hotels.allocation")}</span>
                     <Input name="allocation" type="number" required defaultValue="1" min={0} max={1000} className="h-9 text-xs" />
                   </label>
 
                   <label className="space-y-1 text-xs font-medium">
-                    <span>{t("trip.hotels.nightlyPrice", { defaultValue: "Giá / đêm (VND)" })}</span>
+                    <span>{t("trip.hotels.nightlyPrice")}</span>
                     <Input name="nightlyPrice" type="number" required defaultValue="500000" min={1000} step={1000} className="h-9 text-xs" />
                   </label>
 
                   <div className="flex items-center gap-2 pt-6">
                     <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
                       <input type="checkbox" name="stopSell" className="rounded-sm border-border" />
-                      <span>{t("trip.hotels.stopSell", { defaultValue: "Tạm dừng bán (Stop-sell)" })}</span>
+                      <span>{t("trip.hotels.stopSell")}</span>
                     </label>
                   </div>
 
                   <div className="pt-5">
                     <Button disabled={busy} type="submit" size="sm" className="h-9 text-xs shadow-2xs w-full">
-                      {t("common.save", { defaultValue: "Cập nhật lịch" })}
+                      {t("common.save")}
                     </Button>
                   </div>
                 </div>
 
                 <p className="text-[11px] text-muted-foreground">
-                  {t("trip.hotels.allocationNote", {
-                    defaultValue: "Chỉ phân bổ số phòng dành riêng cho TripSense. Các phòng đã giữ hoặc đã đặt không thể giảm.",
-                  })}
+                  {t("trip.hotels.allocationNote")}
                 </p>
               </form>
 
@@ -739,19 +739,19 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                 <div className="rounded-2xl border border-border bg-card overflow-hidden shadow-2xs">
                   <div className="px-5 py-3 border-b border-border bg-muted/30">
                     <h4 className="font-semibold text-xs text-foreground">
-                      {t("trip.hotels.inventoryStatus", { defaultValue: "Trạng thái phòng theo ngày" })}
+                      {t("trip.hotels.inventoryStatus")}
                     </h4>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
                       <thead className="bg-muted/50 border-b border-border text-muted-foreground uppercase text-micro">
                         <tr>
-                          <th className="p-3">Ngày</th>
-                          <th className="p-3">Mở bán (Allocation)</th>
-                          <th className="p-3">Đang giữ (Held)</th>
-                          <th className="p-3">Đã đặt (Booked)</th>
-                          <th className="p-3">Giá mỗi đêm</th>
-                          <th className="p-3">Tình trạng</th>
+                          <th className="p-3">{t("partner.hotelMgmt.colDate")}</th>
+                          <th className="p-3">{t("partner.hotelMgmt.colAllocation")}</th>
+                          <th className="p-3">{t("partner.hotelMgmt.colHeld")}</th>
+                          <th className="p-3">{t("partner.hotelMgmt.colBooked")}</th>
+                          <th className="p-3">{t("partner.hotelMgmt.colNightlyPrice")}</th>
+                          <th className="p-3">{t("partner.hotelMgmt.colCondition")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
@@ -765,10 +765,10 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                             <td className="p-3">
                               {day.stop_sell ? (
                                 <span className="inline-flex items-center gap-1 text-micro text-destructive bg-destructive/10 px-2 py-0.5 rounded-full">
-                                  <Ban className="h-3 w-3" /> Stop-sell
+                                  <Ban className="h-3 w-3" /> {t("partner.hotelMgmt.statusStopSell")}
                                 </span>
                               ) : (
-                                <span className="text-emerald-600 text-[11px]">Đang mở</span>
+                                <span className="text-emerald-600 text-[11px]">{t("partner.hotelMgmt.statusOpen")}</span>
                               )}
                             </td>
                           </tr>
@@ -788,16 +788,16 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-sm text-foreground">
-              {t("trip.hotels.reservationsFor", { defaultValue: "Danh sách khách đặt phòng tại" })}: {selectedProperty?.name ?? "..."}
+              {t("trip.hotels.reservationsFor")}: {selectedProperty?.name ?? "..."}
             </h3>
             <span className="text-xs text-muted-foreground">
-              {bookings.length} {t("trip.hotels.totalBookings", { defaultValue: "đơn đặt" })}
+              {bookings.length} {t("trip.hotels.totalBookings")}
             </span>
           </div>
 
           {bookings.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground bg-card/40">
-              {t("trip.hotels.noGuestBookings", { defaultValue: "Chưa có lượt đặt phòng nào tại cơ sở này." })}
+              {t("trip.hotels.noGuestBookings")}
             </div>
           ) : (
             <div className="space-y-3">
@@ -827,7 +827,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {b.check_in} → {b.check_out} · {b.quantity} phòng · {b.guests} khách · {money(b.total, b.currency)}
+                        {b.check_in} → {b.check_out} · {t("partner.hotelMgmt.roomsAndGuests", { rooms: b.quantity, guests: b.guests })} · {money(b.total, b.currency)}
                       </p>
                       <p className="text-micro text-muted-foreground font-mono font-medium">#TS-HTL-{b.id.slice(0, 8).toUpperCase()}</p>
                     </div>
@@ -855,7 +855,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                           className="h-8 text-xs font-semibold gap-1 bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>{t("trip.hotels.confirmAction", { defaultValue: "Xác nhận đặt phòng" })}</span>
+                          <span>{t("trip.hotels.confirmAction")}</span>
                         </Button>
                       )}
 
@@ -880,7 +880,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                           className="h-8 text-xs font-semibold gap-1 shadow-2xs"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>{t("trip.hotels.checkInAction", { defaultValue: "Nhận phòng (Check-in)" })}</span>
+                          <span>{t("trip.hotels.checkInAction")}</span>
                         </Button>
                       )}
 
@@ -905,7 +905,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                           className="h-8 text-xs font-semibold gap-1 shadow-2xs"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>{t("trip.hotels.checkOutAction", { defaultValue: "Trả phòng (Check-out)" })}</span>
+                          <span>{t("trip.hotels.checkOutAction")}</span>
                         </Button>
                       )}
 
@@ -931,7 +931,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                           className="h-8 text-xs gap-1"
                         >
                           <Clock className="h-3 w-3" />
-                          <span>{t("trip.hotels.noShowAction", { defaultValue: "Báo vắng mặt" })}</span>
+                          <span>{t("trip.hotels.noShowAction")}</span>
                         </Button>
                       )}
 
@@ -939,7 +939,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                         cancelTargetId === b.id ? (
                           <div className="flex items-center gap-2">
                             <Input
-                              placeholder={t("trip.hotels.cancelReason", { defaultValue: "Lý do hủy..." })}
+                              placeholder={t("trip.hotels.cancelReason")}
                               value={cancelReason}
                               onChange={(e) => setCancelReason(e.target.value)}
                               className="h-8 text-xs w-48"
@@ -951,7 +951,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                               onClick={() => void handlePropertyCancel(b)}
                               className="h-8 text-xs"
                             >
-                              {t("common.confirm", { defaultValue: "Xác nhận" })}
+                              {t("common.confirm")}
                             </Button>
                             <Button
                               variant="ghost"
@@ -962,7 +962,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                               }}
                               className="h-8 text-xs"
                             >
-                              {t("common.cancel", { defaultValue: "Đóng" })}
+                              {t("common.close")}
                             </Button>
                           </div>
                         ) : (
@@ -973,7 +973,7 @@ export function PartnerHotelWorkspace({ onBackToStays }: { onBackToStays?: () =>
                             onClick={() => setCancelTargetId(b.id)}
                             className="h-8 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
                           >
-                            {t("trip.hotels.cancelByProperty", { defaultValue: "Hủy đơn" })}
+                            {t("trip.hotels.cancelByProperty")}
                           </Button>
                         )
                       )}

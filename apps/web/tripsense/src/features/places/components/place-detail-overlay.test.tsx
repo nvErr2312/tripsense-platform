@@ -56,7 +56,7 @@ describe("PlaceDetailOverlay", () => {
     expect(html).toContain("Vị trí");
     // Metadata
     expect(html).toContain("47 Đ. Ông Ích Khiêm, Phú Xuân, Huế 53000, Vietnam");
-    expect(html).toContain("Get directions");
+    expect(html).toContain("Chỉ đường");
     expect(html).toContain("banhganh2.com");
     expect(html).toContain("+84 914 006 847");
   });

@@ -24,6 +24,15 @@ const DAY_FILTER_PILL_BASE_CLASS =
 const DAY_FILTER_PILL_ACTIVE_CLASS =
   "border border-foreground/15 bg-foreground/80 text-background hover:bg-foreground/90";
 
+function ChatMapLoadingFallback() {
+  const { t } = useTranslation();
+  return (
+    <div className="flex h-full w-full items-center justify-center bg-muted/30 text-xs font-medium text-muted-foreground animate-pulse">
+      <span>{t("common.loadingMap")}</span>
+    </div>
+  );
+}
+
 const MapVinaContainer = dynamic(
   () =>
     import("@/features/map/components/mapvina-container").then(
@@ -31,11 +40,7 @@ const MapVinaContainer = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-muted/30 text-xs font-medium text-muted-foreground animate-pulse">
-        <span>Loading map...</span>
-      </div>
-    ),
+    loading: () => <ChatMapLoadingFallback />,
   },
 );
 

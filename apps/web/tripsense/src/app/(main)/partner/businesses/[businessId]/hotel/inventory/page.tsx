@@ -13,7 +13,7 @@ import { getSafeErrorMessage } from "@/services/error-sanitizer";
 import { CalendarDays, AlertCircle, RefreshCw, CheckCircle2 } from "lucide-react";
 
 export default function PartnerHotelInventoryPage() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { businessId, property, isManager } = usePartnerHotel();
   const [rooms, setRooms] = React.useState<HotelRoom[]>([]);
   const [selectedRoomId, setSelectedRoomId] = React.useState("");
@@ -104,7 +104,7 @@ export default function PartnerHotelInventoryPage() {
         nightlyPrice,
         stopSell,
       });
-      setSuccess("Cập nhật lịch phòng và giá thành công!");
+      setSuccess(t("partner.hotelMgmt.inventoryUpdatedSuccess"));
       await loadInventory();
     } catch (err) {
       setError(getSafeErrorMessage(err, t("trip.hotels.failed")));
@@ -117,12 +117,16 @@ export default function PartnerHotelInventoryPage() {
     return (
       <div className="p-8 text-center space-y-4 rounded-2xl bg-card border border-border">
         <AlertCircle className="h-8 w-8 text-muted-foreground mx-auto" />
-        <h3 className="font-bold text-base text-foreground">Cơ sở lưu trú chưa được khởi tạo</h3>
+        <h3 className="font-bold text-base text-foreground">
+          {t("partner.hotelMgmt.propertyNotInitializedTitle")}
+        </h3>
         <p className="text-xs text-muted-foreground max-w-md mx-auto">
-          Cần hoàn tất khai báo cơ sở lưu trú trước khi quản lý lịch phòng và giá.
+          {t("partner.hotelMgmt.propertyNotInitializedInventoryDesc")}
         </p>
         <Button asChild variant="outline" size="sm">
-          <Link href={`/partner/businesses/${businessId}/hotel`}>Thiết lập cơ sở</Link>
+          <Link href={`/partner/businesses/${businessId}/hotel`}>
+            {t("partner.hotelMgmt.setupPropertyButton")}
+          </Link>
         </Button>
       </div>
     );
@@ -132,16 +136,22 @@ export default function PartnerHotelInventoryPage() {
     return (
       <div className="p-8 text-center space-y-4 rounded-2xl bg-card border border-border">
         <AlertCircle className="h-8 w-8 text-muted-foreground mx-auto" />
-        <h3 className="font-bold text-base text-foreground">Chưa có loại phòng nào</h3>
+        <h3 className="font-bold text-base text-foreground">
+          {t("partner.hotelMgmt.noRoomTypesTitle")}
+        </h3>
         <p className="text-xs text-muted-foreground max-w-md mx-auto">
-          Hãy thêm ít nhất một loại phòng trước khi điều chỉnh giá và số lượng mở bán.
+          {t("partner.hotelMgmt.noRoomTypesInventoryDesc")}
         </p>
         <Button asChild variant="outline" size="sm">
-          <Link href={`/partner/businesses/${businessId}/hotel/rooms`}>Thêm loại phòng</Link>
+          <Link href={`/partner/businesses/${businessId}/hotel/rooms`}>
+            {t("partner.hotelMgmt.addRoomTypeButton")}
+          </Link>
         </Button>
       </div>
     );
   }
+
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
 
   return (
     <div className="space-y-6">
@@ -163,17 +173,17 @@ export default function PartnerHotelInventoryPage() {
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-bold flex items-center gap-2">
             <CalendarDays className="h-4 w-4 text-primary" />
-            <span>Điều chỉnh giá & số lượng phòng mở bán</span>
+            <span>{t("partner.hotelMgmt.adjustInventoryTitle")}</span>
           </CardTitle>
           <CardDescription className="text-xs">
-            Chọn loại phòng và khoảng ngày cần cập nhật số lượng phòng khả dụng hoặc giá bán theo đêm.
+            {t("partner.hotelMgmt.adjustInventoryDesc")}
           </CardDescription>
         </CardHeader>
 
         <CardContent>
           <form onSubmit={handleUpdateInventory} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 items-end">
             <div className="space-y-1 sm:col-span-2">
-              <label className="text-xs font-semibold text-muted-foreground">Loại phòng</label>
+              <label className="text-xs font-semibold text-muted-foreground">{t("trip.hotels.roomName")}</label>
               <select
                 value={selectedRoomId}
                 onChange={(e) => setSelectedRoomId(e.target.value)}
@@ -181,14 +191,14 @@ export default function PartnerHotelInventoryPage() {
               >
                 {rooms.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.name} ({r.capacity} khách)
+                    {r.name} ({t("partner.hotelMgmt.guestsCount", { count: r.capacity })})
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-muted-foreground">Từ ngày</label>
+              <label className="text-xs font-semibold text-muted-foreground">{t("trip.hotels.from")}</label>
               <Input
                 type="date"
                 value={fromDate}
@@ -198,7 +208,7 @@ export default function PartnerHotelInventoryPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-muted-foreground">Đến ngày</label>
+              <label className="text-xs font-semibold text-muted-foreground">{t("partner.hotelMgmt.toDateLabel")}</label>
               <Input
                 type="date"
                 value={toDate}
@@ -208,29 +218,29 @@ export default function PartnerHotelInventoryPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-muted-foreground">Số phòng mở bán</label>
+              <label className="text-xs font-semibold text-muted-foreground">{t("partner.hotelMgmt.allocatedRoomsLabel")}</label>
               <Input name="allocation" type="number" min={0} max={100} defaultValue={5} required />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-muted-foreground">Giá / đêm (VND)</label>
+              <label className="text-xs font-semibold text-muted-foreground">{t("partner.hotelMgmt.pricePerNightVndLabel")}</label>
               <Input name="nightlyPrice" type="number" step="10000" min={10000} defaultValue={500000} required />
             </div>
 
             <div className="sm:col-span-2 md:col-span-3 lg:col-span-6 flex flex-wrap items-center justify-between gap-4 pt-2">
               <label className="flex items-center gap-2 text-xs font-semibold text-foreground cursor-pointer">
                 <input type="checkbox" name="stopSell" className="rounded" />
-                <span>Tạm dừng mở bán (Stop Sell) trong khoảng thời gian này</span>
+                <span>{t("partner.hotelMgmt.stopSellRangeLabel")}</span>
               </label>
 
               <div className="flex items-center gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => void loadInventory()} disabled={busy}>
                   <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
-                  Xem lịch
+                  {t("partner.hotelMgmt.viewCalendarButton")}
                 </Button>
                 {isManager && (
                   <Button type="submit" size="sm" disabled={busy}>
-                    {busy ? "Đang lưu..." : "Áp dụng cập nhật"}
+                    {busy ? t("partner.hotelMgmt.saving") : t("partner.hotelMgmt.applyUpdateButton")}
                   </Button>
                 )}
               </div>
@@ -242,24 +252,24 @@ export default function PartnerHotelInventoryPage() {
       {/* Inventory Table */}
       <div className="space-y-3">
         <h3 className="font-bold text-base text-foreground">
-          Chi tiết tồn phòng ({inventory.length} ngày)
+          {t("partner.hotelMgmt.inventoryDetailsTitle", { count: inventory.length })}
         </h3>
 
         {inventory.length === 0 ? (
           <div className="p-8 text-center rounded-2xl bg-muted/20 border border-border text-muted-foreground text-sm">
-            Không có dữ liệu lịch phòng cho khoảng thời gian này. Bấm &quot;Xem lịch&quot; hoặc &quot;Áp dụng cập nhật&quot; để tạo.
+            {t("partner.hotelMgmt.emptyInventoryDesc")}
           </div>
         ) : (
           <div className="overflow-x-auto rounded-2xl border border-border bg-card">
             <table className="w-full text-xs sm:text-sm">
               <thead className="bg-muted/50 border-b border-border text-muted-foreground">
                 <tr>
-                  <th className="p-3 text-left font-semibold">Ngày lưu trú</th>
-                  <th className="p-3 text-center font-semibold">Mở bán</th>
-                  <th className="p-3 text-center font-semibold">Đang giữ</th>
-                  <th className="p-3 text-center font-semibold">Đã đặt</th>
-                  <th className="p-3 text-right font-semibold">Giá / đêm</th>
-                  <th className="p-3 text-center font-semibold">Trạng thái</th>
+                  <th className="p-3 text-left font-semibold">{t("partner.hotelMgmt.colStayDate")}</th>
+                  <th className="p-3 text-center font-semibold">{t("partner.hotelMgmt.colOpenShort")}</th>
+                  <th className="p-3 text-center font-semibold">{t("partner.hotelMgmt.colHeldShort")}</th>
+                  <th className="p-3 text-center font-semibold">{t("partner.hotelMgmt.colBookedShort")}</th>
+                  <th className="p-3 text-right font-semibold">{t("partner.hotelMgmt.colPriceShort")}</th>
+                  <th className="p-3 text-center font-semibold">{t("common.status")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -270,20 +280,22 @@ export default function PartnerHotelInventoryPage() {
                     <td className="p-3 text-center text-amber-600 dark:text-amber-400 font-semibold">{day.held}</td>
                     <td className="p-3 text-center text-emerald-600 dark:text-emerald-400 font-semibold">{day.booked}</td>
                     <td className="p-3 text-right font-bold">
-                      {new Intl.NumberFormat("vi-VN").format(day.nightly_price)} VND
+                      {new Intl.NumberFormat(numberLocale).format(day.nightly_price)} VND
                     </td>
                     <td className="p-3 text-center">
                       {day.stop_sell ? (
                         <span className="px-2 py-0.5 rounded-full bg-destructive/10 text-destructive text-micro font-semibold">
-                          Tạm ngưng
+                          {t("partner.hotelMgmt.statusPaused")}
                         </span>
                       ) : day.allocation - day.held - day.booked <= 0 ? (
                         <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 text-micro font-semibold">
-                          Hết phòng
+                          {t("partner.hotelMgmt.statusSoldOut")}
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 text-micro font-semibold">
-                          Còn {day.allocation - day.held - day.booked}
+                          {t("partner.hotelMgmt.statusRemaining", {
+                            count: day.allocation - day.held - day.booked,
+                          })}
                         </span>
                       )}
                     </td>

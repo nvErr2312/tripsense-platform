@@ -58,7 +58,8 @@ function DishPhoto({ imageUrl, dishName, onZoom }: { imageUrl?: string; dishName
 }
 
 export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
   const currentUserId = useAuthStore((state) => state.user?.id);
   const [data, setData] = React.useState<PublicRestaurantListingDto | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -76,7 +77,7 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
         const res = await getPublicRestaurant(businessId);
         setData(res);
       } catch (err: unknown) {
-        setError(getSafeErrorMessage(err, t("partner.restaurant.notFound", { defaultValue: "Không tìm thấy thông tin nhà hàng hoặc nhà hàng chưa công khai." })));
+        setError(getSafeErrorMessage(err, t("partner.restaurant.notFound")));
       } finally {
         setLoading(false);
       }
@@ -115,15 +116,15 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
         <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-8 text-center text-destructive">
           <Store className="mx-auto h-12 w-12 mb-3 opacity-60" />
           <h2 className="text-lg font-bold mb-1">
-            {t("partner.restaurant.unavailableTitle", { defaultValue: "Nhà hàng hiện chưa sẵn sàng" })}
+            {t("partner.restaurant.unavailableTitle")}
           </h2>
           <p className="text-xs text-muted-foreground mb-6 max-w-md mx-auto">
-            {error || t("partner.restaurant.notFound", { defaultValue: "Không tìm thấy thông tin nhà hàng hoặc nhà hàng chưa công khai." })}
+            {error || t("partner.restaurant.notFound")}
           </p>
           <Button asChild variant="outline" size="sm">
             <Link href="/explore">
               <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
-              {t("places.exploreThisArea", { defaultValue: "Khám phá địa điểm khác" })}
+              {t("places.exploreThisArea")}
             </Link>
           </Button>
         </div>
@@ -157,7 +158,7 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
         <Button asChild variant="ghost" size="sm" className="h-8 px-2 text-xs">
           <Link href="/explore">
             <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
-            {t("places.exploreThisArea", { defaultValue: "Khám phá" })}
+            {t("places.exploreThisArea")}
           </Link>
         </Button>
       </div>
@@ -168,12 +169,12 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="border-primary/20 bg-primary/10 text-primary">
-                <Utensils className="mr-1 h-3 w-3" /> Nhà hàng ẩm thực
+                <Utensils className="mr-1 h-3 w-3" /> {t("partner.marketplace.culinaryRestaurantBadge")}
               </Badge>
               {data.verifiedPartner && (
                 <Badge className="border-emerald-600/30 bg-emerald-600/15 text-emerald-700 dark:text-emerald-400 gap-1 font-semibold">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                  {data.badgeLabel || "Verified Partner"}
+                  {data.badgeLabel || t("partner.marketplace.verifiedPartnerBadge")}
                 </Badge>
               )}
               {data.destination && (
@@ -210,7 +211,7 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
               className="h-9 shadow-xs gap-1.5 font-bold bg-primary text-primary-foreground hover:bg-primary/90"
             >
               <Calendar className="h-4 w-4" />
-              <span>{t("partner.restaurant.bookDirect", { defaultValue: "Đặt bàn trực tiếp" })}</span>
+              <span>{t("partner.restaurant.bookDirect")}</span>
             </Button>
 
             {isOwner ? (
@@ -222,7 +223,7 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
               >
                 <Link href={`/partner/businesses/${businessId}/restaurant-menu`}>
                   <Store className="h-4 w-4" />
-                  <span>{t("partner.restaurant.manageMyRestaurant", { defaultValue: "Quản lý quán của bạn" })}</span>
+                  <span>{t("partner.restaurant.manageMyRestaurant")}</span>
                 </Link>
               </Button>
             ) : data.ownerUserId ? (
@@ -234,11 +235,11 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
               >
                 <Link
                   href={`/chat?userId=${data.ownerUserId}&message=${encodeURIComponent(
-                    `Chào quán, mình muốn đặt bàn/tư vấn tại ${data.displayName}. Quán gửi phiếu xác nhận giúp mình nhé!`
+                    t("partner.marketplace.restaurantChatInquiry", { name: data.displayName })
                   )}`}
                 >
                   <MessageSquare className="h-4 w-4 text-primary" />
-                  <span>{t("restaurant.reserveViaChat", { defaultValue: "Nhắn tin qua Chat" })}</span>
+                  <span>{t("restaurant.reserveViaChat")}</span>
                 </Link>
               </Button>
             ) : null}
@@ -246,7 +247,7 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
             <Button asChild size="sm" variant="outline" className="h-9 shadow-xs gap-1.5 font-medium">
               <a href={mapSearchUrl} target="_blank" rel="noopener noreferrer">
                 <Compass className="h-4 w-4" />
-                {t("places.getDirections", { defaultValue: "Chỉ đường" })}
+                {t("places.getDirections")}
               </a>
             </Button>
           </div>
@@ -293,10 +294,10 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
         <div className="flex items-center justify-between border-b border-border/60 pb-3">
           <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <Utensils className="h-5 w-5 text-primary" />
-            {t("partner.restaurant.publicMenuTitle", { defaultValue: "Thực đơn & Bảng giá" })}
+            {t("partner.restaurant.publicMenuTitle")}
           </h2>
           <span className="text-xs text-muted-foreground">
-            {data.menu.length} {t("partner.restaurant.dishesCount", { defaultValue: "món phục vụ" })}
+            {data.menu.length} {t("partner.restaurant.dishesCount")}
           </span>
         </div>
 
@@ -304,7 +305,7 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
           <div className="rounded-2xl border border-dashed border-border/80 p-12 text-center bg-card/40">
             <Utensils className="mx-auto h-10 w-10 text-muted-foreground/60 mb-2" />
             <p className="text-xs text-muted-foreground">
-              {t("partner.restaurant.publicMenuEmpty", { defaultValue: "Nhà hàng hiện chưa cập nhật thực đơn chi tiết trực tuyến." })}
+              {t("partner.restaurant.publicMenuEmpty")}
             </p>
           </div>
         ) : (
@@ -328,7 +329,7 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
                             {dish.name}
                           </CardTitle>
                           <span className="font-bold font-mono text-sm text-primary shrink-0">
-                            {new Intl.NumberFormat("vi-VN", {
+                            {new Intl.NumberFormat(numberLocale, {
                               style: "currency",
                               currency: dish.currency || "VND",
                             }).format(dish.price)}
@@ -364,7 +365,7 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
               <div className="space-y-3">
                 {categoriesMap.size > 0 && (
                   <h3 className="text-base font-bold text-foreground border-l-2 border-primary pl-2.5">
-                    {t("partner.restaurant.otherDishes", { defaultValue: "Món ăn khác" })}
+                    {t("partner.restaurant.otherDishes")}
                   </h3>
                 )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -381,7 +382,7 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
                             {dish.name}
                           </CardTitle>
                           <span className="font-bold font-mono text-sm text-primary shrink-0">
-                            {new Intl.NumberFormat("vi-VN", {
+                            {new Intl.NumberFormat(numberLocale, {
                               style: "currency",
                               currency: dish.currency || "VND",
                             }).format(dish.price)}
@@ -417,10 +418,10 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
             <div className="rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 mt-6">
               <div className="space-y-1 text-center sm:text-left">
                 <h4 className="text-sm sm:text-base font-bold text-foreground">
-                  {t("partner.restaurant.bottomReserveTitle", { defaultValue: "Quý khách dự định ghé dùng bữa?" })}
+                  {t("partner.restaurant.bottomReserveTitle")}
                 </h4>
                 <p className="text-xs text-muted-foreground">
-                  {t("partner.restaurant.bottomReserveDesc", { defaultValue: "Nhắn tin trực tiếp với quán trong mục Trò chuyện để nhận phiếu xác nhận giữ chỗ tốt nhất." })}
+                  {t("partner.restaurant.bottomReserveDesc")}
                 </p>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -430,7 +431,7 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
                   className="font-bold shadow-xs gap-1.5 shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 h-9"
                 >
                   <Calendar className="h-4 w-4" />
-                  <span>{t("partner.restaurant.bookDirect", { defaultValue: "Đặt bàn trực tiếp" })}</span>
+                  <span>{t("partner.restaurant.bookDirect")}</span>
                 </Button>
 
                 {isOwner ? (
@@ -442,7 +443,7 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
                   >
                     <Link href={`/partner/businesses/${businessId}/restaurant-menu`}>
                       <Store className="h-4 w-4" />
-                      <span>{t("partner.restaurant.manageMyRestaurant", { defaultValue: "Quản lý quán của bạn" })}</span>
+                      <span>{t("partner.restaurant.manageMyRestaurant")}</span>
                     </Link>
                   </Button>
                 ) : data.ownerUserId ? (
@@ -454,11 +455,11 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
                   >
                     <Link
                       href={`/chat?userId=${data.ownerUserId}&message=${encodeURIComponent(
-                        `Chào quán, mình muốn đặt bàn/tư vấn tại ${data.displayName}. Quán gửi phiếu xác nhận giúp mình nhé!`
+                        t("partner.marketplace.restaurantChatInquiry", { name: data.displayName })
                       )}`}
                     >
                       <MessageSquare className="h-4 w-4 text-primary" />
-                      <span>{t("restaurant.reserveViaChat", { defaultValue: "Nhắn tin qua Chat" })}</span>
+                      <span>{t("restaurant.reserveViaChat")}</span>
                     </Link>
                   </Button>
                 ) : null}
@@ -468,12 +469,12 @@ export function PublicRestaurantView({ businessId }: PublicRestaurantViewProps) 
         )}
       </div>
     
-      {/* Lightbox Dialog: Xem ảnh phóng to */}
+      {/* Lightbox Dialog */}
       <Dialog open={Boolean(activeLightboxImage)} onOpenChange={(open) => !open && setActiveLightboxImage(null)}>
         <DialogContent className="sm:max-w-4xl p-3 max-h-[90vh] flex flex-col">
           <DialogHeader className="p-2 pb-0 flex flex-row items-center justify-between">
             <DialogTitle className="text-sm font-semibold truncate">
-              {activeLightboxImage?.title || "Xem ảnh thực đơn"}
+              {activeLightboxImage?.title || t("partner.marketplace.viewMenuPhotoTitle")}
             </DialogTitle>
           </DialogHeader>
           <div className="relative flex-1 overflow-auto rounded-lg bg-black/5 flex items-center justify-center p-2 min-h-[300px]">

@@ -59,29 +59,53 @@ export interface ServiceDiscoveryWorkspaceProps {
   defaultCategory?: ServiceDiscoveryCategory;
 }
 
-const DESTINATIONS = [
-  "Tất cả",
-  "Đà Nẵng",
-  "Hội An",
-  "Huế",
-  "Nha Trang",
-  "Phú Quốc",
-  "Hà Nội",
-  "Hồ Chí Minh",
-  "Quy Nhơn",
+const DESTINATIONS: Array<{ value: string; labelKey: string }> = [
+  { value: "ALL", labelKey: "common.all" },
+  { value: "Đà Nẵng", labelKey: "partner.marketplace.destDaNang" },
+  { value: "Hội An", labelKey: "partner.marketplace.destHoiAn" },
+  { value: "Huế", labelKey: "partner.marketplace.destHue" },
+  { value: "Nha Trang", labelKey: "partner.marketplace.destNhaTrang" },
+  { value: "Phú Quốc", labelKey: "partner.marketplace.destPhuQuoc" },
+  { value: "Hà Nội", labelKey: "partner.marketplace.destHanoi" },
+  { value: "Hồ Chí Minh", labelKey: "partner.marketplace.destHoChiMinh" },
+  { value: "Quy Nhơn", labelKey: "partner.marketplace.destQuyNhon" },
 ];
 
-const RENTAL_SUBCATEGORIES: Array<{ id: string; label: string }> = [
-  { id: "ALL", label: "Tất cả" },
-  { id: "MOTORBIKE_SCOOTER", label: "Xe tay ga" },
-  { id: "MOTORBIKE_MANUAL", label: "Xe số / Côn" },
-  { id: "CAR_4_SEATS", label: "Ô tô 4 chỗ" },
-  { id: "CAR_7_SEATS", label: "Ô tô 7 chỗ" },
-  { id: "BICYCLE", label: "Xe đạp" },
-  { id: "CAMPING_GEAR", label: "Cắm trại" },
-  { id: "WATER_SPORTS", label: "SUP & Nước" },
-  { id: "OTHER", label: "Khác" },
+const RENTAL_SUBCATEGORIES: Array<{ id: string; labelKey: string }> = [
+  { id: "ALL", labelKey: "common.all" },
+  { id: "MOTORBIKE_SCOOTER", labelKey: "partner.marketplace.rentalSubScooter" },
+  { id: "MOTORBIKE_MANUAL", labelKey: "partner.marketplace.rentalSubManual" },
+  { id: "CAR_4_SEATS", labelKey: "partner.marketplace.rentalSubCar4" },
+  { id: "CAR_7_SEATS", labelKey: "partner.marketplace.rentalSubCar7" },
+  { id: "BICYCLE", labelKey: "partner.marketplace.rentalSubBicycle" },
+  { id: "CAMPING_GEAR", labelKey: "partner.marketplace.rentalSubCamping" },
+  { id: "WATER_SPORTS", labelKey: "partner.marketplace.rentalSubWaterSports" },
+  { id: "OTHER", labelKey: "partner.marketplace.rentalSubOther" },
 ];
+
+const RENTAL_CATEGORY_FULL_KEYS: Record<string, string> = {
+  CAR_4_SEATS: "partner.marketplace.rentalCat_CAR_4_SEATS",
+  CAR_7_SEATS: "partner.marketplace.rentalCat_CAR_7_SEATS",
+  MOTORBIKE_SCOOTER: "partner.marketplace.rentalCat_MOTORBIKE_SCOOTER",
+  MOTORBIKE_MANUAL: "partner.marketplace.rentalCat_MOTORBIKE_MANUAL",
+  BICYCLE: "partner.marketplace.rentalCat_BICYCLE",
+  CAMPING_GEAR: "partner.marketplace.rentalCat_CAMPING_GEAR",
+  WATER_SPORTS: "partner.marketplace.rentalCat_WATER_SPORTS",
+  VEHICLE: "partner.marketplace.rentalCat_VEHICLE",
+  OTHER: "partner.marketplace.rentalCat_OTHER",
+};
+
+const RENTAL_CATEGORY_SHORT_KEYS: Record<string, string> = {
+  CAR_4_SEATS: "partner.marketplace.rentalSubCar4",
+  CAR_7_SEATS: "partner.marketplace.rentalSubCar7",
+  MOTORBIKE_SCOOTER: "partner.marketplace.rentalSubScooter",
+  MOTORBIKE_MANUAL: "partner.marketplace.rentalSubManual",
+  BICYCLE: "partner.marketplace.rentalSubBicycle",
+  CAMPING_GEAR: "partner.marketplace.rentalSubCamping",
+  WATER_SPORTS: "partner.marketplace.rentalSubWaterSports",
+  VEHICLE: "partner.marketplace.rentalCatShort_VEHICLE",
+  OTHER: "partner.marketplace.rentalSubOther",
+};
 
 interface FlattenedRentalCard {
   key: string;
@@ -89,8 +113,9 @@ interface FlattenedRentalCard {
   item: RentalItemDto;
 }
 
-function formatVnd(amount: number): string {
-  return `${Math.round(amount).toLocaleString("vi-VN")} đ`;
+function formatVnd(amount: number, locale: string): string {
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
+  return `${Math.round(amount).toLocaleString(numberLocale)} ${locale === "vi" ? "đ" : "VND"}`;
 }
 
 function toMindtripHotel(h: PublicHotelListingDto): MindtripHotel {
@@ -117,7 +142,7 @@ function toMindtripHotel(h: PublicHotelListingDto): MindtripHotel {
 export function ServiceDiscoveryWorkspace({
   defaultCategory = "all",
 }: ServiceDiscoveryWorkspaceProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const userId = useAuthStore((s) => s.user?.id);
@@ -129,7 +154,7 @@ export function ServiceDiscoveryWorkspace({
       : defaultCategory;
 
   const [activeCategory, setActiveCategory] = React.useState<ServiceDiscoveryCategory>(initialCat);
-  const [selectedDestination, setSelectedDestination] = React.useState("Tất cả");
+  const [selectedDestination, setSelectedDestination] = React.useState("ALL");
   const [rentalSubcategory, setRentalSubcategory] = React.useState<string>("ALL");
   const [onlyReadyToBook, setOnlyReadyToBook] = React.useState(true);
   const [searchQuery, setSearchQuery] = React.useState(searchParams?.get("q") || "");
@@ -214,12 +239,12 @@ export function ServiceDiscoveryWorkspace({
         hotelRes.status === "rejected" &&
         restRes.status === "rejected"
       ) {
-        setError(getSafeErrorMessage(rentalRes.reason, "Không thể tải danh sách dịch vụ."));
+        setError(getSafeErrorMessage(rentalRes.reason, t("partner.marketplace.loadServicesFailed")));
       }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   React.useEffect(() => {
     const trimmed = searchQuery.trim();
@@ -239,7 +264,7 @@ export function ServiceDiscoveryWorkspace({
       address?: string | null,
       displayName?: string | null,
     ) => {
-      if (selectedDestination === "Tất cả") return true;
+      if (selectedDestination === "ALL") return true;
       const target = foldVietnameseText(selectedDestination);
       const destFolded = foldVietnameseText(destination);
       const addrFolded = foldVietnameseText(address);
@@ -353,23 +378,21 @@ export function ServiceDiscoveryWorkspace({
             </div>
             <div>
               <h1 className="text-sm font-bold text-foreground leading-tight">
-                {t("servicesDiscovery.title", { defaultValue: "Dịch vụ & Đặt chỗ" })}
+                {t("servicesDiscovery.title")}
               </h1>
               <p className="text-micro text-muted-foreground hidden sm:block">
-                {t("servicesDiscovery.subtitle", {
-                  defaultValue: "Tìm nhanh dịch vụ cho thuê, phòng nghỉ & nhà hàng đang mở đặt",
-                })}
+                {t("servicesDiscovery.subtitle")}
               </p>
             </div>
           </div>
 
           <nav
-            aria-label="Service marketplace navigation"
+            aria-label={t("partner.marketplace.navAriaLabel")}
             className="flex items-center rounded-full bg-muted/80 p-1 border border-border/80"
           >
             <span className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold bg-background text-foreground shadow-xs">
               <Store className="h-3.5 w-3.5 text-teal-600" />
-              <span>{t("servicesDiscovery.navExplore", { defaultValue: "Tìm dịch vụ" })}</span>
+              <span>{t("servicesDiscovery.navExplore")}</span>
             </span>
 
             <Link
@@ -377,7 +400,7 @@ export function ServiceDiscoveryWorkspace({
               className="flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer"
             >
               <Briefcase className="h-3.5 w-3.5" />
-              <span>{t("nav.myReservations", { defaultValue: "Đơn đặt của tôi" })}</span>
+              <span>{t("nav.myReservations")}</span>
               {userBadgeCount > 0 && (
                 <span className="inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-full bg-rose-500 text-white text-micro font-bold leading-none">
                   {userBadgeCount > 99 ? "99+" : userBadgeCount}
@@ -389,7 +412,7 @@ export function ServiceDiscoveryWorkspace({
           <div className="flex items-center gap-2">
             <Link
               href="/notifications"
-              aria-label="Notifications"
+              aria-label={t("partner.marketplace.notificationsAriaLabel")}
               className="relative h-8 w-8 rounded-full border border-border bg-card hover:bg-muted flex items-center justify-center text-foreground/80 hover:text-foreground transition-colors"
             >
               <Bell className="h-3.5 w-3.5" />
@@ -412,16 +435,14 @@ export function ServiceDiscoveryWorkspace({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t("servicesDiscovery.searchPlaceholder", {
-                  defaultValue: "Tìm thuê xe máy, ô tô VF3, lều cắm trại, SUP, khách sạn, nhà hàng...",
-                })}
+                placeholder={t("servicesDiscovery.searchPlaceholder")}
                 className="h-11 pl-10 pr-9 rounded-xl bg-muted/30 border-border text-sm"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  aria-label="Clear search"
+                  aria-label={t("common.clearSearch")}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   <X className="h-4 w-4" />
@@ -441,7 +462,7 @@ export function ServiceDiscoveryWorkspace({
                 )}
               >
                 <CheckCircle2 className="h-4 w-4" />
-                <span>{t("servicesDiscovery.readyOnly", { defaultValue: "Sẵn sàng đặt ngay" })}</span>
+                <span>{t("servicesDiscovery.readyOnly")}</span>
               </button>
 
               <Button
@@ -452,7 +473,7 @@ export function ServiceDiscoveryWorkspace({
                 className="h-11 rounded-xl text-xs gap-1.5"
               >
                 <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
-                <span className="hidden sm:inline">{t("common.refresh", { defaultValue: "Làm mới" })}</span>
+                <span className="hidden sm:inline">{t("common.refresh")}</span>
               </Button>
             </div>
           </div>
@@ -461,21 +482,21 @@ export function ServiceDiscoveryWorkspace({
           <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5">
             <span className="text-xs font-semibold text-muted-foreground shrink-0 flex items-center gap-1">
               <MapPin className="h-3.5 w-3.5 text-teal-600" />
-              <span>{t("servicesDiscovery.area", { defaultValue: "Khu vực:" })}</span>
+              <span>{t("servicesDiscovery.area")}</span>
             </span>
             {DESTINATIONS.map((dest) => (
               <button
-                key={dest}
+                key={dest.value}
                 type="button"
-                onClick={() => setSelectedDestination(dest)}
+                onClick={() => setSelectedDestination(dest.value)}
                 className={cn(
                   "px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0",
-                  selectedDestination === dest
+                  selectedDestination === dest.value
                     ? "bg-foreground text-background shadow-xs"
                     : "bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted",
                 )}
               >
-                {dest}
+                {t(dest.labelKey)}
               </button>
             ))}
           </div>
@@ -486,25 +507,25 @@ export function ServiceDiscoveryWorkspace({
               [
                 {
                   id: "all",
-                  label: t("servicesDiscovery.catAll", { defaultValue: "Tất cả có sẵn" }),
+                  label: t("servicesDiscovery.catAll"),
                   count: totalCount,
                   icon: Sparkles,
                 },
                 {
                   id: "rentals",
-                  label: t("servicesDiscovery.catRentals", { defaultValue: "Thuê xe & Thiết bị" }),
+                  label: t("servicesDiscovery.catRentals"),
                   count: rentalCards.length,
                   icon: Car,
                 },
                 {
                   id: "hotels",
-                  label: t("servicesDiscovery.catHotels", { defaultValue: "Khách sạn có phòng" }),
+                  label: t("servicesDiscovery.catHotels"),
                   count: filteredHotels.length,
                   icon: Building2,
                 },
                 {
                   id: "restaurants",
-                  label: t("servicesDiscovery.catRestaurants", { defaultValue: "Nhà hàng & Quán ăn" }),
+                  label: t("servicesDiscovery.catRestaurants"),
                   count: filteredRestaurants.length,
                   icon: Utensils,
                 },
@@ -556,7 +577,7 @@ export function ServiceDiscoveryWorkspace({
                       : "bg-teal-500/10 text-teal-700 dark:text-teal-300 hover:bg-teal-500/20",
                   )}
                 >
-                  {sub.label}
+                  {t(sub.labelKey)}
                 </button>
               ))}
             </div>
@@ -567,7 +588,7 @@ export function ServiceDiscoveryWorkspace({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-border/50">
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-muted-foreground uppercase">
-                  Ngày nhận phòng
+                  {t("partner.marketplace.checkInDate")}
                 </label>
                 <Input
                   type="date"
@@ -580,7 +601,7 @@ export function ServiceDiscoveryWorkspace({
               </div>
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-muted-foreground uppercase">
-                  Ngày trả phòng
+                  {t("partner.marketplace.checkOutDate")}
                 </label>
                 <Input
                   type="date"
@@ -593,7 +614,7 @@ export function ServiceDiscoveryWorkspace({
               </div>
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-muted-foreground uppercase">
-                  Số khách
+                  {t("partner.marketplace.guestsCount")}
                 </label>
                 <Input
                   type="number"
@@ -611,7 +632,7 @@ export function ServiceDiscoveryWorkspace({
               </div>
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-muted-foreground uppercase">
-                  Số phòng
+                  {t("partner.marketplace.roomsCount")}
                 </label>
                 <Input
                   type="number"
@@ -651,20 +672,20 @@ export function ServiceDiscoveryWorkspace({
                 <Compass className="h-6 w-6" />
               </div>
               <p className="text-sm font-bold text-foreground">
-                Không tìm thấy dịch vụ phù hợp
+                {t("partner.marketplace.emptyTitle")}
               </p>
               <p className="text-xs text-muted-foreground max-w-md mx-auto">
-                Hãy thử xóa từ khóa tìm kiếm, chọn khu vực &ldquo;Tất cả&rdquo;, hoặc tắt bộ lọc &ldquo;Sẵn sàng đặt ngay&rdquo;.
+                {t("partner.marketplace.emptyDescription")}
               </p>
               <div className="flex items-center justify-center gap-2 pt-1">
                 {searchQuery && (
                   <Button size="sm" variant="outline" onClick={() => setSearchQuery("")}>
-                    Xóa từ khóa
+                    {t("partner.marketplace.clearKeyword")}
                   </Button>
                 )}
-                {selectedDestination !== "Tất cả" && (
-                  <Button size="sm" variant="outline" onClick={() => setSelectedDestination("Tất cả")}>
-                    Xem tất cả khu vực
+                {selectedDestination !== "ALL" && (
+                  <Button size="sm" variant="outline" onClick={() => setSelectedDestination("ALL")}>
+                    {t("partner.marketplace.viewAllAreas")}
                   </Button>
                 )}
               </div>
@@ -679,7 +700,7 @@ export function ServiceDiscoveryWorkspace({
                   <div className="flex items-center gap-2">
                     <Car className="h-4 w-4 text-teal-600" />
                     <h2 className="text-base font-bold text-foreground">
-                      Thuê xe & Thiết bị sẵn sàng đặt ({rentalCards.length})
+                      {t("partner.marketplace.rentalsSectionTitle", { count: rentalCards.length })}
                     </h2>
                   </div>
                 </div>
@@ -687,6 +708,12 @@ export function ServiceDiscoveryWorkspace({
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {rentalCards.map(({ key, business, item }) => {
                     const cat = getRentalCategoryMeta(item.category);
+                    const catFullLabel = RENTAL_CATEGORY_FULL_KEYS[String(item.category)]
+                      ? t(RENTAL_CATEGORY_FULL_KEYS[String(item.category)])
+                      : cat.label;
+                    const catShortLabel = RENTAL_CATEGORY_SHORT_KEYS[String(item.category)]
+                      ? t(RENTAL_CATEGORY_SHORT_KEYS[String(item.category)])
+                      : cat.shortLabel;
                     const imgUrl = toSafeDisplayImageUrl(item.thumbnailUrl || item.images?.[0]);
                     const hasDelivery = supportsRentalDelivery(item);
                     const canBook = business.acceptingNew && isRentalItemActive(item);
@@ -709,7 +736,7 @@ export function ServiceDiscoveryWorkspace({
                           ) : (
                             <div className="aspect-[16/9] bg-teal-500/5 border-b border-border/40 flex flex-col items-center justify-center gap-1 text-teal-700/70">
                               <span className="text-3xl">{cat.icon}</span>
-                              <span className="text-[11px] font-medium">{cat.label}</span>
+                              <span className="text-[11px] font-medium">{catFullLabel}</span>
                             </div>
                           )}
 
@@ -719,7 +746,7 @@ export function ServiceDiscoveryWorkspace({
                                 variant="outline"
                                 className="border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300 text-micro gap-1"
                               >
-                                <span>{cat.icon}</span> {cat.shortLabel}
+                                <span>{cat.icon}</span> {catShortLabel}
                               </Badge>
                               <div className="flex items-center gap-1">
                                 {business.verifiedPartner && (
@@ -727,7 +754,7 @@ export function ServiceDiscoveryWorkspace({
                                     variant="outline"
                                     className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-micro gap-0.5"
                                   >
-                                    <ShieldCheck className="h-3 w-3" /> Verified
+                                    <ShieldCheck className="h-3 w-3" /> {t("partner.marketplace.verifiedBadge")}
                                   </Badge>
                                 )}
                                 <Badge
@@ -738,7 +765,9 @@ export function ServiceDiscoveryWorkspace({
                                       : "border-amber-500/30 bg-amber-500/10 text-amber-700 text-micro"
                                   }
                                 >
-                                  {canBook ? `Sẵn ${item.totalInventory} xe/bộ` : "Tạm ngưng"}
+                                  {canBook
+                                    ? t("partner.marketplace.rentalAvailableCount", { count: item.totalInventory })
+                                    : t("partner.marketplace.temporarilyPaused")}
                                 </Badge>
                               </div>
                             </div>
@@ -764,15 +793,21 @@ export function ServiceDiscoveryWorkspace({
                         <CardContent className="p-4 pt-0 space-y-3">
                           <div className="rounded-xl bg-muted/40 p-2.5 flex items-center justify-between text-xs">
                             <div>
-                              <span className="text-muted-foreground block text-[11px]">Giá thuê:</span>
+                              <span className="text-muted-foreground block text-[11px]">
+                                {t("partner.marketplace.rentalPriceLabel")}
+                              </span>
                               <span className="font-bold text-sm text-foreground">
-                                {formatVnd(item.pricePerDay)}
-                                <span className="text-[11px] font-normal text-muted-foreground"> / ngày</span>
+                                {formatVnd(item.pricePerDay, locale)}
+                                <span className="text-[11px] font-normal text-muted-foreground">
+                                  {" "}{t("partner.marketplace.perDaySuffix")}
+                                </span>
                               </span>
                             </div>
                             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 dark:text-teal-300">
                               <Truck className="h-3.5 w-3.5" />
-                              {hasDelivery ? "Giao tận nơi" : "Tại cửa hàng"}
+                              {hasDelivery
+                                ? t("partner.marketplace.doorDelivery")
+                                : t("partner.marketplace.storePickup")}
                             </span>
                           </div>
 
@@ -784,18 +819,18 @@ export function ServiceDiscoveryWorkspace({
                               className="flex-1 h-9 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white gap-1.5 cursor-pointer"
                             >
                               <Calendar className="h-3.5 w-3.5" />
-                              <span>Đặt thuê ngay</span>
+                              <span>{t("partner.marketplace.bookRentalNow")}</span>
                             </Button>
 
                             <Button asChild variant="outline" size="sm" className="h-9 text-xs px-2.5">
-                              <Link href={`/rentals/${business.id}`} title="Xem trang cơ sở">
+                              <Link href={`/rentals/${business.id}`} title={t("partner.marketplace.viewRentalStoreTitle")}>
                                 <ExternalLink className="h-3.5 w-3.5" />
                               </Link>
                             </Button>
 
                             {business.ownerUserId && (
                               <Button asChild variant="outline" size="sm" className="h-9 text-xs px-2.5">
-                                <Link href={`/chat?userId=${business.ownerUserId}`} title="Nhắn tin với chủ xe">
+                                <Link href={`/chat?userId=${business.ownerUserId}`} title={t("partner.marketplace.chatWithRentalOwnerTitle")}>
                                   <MessageSquare className="h-3.5 w-3.5" />
                                 </Link>
                               </Button>
@@ -816,7 +851,7 @@ export function ServiceDiscoveryWorkspace({
                   <div className="flex items-center gap-2">
                     <Building2 className="h-4 w-4 text-primary" />
                     <h2 className="text-base font-bold text-foreground">
-                      Khách sạn đối tác sẵn phòng ({filteredHotels.length})
+                      {t("partner.marketplace.hotelsSectionTitle", { count: filteredHotels.length })}
                     </h2>
                   </div>
                 </div>
@@ -832,7 +867,7 @@ export function ServiceDiscoveryWorkspace({
                         <div className="p-4 space-y-2">
                           <div className="flex items-center justify-between gap-2">
                             <Badge variant="outline" className="text-micro border-primary/30 bg-primary/10 text-primary">
-                              Khách sạn / Lưu trú
+                              {t("partner.marketplace.hotelBadge")}
                             </Badge>
                             <Badge
                               variant="outline"
@@ -842,7 +877,9 @@ export function ServiceDiscoveryWorkspace({
                                   : "border-muted text-muted-foreground text-micro"
                               }
                             >
-                              {canBook ? "Đặt phòng ngay" : "Liên hệ trực tiếp"}
+                              {canBook
+                                ? t("partner.marketplace.bookRoomNow")
+                                : t("partner.marketplace.contactDirectly")}
                             </Badge>
                           </div>
 
@@ -860,15 +897,22 @@ export function ServiceDiscoveryWorkspace({
                         <CardContent className="p-4 pt-0 space-y-3">
                           <div className="rounded-xl bg-muted/40 p-2.5 flex items-center justify-between text-xs">
                             <div>
-                              <span className="text-muted-foreground block text-[11px]">Giá từ:</span>
+                              <span className="text-muted-foreground block text-[11px]">
+                                {t("partner.marketplace.priceFromLabel")}
+                              </span>
                               <span className="font-bold text-sm text-foreground">
                                 {hotel.minPricePerNight
-                                  ? `${formatVnd(hotel.minPricePerNight)} / đêm`
-                                  : "Xem phòng trống"}
+                                  ? t("partner.marketplace.pricePerNight", {
+                                      price: formatVnd(hotel.minPricePerNight, locale),
+                                    })
+                                  : t("partner.marketplace.checkAvailableRooms")}
                               </span>
                             </div>
                             <span className="text-[11px] text-muted-foreground">
-                              Nhận {hotel.checkInTime || "14:00"} · Trả {hotel.checkOutTime || "11:00"}
+                              {t("partner.marketplace.checkInOutShort", {
+                                checkIn: hotel.checkInTime || "14:00",
+                                checkOut: hotel.checkOutTime || "11:00",
+                              })}
                             </span>
                           </div>
 
@@ -879,20 +923,20 @@ export function ServiceDiscoveryWorkspace({
                               className="flex-1 h-9 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white gap-1.5 cursor-pointer"
                             >
                               <Building2 className="h-3.5 w-3.5" />
-                              <span>Đặt phòng ngay</span>
+                              <span>{t("partner.marketplace.bookRoomNow")}</span>
                             </Button>
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => setSelectedHotelPartner(hotel)}
                               className="h-9 text-xs px-2.5"
-                              title="Xem ảnh & chi tiết phòng"
+                              title={t("partner.marketplace.viewHotelDetailsTitle")}
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
                             </Button>
                             {hotel.ownerUserId && (
                               <Button asChild variant="outline" size="sm" className="h-9 text-xs px-2.5">
-                                <Link href={`/chat?userId=${hotel.ownerUserId}`} title="Nhắn tin">
+                                <Link href={`/chat?userId=${hotel.ownerUserId}`} title={t("partner.marketplace.messagePartnerTitle")}>
                                   <MessageSquare className="h-3.5 w-3.5" />
                                 </Link>
                               </Button>
@@ -913,7 +957,7 @@ export function ServiceDiscoveryWorkspace({
                   <div className="flex items-center gap-2">
                     <Utensils className="h-4 w-4 text-amber-600" />
                     <h2 className="text-base font-bold text-foreground">
-                      Nhà hàng & Quán ăn mở đặt bàn ({filteredRestaurants.length})
+                      {t("partner.marketplace.restaurantsSectionTitle", { count: filteredRestaurants.length })}
                     </h2>
                   </div>
                 </div>
@@ -944,11 +988,11 @@ export function ServiceDiscoveryWorkspace({
                           <div className="p-4 space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               <Badge variant="outline" className="text-micro border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">
-                                Ẩm thực / Đặt bàn
+                                {t("partner.marketplace.restaurantBadge")}
                               </Badge>
                               {rest.verifiedPartner && (
                                 <Badge variant="outline" className="text-micro border-emerald-500/30 bg-emerald-500/10 text-emerald-700">
-                                  Verified
+                                  {t("partner.marketplace.verifiedBadge")}
                                 </Badge>
                               )}
                             </div>
@@ -968,7 +1012,9 @@ export function ServiceDiscoveryWorkspace({
                         <CardContent className="p-4 pt-0 space-y-3">
                           <div className="rounded-xl bg-muted/40 p-2.5 flex items-center justify-between text-xs">
                             <span className="text-muted-foreground">
-                              {rest.menu?.length ? `${rest.menu.length} món thực đơn` : "Đặt bàn giữ chỗ miễn phí"}
+                              {rest.menu?.length
+                                ? t("partner.marketplace.menuItemCount", { count: rest.menu.length })
+                                : t("partner.marketplace.freeTableReservation")}
                             </span>
                             {rest.openingHours && (
                               <span className="text-[11px] font-medium text-foreground">
@@ -984,16 +1030,16 @@ export function ServiceDiscoveryWorkspace({
                               className="flex-1 h-9 text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white gap-1.5 cursor-pointer"
                             >
                               <Utensils className="h-3.5 w-3.5" />
-                              <span>Đặt bàn ngay</span>
+                              <span>{t("partner.marketplace.bookTableNow")}</span>
                             </Button>
                             <Button asChild variant="outline" size="sm" className="h-9 text-xs px-2.5">
-                              <Link href={`/restaurants/${rest.id}`} title="Xem thực đơn chi tiết">
+                              <Link href={`/restaurants/${rest.id}`} title={t("partner.marketplace.viewMenuDetailsTitle")}>
                                 <ExternalLink className="h-3.5 w-3.5" />
                               </Link>
                             </Button>
                             {rest.ownerUserId && (
                               <Button asChild variant="outline" size="sm" className="h-9 text-xs px-2.5">
-                                <Link href={`/chat?userId=${rest.ownerUserId}`} title="Nhắn tin với quán">
+                                <Link href={`/chat?userId=${rest.ownerUserId}`} title={t("partner.marketplace.chatWithRestaurantTitle")}>
                                   <MessageSquare className="h-3.5 w-3.5" />
                                 </Link>
                               </Button>

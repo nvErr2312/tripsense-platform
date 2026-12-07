@@ -175,7 +175,7 @@ function ProfileSettingsPanel() {
       setAvatarUrl(data.secure_url);
     } catch (err) {
       console.error("Failed to upload image", err);
-      alert(t("settings.userSettings.profile.uploadError", { defaultValue: "Failed to upload image!" }));
+      alert(t("settings.userSettings.profile.uploadError"));
     } finally {
       setIsUploadingAvatar(false);
     }
@@ -231,7 +231,7 @@ function ProfileSettingsPanel() {
         <div className="flex items-center gap-4">
           <div className="relative w-16 h-16 group">
             <Avatar className="h-16 w-16 ring-1 ring-border">
-              <AvatarImage src={avatarUrl || user?.avatar} alt={user?.name || "User"} />
+              <AvatarImage src={avatarUrl || user?.avatar} alt={user?.name || t("common.guestUser")} />
               <AvatarFallback className="font-bold text-base bg-primary/10 text-primary">
                 {(profile?.displayName || user?.name || "U").charAt(0).toUpperCase()}
               </AvatarFallback>
@@ -352,12 +352,12 @@ function AccountSettingsPanel() {
     setPasswordSuccess(false);
 
     if (newPassword !== confirmPassword) {
-      setPasswordError(t("settings.userSettings.account.passwordMismatch", { defaultValue: "New passwords do not match" }));
+      setPasswordError(t("settings.userSettings.account.passwordMismatch"));
       return;
     }
 
     if (newPassword.length < 6) {
-      setPasswordError(t("settings.userSettings.account.passwordTooShort", { defaultValue: "Password must be at least 6 characters" }));
+      setPasswordError(t("settings.userSettings.account.passwordTooShort"));
       return;
     }
 
@@ -371,13 +371,13 @@ function AccountSettingsPanel() {
     } catch (error) {
       const safeMsg = getSafeErrorMessage(
         error,
-        t("settings.userSettings.account.passwordChangeError", { defaultValue: "Failed to change password" })
+        t("settings.userSettings.account.passwordChangeError")
       );
 
       if (safeMsg === "ERR_INVALID_PASSWORD") {
-        setPasswordError(t("auth.errors.invalidPassword", { defaultValue: "Mật khẩu hiện tại không chính xác." }));
+        setPasswordError(t("auth.errors.invalidPassword"));
       } else if (safeMsg === "ERR_NO_PASSWORD_SET") {
-        setPasswordError(t("auth.errors.noPasswordSet", { defaultValue: "Tài khoản của bạn chưa có mật khẩu, hãy dùng đăng nhập Google." }));
+        setPasswordError(t("auth.errors.noPasswordSet"));
       } else {
         setPasswordError(safeMsg);
       }
@@ -397,11 +397,15 @@ function AccountSettingsPanel() {
 
       <div className="rounded-2xl border border-border/50 bg-card p-6 space-y-4 shadow-xs">
         <div className="space-y-1">
-          <span className="text-micro text-muted-foreground font-semibold uppercase">Email</span>
+          <span className="text-micro text-muted-foreground font-semibold uppercase">
+            {t("settings.userSettings.account.email")}
+          </span>
           <p className="text-xs font-bold text-foreground font-mono">{user?.email}</p>
         </div>
         <div className="space-y-1 pt-3 border-t border-border/40">
-          <span className="text-micro text-muted-foreground font-semibold uppercase">User ID</span>
+          <span className="text-micro text-muted-foreground font-semibold uppercase">
+            {t("settings.userSettings.account.userId")}
+          </span>
           <p className="text-micro font-mono text-muted-foreground select-all">{user?.id}</p>
         </div>
         <div className="space-y-1 pt-3 border-t border-border/40">
@@ -415,12 +419,12 @@ function AccountSettingsPanel() {
       {user?.hasPassword && (
         <div className="rounded-2xl border border-border/50 bg-card p-6 space-y-4 shadow-xs mt-6">
           <h2 className="text-sm font-bold text-foreground">
-            {t("settings.userSettings.account.changePasswordTitle", { defaultValue: "Change Password" })}
+            {t("settings.userSettings.account.changePasswordTitle")}
           </h2>
         <form onSubmit={handleChangePassword} className="space-y-4">
           <div className="space-y-2">
             <label className="text-xs font-semibold text-foreground">
-              {t("settings.userSettings.account.currentPassword", { defaultValue: "Current Password" })}
+              {t("settings.userSettings.account.currentPassword")}
             </label>
             <Input
               type="password"
@@ -432,7 +436,7 @@ function AccountSettingsPanel() {
           </div>
           <div className="space-y-2">
             <label className="text-xs font-semibold text-foreground">
-              {t("settings.userSettings.account.newPassword", { defaultValue: "New Password" })}
+              {t("settings.userSettings.account.newPassword")}
             </label>
             <Input
               type="password"
@@ -445,7 +449,7 @@ function AccountSettingsPanel() {
           </div>
           <div className="space-y-2">
             <label className="text-xs font-semibold text-foreground">
-              {t("settings.userSettings.account.confirmPassword", { defaultValue: "Confirm Password" })}
+              {t("settings.userSettings.account.confirmPassword")}
             </label>
             <Input
               type="password"
@@ -465,7 +469,7 @@ function AccountSettingsPanel() {
             {passwordSuccess && (
               <span className="text-micro font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                 <Check className="h-3.5 w-3.5" />
-                <span>{t("settings.userSettings.account.passwordChanged", { defaultValue: "Password changed successfully" })}</span>
+                <span>{t("settings.userSettings.account.passwordChanged")}</span>
               </span>
             )}
             <Button
@@ -474,7 +478,7 @@ function AccountSettingsPanel() {
               className="rounded-xl text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 px-5 shadow-xs cursor-pointer"
             >
               {isChangingPassword ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-              <span>{isChangingPassword ? t("settings.userSettings.account.changing", { defaultValue: "Saving..." }) : t("settings.userSettings.account.changePassword", { defaultValue: "Update Password" })}</span>
+              <span>{isChangingPassword ? t("settings.userSettings.account.changing") : t("settings.userSettings.account.changePassword")}</span>
             </Button>
           </div>
         </form>

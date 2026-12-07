@@ -18,10 +18,12 @@ import { PartnerWizardModal } from "./partner-wizard-modal";
 import { getPartnerContext } from "../services/partner-api";
 import { useAuthStore } from "@/features/auth/store/use-auth-store";
 import { useBookingActivitySummary } from "@/features/reservations/hooks/use-booking-activity-summary";
+import { useTranslation } from "@/i18n";
 import type { BusinessDetailDto } from "../types";
 
 export function PartnerDashboardView() {
   const user = useAuthStore((state) => state.user);
+  const { t } = useTranslation();
   const isPartner = isUserPartner(user);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -65,11 +67,11 @@ export function PartnerDashboardView() {
       const res = await getPartnerContext();
       setBusinesses(res.businesses || []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Không thể tải dữ liệu đối tác");
+      setError(err instanceof Error ? err.message : t("partner.dashboard.loadError"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   React.useEffect(() => {
     if (isPartner) {
@@ -106,11 +108,11 @@ export function PartnerDashboardView() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Quản lý Cơ sở & Dịch vụ Đối tác
+              {t("partner.dashboard.title")}
             </h1>
           </div>
           <p className="text-sm text-muted-foreground mt-1">
-            Đăng ký, quản lý hồ sơ cơ sở, trạng thái công khai và gói hội viên của bạn trên TripSense.
+            {t("partner.dashboard.subtitle")}
           </p>
         </div>
 
@@ -124,14 +126,14 @@ export function PartnerDashboardView() {
               className="h-9"
             >
               <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-              Làm mới
+              {t("common.refresh")}
             </Button>
             <Button
               size="sm"
               onClick={() => setWizardOpen(true)}
               className="h-9 font-medium shadow-sm"
             >
-              <Plus className="mr-1.5 h-4 w-4" /> Thêm cơ sở / dịch vụ
+              <Plus className="mr-1.5 h-4 w-4" /> {t("partner.dashboard.addBusiness")}
             </Button>
           </div>
         )}
@@ -148,7 +150,7 @@ export function PartnerDashboardView() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div className="rounded-xl border border-border/60 bg-card p-4 shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">Tổng cơ sở</span>
+                  <span className="text-xs font-medium text-muted-foreground">{t("partner.dashboard.statTotal")}</span>
                   <Store className="h-4 w-4 text-muted-foreground" />
                 </div>
                 <p className="text-2xl font-bold text-foreground mt-2">{businesses.length}</p>
@@ -156,7 +158,7 @@ export function PartnerDashboardView() {
 
               <div className="rounded-xl border border-border/60 bg-card p-4 shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">Đã xác thực</span>
+                  <span className="text-xs font-medium text-muted-foreground">{t("partner.dashboard.statActive")}</span>
                   <CheckCircle className="h-4 w-4 text-emerald-500" />
                 </div>
                 <p className="text-2xl font-bold text-foreground mt-2">{activeCount}</p>
@@ -164,7 +166,7 @@ export function PartnerDashboardView() {
 
               <div className="rounded-xl border border-border/60 bg-card p-4 shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">Chưa kích hoạt gói</span>
+                  <span className="text-xs font-medium text-muted-foreground">{t("partner.dashboard.statUnsubscribed")}</span>
                   <Clock className="h-4 w-4 text-amber-500" />
                 </div>
                 <p className="text-2xl font-bold text-foreground mt-2">{unsubscribedCount}</p>
@@ -172,7 +174,7 @@ export function PartnerDashboardView() {
 
               <div className="rounded-xl border border-border/60 bg-card p-4 shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">Tạm đình chỉ</span>
+                  <span className="text-xs font-medium text-muted-foreground">{t("partner.dashboard.statSuspended")}</span>
                   <AlertCircle className="h-4 w-4 text-destructive" />
                 </div>
                 <p className="text-2xl font-bold text-foreground mt-2">{suspendedCount}</p>
@@ -184,10 +186,10 @@ export function PartnerDashboardView() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-foreground">
-                Danh sách cơ sở & dịch vụ của bạn
+                {t("partner.dashboard.listTitle")}
               </h2>
               <span className="text-xs text-muted-foreground">
-                {businesses.length} cơ sở đã đăng ký
+                {t("partner.dashboard.registeredCount", { count: businesses.length })}
               </span>
             </div>
 
@@ -212,13 +214,13 @@ export function PartnerDashboardView() {
                   <Store className="h-7 w-7" />
                 </div>
                 <h3 className="text-base font-semibold text-foreground mb-1">
-                  Chưa có cơ sở hoặc hồ sơ nào
+                  {t("partner.dashboard.emptyTitle")}
                 </h3>
                 <p className="text-sm text-muted-foreground max-w-sm mb-6">
-                  Bắt đầu bằng cách tạo hồ sơ khách sạn, quán ăn hoặc dịch vụ cho thuê đầu tiên của bạn.
+                  {t("partner.dashboard.emptyDesc")}
                 </p>
                 <Button onClick={() => setWizardOpen(true)}>
-                  <Plus className="mr-1.5 h-4 w-4" /> Tạo cơ sở mới
+                  <Plus className="mr-1.5 h-4 w-4" /> {t("partner.dashboard.createFirstBusiness")}
                 </Button>
               </div>
             ) : (

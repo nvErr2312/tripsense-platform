@@ -1,4 +1,7 @@
+"use client";
+
 import { Star } from "lucide-react";
+import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 interface RatingProps {
@@ -14,9 +17,12 @@ export function Rating({
   showText = true,
   className,
 }: RatingProps) {
+  const { locale } = useTranslation();
   const formattedRating = Number(value).toFixed(1);
   const formattedReviewCount =
-    reviewCount !== undefined ? reviewCount.toLocaleString("en-US") : "";
+    reviewCount !== undefined
+      ? reviewCount.toLocaleString(locale === "vi" ? "vi-VN" : "en-US")
+      : "";
 
   return (
     <div

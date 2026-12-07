@@ -38,52 +38,52 @@ export interface CreateReservationOfferModalProps {
   partnerBusinesses?: Array<{ id: string; displayName: string; kind: string }>;
 }
 
-const RENTAL_ITEM_PRESETS = [
-  "Xe máy Honda Vision 110cc",
-  "Xe máy Honda Air Blade 125cc",
-  "Ô tô tự lái 4 chỗ (Vios / Accent)",
-  "Ô tô 7 chỗ (Innova / Xpander)",
-  "Xe đạp địa hình touring",
-  "Bộ lều trại 4 người & phụ kiện",
-  "Thuyền chèo SUP & áo phao",
-];
+const RENTAL_ITEM_PRESET_KEYS = [
+  "chat.offerModal.presets.rentalItem1",
+  "chat.offerModal.presets.rentalItem2",
+  "chat.offerModal.presets.rentalItem3",
+  "chat.offerModal.presets.rentalItem4",
+  "chat.offerModal.presets.rentalItem5",
+  "chat.offerModal.presets.rentalItem6",
+  "chat.offerModal.presets.rentalItem7",
+] as const;
 
-const RENTAL_NOTE_PRESETS = [
-  "Giao nhận xe tận nơi miễn phí tại khách sạn",
-  "Kèm 2 mũ bảo hiểm tiêu chuẩn & 1 lít xăng",
-  "Đã kiểm tra kỹ thuật & khử trùng trước khi giao",
-  "Hỗ trợ kỹ thuật & cứu hộ 24/7",
-];
+const RENTAL_NOTE_PRESET_KEYS = [
+  "chat.offerModal.presets.rentalNote1",
+  "chat.offerModal.presets.rentalNote2",
+  "chat.offerModal.presets.rentalNote3",
+  "chat.offerModal.presets.rentalNote4",
+] as const;
 
-const HOTEL_ROOM_PRESETS = [
-  "Phòng Standard Giường Đôi",
-  "Phòng Deluxe Hướng Biển",
-  "Phòng Executive Suite",
-  "Phòng Family 2 Giường Lớn",
-  "Phòng VIP Ban Công",
-];
+const HOTEL_ROOM_PRESET_KEYS = [
+  "chat.offerModal.presets.hotelRoom1",
+  "chat.offerModal.presets.hotelRoom2",
+  "chat.offerModal.presets.hotelRoom3",
+  "chat.offerModal.presets.hotelRoom4",
+  "chat.offerModal.presets.hotelRoom5",
+] as const;
 
-const HOTEL_NOTE_PRESETS = [
-  "Miễn phí bữa sáng buffet",
-  "Hỗ trợ nhận phòng sớm / trả phòng trễ",
-  "Miễn phí xe đưa đón sân bay",
-  "Hủy phòng miễn phí trước 24 giờ",
-];
+const HOTEL_NOTE_PRESET_KEYS = [
+  "chat.offerModal.presets.hotelNote1",
+  "chat.offerModal.presets.hotelNote2",
+  "chat.offerModal.presets.hotelNote3",
+  "chat.offerModal.presets.hotelNote4",
+] as const;
 
-const RESTAURANT_TABLE_PRESETS = [
-  "Bàn 2 người",
-  "Bàn 4 người",
-  "Bàn 6 - 8 người",
-  "Bàn view cửa sổ / ban công",
-  "Phòng riêng VIP",
-];
+const RESTAURANT_TABLE_PRESET_KEYS = [
+  "chat.offerModal.presets.restaurantTable1",
+  "chat.offerModal.presets.restaurantTable2",
+  "chat.offerModal.presets.restaurantTable3",
+  "chat.offerModal.presets.restaurantTable4",
+  "chat.offerModal.presets.restaurantTable5",
+] as const;
 
-const RESTAURANT_NOTE_PRESETS = [
-  "Giữ bàn 15 phút sau giờ hẹn",
-  "Có ghế trẻ em",
-  "Khu vực không hút thuốc",
-  "Chuẩn bị tiệc / kỷ niệm",
-];
+const RESTAURANT_NOTE_PRESET_KEYS = [
+  "chat.offerModal.presets.restaurantNote1",
+  "chat.offerModal.presets.restaurantNote2",
+  "chat.offerModal.presets.restaurantNote3",
+  "chat.offerModal.presets.restaurantNote4",
+] as const;
 
 function parseChatInquiry(messages: ChatMessageItem[] = []) {
   const textBlob = messages
@@ -252,7 +252,7 @@ export function CreateReservationOfferModal({
     if (!itemTitle.trim()) {
       setErrorMsg(
         isRestaurant
-          ? t("chat.offer.restaurantItemTitlePlaceholder", { defaultValue: "Vui lòng nhập loại bàn / vị trí xếp bàn" })
+          ? t("chat.offer.restaurantItemTitlePlaceholder")
           : t("chat.offer.itemTitlePlaceholder")
       );
       return;
@@ -260,13 +260,13 @@ export function CreateReservationOfferModal({
     if (!checkInDate) {
       setErrorMsg(
         isRestaurant
-          ? t("chat.offer.restaurantMealDate", { defaultValue: "Vui lòng chọn ngày đến dùng bữa" })
+          ? t("chat.offer.restaurantMealDate")
           : t("chat.offer.checkIn")
       );
       return;
     }
     if (!isRestaurant && checkOutDate && checkOutDate < checkInDate) {
-      setErrorMsg("Ngày trả phòng phải sau hoặc bằng ngày nhận phòng");
+      setErrorMsg(t("chat.offerModal.invalidDateRange"));
       return;
     }
 
@@ -274,14 +274,14 @@ export function CreateReservationOfferModal({
     let finalPrice = 0;
     if (!isRestaurant) {
       if (typeof totalPrice !== "number" || totalPrice <= 0) {
-        setErrorMsg("Vui lòng nhập tổng chi phí phòng hợp lệ");
+        setErrorMsg(t("chat.offerModal.invalidTotalPrice"));
         return;
       }
       finalPrice = totalPrice;
     } else {
       if (requireDeposit) {
         if (typeof depositAmount !== "number" || depositAmount <= 0) {
-          setErrorMsg("Vui lòng nhập số tiền cọc hợp lệ hoặc bỏ chọn yêu cầu tiền cọc");
+          setErrorMsg(t("chat.offerModal.invalidDeposit"));
           return;
         }
         finalPrice = depositAmount;
@@ -351,15 +351,13 @@ export function CreateReservationOfferModal({
             )}
             <DialogTitle>
               {isRestaurant
-                ? t("chat.offer.restaurantTitle", { defaultValue: "Tạo phiếu đặt bàn nhà hàng" })
+                ? t("chat.offer.restaurantTitle")
                 : t("chat.offer.createTitle")}
             </DialogTitle>
           </div>
           <DialogDescription>
             {isRestaurant
-              ? t("chat.offer.restaurantDesc", {
-                  defaultValue: "Tạo phiếu giữ bàn ăn để khách xác nhận trực tiếp trong đoạn chat.",
-                })
+              ? t("chat.offer.restaurantDesc")
               : t("chat.offer.createDesc")}
           </DialogDescription>
         </DialogHeader>
@@ -368,7 +366,7 @@ export function CreateReservationOfferModal({
           {isAutoPrefilled && (
             <div className="flex items-center gap-1.5 text-xs text-primary bg-primary/10 border border-primary/20 px-3 py-2 rounded-xl font-medium">
               <Sparkles className="h-4 w-4 shrink-0 text-primary animate-pulse" />
-              <span>{t("chat.offer.smartPrefillDetected", { defaultValue: "Đã tự động nhận diện ngày và số khách từ tin nhắn của khách." })}</span>
+              <span>{t("chat.offer.smartPrefillDetected")}</span>
             </div>
           )}
 
@@ -420,7 +418,7 @@ export function CreateReservationOfferModal({
                 onClick={() => setBusinessType("RENTAL")}
               >
                 <Car className="h-4 w-4" />
-                <span>Cho thuê xe / đồ</span>
+                <span>{t("chat.offerModal.rental")}</span>
               </Button>
             </div>
           </div>
@@ -429,7 +427,7 @@ export function CreateReservationOfferModal({
           {partnerBusinesses && partnerBusinesses.length > 0 && (
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-muted-foreground">
-                Cơ sở của bạn:
+                {t("chat.offerModal.yourBusinesses")}
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {partnerBusinesses.map((b) => {
@@ -453,10 +451,10 @@ export function CreateReservationOfferModal({
                     >
                       {b.displayName} (
                       {b.kind === "RESTAURANT"
-                        ? "Nhà hàng"
+                        ? t("chat.offerModal.kindRestaurant")
                         : b.kind === "RENTAL_SERVICE"
-                        ? "Cho thuê"
-                        : "Khách sạn"}
+                        ? t("chat.offerModal.kindRental")
+                        : t("chat.offerModal.kindHotel")}
                       )
                     </button>
                   );
@@ -468,12 +466,18 @@ export function CreateReservationOfferModal({
           {/* Business Name */}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-foreground">
-              {isRestaurant ? "Tên nhà hàng *" : `${t("chat.offer.businessName")} *`}
+              {isRestaurant
+                ? `${t("chat.offerModal.restaurantName")} *`
+                : `${t("chat.offer.businessName")} *`}
             </label>
             <Input
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
-              placeholder={isRestaurant ? "VD: Hawa's Food Đà Nẵng..." : t("chat.offer.businessNamePlaceholder")}
+              placeholder={
+                isRestaurant
+                  ? t("chat.offerModal.restaurantNamePlaceholder")
+                  : t("chat.offer.businessNamePlaceholder")
+              }
               required
               className="h-10 rounded-xl"
             />
@@ -483,7 +487,7 @@ export function CreateReservationOfferModal({
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-foreground">
               {isRestaurant
-                ? `${t("chat.offer.restaurantItemTitle", { defaultValue: "Khu vực / Loại bàn đặt" })} *`
+                ? `${t("chat.offer.restaurantItemTitle")} *`
                 : `${t("chat.offer.itemTitle")} *`}
             </label>
             <Input
@@ -491,8 +495,8 @@ export function CreateReservationOfferModal({
               onChange={(e) => setItemTitle(e.target.value)}
               placeholder={
                 isRestaurant
-                  ? t("chat.offer.restaurantItemTitlePlaceholder", { defaultValue: "VD: Bàn 4 khách view cửa sổ, Bàn phòng riêng..." })
-                  : "VD: Phòng Deluxe King view sông Hàn..."
+                  ? t("chat.offer.restaurantItemTitlePlaceholder")
+                  : t("chat.offer.itemTitlePlaceholder")
               }
               required
               className="h-10 rounded-xl"
@@ -501,63 +505,72 @@ export function CreateReservationOfferModal({
             {/* Quick Chips for Restaurant */}
             {isRestaurant && (
               <div className="flex flex-wrap gap-1.5 pt-1">
-                {RESTAURANT_TABLE_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setItemTitle(preset)}
-                    className={cn(
-                      "text-[11px] px-2.5 py-1 rounded-full border transition-all cursor-pointer",
-                      itemTitle === preset
-                        ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
-                        : "bg-muted/50 text-muted-foreground border-border/70 hover:border-primary/50 hover:text-foreground"
-                    )}
-                  >
-                    {preset}
-                  </button>
-                ))}
+                {RESTAURANT_TABLE_PRESET_KEYS.map((presetKey) => {
+                  const preset = t(presetKey);
+                  return (
+                    <button
+                      key={presetKey}
+                      type="button"
+                      onClick={() => setItemTitle(preset)}
+                      className={cn(
+                        "text-[11px] px-2.5 py-1 rounded-full border transition-all cursor-pointer",
+                        itemTitle === preset
+                          ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
+                          : "bg-muted/50 text-muted-foreground border-border/70 hover:border-primary/50 hover:text-foreground"
+                      )}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
             {/* Quick Chips for Rental */}
             {isRental && (
               <div className="flex flex-wrap gap-1.5 pt-1">
-                {RENTAL_ITEM_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setItemTitle(preset)}
-                    className={cn(
-                      "text-[11px] px-2.5 py-1 rounded-full border transition-all cursor-pointer",
-                      itemTitle === preset
-                        ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
-                        : "bg-muted/50 text-muted-foreground border-border/70 hover:border-primary/50 hover:text-foreground"
-                    )}
-                  >
-                    {preset}
-                  </button>
-                ))}
+                {RENTAL_ITEM_PRESET_KEYS.map((presetKey) => {
+                  const preset = t(presetKey);
+                  return (
+                    <button
+                      key={presetKey}
+                      type="button"
+                      onClick={() => setItemTitle(preset)}
+                      className={cn(
+                        "text-[11px] px-2.5 py-1 rounded-full border transition-all cursor-pointer",
+                        itemTitle === preset
+                          ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
+                          : "bg-muted/50 text-muted-foreground border-border/70 hover:border-primary/50 hover:text-foreground"
+                      )}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
             {/* Quick Chips for Hotel Rooms */}
             {!isRestaurant && !isRental && (
               <div className="flex flex-wrap gap-1.5 pt-1">
-                {HOTEL_ROOM_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setItemTitle(preset)}
-                    className={cn(
-                      "text-[11px] px-2.5 py-1 rounded-full border transition-all cursor-pointer",
-                      itemTitle === preset
-                        ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
-                        : "bg-muted/50 text-muted-foreground border-border/70 hover:border-primary/50 hover:text-foreground"
-                    )}
-                  >
-                    {preset}
-                  </button>
-                ))}
+                {HOTEL_ROOM_PRESET_KEYS.map((presetKey) => {
+                  const preset = t(presetKey);
+                  return (
+                    <button
+                      key={presetKey}
+                      type="button"
+                      onClick={() => setItemTitle(preset)}
+                      className={cn(
+                        "text-[11px] px-2.5 py-1 rounded-full border transition-all cursor-pointer",
+                        itemTitle === preset
+                          ? "bg-primary text-primary-foreground border-primary font-bold shadow-xs"
+                          : "bg-muted/50 text-muted-foreground border-border/70 hover:border-primary/50 hover:text-foreground"
+                      )}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -569,9 +582,9 @@ export function CreateReservationOfferModal({
                 <Calendar className="h-3.5 w-3.5 text-primary" />
                 <span>
                   {isRestaurant
-                    ? `${t("chat.offer.restaurantMealDate", { defaultValue: "Ngày dùng bữa" })} *`
+                    ? `${t("chat.offer.restaurantMealDate")} *`
                     : isRental
-                    ? "Ngày nhận xe / đồ *"
+                    ? `${t("chat.offerModal.rentalPickupDate")} *`
                     : `${t("chat.offer.checkIn")} *`}
                 </span>
               </label>
@@ -588,10 +601,16 @@ export function CreateReservationOfferModal({
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-foreground flex items-center gap-1">
                   <Calendar className="h-3.5 w-3.5 text-primary" />
-                  <span>{isRental ? "Ngày trả xe / đồ *" : `${t("chat.offer.checkOut")} *`}</span>
+                  <span>
+                    {isRental
+                      ? `${t("chat.offerModal.rentalReturnDate")} *`
+                      : `${t("chat.offer.checkOut")} *`}
+                  </span>
                   {nightsCount > 0 && (
                     <span className="ml-1 text-micro font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
-                      {isRental ? `${nightsCount} ngày` : `${nightsCount} đêm`}
+                      {isRental
+                        ? t("chat.offerModal.daysCount", { count: nightsCount })
+                        : t("chat.offerModal.nightsCount", { count: nightsCount })}
                     </span>
                   )}
                 </label>
@@ -608,7 +627,7 @@ export function CreateReservationOfferModal({
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-foreground flex items-center gap-1">
                   <Clock className="h-3.5 w-3.5 text-primary" />
-                  <span>{t("chat.offer.restaurantMealTime", { defaultValue: "Giờ đến" })} *</span>
+                  <span>{t("chat.offer.restaurantMealTime")} *</span>
                 </label>
                 <Input
                   type="time"
@@ -684,12 +703,10 @@ export function CreateReservationOfferModal({
                   </div>
                   <div>
                     <p className="text-xs font-bold text-foreground">
-                      {t("chat.offer.freeTableReservation", { defaultValue: "Miễn phí đặt bàn (0 ₫)" })}
+                      {t("chat.offer.freeTableReservation")}
                     </p>
                     <p className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">
-                      {t("chat.offer.payAtRestaurantNote", {
-                        defaultValue: "Thanh toán món ăn trực tiếp tại quán sau khi dùng bữa",
-                      })}
+                      {t("chat.offer.payAtRestaurantNote")}
                     </p>
                   </div>
                 </div>
@@ -704,14 +721,14 @@ export function CreateReservationOfferModal({
                     }}
                     className="rounded border-border text-primary focus:ring-primary size-3.5"
                   />
-                  <span>{t("chat.offer.requireDeposit", { defaultValue: "Yêu cầu cọc trước" })}</span>
+                  <span>{t("chat.offer.requireDeposit")}</span>
                 </label>
               </div>
 
               {requireDeposit && (
                 <div className="pt-2 border-t border-border/50 flex items-center gap-2">
                   <span className="text-xs font-semibold shrink-0 text-foreground">
-                    Tiền cọc giữ chỗ:
+                    {t("chat.offerModal.depositLabel")}
                   </span>
                   <Input
                     type="number"
@@ -721,7 +738,7 @@ export function CreateReservationOfferModal({
                     onChange={(e) =>
                       setDepositAmount(e.target.value === "" ? "" : Number(e.target.value))
                     }
-                    placeholder={t("chat.offer.depositPlaceholder", { defaultValue: "Nhập số tiền cọc (VD: 200000)" })}
+                    placeholder={t("chat.offer.depositPlaceholder")}
                     className="h-8 text-xs font-bold text-primary rounded-lg flex-1"
                   />
                   <span className="text-xs font-bold text-muted-foreground">VND</span>
@@ -736,7 +753,7 @@ export function CreateReservationOfferModal({
               <Sparkles className="h-3.5 w-3.5 text-primary" />
               <span>
                 {isRestaurant
-                  ? t("chat.offer.restaurantNotes", { defaultValue: "Ghi chú xếp bàn / Lưu ý của quán" })
+                  ? t("chat.offer.restaurantNotes")
                   : t("chat.offer.inclusions")}
               </span>
             </label>
@@ -745,9 +762,7 @@ export function CreateReservationOfferModal({
               onChange={(e) => setInclusions(e.target.value)}
               placeholder={
                 isRestaurant
-                  ? t("chat.offer.restaurantNotesPlaceholder", {
-                      defaultValue: "VD: Quán giữ bàn tối đa 15 phút sau giờ hẹn, có ghế trẻ em...",
-                    })
+                  ? t("chat.offer.restaurantNotesPlaceholder")
                   : t("chat.offer.inclusionsPlaceholder")
               }
               rows={2}
@@ -757,69 +772,78 @@ export function CreateReservationOfferModal({
             {/* Quick Note Presets for Restaurant */}
             {isRestaurant && (
               <div className="flex flex-wrap gap-1.5 pt-1">
-                {RESTAURANT_NOTE_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => {
-                      setInclusions((prev) => {
-                        const trimmed = prev.trim();
-                        if (!trimmed) return preset;
-                        if (trimmed.includes(preset)) return trimmed;
-                        return `${trimmed}, ${preset}`;
-                      });
-                    }}
-                    className="text-[11px] px-2 py-0.5 rounded-full bg-muted/60 text-muted-foreground border border-border/60 hover:border-primary/40 hover:text-foreground transition-all cursor-pointer"
-                  >
-                    + {preset}
-                  </button>
-                ))}
+                {RESTAURANT_NOTE_PRESET_KEYS.map((presetKey) => {
+                  const preset = t(presetKey);
+                  return (
+                    <button
+                      key={presetKey}
+                      type="button"
+                      onClick={() => {
+                        setInclusions((prev) => {
+                          const trimmed = prev.trim();
+                          if (!trimmed) return preset;
+                          if (trimmed.includes(preset)) return trimmed;
+                          return `${trimmed}, ${preset}`;
+                        });
+                      }}
+                      className="text-[11px] px-2 py-0.5 rounded-full bg-muted/60 text-muted-foreground border border-border/60 hover:border-primary/40 hover:text-foreground transition-all cursor-pointer"
+                    >
+                      + {preset}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
             {/* Quick Note Presets for Rental */}
             {isRental && (
               <div className="flex flex-wrap gap-1.5 pt-1">
-                {RENTAL_NOTE_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => {
-                      setInclusions((prev) => {
-                        const trimmed = prev.trim();
-                        if (!trimmed) return preset;
-                        if (trimmed.includes(preset)) return trimmed;
-                        return `${trimmed}, ${preset}`;
-                      });
-                    }}
-                    className="text-[11px] px-2 py-0.5 rounded-full bg-muted/60 text-muted-foreground border border-border/60 hover:border-primary/40 hover:text-foreground transition-all cursor-pointer"
-                  >
-                    + {preset}
-                  </button>
-                ))}
+                {RENTAL_NOTE_PRESET_KEYS.map((presetKey) => {
+                  const preset = t(presetKey);
+                  return (
+                    <button
+                      key={presetKey}
+                      type="button"
+                      onClick={() => {
+                        setInclusions((prev) => {
+                          const trimmed = prev.trim();
+                          if (!trimmed) return preset;
+                          if (trimmed.includes(preset)) return trimmed;
+                          return `${trimmed}, ${preset}`;
+                        });
+                      }}
+                      className="text-[11px] px-2 py-0.5 rounded-full bg-muted/60 text-muted-foreground border border-border/60 hover:border-primary/40 hover:text-foreground transition-all cursor-pointer"
+                    >
+                      + {preset}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
             {/* Quick Note Presets for Hotel */}
             {!isRestaurant && !isRental && (
               <div className="flex flex-wrap gap-1.5 pt-1">
-                {HOTEL_NOTE_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => {
-                      setInclusions((prev) => {
-                        const trimmed = prev.trim();
-                        if (!trimmed) return preset;
-                        if (trimmed.includes(preset)) return trimmed;
-                        return `${trimmed}, ${preset}`;
-                      });
-                    }}
-                    className="text-[11px] px-2 py-0.5 rounded-full bg-muted/60 text-muted-foreground border border-border/60 hover:border-primary/40 hover:text-foreground transition-all cursor-pointer"
-                  >
-                    + {preset}
-                  </button>
-                ))}
+                {HOTEL_NOTE_PRESET_KEYS.map((presetKey) => {
+                  const preset = t(presetKey);
+                  return (
+                    <button
+                      key={presetKey}
+                      type="button"
+                      onClick={() => {
+                        setInclusions((prev) => {
+                          const trimmed = prev.trim();
+                          if (!trimmed) return preset;
+                          if (trimmed.includes(preset)) return trimmed;
+                          return `${trimmed}, ${preset}`;
+                        });
+                      }}
+                      className="text-[11px] px-2 py-0.5 rounded-full bg-muted/60 text-muted-foreground border border-border/60 hover:border-primary/40 hover:text-foreground transition-all cursor-pointer"
+                    >
+                      + {preset}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

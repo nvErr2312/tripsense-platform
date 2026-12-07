@@ -14,9 +14,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { UserProfile, UpdateProfileRequest } from "../types";
 import { socialPostRepository } from "@/features/social-post/services";
 import { useUpdateProfile } from "../hooks/use-update-profile";
-import { Camera, Globe, Link as LinkIcon, Loader2 } from "lucide-react";
+import { Camera, Globe, Loader2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuthStore } from "@/features/auth/store/use-auth-store";
+import { useTranslation } from "@/i18n";
 
 interface EditProfileModalProps {
   isOpen: boolean;
@@ -31,6 +32,7 @@ export function EditProfileModal({
   profile,
   onSuccess,
 }: EditProfileModalProps) {
+  const { t } = useTranslation();
   const [bio, setBio] = React.useState(profile?.bio || "");
   const [location, setLocation] = React.useState(profile?.location || "");
   const [facebook, setFacebook] = React.useState(
@@ -94,7 +96,7 @@ export function EditProfileModal({
       else setAvatarUrl(data.secure_url);
     } catch (err) {
       console.error("Failed to upload image", err);
-      alert("Lỗi khi tải ảnh lên!");
+      alert(t("profile.uploadError"));
     } finally {
       if (isCover) setIsUploadingCover(false);
       else setIsUploadingAvatar(false);
@@ -117,7 +119,7 @@ export function EditProfileModal({
     setSuccessMessage(null);
 
     if (!displayName.trim()) {
-      setValidationError("Tên hiển thị không được để trống");
+      setValidationError(t("profile.displayNameRequired"));
       return;
     }
 
@@ -131,12 +133,12 @@ export function EditProfileModal({
     };
 
     if (facebook && !isValidUrl(facebook)) {
-      setValidationError("Đường dẫn Facebook không hợp lệ");
+      setValidationError(t("profile.invalidFacebookUrl"));
       return;
     }
 
     if (instagram && !isValidUrl(instagram)) {
-      setValidationError("Đường dẫn Instagram không hợp lệ");
+      setValidationError(t("profile.invalidInstagramUrl"));
       return;
     }
 
@@ -159,7 +161,7 @@ export function EditProfileModal({
         avatar: avatarUrl || undefined,
         name: displayName || undefined,
       });
-      setSuccessMessage("Cập nhật thông tin thành công!");
+      setSuccessMessage(t("profile.updateSuccess"));
       onSuccess();
       setTimeout(() => {
         onClose();
@@ -175,7 +177,7 @@ export function EditProfileModal({
       <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold">
-            Chỉnh sửa thông tin cá nhân
+            {t("profile.editTitle")}
           </DialogTitle>
         </DialogHeader>
 
@@ -190,7 +192,7 @@ export function EditProfileModal({
               />
             ) : (
               <div className="text-muted-foreground text-sm">
-                Chưa có ảnh bìa
+                {t("profile.noCover")}
               </div>
             )}
 
@@ -201,7 +203,9 @@ export function EditProfileModal({
                 ) : (
                   <Camera className="w-4 h-4" />
                 )}
-                <span>{isUploadingCover ? "Đang tải..." : "Đổi ảnh bìa"}</span>
+                <span>
+                  {isUploadingCover ? t("profile.uploading") : t("profile.changeCover")}
+                </span>
                 <input
                   type="file"
                   accept="image/*"
@@ -240,23 +244,22 @@ export function EditProfileModal({
           <div className="space-y-4">
             <div className="space-y-2">
               <label className="text-sm font-semibold">
-                Tên hiển thị trên Community
+                {t("profile.communityNameLabel")}
               </label>
               <Input
-                placeholder="Ví dụ: Minh Hằng"
+                placeholder={t("profile.displayNamePlaceholder")}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 maxLength={80}
               />
               <p className="text-xs text-muted-foreground">
-                Tên này và ảnh đại diện có thể xuất hiện trong gợi ý Community;
-                email và vị trí của bạn không được hiển thị.
+                {t("profile.communityNameHint")}
               </p>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-semibold">Tiểu sử</label>
+              <label className="text-sm font-semibold">{t("profile.bioLabel")}</label>
               <Textarea
-                placeholder="Giới thiệu bản thân..."
+                placeholder={t("profile.bioPlaceholder")}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 className="resize-none h-20"
@@ -265,9 +268,9 @@ export function EditProfileModal({
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-semibold">Vị trí (Location)</label>
+              <label className="text-sm font-semibold">{t("profile.locationLabel")}</label>
               <Input
-                placeholder="Ví dụ: Đà Nẵng, Việt Nam"
+                placeholder={t("profile.locationPlaceholder")}
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
               />
@@ -309,7 +312,7 @@ export function EditProfileModal({
               onClick={onClose}
               disabled={isSaving}
             >
-              Hủy
+              {t("common.cancel")}
             </Button>
             <Button
               type="submit"
@@ -317,10 +320,10 @@ export function EditProfileModal({
             >
               {isSaving ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Đang lưu...
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t("aiPlanner.saving")}
                 </>
               ) : (
-                "Lưu thay đổi"
+                t("common.saveChanges")
               )}
             </Button>
           </DialogFooter>

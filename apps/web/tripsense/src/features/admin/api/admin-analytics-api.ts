@@ -5,6 +5,7 @@ import type {
   AdminAiStats,
   AdminContextStats,
   AdminPeriodDays,
+  AdminPlaceRatingStats,
   AdminRecommendationStats,
   AdminSocialStats,
   AdminTripPlatformAnalytics,
@@ -76,6 +77,14 @@ export async function fetchAdminRecommendationStats(
   return unwrapApiData<AdminRecommendationStats>(res);
 }
 
+export async function fetchAdminPlaceRatingStats(): Promise<AdminPlaceRatingStats> {
+  const res = await apiClient<unknown>("/api/places/admin/rating-stats", {
+    method: "GET",
+    cache: "no-store",
+  });
+  return unwrapApiData<AdminPlaceRatingStats>(res);
+}
+
 export async function fetchAdminContextStats(
   periodDays: AdminPeriodDays = 30,
 ): Promise<AdminContextStats> {
@@ -127,6 +136,7 @@ export async function fetchAdminUnifiedAnalytics(
     tripResult,
     userResult,
     socialResult,
+    placeRatingResult,
     recommendationResult,
     contextResult,
     aiResult,
@@ -134,6 +144,7 @@ export async function fetchAdminUnifiedAnalytics(
     fetchAdminTripAnalytics(periodDays),
     fetchAdminUserStats(periodDays),
     fetchAdminSocialStats(periodDays),
+    fetchAdminPlaceRatingStats(),
     fetchAdminRecommendationStats(periodDays),
     fetchAdminContextStats(periodDays),
     fetchAdminAiStats(periodDays),
@@ -165,6 +176,17 @@ export async function fetchAdminUnifiedAnalytics(
     );
   }
 
+  const placeRatingStats =
+    placeRatingResult.status === "fulfilled" ? placeRatingResult.value : null;
+  if (placeRatingResult.status === "rejected") {
+    partialErrors.push(
+      getSafeErrorMessage(
+        placeRatingResult.reason,
+        "Place rating statistics unavailable",
+      ),
+    );
+  }
+
   const recommendationStats =
     recommendationResult.status === "fulfilled" ? recommendationResult.value : null;
   const contextStats =
@@ -176,6 +198,7 @@ export async function fetchAdminUnifiedAnalytics(
     tripAnalytics,
     userStats,
     socialStats,
+    placeRatingStats,
     recommendationStats,
     contextStats,
     aiStats,

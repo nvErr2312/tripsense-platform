@@ -1,7 +1,10 @@
+"use client";
+
 import { Sparkles, Bot } from "lucide-react";
 import { ChatMessage, type ChatMessageProps } from "./chat-message";
 import { ChatInput } from "./chat-input";
 import { ChatSuggestionChips } from "./chat-suggestion-chips";
+import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 export interface ChatPanelProps {
@@ -16,9 +19,11 @@ export function ChatPanel({
   messages = [],
   onSendMessage,
   isLoading = false,
-  title = "TripSense AI Assistant",
+  title,
   className,
 }: ChatPanelProps) {
+  const { t } = useTranslation();
+
   return (
     <div
       className={cn(
@@ -31,9 +36,11 @@ export function ChatPanel({
           <Bot className="h-5 w-5" />
         </div>
         <div>
-          <h3 className="font-bold text-sm text-foreground">{title}</h3>
+          <h3 className="font-bold text-sm text-foreground">
+            {title ?? t("chat.aiPanelTitle")}
+          </h3>
           <p className="text-micro text-muted-foreground">
-            Ask anything about trips & places
+            {t("chat.aiPanelSubtitle")}
           </p>
         </div>
       </div>
@@ -45,11 +52,10 @@ export function ChatPanel({
               <Sparkles className="h-6 w-6" />
             </div>
             <h4 className="font-semibold text-base text-foreground mb-1">
-              Where would you like to go?
+              {t("chat.aiPanelEmptyTitle")}
             </h4>
             <p className="text-xs text-muted-foreground max-w-xs mb-4">
-              Ask me to build itineraries, discover restaurants, or give travel
-              tips.
+              {t("chat.aiPanelEmptySubtitle")}
             </p>
             <ChatSuggestionChips onSelect={onSendMessage} />
           </div>

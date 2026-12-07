@@ -313,10 +313,22 @@ export interface AdminAiStats {
   periodProposals: number;
 }
 
+export interface AdminPlaceRatingStats {
+  totalRatedPlaces: number;
+  averageRating: number;
+  fiveStarCount: number;
+  fourStarCount: number;
+  threeStarCount: number;
+  twoStarCount: number;
+  oneStarCount: number;
+  cloudinaryBackedOnly: boolean;
+}
+
 export interface AdminUnifiedAnalyticsBundle {
   tripAnalytics: AdminTripPlatformAnalytics | null;
   userStats: AdminUserStats | null;
   socialStats: AdminSocialStats | null;
+  placeRatingStats?: AdminPlaceRatingStats | null;
   recommendationStats?: AdminRecommendationStats | null;
   contextStats?: AdminContextStats | null;
   aiStats?: AdminAiStats | null;

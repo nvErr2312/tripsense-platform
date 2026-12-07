@@ -65,11 +65,14 @@ export function I18nProvider({ children, initialLocale }: I18nProviderProps) {
       if (stored && LOCALES[stored]) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setLocaleState(stored);
+        document.documentElement.lang = stored;
+      } else {
+        document.documentElement.lang = initialLocale || DEFAULT_LOCALE;
       }
     } catch {
       // Ignore localStorage access errors (e.g. privacy mode)
     }
-  }, []);
+  }, [initialLocale]);
 
   const setLocale = React.useCallback((newLocale: LocaleCode) => {
     if (!LOCALES[newLocale]) {

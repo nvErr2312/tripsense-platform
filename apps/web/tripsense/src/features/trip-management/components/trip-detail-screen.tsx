@@ -111,6 +111,15 @@ const LiveLocationDialog = dynamic(
   { ssr: false },
 );
 
+function MapLoadingFallback() {
+  const { t } = useTranslation();
+  return (
+    <div className="flex h-full w-full items-center justify-center rounded-3xl border border-border bg-muted/40 text-muted-foreground text-sm font-medium animate-pulse">
+      <span>{t("common.loadingMap")}</span>
+    </div>
+  );
+}
+
 const MapVinaContainer = dynamic(
   () =>
     import("@/features/map/components/mapvina-container").then(
@@ -118,11 +127,7 @@ const MapVinaContainer = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-full w-full items-center justify-center rounded-3xl border border-border bg-muted/40 text-muted-foreground text-sm font-medium animate-pulse">
-        <span>Loading map...</span>
-      </div>
-    ),
+    loading: () => <MapLoadingFallback />,
   },
 );
 
@@ -575,7 +580,7 @@ export function TripDetailScreen({
     if (trip.startDate && trip.endDate) {
       return formatShortRange(trip.startDate, trip.endDate, locale);
     }
-    return `${daysCount} ${t("trip.daysCount")}`;
+    return t("trip.daysCount", { count: daysCount });
   }, [trip, locale, daysCount, t]);
 
   // Preview thumbnails for the borderless Mindtrip AI coach section
@@ -1195,7 +1200,7 @@ export function TripDetailScreen({
         </section>
 
         {/* Right Column: PlaceDetailOverlay OR Overview (2x3 Action Tiles + Interactive Map) OR Shared Right-Pane Sub-Panels */}
-        <section className="lg:col-span-7 xl:col-span-7 flex flex-col h-full min-h-0 overflow-hidden">
+        <section className="relative lg:col-span-7 xl:col-span-7 flex flex-col h-full min-h-0 overflow-hidden">
           {detailPlace ? (
             <PlaceDetailOverlay
               place={detailPlace}

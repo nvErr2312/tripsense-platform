@@ -148,12 +148,14 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
       pendingImageFilesRef.current[draftId] = file;
 
       const cleanFileName = file.name.replace(/\.[^/.]+$/, "").trim();
-      const title = cleanFileName ? cleanFileName.slice(0, 80) : `Ảnh thực đơn ${items.length + idx + 1}`;
+      const title = cleanFileName
+        ? cleanFileName.slice(0, 80)
+        : t("partner.menu.defaultPhotoTitle", { index: items.length + idx + 1 });
 
       newItems.push({
         id: draftId,
         name: title,
-        category: "Thực đơn & Bảng giá",
+        category: t("partner.menu.defaultCategory"),
         price: 1, // Satisfies minimum valid price
         currency: "VND",
         available: true,
@@ -165,7 +167,7 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
 
     if (newItems.length > 0) {
       setItems((prev) => [...prev, ...newItems]);
-      setSuccessMsg(`Đã thêm ${addedCount} ảnh thực đơn. Nhấn "Lưu thay đổi" để hoàn tất.`);
+      setSuccessMsg(t("partner.menu.addedPhotosSuccess", { count: addedCount }));
     }
   };
 
@@ -211,7 +213,7 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
       ),
     );
 
-    setSuccessMsg(`Đã thay ảnh thành công cho "${currentItem.name}". Nhấn "Lưu thay đổi" để áp dụng.`);
+    setSuccessMsg(t("partner.menu.swappedPhotoSuccess", { name: currentItem.name }));
     setSwappingIndex(null);
   };
 
@@ -286,7 +288,7 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
       });
       setItems(updated);
       pendingImageFilesRef.current = {};
-      setSuccessMsg("Đã lưu ảnh thực đơn & bảng giá thành công!");
+      setSuccessMsg(t("partner.menu.saveSuccess"));
 
       try {
         const refreshedBiz = await getBusinessDetail(businessId);
@@ -302,7 +304,7 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
           ),
         );
       }
-      setError(getSafeErrorMessage(err, "Không thể lưu thực đơn. Vui lòng thử lại sau."));
+      setError(getSafeErrorMessage(err, t("partner.menu.saveFailed")));
     } finally {
       setSaving(false);
     }
@@ -347,14 +349,14 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                Thực đơn & Bảng giá
+                {t("partner.menu.title")}
               </h1>
               <Badge variant="outline" className="text-xs">
-                {business?.displayName || "Cơ sở kinh doanh"}
+                {business?.displayName || t("partner.menu.defaultBusinessName")}
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Tải ảnh thực đơn, bảng giá hoặc danh thiếp của cơ sở để du khách tham khảo trực tuyến.
+              {t("partner.menu.subtitle")}
             </p>
           </div>
         </div>
@@ -363,14 +365,14 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
           <Button asChild variant="outline" size="sm" className="h-8 text-xs font-medium border-primary/30 text-primary hover:bg-primary/5">
             <Link href="/chat">
               <MessageSquare className="mr-1.5 h-3.5 w-3.5 text-primary" />
-              Hộp thoại Chat với khách
+              {t("partner.menu.chatWithGuests")}
             </Link>
           </Button>
 
           <Button asChild variant="outline" size="sm" className="h-8 text-xs">
             <Link href={`/restaurants/${businessId}`} target="_blank">
               <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-              Xem trang đón khách
+              {t("partner.menu.viewPublicPage")}
             </Link>
           </Button>
 
@@ -385,7 +387,7 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
             ) : (
               <Save className="h-3.5 w-3.5" />
             )}
-            Lưu thay đổi
+            {t("common.saveChanges")}
           </Button>
         </div>
       </div>
@@ -394,11 +396,11 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
         <TabsList className="h-10 p-1 mb-6 bg-muted/60 border border-border/60">
           <TabsTrigger value="menu" className="gap-2 text-xs sm:text-sm font-semibold">
             <Utensils className="h-4 w-4" />
-            <span>{t("partner.restaurant.tabMenu", { defaultValue: "Thực đơn & Bảng giá" })}</span>
+            <span>{t("partner.restaurant.tabMenu")}</span>
           </TabsTrigger>
           <TabsTrigger value="reservations" className="gap-2 text-xs sm:text-sm font-semibold">
             <Calendar className="h-4 w-4" />
-            <span>{t("partner.restaurant.tabReservations", { defaultValue: "Yêu cầu đặt bàn" })}</span>
+            <span>{t("partner.restaurant.tabReservations")}</span>
           </TabsTrigger>
         </TabsList>
 
@@ -424,22 +426,22 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
               <CardHeader className="pb-3">
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
                   <Shield className="h-4 w-4 text-primary" />
-                  Chia sẻ thông tin liên hệ công khai
+                  {t("partner.menu.contactSharingTitle")}
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Cho phép hiển thị số điện thoại và email liên hệ trên trang giới thiệu nhà hàng để khách có thể chủ động liên hệ đặt chỗ.
+                  {t("partner.menu.contactSharingDesc")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="pt-0">
                 <div className="flex items-center justify-between rounded-xl bg-muted/40 p-4 border border-border/50">
                   <div className="space-y-0.5">
                     <p className="text-sm font-medium text-foreground">
-                      Công khai số điện thoại & email
+                      {t("partner.menu.publicContactLabel")}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {Boolean(business.contactConsentVersion)
-                        ? "Đang cho phép hiển thị liên hệ công khai."
-                        : "Hiện đang ẩn thông tin liên hệ cá nhân."}
+                        ? t("partner.menu.publicContactEnabled")
+                        : t("partner.menu.publicContactHidden")}
                     </p>
                   </div>
                   <Switch
@@ -458,10 +460,10 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
               <div>
                 <CardTitle className="text-lg font-bold flex items-center gap-2">
                   <ImagePlus className="h-5 w-5 text-primary" />
-                  Ảnh thực đơn & Bảng giá ({items.length} ảnh)
+                  {t("partner.menu.photosCardTitle", { count: items.length })}
                 </CardTitle>
                 <CardDescription className="text-xs mt-1">
-                  Chỉ cần tải ảnh chụp thực đơn hoặc bảng giá của quán. Bạn có thể thay đổi hoặc xóa ảnh bất kỳ lúc nào mà không cần nhập từng món.
+                  {t("partner.menu.photosCardDesc")}
                 </CardDescription>
               </div>
 
@@ -496,7 +498,7 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
                   className="h-9 gap-1.5 font-medium shadow-2xs"
                 >
                   <ImagePlus className="h-4 w-4" />
-                  Tải ảnh thực đơn
+                  {t("partner.menu.uploadPhotos")}
                 </Button>
 
                 <Button
@@ -508,7 +510,7 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
                   className="h-9 gap-1.5 font-medium border-primary/40 text-primary hover:bg-primary/5"
                 >
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  Lưu thay đổi
+                  {t("common.saveChanges")}
                 </Button>
               </div>
             </CardHeader>
@@ -523,13 +525,13 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
                     <ImagePlus className="h-7 w-7" />
                   </div>
                   <h3 className="text-sm font-semibold text-foreground mb-1">
-                    Chưa có ảnh thực đơn nào
+                    {t("partner.menu.emptyTitle")}
                   </h3>
                   <p className="text-xs text-muted-foreground max-w-md mx-auto mb-4">
-                    Nhấn vào đây để tải ảnh chụp thực đơn, bảng giá món ăn hoặc bảng hiệu của quán. Du khách sẽ nhìn thấy trực tiếp các trang ảnh này.
+                    {t("partner.menu.emptyDesc")}
                   </p>
                   <Button type="button" size="sm" className="gap-2 pointer-events-none">
-                    <ImagePlus className="h-4 w-4" /> Chọn ảnh tải lên
+                    <ImagePlus className="h-4 w-4" /> {t("partner.menu.choosePhotos")}
                   </Button>
                 </div>
               ) : (
@@ -558,9 +560,9 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
                             </div>
                           )}
 
-                          {/* Trang # badge */}
+                          {/* Page # badge */}
                           <div className="absolute top-2 left-2 rounded-md bg-black/60 backdrop-blur-xs px-2 py-0.5 text-micro font-medium text-white">
-                            Trang {index + 1}
+                            {t("partner.menu.pageBadge", { page: index + 1 })}
                           </div>
 
                           {/* Hover Overlay */}
@@ -576,7 +578,7 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
                           <Input
                             value={item.name}
                             onChange={(e) => handleUpdateTitle(index, e.target.value)}
-                            placeholder={`Trang thực đơn ${index + 1}`}
+                            placeholder={t("partner.menu.pagePlaceholder", { page: index + 1 })}
                             className="h-7 text-xs font-medium px-2"
                           />
 
@@ -588,7 +590,7 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
                               onClick={() => handleStartSwap(index)}
                               className="h-7 text-micro gap-1 flex-1 font-medium hover:bg-primary/10 hover:text-primary"
                             >
-                              <RefreshCw className="h-3 w-3" /> Thay ảnh
+                              <RefreshCw className="h-3 w-3" /> {t("partner.menu.replacePhoto")}
                             </Button>
 
                             <Button
@@ -598,7 +600,7 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
                               disabled={index === 0}
                               onClick={() => handleMove(index, "up")}
                               className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                              title="Đưa lên trước"
+                              title={t("partner.menu.moveUp")}
                             >
                               <ArrowUpDown className="h-3 w-3" />
                             </Button>
@@ -609,7 +611,7 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
                               size="icon"
                               onClick={() => handleRemovePhoto(index)}
                               className="h-7 w-7 text-destructive hover:bg-destructive/10"
-                              title="Xóa ảnh"
+                              title={t("partner.menu.deletePhoto")}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
@@ -626,15 +628,15 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
                       <div className="rounded-full bg-primary/10 p-3 text-primary mb-2 group-hover:scale-110 transition-transform">
                         <Plus className="h-5 w-5" />
                       </div>
-                      <span className="text-xs font-semibold text-foreground">Thêm ảnh khác</span>
-                      <span className="text-micro text-muted-foreground mt-1">Tải thêm trang menu / bảng giá</span>
+                      <span className="text-xs font-semibold text-foreground">{t("partner.menu.addMorePhotos")}</span>
+                      <span className="text-micro text-muted-foreground mt-1">{t("partner.menu.addMorePhotosHint")}</span>
                     </div>
                   </div>
 
                   {/* Bottom Save Bar */}
                   <div className="flex items-center justify-between pt-3 border-t border-border/50">
                     <span className="text-xs text-muted-foreground">
-                      Đã có {items.length} ảnh thực đơn. Nhấn &quot;Lưu thay đổi&quot; để áp dụng lên trang công khai.
+                      {t("partner.menu.bottomSummary", { count: items.length })}
                     </span>
                     <Button
                       type="button"
@@ -643,7 +645,7 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
                       className="gap-1.5 font-medium shadow-xs"
                     >
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                      Lưu thay đổi
+                      {t("common.saveChanges")}
                     </Button>
                   </div>
                 </div>
@@ -662,7 +664,7 @@ export function RestaurantMenuView({ businessId }: RestaurantMenuViewProps) {
         <DialogContent className="sm:max-w-3xl p-3 max-h-[90vh] flex flex-col">
           <DialogHeader className="p-2 pb-0 flex flex-row items-center justify-between">
             <DialogTitle className="text-sm font-semibold truncate">
-              {lightboxPhoto?.title || "Xem ảnh thực đơn"}
+              {lightboxPhoto?.title || t("partner.menu.previewPhotoTitle")}
             </DialogTitle>
           </DialogHeader>
           <div className="relative flex-1 overflow-auto rounded-lg bg-black/5 flex items-center justify-center p-2 min-h-[300px]">

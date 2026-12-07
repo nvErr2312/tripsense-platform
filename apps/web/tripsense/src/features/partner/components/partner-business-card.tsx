@@ -52,6 +52,7 @@ export function PartnerBusinessCard({
   const { t } = useTranslation();
   const [loadingAction, setLoadingAction] = React.useState(false);
   const [actionError, setActionError] = React.useState<string | null>(null);
+  const [actionErrorLinkType, setActionErrorLinkType] = React.useState<"HOTEL" | "RENTAL" | null>(null);
   const [profileEditorOpen, setProfileEditorOpen] = React.useState(false);
 
   const getKindVisual = () => {
@@ -60,31 +61,31 @@ export function PartnerBusinessCard({
         return {
           icon: <Building2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />,
           bg: "bg-blue-500/10 border-blue-500/20",
-          label: "Khách sạn / Lưu trú",
+          label: t("partner.hub.kindHotel"),
         };
       case "RESTAURANT":
         return {
           icon: <Utensils className="h-5 w-5 text-amber-600 dark:text-amber-400" />,
           bg: "bg-amber-500/10 border-amber-500/20",
-          label: "Quán ăn / Nhà hàng",
+          label: t("partner.hub.kindRestaurant"),
         };
       case "TOUR_GUIDE":
         return {
           icon: <Compass className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />,
           bg: "bg-emerald-500/10 border-emerald-500/20",
-          label: "Hướng dẫn viên du lịch",
+          label: t("partner.hub.kindTourGuide"),
         };
       case "RENTAL_SERVICE":
         return {
           icon: <Car className="h-5 w-5 text-teal-600 dark:text-teal-400" />,
           bg: "bg-teal-500/10 border-teal-500/20",
-          label: "Dịch vụ cho thuê",
+          label: t("partner.hub.kindRentalService"),
         };
       default:
         return {
           icon: <Building2 className="h-5 w-5 text-muted-foreground" />,
           bg: "bg-muted/50 border-border/60",
-          label: "Cơ sở đối tác",
+          label: t("partner.hub.kindDefault"),
         };
     }
   };
@@ -93,6 +94,7 @@ export function PartnerBusinessCard({
     try {
       setLoadingAction(true);
       setActionError(null);
+      setActionErrorLinkType(null);
       const nextState = business.publicationState === "PUBLISHED" ? "HIDDEN" : "PUBLISHED";
       const updated = await updatePublicationState(business.id, {
         expectedVersion: business.version,
@@ -102,9 +104,9 @@ export function PartnerBusinessCard({
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "";
       if (msg.includes("REVERIFICATION_REQUIRED") || msg.includes("reverification")) {
-        setActionError("Cơ sở đang cần xác minh lại hồ sơ trước khi công khai.");
+        setActionError(t("partner.hub.errorReverificationPublish"));
       } else {
-        setActionError(getSafeErrorMessage(err, "Không thể thay đổi trạng thái công khai."));
+        setActionError(getSafeErrorMessage(err, t("partner.hub.errorTogglePublish")));
       }
     } finally {
       setLoadingAction(false);
@@ -115,6 +117,7 @@ export function PartnerBusinessCard({
     try {
       setLoadingAction(true);
       setActionError(null);
+      setActionErrorLinkType(null);
       const nextState = !business.acceptingNew;
       const updated = await updateIntakeState(business.id, {
         expectedVersion: business.version,
@@ -141,29 +144,29 @@ export function PartnerBusinessCard({
         msg.includes("hạng phòng") ||
         rawDetail.includes("hạng phòng")
       ) {
-        setActionError("Khách sạn cần tạo ít nhất một hạng phòng trước khi mở đón khách.");
+        setActionError(t("partner.hub.errorHotelRoomsRequired"));
+        setActionErrorLinkType("HOTEL");
       } else if (
         msg.includes("RENTAL_ITEMS_REQUIRED") ||
         errorCode === "RENTAL_ITEMS_REQUIRED" ||
         msg.includes("phương tiện") ||
         rawDetail.includes("phương tiện")
       ) {
-        setActionError(
-          "Cơ sở cho thuê cần tạo ít nhất một phương tiện hoặc dịch vụ đang hoạt động trước khi mở đón khách.",
-        );
+        setActionError(t("partner.hub.errorRentalItemsRequired"));
+        setActionErrorLinkType("RENTAL");
       } else if (
         msg.includes("READINESS_INCOMPLETE") ||
         msg.toLowerCase().includes("not eligible") ||
         errorCode === "READINESS_INCOMPLETE" ||
         rawDetail.toLowerCase().includes("not eligible")
       ) {
-        setActionError(
-          "Cơ sở chưa đủ điều kiện mở đón khách (Hãy bật công khai hồ sơ trước và hoàn tất danh mục dịch vụ).",
-        );
+        setActionError(t("partner.hub.errorReadinessIncomplete"));
+        if (business.kind === "HOTEL") setActionErrorLinkType("HOTEL");
+        else if (business.kind === "RENTAL_SERVICE") setActionErrorLinkType("RENTAL");
       } else if (msg.includes("REVERIFICATION_REQUIRED") || msg.includes("reverification")) {
-        setActionError("Cơ sở đang cần xác minh lại hồ sơ trước khi mở đón khách.");
+        setActionError(t("partner.hub.errorReverificationIntake"));
       } else {
-        setActionError(getSafeErrorMessage(err, "Không thể thay đổi trạng thái đón tiếp."));
+        setActionError(getSafeErrorMessage(err, t("partner.hub.errorToggleIntake")));
       }
     } finally {
       setLoadingAction(false);
@@ -188,21 +191,21 @@ export function PartnerBusinessCard({
 
   const serviceShortLabel =
     business.kind === "RESTAURANT"
-      ? "Thực đơn & Giá"
+      ? t("partner.hub.serviceMenuAndPrices")
       : business.kind === "HOTEL"
-      ? "Quản lý phòng"
+      ? t("partner.hub.serviceRoomManagement")
       : business.kind === "RENTAL_SERVICE"
-      ? "Danh mục xe"
-      : "Bài quảng bá";
+      ? t("partner.hub.serviceRentalCatalog")
+      : t("partner.hub.servicePromotions");
 
   const bookingButtonLabel =
     business.kind === "RESTAURANT"
-      ? "Yêu cầu đặt bàn"
+      ? t("partner.hub.bookingTableRequests")
       : business.kind === "HOTEL"
-      ? "Đơn đặt phòng"
+      ? t("partner.hub.bookingRoomOrders")
       : business.kind === "RENTAL_SERVICE"
-      ? "Đơn đặt thuê"
-      : "Yêu cầu tư vấn";
+      ? t("partner.hub.bookingRentalOrders")
+      : t("partner.hub.bookingGuideInquiries");
 
   const bookingsHref =
     business.kind === "TOUR_GUIDE"
@@ -233,14 +236,14 @@ export function PartnerBusinessCard({
       {business.requiresReverification && (
         <div className="flex items-center gap-2 rounded-t-2xl border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs font-medium text-amber-900 dark:text-amber-200">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <span>Hồ sơ có thay đổi quan trọng, đang chờ Admin xét duyệt lại</span>
+          <span>{t("partner.hub.bannerReverification")}</span>
         </div>
       )}
 
       {isSuspended && !business.requiresReverification && (
         <div className="flex items-center gap-2 rounded-t-2xl border-b border-destructive/30 bg-destructive/10 px-4 py-2 text-xs font-medium text-destructive">
           <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-          <span>Cơ sở đang bị tạm đình chỉ vận hành</span>
+          <span>{t("partner.hub.bannerSuspended")}</span>
         </div>
       )}
 
@@ -271,11 +274,11 @@ export function PartnerBusinessCard({
                 className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[11px] font-medium whitespace-nowrap shrink-0"
               >
                 <UserCheck className="mr-1 h-3 w-3 shrink-0" />
-                Đã duyệt
+                {t("partner.hub.badgeApproved")}
               </Badge>
             ) : isSuspended || business.approvalValidity === "REVOKED" ? (
               <Badge variant="destructive" className="text-[11px] whitespace-nowrap shrink-0">
-                Bị tạm khóa
+                {t("partner.hub.badgeSuspended")}
               </Badge>
             ) : (
               <Badge
@@ -283,7 +286,7 @@ export function PartnerBusinessCard({
                 className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 text-[11px] font-medium whitespace-nowrap shrink-0"
               >
                 <Clock className="mr-1 h-3 w-3 shrink-0" />
-                Chờ duyệt
+                {t("partner.hub.badgePending")}
               </Badge>
             )}
 
@@ -296,7 +299,7 @@ export function PartnerBusinessCard({
                     : "border-border text-muted-foreground"
                 }`}
               >
-                {isPublished ? "Đang công khai" : "Đang tạm ẩn"}
+                {isPublished ? t("partner.hub.badgePublished") : t("partner.hub.badgeHidden")}
               </Badge>
             )}
           </div>
@@ -307,35 +310,31 @@ export function PartnerBusinessCard({
         {actionError && (
           <div className="rounded-xl bg-destructive/10 p-3 text-xs text-destructive flex flex-col gap-1.5 border border-destructive/20">
             <span className="font-medium leading-relaxed">{actionError}</span>
-            {business.kind === "HOTEL" &&
-              (actionError.includes("hạng phòng") || actionError.includes("điều kiện")) && (
-                <Link
-                  href={serviceLink}
-                  className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2 hover:opacity-80"
-                >
-                  <span>Thiết lập hạng phòng ngay</span>
-                  <ArrowRight className="h-3 w-3" />
-                </Link>
-              )}
-            {business.kind === "RENTAL_SERVICE" &&
-              (actionError.includes("phương tiện") ||
-                actionError.includes("dịch vụ") ||
-                actionError.includes("điều kiện")) && (
-                <Link
-                  href={serviceLink}
-                  className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2 hover:opacity-80"
-                >
-                  <span>Tạo phương tiện hoặc dịch vụ cho thuê ngay</span>
-                  <ArrowRight className="h-3 w-3" />
-                </Link>
-              )}
+            {business.kind === "HOTEL" && actionErrorLinkType === "HOTEL" && (
+              <Link
+                href={serviceLink}
+                className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2 hover:opacity-80"
+              >
+                <span>{t("partner.hub.setupHotelRoomsNow")}</span>
+                <ArrowRight className="h-3 w-3" />
+              </Link>
+            )}
+            {business.kind === "RENTAL_SERVICE" && actionErrorLinkType === "RENTAL" && (
+              <Link
+                href={serviceLink}
+                className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2 hover:opacity-80"
+              >
+                <span>{t("partner.hub.setupRentalItemsNow")}</span>
+                <ArrowRight className="h-3 w-3" />
+              </Link>
+            )}
           </div>
         )}
 
         {/* Operational Snapshot */}
         <div className="grid grid-cols-2 gap-3 rounded-xl border border-border/50 bg-muted/25 px-3.5 py-2.5 text-xs">
           <div className="min-w-0">
-            <span className="text-muted-foreground block text-[11px]">Đón tiếp khách</span>
+            <span className="text-muted-foreground block text-[11px]">{t("partner.hub.guestIntakeLabel")}</span>
             <span className="mt-0.5 inline-flex items-center gap-1.5 font-medium text-foreground">
               <span
                 className={`h-2 w-2 rounded-full shrink-0 ${
@@ -343,12 +342,12 @@ export function PartnerBusinessCard({
                 }`}
               />
               <span className="truncate">
-                {business.acceptingNew ? "Đang mở nhận" : "Tạm dừng nhận"}
+                {business.acceptingNew ? t("partner.hub.intakeOpen") : t("partner.hub.intakePaused")}
               </span>
             </span>
           </div>
           <div className="min-w-0">
-            <span className="text-muted-foreground block text-[11px]">Quyền quản trị</span>
+            <span className="text-muted-foreground block text-[11px]">{t("partner.hub.roleLabel")}</span>
             <span className="mt-0.5 block font-semibold text-foreground truncate">
               {business.myRole || "OWNER"}
             </span>
@@ -361,10 +360,10 @@ export function PartnerBusinessCard({
             <div className="flex items-center justify-between">
               <span className="font-semibold text-foreground flex items-center gap-1.5">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                Điều kiện mở đón khách
+                {t("partner.hub.readinessTitle")}
               </span>
               <span className="text-[11px] text-muted-foreground">
-                {isPublished ? "Đã công khai" : "Cần cấu hình"}
+                {isPublished ? t("partner.hub.readinessPublished") : t("partner.hub.readinessNeedsSetup")}
               </span>
             </div>
 
@@ -373,7 +372,9 @@ export function PartnerBusinessCard({
                 href={serviceLink}
                 className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 font-medium text-amber-800 dark:text-amber-300 hover:bg-amber-500/15 transition-colors"
               >
-                <span className="truncate">Bước tiếp: Cấu hình {serviceShortLabel.toLowerCase()}</span>
+                <span className="truncate">
+                  {t("partner.hub.nextStepConfigure", { service: serviceShortLabel.toLowerCase() })}
+                </span>
                 <ArrowRight className="h-3 w-3 shrink-0 ml-2" />
               </Link>
             </div>
@@ -393,12 +394,12 @@ export function PartnerBusinessCard({
               {isPublished ? (
                 <>
                   <EyeOff className="mr-1.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                  <span className="truncate">Tạm ẩn hồ sơ</span>
+                  <span className="truncate">{t("partner.hub.actionHideProfile")}</span>
                 </>
               ) : (
                 <>
                   <Eye className="mr-1.5 h-3.5 w-3.5 shrink-0 text-blue-600" />
-                  <span className="truncate">Bật công khai</span>
+                  <span className="truncate">{t("partner.hub.actionPublishProfile")}</span>
                 </>
               )}
             </Button>
@@ -413,12 +414,12 @@ export function PartnerBusinessCard({
               {business.acceptingNew ? (
                 <>
                   <PauseCircle className="mr-1.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-                  <span className="truncate">Tạm dừng nhận</span>
+                  <span className="truncate">{t("partner.hub.actionPauseIntake")}</span>
                 </>
               ) : (
                 <>
                   <PlayCircle className="mr-1.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  <span className="truncate">Mở nhận khách</span>
+                  <span className="truncate">{t("partner.hub.actionOpenIntake")}</span>
                 </>
               )}
             </Button>
@@ -427,7 +428,7 @@ export function PartnerBusinessCard({
 
         {isApproved && !isOwner && (
           <p className="text-center text-[11px] text-muted-foreground italic">
-            Chỉ Owner mới có quyền bật/tắt trạng thái công khai và nhận khách.
+            {t("partner.hub.ownerOnlyNotice")}
           </p>
         )}
       </CardContent>
@@ -494,8 +495,8 @@ export function PartnerBusinessCard({
                 >
                   <Pencil className="mr-1 h-3 w-3" />
                   {business.requiresReverification
-                    ? t("partner.profileUpdate.resume", { defaultValue: "Hoàn tất duyệt" })
-                    : t("partner.profileUpdate.edit", { defaultValue: "Cập nhật hồ sơ" })}
+                    ? t("partner.profileUpdate.resume")
+                    : t("partner.profileUpdate.edit")}
                 </Button>
               )}
 
@@ -508,7 +509,7 @@ export function PartnerBusinessCard({
               >
                 <Link href="/chat">
                   <MessageSquare className="mr-1 h-3 w-3" />
-                  Chat với khách
+                  {t("partner.hub.chatWithGuests")}
                 </Link>
               </Button>
             )}
@@ -523,7 +524,7 @@ export function PartnerBusinessCard({
             >
               <Link href={`/partner/businesses/${business.id}/subscription`}>
                 <Sparkles className="mr-1 h-3 w-3" />
-                Gói Pro
+                {t("partner.hub.proPlan")}
               </Link>
             </Button>
 
@@ -532,11 +533,11 @@ export function PartnerBusinessCard({
               variant="ghost"
               size="sm"
               className="h-7 px-2 text-[11px] font-medium text-muted-foreground hover:text-foreground"
-              title="Xem trước trang du khách"
+              title={t("partner.hub.previewPageTitle")}
             >
               <Link href={previewLink} target="_blank">
                 <ExternalLink className="mr-1 h-3 w-3" />
-                Xem trang
+                {t("partner.hub.viewPage")}
               </Link>
             </Button>
           </div>

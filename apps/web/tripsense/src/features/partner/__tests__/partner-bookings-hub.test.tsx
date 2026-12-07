@@ -1,14 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as React from "react";
 import { renderToString } from "react-dom/server";
+import { I18nProvider } from "@/i18n";
 import { PartnerBookingsHub } from "../components/partner-bookings-hub";
 import type { BusinessDetailDto } from "../types";
-
-vi.mock("@/i18n", () => ({
-  useTranslation: () => ({
-    t: (_key: string, opts?: { defaultValue?: string }) => opts?.defaultValue || _key,
-  }),
-}));
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -131,7 +126,9 @@ describe("PartnerBookingsHub Component", () => {
 
   it("renders metric counters and filter controls", () => {
     const html = renderToString(
-      <PartnerBookingsHub businesses={mockBusinesses} />,
+      <I18nProvider initialLocale="vi">
+        <PartnerBookingsHub businesses={mockBusinesses} />
+      </I18nProvider>,
     );
 
     expect(html).toContain("Tổng lượt đặt");

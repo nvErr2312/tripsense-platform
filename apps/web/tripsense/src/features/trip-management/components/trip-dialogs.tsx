@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 import Image from "next/image";
 import {
@@ -472,7 +474,7 @@ export function AddItemDialog({
             size="icon"
             className="h-10 w-10 rounded-full hover:bg-muted"
             onClick={() => onOpenChange(false)}
-            aria-label="Close"
+            aria-label={t("common.close")}
           >
             <X className="h-5 w-5" />
           </Button>
@@ -514,7 +516,7 @@ export function AddItemDialog({
                   ? locale === "vi"
                     ? `Đang thêm vào Ngày ${day.dayNumber} · ${formatDate(day.date)}`
                     : `Adding to Day ${day.dayNumber} · ${formatDate(day.date)}`
-                  : "Choose a day first."}
+                  : t("trip.chooseDayFirst")}
               </p>
             </div>
 
@@ -538,7 +540,7 @@ export function AddItemDialog({
                           : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground border border-border/60",
                       )}
                     >
-                      Day {d.dayNumber}
+                      {t("trip.day", { number: d.dayNumber })}
                     </button>
                   );
                 })}
@@ -589,7 +591,7 @@ export function AddItemDialog({
                         searchInputRef.current?.focus();
                       }}
                       className="p-1 rounded-full text-muted-foreground hover:text-foreground cursor-pointer mr-1"
-                      aria-label="Clear search"
+                      aria-label={t("common.clearSearch")}
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -726,12 +728,12 @@ export function AddItemDialog({
                               {isAdding ? (
                                 <>
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                  <span>Adding</span>
+                                  <span>{t("common.adding")}</span>
                                 </>
                               ) : (
                                 <>
                                   <Plus className="h-3.5 w-3.5" />
-                                  <span>Add</span>
+                                  <span>{t("common.add")}</span>
                                 </>
                               )}
                             </button>
@@ -803,7 +805,7 @@ export function AddItemDialog({
                 </div>
               )}
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Type">
+                <Field label={t("trip.typeField")}>
                   <select
                     value={draft.type}
                     onChange={(event) =>
@@ -828,7 +830,7 @@ export function AddItemDialog({
                     ))}
                   </select>
                 </Field>
-                <Field label="Title">
+                <Field label={t("trip.titleField")}>
                   <Input
                     required
                     value={draft.title}
@@ -840,7 +842,7 @@ export function AddItemDialog({
                     }
                   />
                 </Field>
-                <Field label="Start">
+                <Field label={t("trip.startTime")}>
                   <TimeInput24h
                     id="add-start"
                     value={draft.startTime || ""}
@@ -852,7 +854,7 @@ export function AddItemDialog({
                     }
                   />
                 </Field>
-                <Field label="End">
+                <Field label={t("trip.endTime")}>
                   <TimeInput24h
                     id="add-end"
                     value={draft.endTime || ""}
@@ -865,7 +867,7 @@ export function AddItemDialog({
                   />
                 </Field>
               </div>
-              <Field label="Notes">
+              <Field label={t("trip.notes")}>
                 <Textarea
                   value={draft.notes || ""}
                   onChange={(event) =>
@@ -882,7 +884,7 @@ export function AddItemDialog({
                   variant="outline"
                   onClick={() => onOpenChange(false)}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button type="submit" disabled={submitting}>
                   {submitting ? (
@@ -890,7 +892,7 @@ export function AddItemDialog({
                   ) : (
                     <Plus className="h-4 w-4" />
                   )}
-                  Add item
+                  {t("trip.addItem")}
                 </Button>
               </div>
             </form>
@@ -916,6 +918,7 @@ export function EditTripDialog({
   onDraftChange: React.Dispatch<React.SetStateAction<UpdateTripRequest | null>>;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
 }) {
+  const { t } = useTranslation();
   const open = !!trip && !!draft;
   const today = todayIso();
   const minEndDate = draft?.startDate || today;
@@ -933,16 +936,16 @@ export function EditTripDialog({
       <DialogContent className="max-w-2xl rounded-2xl border-border bg-popover p-8 text-popover-foreground shadow-md">
         <DialogHeader>
           <DialogTitle className="text-2xl font-bold tracking-normal">
-            Edit trip
+            {t("trip.editTripTitle")}
           </DialogTitle>
           <DialogDescription>
-            Update the saved trip details manually.
+            {t("trip.editTripDescription")}
           </DialogDescription>
         </DialogHeader>
         {draft && (
           <form className="mt-4 grid gap-4" onSubmit={onSubmit}>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Trip name">
+              <Field label={t("trip.tripName")}>
                 <Input
                   required
                   value={draft.name || ""}
@@ -951,7 +954,7 @@ export function EditTripDialog({
                   }
                 />
               </Field>
-              <Field label="Destination">
+              <Field label={t("trip.destination")}>
                 <Input
                   required
                   value={draft.destinationName || ""}
@@ -960,7 +963,7 @@ export function EditTripDialog({
                   }
                 />
               </Field>
-              <Field label="Start date">
+              <Field label={t("trip.startDate")}>
                 <Input
                   type="date"
                   min={today}
@@ -984,7 +987,7 @@ export function EditTripDialog({
                   className="cursor-pointer"
                 />
               </Field>
-              <Field label="End date">
+              <Field label={t("trip.endDate")}>
                 <Input
                   type="date"
                   min={minEndDate}
@@ -996,7 +999,7 @@ export function EditTripDialog({
                   className="cursor-pointer"
                 />
               </Field>
-              <Field label="Travelers">
+              <Field label={t("trip.travelersLabel")}>
                 <Input
                   type="number"
                   min={1}
@@ -1011,7 +1014,7 @@ export function EditTripDialog({
                   }
                 />
               </Field>
-              <Field label="Budget">
+              <Field label={t("trip.budget")}>
                 <Input
                   type="number"
                   min={0}
@@ -1026,7 +1029,7 @@ export function EditTripDialog({
                 />
               </Field>
             </div>
-            <Field label="Notes">
+            <Field label={t("trip.notes")}>
               <Textarea
                 value={draft.notes || ""}
                 onChange={(event) => updateDraft({ notes: event.target.value })}
@@ -1034,12 +1037,12 @@ export function EditTripDialog({
             </Field>
             {startsInPast && (
               <p className="text-sm font-medium text-destructive">
-                Start date cannot be in the past.
+                {t("trip.startDateInPast")}
               </p>
             )}
             {endIsBeforeStart && (
               <p className="text-sm font-medium text-destructive">
-                End date must be on or after start date.
+                {t("trip.endDateBeforeStart")}
               </p>
             )}
             <div className="flex justify-end gap-2">
@@ -1049,7 +1052,7 @@ export function EditTripDialog({
                 onClick={() => onOpenChange(false)}
                 disabled={submitting}
               >
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button type="submit" disabled={!canSave}>
                 {submitting ? (
@@ -1057,7 +1060,7 @@ export function EditTripDialog({
                 ) : (
                   <Check className="h-4 w-4" />
                 )}
-                Save changes
+                {t("common.saveChanges")}
               </Button>
             </div>
           </form>

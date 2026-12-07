@@ -36,6 +36,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { useTranslation } from "@/i18n";
 import { getSafeErrorMessage } from "@/services/error-sanitizer";
 import {
   createSubscriptionCheckout,
@@ -63,6 +64,8 @@ export function PartnerSubscriptionView({
   embedded = false,
 }: PartnerSubscriptionViewProps) {
   const router = useRouter();
+  const { t, locale } = useTranslation();
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
 
   const [business, setBusiness] = React.useState<BusinessDetailDto | null>(null);
   const [subscription, setSubscription] = React.useState<PartnerSubscriptionDto | null>(null);
@@ -102,11 +105,11 @@ export function PartnerSubscriptionView({
         setSelectedPlanId(defaultPlan.planId);
       }
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể tải thông tin gói thuê bao đối tác."));
+      setError(getSafeErrorMessage(err, t("partner.subscription.loadError")));
     } finally {
       setLoading(false);
     }
-  }, [businessId]);
+  }, [businessId, t]);
 
   React.useEffect(() => {
     loadData();
@@ -150,7 +153,7 @@ export function PartnerSubscriptionView({
         }
       }, 2500);
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể tạo liên kết thanh toán PayOS."));
+      setError(getSafeErrorMessage(err, t("partner.subscription.checkoutError")));
     } finally {
       setCheckoutLoading(false);
     }
@@ -169,7 +172,7 @@ export function PartnerSubscriptionView({
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
         <Spinner className="h-8 w-8 text-primary" />
-        <p className="text-sm text-muted-foreground">Đang tải gói dịch vụ và ưu đãi đối tác...</p>
+        <p className="text-sm text-muted-foreground">{t("partner.subscription.loading")}</p>
       </div>
     );
   }
@@ -180,7 +183,7 @@ export function PartnerSubscriptionView({
         <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-6 text-destructive">
           <p className="font-medium">{error}</p>
           <Button variant="outline" className="mt-4" onClick={loadData}>
-            <RefreshCw className="mr-2 h-4 w-4" /> Thử lại
+            <RefreshCw className="mr-2 h-4 w-4" /> {t("common.retry")}
           </Button>
         </div>
       </div>
@@ -192,10 +195,12 @@ export function PartnerSubscriptionView({
   const currentPlan = subscription?.currentPlan;
 
   const kindName = business?.kind === "HOTEL"
-    ? "Khách Sạn & Lưu Trú"
+    ? t("partner.subscription.kindHotel")
     : business?.kind === "RESTAURANT"
-      ? "Nhà Hàng & Quán Ăn"
-      : "Hướng Dẫn Viên Du Lịch";
+      ? t("partner.subscription.kindRestaurant")
+      : business?.kind === "RENTAL_SERVICE"
+        ? t("partner.subscription.kindRental")
+        : t("partner.subscription.kindGuide");
 
   return (
     <div className={embedded ? "w-full space-y-6" : "container mx-auto max-w-6xl px-4 py-8 space-y-6"}>
@@ -204,7 +209,7 @@ export function PartnerSubscriptionView({
         <div className="flex items-center justify-between">
           <Button variant="ghost" size="sm" asChild>
             <Link href="/partner" className="gap-2 text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="h-4 w-4" /> Quay lại Cơ sở của tôi
+              <ArrowLeft className="h-4 w-4" /> {t("partner.subscription.backToBusinesses")}
             </Link>
           </Button>
         </div>
@@ -230,12 +235,12 @@ export function PartnerSubscriptionView({
                 </h2>
                 {isCurrentActive && (
                   <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
-                    <BadgeCheck className="mr-1 h-3.5 w-3.5" /> Verified Partner
+                    <BadgeCheck className="mr-1 h-3.5 w-3.5" /> {t("partner.subscription.verifiedBadge")}
                   </Badge>
                 )}
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {kindName} • {business.operationState === "ACTIVE" ? "Đang hoạt động" : "Đang xử lý"}
+                {kindName} • {business.operationState === "ACTIVE" ? t("partner.subscription.statusActive") : t("partner.subscription.statusProcessing")}
               </p>
             </div>
           </div>
@@ -245,7 +250,7 @@ export function PartnerSubscriptionView({
               <Button asChild variant="outline" size="sm" className="h-8.5 text-xs">
                 <Link href={`/partner/businesses/${business.id}/restaurant-menu`}>
                   <Utensils className="mr-1.5 h-3.5 w-3.5 text-primary" />
-                  Quản lý thực đơn
+                  {t("partner.subscription.manageMenu")}
                 </Link>
               </Button>
             )}
@@ -253,7 +258,7 @@ export function PartnerSubscriptionView({
               <Button asChild variant="outline" size="sm" className="h-8.5 text-xs">
                 <Link href={`/partner/businesses/${business.id}/hotel`}>
                   <Building2 className="mr-1.5 h-3.5 w-3.5 text-primary" />
-                  Quản lý phòng nghỉ
+                  {t("partner.subscription.manageRooms")}
                 </Link>
               </Button>
             )}
@@ -261,7 +266,7 @@ export function PartnerSubscriptionView({
               <Button asChild variant="outline" size="sm" className="h-8.5 text-xs">
                 <Link href={`/partner/businesses/${business.id}/guide-promotions`}>
                   <Compass className="mr-1.5 h-3.5 w-3.5 text-primary" />
-                  Bài viết quảng bá
+                  {t("partner.subscription.managePromotions")}
                 </Link>
               </Button>
             )}
@@ -269,12 +274,15 @@ export function PartnerSubscriptionView({
             {isCurrentActive ? (
               <Badge className="bg-emerald-600/15 text-emerald-700 hover:bg-emerald-600/20 dark:text-emerald-400 py-1 px-3">
                 <BadgeCheck className="mr-1.5 h-4 w-4 text-emerald-600" />
-                {currentPlan?.name || "Gói Hội viên"} ({daysRemaining} ngày còn lại)
+                {t("partner.subscription.activePlanDays", {
+                  plan: currentPlan?.name || t("partner.subscription.defaultPlanName"),
+                  days: daysRemaining,
+                })}
               </Badge>
             ) : (
               <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 py-1 px-3">
                 <Clock className="mr-1.5 h-4 w-4" />
-                Chưa kích hoạt gói
+                {t("partner.subscription.notActivated")}
               </Badge>
             )}
           </div>
@@ -285,28 +293,39 @@ export function PartnerSubscriptionView({
       <div className="relative mb-10 overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-primary/5 p-6 md:p-8">
         <div className="relative z-10 max-w-3xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-            <Sparkles className="h-3.5 w-3.5" /> Gói Hội Viên Đối Tác {kindName}
+            <Sparkles className="h-3.5 w-3.5" /> {t("partner.subscription.heroTag", { kind: kindName })}
           </div>
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-foreground sm:text-3xl md:text-4xl">
-            Tăng Trưởng Doanh Thu — Tiếp Cận 50.000+ Du Khách Mỗi Tháng
+            {t("partner.subscription.heroTitle")}
           </h1>
           <p className="mt-3 text-base text-muted-foreground md:text-lg">
-            Được <strong className="text-foreground">AI Trip Planner</strong> tự động đưa vào lịch trình du lịch, nhận huy hiệu xác thực uy tín và kết nối khách hàng trực tiếp.{" "}
-            <span className="font-semibold text-primary">Giữ trọn 100% doanh thu (0% hoa hồng sàn)!</span>
+            {t("partner.subscription.heroDescPrefix")}{" "}
+            <strong className="text-foreground">AI Trip Planner</strong>{" "}
+            {t("partner.subscription.heroDescMiddle")}{" "}
+            <span className="font-semibold text-primary">{t("partner.subscription.heroDescHighlight")}</span>
           </p>
 
           <div className="mt-6 flex flex-wrap gap-4 text-sm font-medium">
             <div className="flex items-center gap-2 rounded-lg bg-background/80 px-3 py-2 shadow-sm backdrop-blur">
               <TrendingUp className="h-4 w-4 text-emerald-500" />
-              <span>Tiềm năng tiếp cận: <strong>52.480+ lượt tìm kiếm</strong></span>
+              <span>
+                {t("partner.subscription.metricReachLabel")}{" "}
+                <strong>{t("partner.subscription.metricReachValue")}</strong>
+              </span>
             </div>
             <div className="flex items-center gap-2 rounded-lg bg-background/80 px-3 py-2 shadow-sm backdrop-blur">
               <Zap className="h-4 w-4 text-amber-500" />
-              <span>Hoa hồng sàn: <strong className="text-emerald-600">0%</strong></span>
+              <span>
+                {t("partner.subscription.metricCommissionLabel")}{" "}
+                <strong className="text-emerald-600">0%</strong>
+              </span>
             </div>
             <div className="flex items-center gap-2 rounded-lg bg-background/80 px-3 py-2 shadow-sm backdrop-blur">
               <ShieldCheck className="h-4 w-4 text-primary" />
-              <span>Huy hiệu: <strong>Verified Partner</strong></span>
+              <span>
+                {t("partner.subscription.metricBadgeLabel")}{" "}
+                <strong>{t("partner.subscription.verifiedBadge")}</strong>
+              </span>
             </div>
           </div>
         </div>
@@ -317,12 +336,17 @@ export function PartnerSubscriptionView({
         <div className="flex items-start gap-2.5">
           <Sparkles className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
           <span>
-            <strong className="text-foreground">Mẹo tối ưu hiệu quả:</strong> Hãy đảm bảo cơ sở của bạn đã cập nhật đầy đủ thực đơn hoặc hạng phòng tại mục <Link href="/partner/services" className="font-semibold text-primary underline underline-offset-2">Dịch vụ & Thực đơn</Link> để du khách có thể đặt chỗ hoặc liên hệ trực tiếp ngay khi hồ sơ được kích hoạt huy hiệu Pro!
+            <strong className="text-foreground">{t("partner.subscription.advisoryTipLabel")}</strong>{" "}
+            {t("partner.subscription.advisoryTipBeforeLink")}{" "}
+            <Link href="/partner/services" className="font-semibold text-primary underline underline-offset-2">
+              {t("partner.subscription.advisoryTipLink")}
+            </Link>{" "}
+            {t("partner.subscription.advisoryTipAfterLink")}
           </span>
         </div>
         <Button asChild variant="outline" size="sm" className="h-7 text-xs shrink-0 self-end sm:self-center">
           <Link href="/partner/services">
-            Quản lý Dịch vụ
+            {t("partner.subscription.advisoryCta")}
           </Link>
         </Button>
       </div>
@@ -330,9 +354,9 @@ export function PartnerSubscriptionView({
       {/* Pricing Cards Grid */}
       <div className="mb-14">
         <div className="mb-8 text-center">
-          <h2 className="text-xl font-bold text-foreground sm:text-2xl">Bảng Gói Cước Niêm Yết & Quảng Bá</h2>
+          <h2 className="text-xl font-bold text-foreground sm:text-2xl">{t("partner.subscription.plansTitle")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Phí cố định trọn gói, kích hoạt tức thì qua mã VietQR. Không phát sinh chi phí ẩn.
+            {t("partner.subscription.plansSubtitle")}
           </p>
         </div>
 
@@ -357,36 +381,42 @@ export function PartnerSubscriptionView({
               >
                 {isBestValue && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-0.5 text-xs font-semibold text-primary-foreground shadow-sm">
-                    ⭐ Tiết Kiệm Nhất (Tặng 4 Tháng)
+                    {t("partner.subscription.badgeBestValue")}
                   </div>
                 )}
                 {isMostPopular && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-amber-500 px-3 py-0.5 text-xs font-semibold text-white shadow-sm">
-                    🔥 Được Đăng Ký Nhiều Nhất
+                    {t("partner.subscription.badgeMostPopular")}
                   </div>
                 )}
 
                 <CardHeader className="pt-6">
                   <CardTitle className="text-lg font-bold">{plan.name}</CardTitle>
                   <CardDescription className="min-h-10 text-xs">
-                    {plan.tagline || `Thời hạn sử dụng ${plan.durationDays} ngày`}
+                    {plan.tagline || t("partner.subscription.durationFallback", { days: plan.durationDays })}
                   </CardDescription>
 
                   <div className="mt-4 flex items-baseline gap-2">
                     <span className="text-3xl font-bold text-foreground">
-                      {new Intl.NumberFormat("vi-VN").format(plan.priceVnd)}đ
+                      {t("partner.subscription.priceVnd", {
+                        price: new Intl.NumberFormat(numberLocale).format(plan.priceVnd),
+                      })}
                     </span>
                     {plan.originalPriceVnd && plan.originalPriceVnd > plan.priceVnd && (
                       <span className="text-sm text-muted-foreground line-through">
-                        {new Intl.NumberFormat("vi-VN").format(plan.originalPriceVnd)}đ
+                        {t("partner.subscription.priceVnd", {
+                          price: new Intl.NumberFormat(numberLocale).format(plan.originalPriceVnd),
+                        })}
                       </span>
                     )}
                   </div>
 
                   <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                    <span>Tương đương:</span>
+                    <span>{t("partner.subscription.equivalentLabel")}</span>
                     <strong className="text-foreground">
-                      ~{new Intl.NumberFormat("vi-VN").format(monthlyPriceEquivalent)}đ/tháng
+                      {t("partner.subscription.pricePerMonth", {
+                        price: new Intl.NumberFormat(numberLocale).format(monthlyPriceEquivalent),
+                      })}
                     </strong>
                     {plan.discountPercent ? (
                       <Badge variant="secondary" className="px-1.5 py-0 text-micro font-bold text-emerald-600">
@@ -399,23 +429,29 @@ export function PartnerSubscriptionView({
                 <CardContent className="flex-1 space-y-3 pt-2 text-sm">
                   <div className="flex items-start gap-2.5">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <span><strong>Ưu tiên TOP 1</strong> đề xuất lịch trình du khách (AI Boost)</span>
+                    <span>
+                      <strong>{t("partner.subscription.benefitTop1Prefix")}</strong>{" "}
+                      {t("partner.subscription.benefitTop1Rest")}
+                    </span>
                   </div>
                   <div className="flex items-start gap-2.5">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>Huy hiệu <strong>{plan.badgeLabel || "Verified Partner"}</strong></span>
+                    <span>
+                      {t("partner.subscription.benefitBadgePrefix")}{" "}
+                      <strong>{plan.badgeLabel || t("partner.subscription.verifiedBadge")}</strong>
+                    </span>
                   </div>
                   <div className="flex items-start gap-2.5">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>Ghim nổi bật trên bản đồ du lịch tương tác</span>
+                    <span>{t("partner.subscription.benefitMapPin")}</span>
                   </div>
                   <div className="flex items-start gap-2.5">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>Khách liên hệ & đặt trực tiếp (0% hoa hồng)</span>
+                    <span>{t("partner.subscription.benefitDirectContact")}</span>
                   </div>
                   <div className="flex items-start gap-2.5">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>Báo cáo thống kê lượt xem & thêm vào chuyến đi</span>
+                    <span>{t("partner.subscription.benefitAnalytics")}</span>
                   </div>
                 </CardContent>
 
@@ -429,12 +465,12 @@ export function PartnerSubscriptionView({
                     {checkoutLoading && selectedPlanId === plan.planId ? (
                       <>
                         <Spinner className="h-4 w-4" />
-                        <span>Đang tạo mã thanh toán...</span>
+                        <span>{t("partner.subscription.creatingCheckout")}</span>
                       </>
                     ) : isCurrentActive ? (
-                      "Gia hạn thêm gói"
+                      t("partner.subscription.renewPlan")
                     ) : (
-                      "Kích hoạt ngay"
+                      t("partner.subscription.activateNow")
                     )}
                   </Button>
                 </CardFooter>
@@ -446,51 +482,51 @@ export function PartnerSubscriptionView({
 
       {/* Value Comparison Table */}
       <div className="mb-14 rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h3 className="mb-6 text-lg font-bold text-foreground">So Sánh Quyền Lợi: Miễn Phí vs Gói Đối Tác</h3>
+        <h3 className="mb-6 text-lg font-bold text-foreground">{t("partner.subscription.compareTitle")}</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-border text-xs uppercase text-muted-foreground">
-                <th className="py-3 font-semibold">Tính năng & Quyền lợi</th>
-                <th className="py-3 text-center font-semibold text-muted-foreground">Gói Miễn Phí (Free)</th>
-                <th className="py-3 text-center font-semibold text-primary">Gói Đối Tác (Partner Pro)</th>
+                <th className="py-3 font-semibold">{t("partner.subscription.compareColFeature")}</th>
+                <th className="py-3 text-center font-semibold text-muted-foreground">{t("partner.subscription.compareColFree")}</th>
+                <th className="py-3 text-center font-semibold text-primary">{t("partner.subscription.compareColPro")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               <tr>
-                <td className="py-3.5 font-medium">Trọng số đề xuất AI Trip Planner</td>
-                <td className="py-3.5 text-center text-muted-foreground">Xếp cuối danh sách</td>
-                <td className="py-3.5 text-center font-semibold text-emerald-600">⭐ Ưu tiên TOP 1 gợi ý</td>
+                <td className="py-3.5 font-medium">{t("partner.subscription.compareRowAi")}</td>
+                <td className="py-3.5 text-center text-muted-foreground">{t("partner.subscription.compareRowAiFree")}</td>
+                <td className="py-3.5 text-center font-semibold text-emerald-600">{t("partner.subscription.compareRowAiPro")}</td>
               </tr>
               <tr>
-                <td className="py-3.5 font-medium">Huy hiệu Xác thực Uy tín</td>
+                <td className="py-3.5 font-medium">{t("partner.subscription.compareRowBadge")}</td>
                 <td className="py-3.5 text-center text-muted-foreground"><X className="mx-auto h-4 w-4 text-muted-foreground/60" /></td>
                 <td className="py-3.5 text-center font-semibold text-emerald-600"><Check className="mx-auto h-4 w-4 text-emerald-600" /></td>
               </tr>
               <tr>
-                <td className="py-3.5 font-medium">Ghim hiển thị trên Bản đồ vệ tinh</td>
-                <td className="py-3.5 text-center text-muted-foreground">Ghim thông thường</td>
-                <td className="py-3.5 text-center font-semibold text-primary">📍 Ghim Nổi Bật (Featured Pin)</td>
+                <td className="py-3.5 font-medium">{t("partner.subscription.compareRowMap")}</td>
+                <td className="py-3.5 text-center text-muted-foreground">{t("partner.subscription.compareRowMapFree")}</td>
+                <td className="py-3.5 text-center font-semibold text-primary">{t("partner.subscription.compareRowMapPro")}</td>
               </tr>
               <tr>
-                <td className="py-3.5 font-medium">Hình ảnh thực đơn / Phòng / Dịch vụ</td>
-                <td className="py-3.5 text-center text-muted-foreground">Giới hạn tối đa 3 ảnh</td>
-                <td className="py-3.5 text-center font-semibold text-foreground">Không giới hạn ảnh đẹp</td>
+                <td className="py-3.5 font-medium">{t("partner.subscription.compareRowPhotos")}</td>
+                <td className="py-3.5 text-center text-muted-foreground">{t("partner.subscription.compareRowPhotosFree")}</td>
+                <td className="py-3.5 text-center font-semibold text-foreground">{t("partner.subscription.compareRowPhotosPro")}</td>
               </tr>
               <tr>
-                <td className="py-3.5 font-medium">Nút Gọi Hotline & Chỉ đường trực tiếp</td>
-                <td className="py-3.5 text-center text-muted-foreground">Giới hạn click</td>
+                <td className="py-3.5 font-medium">{t("partner.subscription.compareRowHotline")}</td>
+                <td className="py-3.5 text-center text-muted-foreground">{t("partner.subscription.compareRowHotlineFree")}</td>
                 <td className="py-3.5 text-center font-semibold text-emerald-600"><Check className="mx-auto h-4 w-4 text-emerald-600" /></td>
               </tr>
               <tr>
-                <td className="py-3.5 font-medium">Chiết khấu hoa hồng từng đơn hàng</td>
+                <td className="py-3.5 font-medium">{t("partner.subscription.compareRowCommission")}</td>
                 <td className="py-3.5 text-center text-muted-foreground">0%</td>
-                <td className="py-3.5 text-center font-bold text-emerald-600">0% (Giữ trọn 100% doanh thu)</td>
+                <td className="py-3.5 text-center font-bold text-emerald-600">{t("partner.subscription.compareRowCommissionPro")}</td>
               </tr>
               <tr>
-                <td className="py-3.5 font-medium">Báo cáo lượt xem & Lịch trình (Analytics)</td>
+                <td className="py-3.5 font-medium">{t("partner.subscription.compareRowAnalytics")}</td>
                 <td className="py-3.5 text-center text-muted-foreground"><X className="mx-auto h-4 w-4 text-muted-foreground/60" /></td>
-                <td className="py-3.5 text-center font-semibold text-emerald-600">Báo cáo thời gian thực</td>
+                <td className="py-3.5 text-center font-semibold text-emerald-600">{t("partner.subscription.compareRowAnalyticsPro")}</td>
               </tr>
             </tbody>
           </table>
@@ -502,10 +538,10 @@ export function PartnerSubscriptionView({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-xl font-bold">
-              <QrCode className="h-5 w-5 text-primary" /> Thanh Toán Tự Động Qua PayOS
+              <QrCode className="h-5 w-5 text-primary" /> {t("partner.subscription.modalTitle")}
             </DialogTitle>
             <DialogDescription>
-              Quét mã QR bằng ứng dụng ngân hàng hoặc mở trực tiếp trên PayOS. Gói đối tác sẽ được kích hoạt tự động ngay khi thanh toán hoàn tất.
+              {t("partner.subscription.modalDesc")}
             </DialogDescription>
           </DialogHeader>
 
@@ -515,13 +551,13 @@ export function PartnerSubscriptionView({
                 <Check className="h-8 w-8 stroke-[3]" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-foreground">Kích Hoạt Thành Công!</h3>
+                <h3 className="text-xl font-bold text-foreground">{t("partner.subscription.paymentSuccessTitle")}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Cơ sở kinh doanh của bạn đã được nâng cấp lên gói đối tác và ưu tiên hiển thị trên TripSense ngay bây giờ.
+                  {t("partner.subscription.paymentSuccessDesc")}
                 </p>
               </div>
               <Button className="mt-4 w-full" onClick={handleCloseModal}>
-                Hoàn tất
+                {t("partner.subscription.paymentSuccessDone")}
               </Button>
             </div>
           ) : checkoutOrder ? (
@@ -535,7 +571,7 @@ export function PartnerSubscriptionView({
                           ? checkoutOrder.qrCode
                           : `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(checkoutOrder.qrCode)}`
                       }
-                      alt="Mã thanh toán PayOS"
+                      alt={t("partner.subscription.qrAlt")}
                       className="h-52 w-52 object-contain"
                     />
                   </div>
@@ -546,12 +582,15 @@ export function PartnerSubscriptionView({
                 )}
 
                 <div className="mt-3 text-center">
-                  <div className="text-xs text-muted-foreground">Số tiền thanh toán:</div>
+                  <div className="text-xs text-muted-foreground">{t("partner.subscription.paymentAmountLabel")}</div>
                   <div className="text-2xl font-bold text-primary">
-                    {new Intl.NumberFormat("vi-VN").format(checkoutOrder.amount)} VNĐ
+                    {t("partner.subscription.paymentAmountVnd", {
+                      amount: new Intl.NumberFormat(numberLocale).format(checkoutOrder.amount),
+                    })}
                   </div>
                   <div className="mt-1 text-xs text-muted-foreground">
-                    Mã đơn hàng PayOS: <strong className="text-foreground">#{checkoutOrder.orderCode}</strong>
+                    {t("partner.subscription.orderCodeLabel")}{" "}
+                    <strong className="text-foreground">#{checkoutOrder.orderCode}</strong>
                   </div>
                 </div>
               </div>
@@ -567,7 +606,7 @@ export function PartnerSubscriptionView({
                     target="_blank"
                     rel="noreferrer"
                   >
-                    <span>Thanh toán trực tiếp trên cổng PayOS</span>
+                    <span>{t("partner.subscription.payosDirectLink")}</span>
                     <ExternalLink className="h-4 w-4" />
                   </a>
                 </Button>
@@ -576,7 +615,7 @@ export function PartnerSubscriptionView({
               {/* Auto Polling Status Indicator */}
               <div className="flex items-center justify-center gap-2 rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-700 dark:text-amber-300 font-medium">
                 <Spinner className="h-3.5 w-3.5 text-amber-600 animate-spin" />
-                <span>Đang chờ xác nhận tự động từ cổng PayOS...</span>
+                <span>{t("partner.subscription.waitingConfirmation")}</span>
               </div>
             </div>
           ) : (
@@ -588,7 +627,7 @@ export function PartnerSubscriptionView({
           {!paymentSuccess && (
             <DialogFooter className="sm:justify-end">
               <Button variant="outline" size="sm" onClick={handleCloseModal}>
-                Đóng
+                {t("common.close")}
               </Button>
             </DialogFooter>
           )}

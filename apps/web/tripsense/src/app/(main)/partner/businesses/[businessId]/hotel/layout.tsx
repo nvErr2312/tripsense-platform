@@ -49,10 +49,10 @@ function PartnerHotelLayoutInner({
   const baseUrl = `/partner/businesses/${businessId}/hotel`;
 
   const navItems = [
-    { href: baseUrl, label: "Thông tin & Showcase", icon: Building2, exact: true },
-    { href: `${baseUrl}/rooms`, label: "Loại phòng & Ảnh", icon: BedDouble },
-    { href: "/chat", label: "Hộp thư đặt phòng", icon: MessageSquare },
-    { href: `/partner/services?businessId=${businessId}`, label: "Gói Hội Viên", icon: Sparkles },
+    { href: baseUrl, label: t("partner.hotelMgmt.navInfoShowcase"), icon: Building2, exact: true },
+    { href: `${baseUrl}/rooms`, label: t("partner.hotelMgmt.navRoomsPhotos"), icon: BedDouble },
+    { href: "/chat", label: t("partner.hotelMgmt.navBookingInbox"), icon: MessageSquare },
+    { href: `/partner/services?businessId=${businessId}`, label: t("partner.hotelMgmt.navMembershipPlans"), icon: Sparkles },
   ];
 
   if (loading) {
@@ -71,12 +71,12 @@ function PartnerHotelLayoutInner({
           <AlertCircle className="h-6 w-6" />
         </div>
         <h2 className="text-xl font-bold text-foreground">
-          {error || t("trip.hotels.businessNotFound", { defaultValue: "Không tìm thấy cơ sở kinh doanh" })}
+          {error || t("trip.hotels.businessNotFound")}
         </h2>
         <Button asChild variant="outline">
           <Link href="/partner">
             <ArrowLeft className="mr-1.5 h-4 w-4" />
-            <span>{t("trip.hotels.backToPartnerHub", { defaultValue: "Quay lại Trung tâm Đối tác" })}</span>
+            <span>{t("trip.hotels.backToPartnerHub")}</span>
           </Link>
         </Button>
       </div>
@@ -91,20 +91,20 @@ function PartnerHotelLayoutInner({
         </div>
         <h2 className="text-xl font-bold text-foreground">
           {business.kind === "RESTAURANT"
-            ? "Cơ sở này là Nhà hàng / Quán ăn ẩm thực"
-            : t("trip.hotels.notHotelKind", { defaultValue: "Cơ sở này không thuộc danh mục khách sạn / lưu trú" })}
+            ? t("partner.hotelMgmt.isRestaurantKind")
+            : t("trip.hotels.notHotelKind")}
         </h2>
         <p className="text-sm text-muted-foreground">
           {business.kind === "RESTAURANT"
-            ? "Vui lòng chuyển sang kênh Quản lý Nhà hàng & Thực đơn món ăn."
-            : "Vui lòng quay lại Trung tâm Đối tác để chọn đúng kênh quản lý."}
+            ? t("partner.hotelMgmt.switchToRestaurantHint")
+            : t("partner.hotelMgmt.returnToHubHint")}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
           {business.kind === "RESTAURANT" && (
             <Button asChild className="gap-1.5 bg-primary text-primary-foreground">
               <Link href={`/partner/businesses/${businessId}/restaurant-menu`}>
                 <Utensils className="h-4 w-4" />
-                <span>Đi đến Quản lý Thực đơn Nhà hàng</span>
+                <span>{t("partner.hotelMgmt.goToRestaurantMenu")}</span>
               </Link>
             </Button>
           )}
@@ -112,14 +112,14 @@ function PartnerHotelLayoutInner({
             <Button asChild className="gap-1.5 bg-primary text-primary-foreground">
               <Link href={`/partner/businesses/${businessId}/guide-promotions`}>
                 <Compass className="h-4 w-4" />
-                <span>Đi đến Quản lý Tour Guide</span>
+                <span>{t("partner.hotelMgmt.goToTourGuide")}</span>
               </Link>
             </Button>
           )}
           <Button asChild variant="outline">
             <Link href="/partner">
               <ArrowLeft className="mr-1.5 h-4 w-4" />
-              <span>{t("trip.hotels.backToPartnerHub", { defaultValue: "Quay lại Trung tâm Đối tác" })}</span>
+              <span>{t("trip.hotels.backToPartnerHub")}</span>
             </Link>
           </Button>
         </div>
@@ -134,15 +134,15 @@ function PartnerHotelLayoutInner({
           <ShieldAlert className="h-6 w-6" />
         </div>
         <h2 className="text-xl font-bold text-foreground">
-          {t("trip.hotels.accessDenied", { defaultValue: "Bạn không có quyền quản lý cơ sở này" })}
+          {t("trip.hotels.accessDenied")}
         </h2>
         <p className="text-sm text-muted-foreground">
-          {t("trip.hotels.requireOwnerOrManager", { defaultValue: "Chỉ chủ cơ sở (Owner) hoặc người quản lý (Manager) mới có quyền truy cập." })}
+          {t("trip.hotels.requireOwnerOrManager")}
         </p>
         <Button asChild variant="outline">
           <Link href="/partner">
             <ArrowLeft className="mr-1.5 h-4 w-4" />
-            <span>{t("trip.hotels.backToPartnerHub", { defaultValue: "Quay lại Trung tâm Đối tác" })}</span>
+            <span>{t("trip.hotels.backToPartnerHub")}</span>
           </Link>
         </Button>
       </div>
@@ -157,22 +157,22 @@ function PartnerHotelLayoutInner({
           <div className="flex items-center gap-2 flex-wrap">
             <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary text-xs font-semibold px-2.5 py-0.5 border border-primary/20">
               <Building2 className="h-3 w-3" />
-              <span>{t("trip.hotels.partnerBadge", { defaultValue: "Kênh Đối tác khách sạn" })}</span>
+              <span>{t("trip.hotels.partnerBadge")}</span>
             </span>
             <Badge variant="outline" className="text-micro font-mono">
-              Vai trò: {myRole}
+              {t("partner.hotelMgmt.roleBadge", { role: myRole || "" })}
             </Badge>
             {business.approvalValidity === "VALID" ? (
               <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-micro">
-                Đã xác thực
+                {t("partner.hotelMgmt.badgeVerified")}
               </Badge>
             ) : business.operationState === "SUSPENDED" ? (
               <Badge variant="destructive" className="text-micro">
-                Bị tạm khóa
+                {t("partner.hotelMgmt.badgeSuspended")}
               </Badge>
             ) : (
               <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 text-micro">
-                Chưa kích hoạt gói
+                {t("partner.hotelMgmt.badgePlanInactive")}
               </Badge>
             )}
           </div>
@@ -184,12 +184,12 @@ function PartnerHotelLayoutInner({
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => void refresh()} className="gap-1.5 text-xs">
             <RefreshCw className="h-3.5 w-3.5" />
-            <span>{t("common.refresh", { defaultValue: "Làm mới" })}</span>
+            <span>{t("common.refresh")}</span>
           </Button>
           <Button asChild variant="secondary" size="sm" className="gap-1.5 text-xs">
             <Link href="/partner">
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>{t("trip.hotels.backToPartnerHub", { defaultValue: "Trung tâm Đối tác" })}</span>
+              <span>{t("trip.hotels.backToPartnerHub")}</span>
             </Link>
           </Button>
         </div>

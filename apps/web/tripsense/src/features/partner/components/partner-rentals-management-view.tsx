@@ -33,6 +33,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { useTranslation } from "@/i18n";
 import { getSafeErrorMessage } from "@/services/error-sanitizer";
 import {
   validatePartnerImageFile,
@@ -70,18 +71,31 @@ const RENTAL_IMAGE_RULES = {
   allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"] as const,
 };
 
-const CATEGORY_LABELS: Record<RentalCategory, { label: string; icon: string }> = {
-  CAR_4_SEATS: { label: "Ô tô 4 chỗ", icon: "🚗" },
-  CAR_7_SEATS: { label: "Ô tô 7 chỗ", icon: "🚙" },
-  MOTORBIKE_SCOOTER: { label: "Xe máy tay ga", icon: "🛵" },
-  MOTORBIKE_MANUAL: { label: "Xe máy số / Côn", icon: "🏍️" },
-  BICYCLE: { label: "Xe đạp địa hình / dạo phố", icon: "🚲" },
-  CAMPING_GEAR: { label: "Lều trại & Đồ dã ngoại", icon: "⛺" },
-  WATER_SPORTS: { label: "SUP & Thể thao nước", icon: "🏄" },
-  OTHER: { label: "Dịch vụ khác", icon: "📦" },
+const CATEGORY_ICONS: Record<RentalCategory, string> = {
+  CAR_4_SEATS: "🚗",
+  CAR_7_SEATS: "🚙",
+  MOTORBIKE_SCOOTER: "🛵",
+  MOTORBIKE_MANUAL: "🏍️",
+  BICYCLE: "🚲",
+  CAMPING_GEAR: "⛺",
+  WATER_SPORTS: "🏄",
+  OTHER: "📦",
 };
 
+const RENTAL_CATEGORIES: RentalCategory[] = [
+  "CAR_4_SEATS",
+  "CAR_7_SEATS",
+  "MOTORBIKE_SCOOTER",
+  "MOTORBIKE_MANUAL",
+  "BICYCLE",
+  "CAMPING_GEAR",
+  "WATER_SPORTS",
+  "OTHER",
+];
+
 export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManagementViewProps) {
+  const { t, locale } = useTranslation();
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
   const [items, setItems] = React.useState<RentalItemDto[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -121,11 +135,11 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
       const data = await getPartnerRentalItems(businessId);
       setItems(data);
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể tải danh sách phương tiện & dịch vụ cho thuê."));
+      setError(getSafeErrorMessage(err, t("partner.rentals.loadError")));
     } finally {
       setLoading(false);
     }
-  }, [businessId]);
+  }, [businessId, t]);
 
   React.useEffect(() => {
     void loadItems();
@@ -160,11 +174,11 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
     if (!file) return;
     const validationError = validatePartnerImageFile(file, RENTAL_IMAGE_RULES);
     if (validationError === "invalidType") {
-      setModalError("Chỉ hỗ trợ ảnh định dạng JPG, PNG hoặc WEBP.");
+      setModalError(t("partner.rentals.imageInvalidType"));
       return;
     }
     if (validationError === "tooLarge") {
-      setModalError("Dung lượng ảnh tối đa 5 MB.");
+      setModalError(t("partner.rentals.imageTooLarge"));
       return;
     }
     releasePartnerImagePreview(previewImageUrl);
@@ -227,15 +241,15 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setModalError("Vui lòng nhập tên dịch vụ/phương tiện.");
+      setModalError(t("partner.rentals.validationNameRequired"));
       return;
     }
     if (!pricePerDay || Number(pricePerDay) <= 0) {
-      setModalError("Vui lòng nhập đơn giá thuê theo ngày hợp lệ.");
+      setModalError(t("partner.rentals.validationPriceRequired"));
       return;
     }
     if (!totalInventory || Number(totalInventory) <= 0) {
-      setModalError("Vui lòng nhập số lượng tồn kho khả dụng.");
+      setModalError(t("partner.rentals.validationInventoryRequired"));
       return;
     }
 
@@ -281,7 +295,7 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
           active: itemActive,
         };
         await updatePartnerRentalItem(businessId, editingItem.id, payload);
-        setActionSuccess(`Cập nhật "${name.trim()}" thành công.`);
+        setActionSuccess(t("partner.rentals.updateSuccess", { name: name.trim() }));
       } else {
         const payload: CreateRentalItemRequest = {
           name: name.trim(),
@@ -299,7 +313,7 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
           specifications,
         };
         await createPartnerRentalItem(businessId, payload);
-        setActionSuccess(`Thêm mới "${name.trim()}" vào danh mục thành công.`);
+        setActionSuccess(t("partner.rentals.createSuccess", { name: name.trim() }));
       }
 
       committed = true;
@@ -311,7 +325,7 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
           deleteUnreferencedRentalItemImage(businessId, uploadedPublicId),
         ]);
       }
-      setModalError(getSafeErrorMessage(err, "Không thể lưu thông tin cho thuê."));
+      setModalError(getSafeErrorMessage(err, t("partner.rentals.saveError")));
     } finally {
       setIsSubmitting(false);
     }
@@ -341,31 +355,36 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
       });
       setActionSuccess(
         nextActive
-          ? `Đã mở lại cho thuê "${item.name}".`
-          : `Đã tạm ngưng cho thuê "${item.name}".`,
+          ? t("partner.rentals.reopenSuccess", { name: item.name })
+          : t("partner.rentals.pauseSuccess", { name: item.name }),
       );
       await loadItems();
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể cập nhật trạng thái phương tiện."));
+      setError(getSafeErrorMessage(err, t("partner.rentals.toggleStatusError")));
     } finally {
       setTogglingId(null);
     }
   };
 
   const handleDelete = async (item: RentalItemDto) => {
-    if (!confirm(`Bạn có chắc muốn xóa dịch vụ "${item.name}"?`)) return;
+    if (!confirm(t("partner.rentals.confirmDelete", { name: item.name }))) return;
     try {
       await deletePartnerRentalItem(businessId, item.id);
-      setActionSuccess(`Đã xóa "${item.name}".`);
+      setActionSuccess(t("partner.rentals.deleteSuccess", { name: item.name }));
       await loadItems();
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể xóa dịch vụ cho thuê."));
+      setError(getSafeErrorMessage(err, t("partner.rentals.deleteError")));
     }
   };
 
   const formatVnd = (val: number) => {
-    return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(val);
+    return new Intl.NumberFormat(numberLocale, { style: "currency", currency: "VND" }).format(val);
   };
+
+  const getCategoryDisplay = (catKey: RentalCategory) => ({
+    icon: CATEGORY_ICONS[catKey] || "📦",
+    label: CATEGORY_ICONS[catKey] ? t(`partner.rentals.category.${catKey}`) : catKey,
+  });
 
   return (
     <div className="container mx-auto max-w-6xl space-y-6 px-4 py-6 sm:py-8">
@@ -373,7 +392,7 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
       <div className="flex items-center gap-2">
         <Button asChild variant="ghost" size="sm" className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground">
           <Link href="/partner/services">
-            <ChevronLeft className="h-4 w-4" /> Quay lại Trung tâm Dịch vụ
+            <ChevronLeft className="h-4 w-4" /> {t("partner.rentals.backToServices")}
           </Link>
         </Button>
       </div>
@@ -387,10 +406,10 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                Quản lý Phương tiện & Dịch vụ cho thuê
+                {t("partner.rentals.pageTitle")}
               </h1>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Cấu hình xe máy, ô tô tự lái, lều trại, đồ thể thao nước với tồn kho và đơn giá minh bạch.
+                {t("partner.rentals.pageSubtitle")}
               </p>
             </div>
           </div>
@@ -405,7 +424,7 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
             className="h-9 gap-1.5 text-xs"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Làm mới
+            {t("common.refresh")}
           </Button>
           <Button
             onClick={handleOpenAdd}
@@ -413,7 +432,7 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
             className="h-9 gap-1.5 bg-teal-600 hover:bg-teal-700 text-white font-medium text-xs shadow-xs"
           >
             <Plus className="h-4 w-4" />
-            Thêm phương tiện / Dịch vụ
+            {t("partner.rentals.addButton")}
           </Button>
         </div>
       </div>
@@ -444,20 +463,20 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
               <Package className="h-7 w-7" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-base font-bold text-foreground">Chưa có phương tiện hoặc dịch vụ cho thuê nào</h3>
+              <h3 className="text-base font-bold text-foreground">{t("partner.rentals.emptyTitle")}</h3>
               <p className="text-xs text-muted-foreground max-w-sm">
-                Hãy thêm xe máy, ô tô, hoặc thiết bị dã ngoại đầu tiên để du khách có thể đặt thuê ngay trên TripSense.
+                {t("partner.rentals.emptyDesc")}
               </p>
             </div>
             <Button onClick={handleOpenAdd} size="sm" className="mt-2 gap-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs">
-              <Plus className="h-3.5 w-3.5" /> Thêm ngay bây giờ
+              <Plus className="h-3.5 w-3.5" /> {t("partner.rentals.addNow")}
             </Button>
           </CardContent>
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((item) => {
-            const cat = CATEGORY_LABELS[item.category] || { label: item.category, icon: "📦" };
+            const cat = getCategoryDisplay(item.category);
             const active = isRentalItemActive(item);
             const hasDelivery = supportsRentalDelivery(item);
             const cardImage = toDisplayImageUrl(item.thumbnailUrl || item.images?.[0]);
@@ -476,7 +495,7 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
                         <span>{cat.icon}</span> {cat.label}
                       </Badge>
                       <Badge variant="outline" className={active ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-micro" : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 text-micro"}>
-                        {active ? "Đang mở cho thuê" : "Tạm ngưng"}
+                        {active ? t("partner.rentals.statusActive") : t("partner.rentals.statusPaused")}
                       </Badge>
                     </div>
                     <CardTitle className="text-base font-bold text-foreground mt-2 line-clamp-1">
@@ -493,23 +512,25 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
                 <CardContent className="p-4 pt-2 space-y-3">
                   <div className="rounded-xl bg-muted/40 p-3 space-y-1.5 text-xs">
                     <div className="flex justify-between items-center">
-                      <span className="text-muted-foreground">Giá thuê theo ngày:</span>
+                      <span className="text-muted-foreground">{t("partner.rentals.dailyRateLabel")}</span>
                       <span className="font-bold text-foreground text-sm">{formatVnd(item.pricePerDay)}</span>
                     </div>
                     {item.depositAmount > 0 && (
                       <div className="flex justify-between items-center text-muted-foreground">
-                        <span>Tiền cọc thiết bị/xe:</span>
+                        <span>{t("partner.rentals.depositLabel")}</span>
                         <span>{formatVnd(item.depositAmount)}</span>
                       </div>
                     )}
                     <div className="flex justify-between items-center text-muted-foreground">
-                      <span>Tổng tồn kho:</span>
-                      <span className="font-semibold text-foreground">{item.totalInventory} xe / bộ</span>
+                      <span>{t("partner.rentals.inventoryLabel")}</span>
+                      <span className="font-semibold text-foreground">
+                        {t("partner.rentals.inventoryUnits", { count: item.totalInventory })}
+                      </span>
                     </div>
                     <div className="flex justify-between items-center text-muted-foreground">
-                      <span>Giao nhận:</span>
+                      <span>{t("partner.rentals.pickupLabel")}</span>
                       <span className="font-medium text-foreground">
-                        {hasDelivery ? "Tại cửa hàng & Tận nơi" : "Tại cửa hàng"}
+                        {hasDelivery ? t("partner.rentals.pickupBothShort") : t("partner.rentals.pickupStoreShort")}
                       </span>
                     </div>
                   </div>
@@ -530,7 +551,7 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
                       ) : (
                         <PlayCircle className="h-3.5 w-3.5 text-emerald-600" />
                       )}
-                      {active ? "Tạm ngưng" : "Mở lại"}
+                      {active ? t("partner.rentals.actionPause") : t("partner.rentals.actionReopen")}
                     </Button>
                     <div className="flex items-center gap-1.5">
                       <Button
@@ -539,7 +560,7 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
                         onClick={() => handleOpenEdit(item)}
                         className="h-8 text-xs gap-1"
                       >
-                        <Edit2 className="h-3 w-3" /> Sửa
+                        <Edit2 className="h-3 w-3" /> {t("common.edit")}
                       </Button>
                       <Button
                         variant="ghost"
@@ -547,7 +568,7 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
                         onClick={() => handleDelete(item)}
                         className="h-8 text-xs text-destructive hover:bg-destructive/10 gap-1"
                       >
-                        <Trash2 className="h-3 w-3" /> Xóa
+                        <Trash2 className="h-3 w-3" /> {t("common.delete")}
                       </Button>
                     </div>
                   </div>
@@ -564,10 +585,10 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Car className="h-5 w-5 text-teal-600" />
-              {editingItem ? "Chỉnh sửa dịch vụ cho thuê" : "Thêm phương tiện / Dịch vụ mới"}
+              {editingItem ? t("partner.rentals.modalEditTitle") : t("partner.rentals.modalAddTitle")}
             </DialogTitle>
             <DialogDescription>
-              Nhập thông tin chi tiết và tải ảnh thực tế lên Cloud để du khách xem và đặt thuê.
+              {t("partner.rentals.modalDesc")}
             </DialogDescription>
           </DialogHeader>
 
@@ -579,9 +600,9 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
               </div>
             )}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground">Tên xe / Dụng cụ (*)</label>
+              <label className="text-xs font-semibold text-foreground">{t("partner.rentals.fieldName")}</label>
               <Input
-                placeholder="Ví dụ: Honda Vision 110cc, Ô tô Toyota Vios tự lái, Lều trại Eureka 4 người..."
+                placeholder={t("partner.rentals.fieldNamePlaceholder")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -590,37 +611,40 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Loại danh mục (*)</label>
+                <label className="text-xs font-semibold text-foreground">{t("partner.rentals.fieldCategory")}</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as RentalCategory)}
                   className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring font-medium"
                 >
-                  {Object.entries(CATEGORY_LABELS).map(([key, val]) => (
-                    <option key={key} value={key}>
-                      {val.icon} {val.label}
-                    </option>
-                  ))}
+                  {RENTAL_CATEGORIES.map((catKey) => {
+                    const display = getCategoryDisplay(catKey);
+                    return (
+                      <option key={catKey} value={catKey}>
+                        {display.icon} {display.label}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Hình thức giao nhận (*)</label>
+                <label className="text-xs font-semibold text-foreground">{t("partner.rentals.fieldPickup")}</label>
                 <select
                   value={pickupOption}
                   onChange={(e) => setPickupOption(e.target.value as PickupOption)}
                   className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring font-medium"
                 >
-                  <option value="BOTH">Cả hai (Tại cửa hàng & Tận nơi)</option>
-                  <option value="STORE_PICKUP">Chỉ lấy tại cửa hàng</option>
-                  <option value="DOOR_DELIVERY">Chỉ giao tận nơi (khách sạn/sân bay)</option>
+                  <option value="BOTH">{t("partner.rentals.pickupOptionBoth")}</option>
+                  <option value="STORE_PICKUP">{t("partner.rentals.pickupOptionStore")}</option>
+                  <option value="DOOR_DELIVERY">{t("partner.rentals.pickupOptionDelivery")}</option>
                 </select>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Giá thuê / ngày (VNĐ) (*)</label>
+                <label className="text-xs font-semibold text-foreground">{t("partner.rentals.fieldDailyRate")}</label>
                 <Input
                   type="number"
                   min="0"
@@ -633,7 +657,7 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Tiền đặt cọc (VNĐ)</label>
+                <label className="text-xs font-semibold text-foreground">{t("partner.rentals.fieldDeposit")}</label>
                 <Input
                   type="number"
                   min="0"
@@ -645,7 +669,7 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Số lượng tồn kho (*)</label>
+                <label className="text-xs font-semibold text-foreground">{t("partner.rentals.fieldInventory")}</label>
                 <Input
                   type="number"
                   min="1"
@@ -660,13 +684,13 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-foreground">Hình ảnh phương tiện / thiết bị (Cloud)</label>
+                <label className="text-xs font-semibold text-foreground">{t("partner.rentals.fieldImage")}</label>
                 <button
                   type="button"
                   onClick={() => setShowManualUrlInput((prev) => !prev)}
                   className="text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
                 >
-                  {showManualUrlInput ? "Ẩn nhập URL" : "Hoặc dán URL ảnh"}
+                  {showManualUrlInput ? t("partner.rentals.hideUrlInput") : t("partner.rentals.pasteImageUrl")}
                 </button>
               </div>
 
@@ -684,13 +708,15 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={toDisplayImageUrl(previewImageUrl || thumbnailUrl) ?? ""}
-                      alt={name || "Preview"}
+                      alt={name || t("partner.rentals.imagePreviewAlt")}
                       className="w-full h-full object-cover"
                     />
                   </div>
                   <div className="flex items-center justify-between gap-2 p-2.5 bg-background/80 border-t border-border/50 text-xs">
                     <span className="text-muted-foreground truncate">
-                      {pendingImageFile ? `Sẵn sàng tải lên Cloud: ${pendingImageFile.name}` : "Ảnh đang sử dụng"}
+                      {pendingImageFile
+                        ? t("partner.rentals.imageReadyUpload", { fileName: pendingImageFile.name })
+                        : t("partner.rentals.imageInUse")}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <Button
@@ -700,7 +726,7 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
                         className="h-7 text-xs gap-1"
                         onClick={() => fileInputRef.current?.click()}
                       >
-                        <Upload className="h-3 w-3" /> Đổi ảnh
+                        <Upload className="h-3 w-3" /> {t("partner.rentals.changeImage")}
                       </Button>
                       <Button
                         type="button"
@@ -709,7 +735,7 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
                         className="h-7 text-xs text-destructive hover:bg-destructive/10 gap-1"
                         onClick={clearPendingImage}
                       >
-                        <X className="h-3 w-3" /> Xóa
+                        <X className="h-3 w-3" /> {t("common.delete")}
                       </Button>
                     </div>
                   </div>
@@ -724,17 +750,17 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
                     <ImagePlus className="h-5 w-5" />
                   </div>
                   <span className="text-xs font-semibold text-foreground">
-                    Nhấn để chọn ảnh từ máy tải lên Cloud
+                    {t("partner.rentals.uploadPrompt")}
                   </span>
                   <span className="text-[11px] text-muted-foreground">
-                    Hỗ trợ JPG, PNG, WEBP (tối đa 5 MB)
+                    {t("partner.rentals.uploadHint")}
                   </span>
                 </button>
               )}
 
               {showManualUrlInput && (
                 <Input
-                  placeholder="https://res.cloudinary.com/... hoặc link ảnh trực tiếp"
+                  placeholder={t("partner.rentals.imageUrlPlaceholder")}
                   value={thumbnailUrl}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -753,9 +779,9 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
             {editingItem && (
               <label className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/20 p-3 text-xs cursor-pointer">
                 <div>
-                  <span className="font-semibold text-foreground block">Trạng thái mở cho thuê</span>
+                  <span className="font-semibold text-foreground block">{t("partner.rentals.fieldActiveTitle")}</span>
                   <span className="text-[11px] text-muted-foreground">
-                    Bật để hiển thị mục này trên trang đặt xe của du khách.
+                    {t("partner.rentals.fieldActiveDesc")}
                   </span>
                 </div>
                 <input
@@ -768,10 +794,10 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground">Mô tả chi tiết & Phụ kiện kèm theo</label>
+              <label className="text-xs font-semibold text-foreground">{t("partner.rentals.fieldDescription")}</label>
               <Textarea
                 rows={3}
-                placeholder="Bao gồm 2 mũ bảo hiểm, áo mưa, gá điện thoại. Xe đã bảo dưỡng phanh và thay dầu định kỳ..."
+                placeholder={t("partner.rentals.fieldDescriptionPlaceholder")}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
@@ -780,22 +806,22 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
             {/* Vehicle Specs (Optional) */}
             {(category.includes("CAR") || category.includes("MOTORBIKE")) && (
               <div className="rounded-xl border border-border/60 bg-muted/20 p-3 space-y-2">
-                <span className="text-xs font-semibold text-foreground block">Thông số kỹ thuật (Tùy chọn)</span>
+                <span className="text-xs font-semibold text-foreground block">{t("partner.rentals.specsTitle")}</span>
                 <div className="grid grid-cols-3 gap-2">
                   <Input
-                    placeholder="Số chỗ ngồi (vd: 5 chỗ)"
+                    placeholder={t("partner.rentals.specSeatsPlaceholder")}
                     value={specSeats}
                     onChange={(e) => setSpecSeats(e.target.value)}
                     className="text-xs h-8"
                   />
                   <Input
-                    placeholder="Hộp số (Tự động / Số sàn)"
+                    placeholder={t("partner.rentals.specTransmissionPlaceholder")}
                     value={specTransmission}
                     onChange={(e) => setSpecTransmission(e.target.value)}
                     className="text-xs h-8"
                   />
                   <Input
-                    placeholder="Nhiên liệu (Xăng / Điện)"
+                    placeholder={t("partner.rentals.specFuelPlaceholder")}
                     value={specFuel}
                     onChange={(e) => setSpecFuel(e.target.value)}
                     className="text-xs h-8"
@@ -806,10 +832,10 @@ export function PartnerRentalsManagementView({ businessId }: PartnerRentalsManag
 
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" onClick={() => handleCloseModal(false)}>
-                Hủy
+                {t("common.cancel")}
               </Button>
               <Button type="submit" disabled={isSubmitting} className="bg-teal-600 hover:bg-teal-700 text-white font-semibold">
-                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : editingItem ? "Cập nhật" : "Lưu dịch vụ"}
+                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : editingItem ? t("common.update") : t("partner.rentals.saveServiceButton")}
               </Button>
             </DialogFooter>
           </form>

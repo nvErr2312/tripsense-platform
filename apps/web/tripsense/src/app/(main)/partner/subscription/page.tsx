@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { getSafeErrorMessage } from "@/services/error-sanitizer";
+import { useTranslation } from "@/i18n";
 import { isUserPartner } from "@/features/auth/utils/role-helpers";
 import { useAuthStore } from "@/features/auth/store/use-auth-store";
 import { getPartnerContext } from "@/features/partner/services/partner-api";
@@ -25,6 +26,7 @@ import { PartnerSubscriptionView } from "@/features/partner/components/partner-s
 function PartnerSubscriptionContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const isAuthLoading = useAuthStore((state) => state.isLoading);
   const isPartner = isUserPartner(user);
@@ -54,12 +56,12 @@ function PartnerSubscriptionContent() {
       }
     } catch (err: unknown) {
       if (version === requestVersion.current) {
-        setError(getSafeErrorMessage(err, "Không thể tải thông tin cơ sở đối tác."));
+        setError(getSafeErrorMessage(err, t("partner.subscriptionPage.loadError")));
       }
     } finally {
       if (version === requestVersion.current) setLoading(false);
     }
-  }, [searchParams]);
+  }, [searchParams, t]);
 
   React.useEffect(() => {
     if (isAuthLoading) return;
@@ -80,7 +82,7 @@ function PartnerSubscriptionContent() {
     return (
       <main className="container mx-auto flex min-h-[50vh] max-w-6xl flex-col items-center justify-center gap-3 px-4 py-12">
         <Spinner className="h-8 w-8 text-primary" />
-        <p className="text-sm text-muted-foreground">Đang tải gói dịch vụ và cơ sở đối tác...</p>
+        <p className="text-sm text-muted-foreground">{t("partner.subscriptionPage.loading")}</p>
       </main>
     );
   }
@@ -91,7 +93,7 @@ function PartnerSubscriptionContent() {
         <div role="alert" className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-destructive">{error}</p>
           <Button variant="outline" size="sm" onClick={() => void loadBusinesses()}>
-            <RefreshCw className="mr-1.5 h-4 w-4" /> Thử lại
+            <RefreshCw className="mr-1.5 h-4 w-4" /> {t("common.retry")}
           </Button>
         </div>
       </main>
@@ -107,14 +109,14 @@ function PartnerSubscriptionContent() {
               <Store className="h-7 w-7" />
             </div>
             <div className="max-w-md space-y-1.5">
-              <h2 className="text-xl font-bold text-foreground">Bạn chưa có cơ sở kinh doanh nào</h2>
+              <h2 className="text-xl font-bold text-foreground">{t("partner.subscriptionPage.emptyTitle")}</h2>
               <p className="text-sm text-muted-foreground">
-                Đăng ký cơ sở kinh doanh của bạn ngay để mở khóa các gói đối tác và tiếp cận hàng ngàn du khách trên TripSense với 0% hoa hồng!
+                {t("partner.subscriptionPage.emptyDesc")}
               </p>
             </div>
             <Button asChild className="mt-2 gap-2">
               <Link href="/partner">
-                <Plus className="h-4 w-4" /> Đăng ký cơ sở kinh doanh ngay
+                <Plus className="h-4 w-4" /> {t("partner.subscriptionPage.registerBusinessCta")}
               </Link>
             </Button>
           </CardContent>
@@ -131,7 +133,7 @@ function PartnerSubscriptionContent() {
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Cơ sở đang xem gói:
+              {t("partner.subscriptionPage.viewingBusinessLabel")}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">

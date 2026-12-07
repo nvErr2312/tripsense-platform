@@ -132,7 +132,7 @@ describe("trip workspace ownership", () => {
     expect(container.textContent).not.toContain("trip.shareTrip");
     expect(container.textContent).not.toContain("Community Share Preview");
     expect(container.textContent).toContain(canEdit ? "trip.editorView" : "trip.viewerView");
-    expect(button("Add Place").disabled).toBe(!canEdit);
+    expect(button("trip.addPlace").disabled).toBe(!canEdit);
     expect(button("trip.members")).toBeDefined();
   });
 

@@ -34,7 +34,7 @@ export function PartnerEnrollmentBanner({ onEnrolled }: PartnerEnrollmentBannerP
       }
       onEnrolled?.();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Đăng ký không thành công";
+      const message = err instanceof Error ? err.message : t("partner.enrollment.enrollError");
       setError(message);
     } finally {
       setLoading(false);
@@ -48,15 +48,14 @@ export function PartnerEnrollmentBanner({ onEnrolled }: PartnerEnrollmentBannerP
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary mb-4">
             <ShieldCheck className="h-4 w-4" />
-            <span>Khu vực Dành cho Đối tác</span>
+            <span>{t("partner.enrollment.badge")}</span>
           </div>
 
           <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl mb-3">
-            Phát triển kinh doanh cùng TripSense
+            {t("partner.enrollment.title")}
           </h2>
           <p className="text-muted-foreground text-sm sm:text-base leading-relaxed mb-6">
-            Tham gia mạng lưới đối tác để quản lý khách sạn, quán ăn hoặc quảng bá năng lực hướng dẫn viên cá nhân. 
-            Xét duyệt minh bạch theo hồ sơ chuyên môn, chủ động mở bán và kết nối trực tiếp với du khách.
+            {t("partner.enrollment.description")}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
@@ -65,8 +64,8 @@ export function PartnerEnrollmentBanner({ onEnrolled }: PartnerEnrollmentBannerP
                 <Building2 className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-foreground">Khách sạn</p>
-                <p className="text-[11px] text-muted-foreground">Quản lý phòng & đặt giữ chỗ</p>
+                <p className="text-xs font-semibold text-foreground">{t("partner.enrollment.hotelTitle")}</p>
+                <p className="text-[11px] text-muted-foreground">{t("partner.enrollment.hotelDesc")}</p>
               </div>
             </div>
 
@@ -75,8 +74,8 @@ export function PartnerEnrollmentBanner({ onEnrolled }: PartnerEnrollmentBannerP
                 <Utensils className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-foreground">Nhà hàng / Quán ăn</p>
-                <p className="text-[11px] text-muted-foreground">Thực đơn & điểm hẹn ẩm thực</p>
+                <p className="text-xs font-semibold text-foreground">{t("partner.enrollment.restaurantTitle")}</p>
+                <p className="text-[11px] text-muted-foreground">{t("partner.enrollment.restaurantDesc")}</p>
               </div>
             </div>
 
@@ -85,8 +84,8 @@ export function PartnerEnrollmentBanner({ onEnrolled }: PartnerEnrollmentBannerP
                 <Compass className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-foreground">Hướng dẫn viên</p>
-                <p className="text-[11px] text-muted-foreground">Quảng bá chuyên môn & tư vấn</p>
+                <p className="text-xs font-semibold text-foreground">{t("partner.enrollment.guideTitle")}</p>
+                <p className="text-[11px] text-muted-foreground">{t("partner.enrollment.guideDesc")}</p>
               </div>
             </div>
           </div>
@@ -103,7 +102,7 @@ export function PartnerEnrollmentBanner({ onEnrolled }: PartnerEnrollmentBannerP
             disabled={loading}
             className="group font-medium shadow-md transition-all hover:shadow-primary/25"
           >
-            {loading ? "Đang xử lý..." : "Trở thành đối tác ngay"}
+            {loading ? t("common.processing") : t("partner.enrollment.ctaButton")}
             <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
           </Button>
         </div>

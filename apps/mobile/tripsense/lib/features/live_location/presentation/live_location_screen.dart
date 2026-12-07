@@ -514,6 +514,14 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                               ),
                             if (!state.sharing && _consent) _consentCard(l10n),
                             if (meetup != null) _flagCard(l10n, meetup, nameOf),
+                            if (meetup != null && selfId != null)
+                              _answerCard(
+                                l10n,
+                                meetup,
+                                selfId,
+                                nameOf,
+                                sharing: state.sharing,
+                              ),
                             if (_unrouted(state.routes, views, nameOf)
                                 case final names when names.isNotEmpty)
                               _Notice(text: l10n.liveRoutesPending(names)),
@@ -623,7 +631,12 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
   ) => [
     for (final route in routes)
       if (!route.isRoute &&
-          views.any((v) => v.userId == route.userId && !v.arrived))
+          views.any(
+            (v) =>
+                v.userId == route.userId &&
+                !v.arrived &&
+                v.answer == FlagAnswer.going,
+          ))
         nameOf(route.userId),
   ].join(', ');
 
@@ -790,6 +803,84 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
           ],
         ),
       ],
+    );
+  }
+
+  /// Asks once whether you are coming; afterwards it lets you change your mind.
+  Widget _answerCard(
+    AppLocalizations l10n,
+    LiveMeetup meetup,
+    String selfId,
+    String Function(String) nameOf, {
+    required bool sharing,
+  }) {
+    final answer = meetup.answerOf(selfId);
+    Future<void> say(bool going) async {
+      // Without sharing there is no starting point for a route: offer it, the
+      // user still has to agree.
+      final needsSharing = going && !sharing;
+      await _run(
+        () => _controller.answerFlag(meetup.id, going: going),
+        success: needsSharing
+            ? l10n.liveAnswerShareToRoute
+            : going
+            ? l10n.liveAnswerGoing
+            : l10n.liveAnswerDeclined,
+      );
+      if (needsSharing && mounted) setState(() => _consent = true);
+    }
+
+    if (answer != FlagAnswer.pending) {
+      // Nothing to change on a server that does not ask.
+      if (meetup.going == null) return const SizedBox.shrink();
+      final going = answer == FlagAnswer.going;
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: const Key('live-answer-change'),
+          icon: Icon(going ? AppIcons.checkCircle : AppIcons.circle, size: 18),
+          label: Text(going ? l10n.liveStopGoing : l10n.liveStartGoing),
+          onPressed: _busy ? null : () => say(!going),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: SectionCard(
+        key: const Key('live-answer-card'),
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          Text(
+            l10n.liveAskGoing(
+              nameOf(meetup.setByUserId),
+              meetup.label ?? l10n.liveFlagTitle,
+            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('live-answer-no'),
+                  onPressed: _busy ? null : () => say(false),
+                  child: Text(l10n.liveAnswerNo),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: FilledButton(
+                  key: const Key('live-answer-yes'),
+                  onPressed: _busy ? null : () => say(true),
+                  child: Text(l10n.liveAnswerYes),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -1076,6 +1167,12 @@ class _MemberRow extends StatelessWidget {
     final age = !view.stale && view.ageSeconds < 120
         ? ' · ${l10n.liveAgoSeconds(view.ageSeconds)}'
         : '';
+    final reply = switch (view.answer) {
+      null => null,
+      FlagAnswer.going => l10n.liveMemberGoing,
+      FlagAnswer.declined => l10n.liveMemberDeclined,
+      FlagAnswer.pending => l10n.liveMemberPending,
+    };
 
     return Material(
       color: selected ? colors.accent : Colors.transparent,
@@ -1148,6 +1245,17 @@ class _MemberRow extends StatelessWidget {
                         color: colors.mutedForeground,
                       ),
                     ),
+                    if (reply != null)
+                      Text(
+                        reply,
+                        style: TextStyle(
+                          color: view.answer == FlagAnswer.going
+                              ? theme.colorScheme.primary
+                              : colors.mutedForeground,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     if (view.trend == Trend.closer && !view.arrived)
                       Text(
                         l10n.liveCloser,

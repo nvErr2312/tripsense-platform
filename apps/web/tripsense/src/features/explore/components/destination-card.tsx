@@ -1,3 +1,6 @@
+"use client";
+
+import * as React from "react";
 import Image from "next/image";
 import { MapPin } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -5,17 +8,22 @@ import { Badge } from "@/components/ui/badge";
 import { Rating } from "@/components/shared/rating";
 import { FavoriteButton } from "@/components/shared/favorite-button";
 import { PriceDisplay } from "@/components/shared/price-display";
+import { useTranslation } from "@/i18n";
+import { PlacePhotoFallback } from "@/features/places/components/place-photo-fallback";
 import { cn } from "@/lib/utils";
+import { formatPlaceCategoryLabel } from "../utils/place-category-i18n";
 
 export interface DestinationCardProps {
   id?: string;
-  image?: string;
+  image?: string | null;
   name: string;
   location?: string;
   description?: string;
   rating?: number;
   reviewCount?: number;
   category?: string;
+  primaryType?: string;
+  categories?: string[];
   priceLevel?: 1 | 2 | 3 | 4;
   favorite?: boolean;
   tags?: string[];
@@ -32,6 +40,8 @@ export function DestinationCard({
   rating,
   reviewCount,
   category,
+  primaryType,
+  categories,
   priceLevel,
   favorite = false,
   tags,
@@ -39,6 +49,11 @@ export function DestinationCard({
   onClick,
   className,
 }: DestinationCardProps) {
+  const { t } = useTranslation();
+  const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
+
+  const showImage = Boolean(image) && failedSrc !== image;
+
   return (
     <Card
       onClick={onClick}
@@ -48,18 +63,22 @@ export function DestinationCard({
       )}
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
-        {image ? (
+        {showImage && image ? (
           <Image
             src={image}
             alt={name}
             fill
+            unoptimized
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            onError={() => setFailedSrc(image)}
             className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-muted-foreground text-xs font-medium">
-            No Image
-          </div>
+          <PlacePhotoFallback
+            primaryType={primaryType ?? category}
+            categories={categories}
+            variant="card"
+          />
         )}
         <div className="absolute top-3 right-3 z-10">
           <FavoriteButton isFavorite={favorite} onToggle={onFavoriteToggle} />
@@ -68,9 +87,9 @@ export function DestinationCard({
           <div className="absolute top-3 left-3 z-10">
             <Badge
               variant="secondary"
-              className="bg-background/80 backdrop-blur font-medium"
+              className="bg-background/80 backdrop-blur font-medium capitalize"
             >
-              {category}
+              {formatPlaceCategoryLabel(category, t)}
             </Badge>
           </div>
         )}
@@ -105,11 +124,11 @@ export function DestinationCard({
         </div>
 
         <div className="pt-2 border-t border-border flex items-center justify-between gap-2 mt-auto">
-          {rating !== undefined ? (
+          {typeof rating === "number" && rating > 0 ? (
             <Rating value={rating} reviewCount={reviewCount} />
           ) : (
             <span className="text-xs text-muted-foreground">
-              New destination
+              {t("landing.card.newDestination")}
             </span>
           )}
 
@@ -119,9 +138,9 @@ export function DestinationCard({
                 <Badge
                   key={tag}
                   variant="outline"
-                  className="text-micro px-1.5 py-0"
+                  className="text-micro px-1.5 py-0 capitalize"
                 >
-                  {tag}
+                  {formatPlaceCategoryLabel(tag, t)}
                 </Badge>
               ))}
             </div>

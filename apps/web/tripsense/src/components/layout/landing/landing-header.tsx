@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Compass, Sparkles, Menu } from "lucide-react";
+import { Sparkles, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TripSenseLogoMark } from "@/components/shared/logo";
 import {
   Sheet,
   SheetContent,
@@ -31,9 +32,7 @@ export function LandingHeader({ onOpenAuthModal }: LandingHeaderProps) {
           href="/"
           className="flex items-center gap-2.5 text-section-title text-foreground hover:opacity-90 transition-opacity"
         >
-          <div className="p-1.5 rounded-xl bg-primary text-primary-foreground">
-            <Compass className="h-5 w-5" />
-          </div>
+          <TripSenseLogoMark className="h-8 w-8" />
           <span>{siteConfig.name}</span>
         </Link>
 
@@ -43,6 +42,12 @@ export function LandingHeader({ onOpenAuthModal }: LandingHeaderProps) {
             className="hover:text-foreground transition-colors"
           >
             {t("nav.howItWorks")}
+          </Link>
+          <Link
+            href="#user-guide"
+            className="hover:text-foreground transition-colors"
+          >
+            {t("nav.userGuide")}
           </Link>
           <Link
             href="#explore"
@@ -108,13 +113,13 @@ export function LandingHeader({ onOpenAuthModal }: LandingHeaderProps) {
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
                 <Menu />
-                <span className="sr-only">Toggle navigation</span>
+                <span className="sr-only">{t("nav.toggleNavigation")}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-80">
               <SheetHeader className="text-left pb-4 border-b border-border">
-                <SheetTitle className="flex items-center gap-2 text-lg font-bold">
-                  <Compass className="h-5 w-5 text-primary" />
+                <SheetTitle className="flex items-center gap-2.5 text-lg font-bold">
+                  <TripSenseLogoMark className="h-7 w-7" />
                   <span>{siteConfig.name}</span>
                 </SheetTitle>
               </SheetHeader>
@@ -124,6 +129,12 @@ export function LandingHeader({ onOpenAuthModal }: LandingHeaderProps) {
                   className="text-control text-muted-foreground hover:text-foreground"
                 >
                   {t("nav.howItWorks")}
+                </Link>
+                <Link
+                  href="#user-guide"
+                  className="text-control text-muted-foreground hover:text-foreground"
+                >
+                  {t("nav.userGuide")}
                 </Link>
                 <Link
                   href="#explore"

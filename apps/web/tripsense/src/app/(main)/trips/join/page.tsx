@@ -8,8 +8,10 @@ import { LoadingState } from '@/components/shared/loading-state';
 import { tripCollaborationService } from '@/features/trip-management/services/collaboration-service';
 import type { TripInvitationPreview } from '@/features/trip-management/types';
 import { useAuth } from '@/features/auth';
+import { useTranslation } from '@/i18n';
 
 function JoinTripContent() {
+  const { t } = useTranslation();
   const searchParams = useSearchParams();
   const router = useRouter();
   const token = searchParams.get('token');
@@ -36,7 +38,7 @@ function JoinTripContent() {
       })
       .catch((err: unknown) => {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Invitation is invalid or expired.');
+          setError(err instanceof Error ? err.message : t('trip.collab.invalidOrExpired'));
         }
       })
       .finally(() => {
@@ -45,7 +47,7 @@ function JoinTripContent() {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, t]);
 
   const returnUrl = token ? `/trips/join?token=${token}` : '/trips/join';
   const authUrl = (mode: 'signin' | 'signup') => {
@@ -76,7 +78,7 @@ function JoinTripContent() {
   const handleAccept = async () => {
     if (!token) return;
     if (!isAuthenticated) {
-      setError('Please log in or register to accept this trip invitation.');
+      setError(t('trip.collab.loginRequired'));
       return;
     }
 
@@ -91,7 +93,7 @@ function JoinTripContent() {
       const msg =
         err instanceof Error
           ? err.message
-          : 'Failed to accept invitation. The invitation may be invalid or expired.';
+          : t('trip.collab.acceptFailed');
       setError(msg);
     } finally {
       setLoading(false);
@@ -110,7 +112,7 @@ function JoinTripContent() {
       const msg =
         err instanceof Error
           ? err.message
-          : 'Failed to decline invitation.';
+          : t('trip.collab.declineFailed');
       setError(msg);
     } finally {
       setLoading(false);
@@ -122,15 +124,15 @@ function JoinTripContent() {
       <div className="flex min-h-[60vh] items-center justify-center p-4">
         <div className="max-w-md w-full rounded-3xl border border-border bg-card p-8 text-center shadow-lg">
           <XCircle className="mx-auto h-12 w-12 text-destructive mb-3" />
-          <h1 className="text-xl font-bold">Invalid Invitation Link</h1>
+          <h1 className="text-xl font-bold">{t('trip.collab.invalidLinkTitle')}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            No invitation token was found in the URL. Please check your invitation email.
+            {t('trip.collab.invalidLinkDesc')}
           </p>
           <Button
             className="mt-6 rounded-2xl font-bold w-full"
             onClick={() => router.push('/trips')}
           >
-            Go to Trips
+            {t('trip.collab.goToTrips')}
           </Button>
         </div>
       </div>
@@ -138,7 +140,7 @@ function JoinTripContent() {
   }
 
   if (previewLoading || authLoading) {
-    return <LoadingState className="min-h-[60vh]" text="Checking invitation..." />;
+    return <LoadingState className="min-h-[60vh]" text={t('trip.collab.checkingInvitation')} />;
   }
 
   if (success && joinedTripId) {
@@ -148,15 +150,15 @@ function JoinTripContent() {
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 mb-4">
             <CheckCircle2 className="h-8 w-8" />
           </div>
-          <h1 className="text-2xl font-bold">Welcome to the Trip!</h1>
+          <h1 className="text-2xl font-bold">{t('trip.collab.welcomeTitle')}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            You have successfully joined the trip as a collaborator. You can now view and edit the itinerary with your team.
+            {t('trip.collab.welcomeDesc')}
           </p>
           <Button
             className="mt-6 rounded-2xl font-bold w-full bg-primary text-primary-foreground h-11"
             onClick={() => router.push(`/trips/${joinedTripId}`)}
           >
-            Open Trip Itinerary <ArrowRight className="ml-2 h-4 w-4" />
+            {t('trip.collab.openItinerary')} <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </div>
       </div>
@@ -170,16 +172,16 @@ function JoinTripContent() {
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-muted text-muted-foreground mb-4">
             <XCircle className="h-8 w-8" />
           </div>
-          <h1 className="text-2xl font-bold">Invitation Declined</h1>
+          <h1 className="text-2xl font-bold">{t('trip.collab.declinedTitle')}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            You have declined the invitation to join this trip.
+            {t('trip.collab.declinedDesc')}
           </p>
           <Button
             variant="outline"
             className="mt-6 rounded-2xl font-bold w-full h-11"
             onClick={() => router.push('/trips')}
           >
-            Back to Home
+            {t('trip.collab.backToHome')}
           </Button>
         </div>
       </div>
@@ -195,13 +197,15 @@ function JoinTripContent() {
 
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
-            <Sparkles className="h-3.5 w-3.5" /> Collaboration Invitation
+            <Sparkles className="h-3.5 w-3.5" /> {t('trip.collab.badge')}
           </div>
           <h1 className="text-2xl font-bold tracking-tight">
-            You&apos;re invited to collaborate{preview?.tripName ? ` on ${preview.tripName}` : ' on a trip'}!
+            {preview?.tripName
+              ? t('trip.collab.invitedTitle', { tripName: preview.tripName })
+              : t('trip.collab.invitedTitleGeneric')}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Join this trip to co-plan itinerary items, places, and schedules together in real-time.
+            {t('trip.collab.invitedDesc')}
           </p>
         </div>
 
@@ -215,17 +219,20 @@ function JoinTripContent() {
           {accountMismatch ? (
             <div className="space-y-3">
               <div className="rounded-2xl bg-amber-500/10 p-3 text-left text-sm text-amber-800 dark:text-amber-300">
-                This invitation is for <strong>{preview?.inviteeEmail}</strong>, but you are signed in as <strong>{user?.email}</strong>.
+                {t('trip.collab.accountMismatch', {
+                  inviteeEmail: preview?.inviteeEmail || '',
+                  currentEmail: user?.email || '',
+                })}
               </div>
               <Button
                 disabled={loading}
                 onClick={() => switchToInvitedAccount('signup')}
                 className="w-full rounded-2xl font-bold h-11"
               >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign out & create invited account'}
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t('trip.collab.signOutAndCreate')}
               </Button>
               <Button variant="outline" disabled={loading} onClick={() => switchToInvitedAccount('signin')} className="w-full rounded-2xl font-bold h-11">
-                Log in with {preview?.inviteeEmail}
+                {t('trip.collab.loginWith', { email: preview?.inviteeEmail || '' })}
               </Button>
             </div>
           ) : !isAuthenticated ? (
@@ -234,14 +241,16 @@ function JoinTripContent() {
                 onClick={() => router.push(authUrl('signup'))}
                 className="w-full rounded-2xl font-bold h-11 bg-primary text-primary-foreground shadow-md hover:shadow-lg transition-all"
               >
-                Create account for {preview?.inviteeEmail ?? 'invited email'}
+                {t('trip.collab.createAccountFor', {
+                  email: preview?.inviteeEmail ?? t('trip.collab.invitedEmailFallback'),
+                })}
               </Button>
               <Button
                 variant="outline"
                 onClick={() => router.push(authUrl('signin'))}
                 className="w-full rounded-2xl font-bold h-11"
               >
-                <LogIn className="mr-2 h-4 w-4" /> Already have an account? Log in
+                <LogIn className="mr-2 h-4 w-4" /> {t('trip.collab.alreadyHaveAccountLogin')}
               </Button>
             </div>
           ) : (
@@ -253,7 +262,7 @@ function JoinTripContent() {
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                'Accept & Join Trip'
+                t('trip.collab.acceptAndJoin')
               )}
             </Button>
           )}
@@ -265,7 +274,7 @@ function JoinTripContent() {
               onClick={handleDecline}
               className="w-full rounded-2xl font-bold h-10 text-muted-foreground hover:text-destructive"
             >
-              Decline Invitation
+              {t('trip.collab.declineInvitation')}
             </Button>
           )}
         </div>
@@ -274,9 +283,14 @@ function JoinTripContent() {
   );
 }
 
+function JoinTripFallback() {
+  const { t } = useTranslation();
+  return <LoadingState className="min-h-[60vh]" text={t('trip.collab.loadingInvitation')} />;
+}
+
 export default function JoinTripPage() {
   return (
-    <React.Suspense fallback={<LoadingState className="min-h-[60vh]" text="Loading invitation..." />}>
+    <React.Suspense fallback={<JoinTripFallback />}>
       <JoinTripContent />
     </React.Suspense>
   );
