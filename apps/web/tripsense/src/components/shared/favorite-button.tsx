@@ -4,6 +4,7 @@ import * as React from "react";
 import { Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/i18n";
 
 interface FavoriteButtonProps {
   isFavorite?: boolean;
@@ -18,6 +19,7 @@ export function FavoriteButton({
   className,
   size = "default",
 }: FavoriteButtonProps) {
+  const { t } = useTranslation();
   const [favorite, setFavorite] = React.useState(isFavorite);
 
   const handleClick = (e: React.MouseEvent) => {
@@ -56,7 +58,7 @@ export function FavoriteButton({
           favorite && "fill-current",
         )}
       />
-      <span className="sr-only">Toggle Favorite</span>
+      <span className="sr-only">{t("common.toggleFavorite")}</span>
     </Button>
   );
 }

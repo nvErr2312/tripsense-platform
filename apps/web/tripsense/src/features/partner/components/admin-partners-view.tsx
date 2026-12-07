@@ -81,58 +81,25 @@ function getBusinessKind(app: ApplicationDetailDto): "HOTEL" | "RESTAURANT" | "T
   return "UNKNOWN";
 }
 
-const CAPABILITY_INFO: Record<string, { label: string; desc: string }> = {
-  HOTEL_LISTING: {
-    label: "Hồ sơ Khách sạn",
-    desc: "Hiển thị khách sạn trên bản đồ & hệ thống tìm kiếm",
-  },
-  HOTEL_INVENTORY: {
-    label: "Quản lý Phòng",
-    desc: "Cập nhật danh mục phòng, giá & số lượng phòng trống",
-  },
-  HOTEL_BOOKING: {
-    label: "Đặt phòng Trực tuyến",
-    desc: "Xử lý nhận đặt phòng và thanh toán trực tuyến",
-  },
-  RESTAURANT_LISTING: {
-    label: "Hồ sơ Nhà hàng",
-    desc: "Hiển thị quán ăn trên bản đồ ẩm thực & tìm kiếm",
-  },
-  RESTAURANT_MENU: {
-    label: "Thực đơn & Bảng giá",
-    desc: "Đăng tải menu, bảng giá tham khảo hoặc ảnh chụp thực đơn",
-  },
-  RENTAL_LISTING: {
-    label: "Hồ sơ Dịch vụ Cho thuê",
-    desc: "Hiển thị cơ sở cho thuê trên bản đồ và danh mục dịch vụ",
-  },
-  RENTAL_INVENTORY: {
-    label: "Quản lý Phương tiện / Đồ thuê",
-    desc: "Cập nhật danh mục xe máy, ô tô, thiết bị và số lượng khả dụng",
-  },
-  RENTAL_BOOKING: {
-    label: "Đặt thuê & Cọc trực tuyến",
-    desc: "Xử lý nhận yêu cầu đặt thuê, xác nhận đơn và thanh toán cọc PayOS",
-  },
-  GUIDE_LISTING: {
-    label: "Hồ sơ Hướng dẫn viên",
-    desc: "Hiển thị công khai trong danh mục hướng dẫn viên",
-  },
-  GUIDE_PROMOTION: {
-    label: "Quảng bá Tour & Trải nghiệm",
-    desc: "Đăng bài chia sẻ lịch trình & chuyên môn du lịch",
-  },
-  GUIDE_INQUIRY: {
-    label: "Tư vấn & Nhận đặt tour",
-    desc: "Nhận tin nhắn tư vấn và thiết kế tour từ du khách",
-  },
-};
+const KNOWN_CAPABILITIES = new Set([
+  "HOTEL_LISTING",
+  "HOTEL_INVENTORY",
+  "HOTEL_BOOKING",
+  "RESTAURANT_LISTING",
+  "RESTAURANT_MENU",
+  "RENTAL_LISTING",
+  "RENTAL_INVENTORY",
+  "RENTAL_BOOKING",
+  "GUIDE_LISTING",
+  "GUIDE_PROMOTION",
+  "GUIDE_INQUIRY",
+]);
 
-function getDefaultChecklist(kind?: string) {
+function getDefaultChecklist(t: (key: string) => string) {
   return [
-    { code: "PROFILE", label: "Đối soát thông tin cơ bản & người đại diện", required: true },
-    { code: "CONTACT", label: "Xác minh thông tin liên hệ & địa chỉ", required: true },
-    { code: "OWNERSHIP", label: "Đối soát giấy phép & chứng nhận quyền sở hữu", required: true },
+    { code: "PROFILE", label: t("partner.checklist.items.PROFILE"), required: true },
+    { code: "CONTACT", label: t("partner.checklist.items.CONTACT"), required: true },
+    { code: "OWNERSHIP", label: t("partner.checklist.items.OWNERSHIP"), required: true },
   ];
 }
 
@@ -202,7 +169,7 @@ export function AdminPartnersView() {
           if (items && items.length > 0) {
             setChecklist(items);
           } else {
-            setChecklist(getDefaultChecklist(selectedBizKind));
+            setChecklist(getDefaultChecklist(t));
           }
           setActionError(null);
         }
@@ -210,7 +177,7 @@ export function AdminPartnersView() {
       .catch(() => {
         if (active) {
           // Gracefully fallback to standard verification checklist so approval is never blocked
-          setChecklist(getDefaultChecklist(selectedBizKind));
+          setChecklist(getDefaultChecklist(t));
         }
       });
     return () => {
@@ -230,7 +197,7 @@ export function AdminPartnersView() {
       setClaims(clms || []);
       setSelectedApp((current) => apps?.find((app) => app.id === current?.id) ?? apps?.[0] ?? null);
     } catch (err: unknown) {
-      setError(getSafeErrorMessage(err, t("common.networkError") || "Error loading review queue"));
+      setError(getSafeErrorMessage(err, t("common.networkError")));
     } finally {
       setLoading(false);
     }
@@ -352,7 +319,7 @@ export function AdminPartnersView() {
       await loadData();
     } catch (err: unknown) {
       setActionError(
-        getSafeErrorMessage(err, t("admin.partners.reviewError") || "Error reviewing application"),
+        getSafeErrorMessage(err, t("admin.partners.reviewError")),
       );
     } finally {
       setSubmittingReview(false);
@@ -368,9 +335,7 @@ export function AdminPartnersView() {
   const submitClaimDecision = async () => {
     if (!resolvingClaim) return;
     if (!claimReason.trim()) {
-      setClaimError(
-        t("admin.partners.claims.reasonRequired") || "Please provide a reason for resolving this dispute.",
-      );
+      setClaimError(t("admin.partners.claims.reasonRequired"));
       return;
     }
 
@@ -387,7 +352,7 @@ export function AdminPartnersView() {
       await loadData();
     } catch (err: unknown) {
       setClaimError(
-        getSafeErrorMessage(err, t("admin.partners.claims.errorResolving") || "Error processing claim resolution"),
+        getSafeErrorMessage(err, t("admin.partners.claims.errorResolving")),
       );
     } finally {
       setSubmittingReview(false);
@@ -508,7 +473,7 @@ export function AdminPartnersView() {
                         variant={app.state === "SUBMITTED" ? "secondary" : "outline"}
                         className="text-[11px] shrink-0"
                       >
-                        {app.state}
+                        {t(`partner.admin.states.${app.state}`, { defaultValue: app.state })}
                       </Badge>
                     </div>
 
@@ -550,7 +515,7 @@ export function AdminPartnersView() {
                       {t(`admin.partners.kinds.${selectedBizKind}`) || selectedBizKind}
                     </Badge>
                     <Badge variant={selectedApp.state === "SUBMITTED" ? "secondary" : "outline"} className="text-xs">
-                      {selectedApp.state}
+                      {t(`partner.admin.states.${selectedApp.state}`, { defaultValue: selectedApp.state })}
                     </Badge>
                   </div>
                 </div>
@@ -593,7 +558,10 @@ export function AdminPartnersView() {
                                 rel="noreferrer"
                                 className="inline-flex items-center gap-1 text-primary hover:underline font-medium text-[11px]"
                               >
-                                Xem vị trí bản đồ ({selectedLat.toFixed(4)}, {selectedLng.toFixed(4)})
+                                {t("partner.admin.viewMapLocation", {
+                                  lat: selectedLat.toFixed(4),
+                                  lng: selectedLng.toFixed(4),
+                                })}
                                 <ExternalLink className="h-2.5 w-2.5" />
                               </a>
                             </div>
@@ -684,27 +652,27 @@ export function AdminPartnersView() {
                       {t("admin.partners.requestedCapabilities")}
                     </h3>
                     <span className="text-[11px] text-muted-foreground">
-                      (Cấp đầy đủ quyền đón khách khi phê duyệt)
+                      {t("partner.admin.grantAllCapabilitiesNote")}
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {selectedApp.requestedCapabilities?.map((c) => {
-                      const info = CAPABILITY_INFO[c];
+                      const hasInfo = KNOWN_CAPABILITIES.has(c);
                       return (
                         <div key={c} className="p-2.5 rounded-lg border border-border/70 bg-muted/20 space-y-1">
                           <div className="flex items-center gap-1.5">
                             <Badge variant="outline" className="text-micro font-semibold py-0 px-1.5 bg-background text-primary border-primary/30">
                               {c}
                             </Badge>
-                            {info && (
+                            {hasInfo && (
                               <span className="font-semibold text-xs text-foreground truncate">
-                                {info.label}
+                                {t(`partner.admin.capabilities.${c}.label`)}
                               </span>
                             )}
                           </div>
-                          {info && (
+                          {hasInfo && (
                             <p className="text-[11px] text-muted-foreground leading-relaxed">
-                              {info.desc}
+                              {t(`partner.admin.capabilities.${c}.desc`)}
                             </p>
                           )}
                         </div>
@@ -721,12 +689,12 @@ export function AdminPartnersView() {
                     <h3 className="font-semibold text-foreground text-xs flex items-center gap-1.5">
                       <SelectedKindIcon className="h-3.5 w-3.5 text-primary" />
                       {selectedBizKind === "RESTAURANT"
-                        ? "Thực đơn & Bảng giá cơ sở đã tạo"
+                        ? t("partner.admin.catalogRestaurantTitle")
                         : selectedBizKind === "HOTEL"
-                          ? "Hạng phòng & Dịch vụ lưu trú"
+                          ? t("partner.admin.catalogHotelTitle")
                           : selectedBizKind === "RENTAL_SERVICE"
-                            ? "Danh mục phương tiện & Thiết bị cho thuê"
-                            : "Nghiệp vụ & Bài quảng bá tour"}
+                            ? t("partner.admin.catalogRentalTitle")
+                            : t("partner.admin.catalogGuideTitle")}
                     </h3>
                     <Button asChild size="sm" variant="outline" className="h-7 text-micro gap-1 self-start sm:self-auto shadow-2xs">
                       <Link
@@ -741,7 +709,7 @@ export function AdminPartnersView() {
                         }
                         target="_blank"
                       >
-                        <Eye className="h-3 w-3" /> Xem trang du khách thực tế <ExternalLink className="h-2.5 w-2.5 opacity-60" />
+                        <Eye className="h-3 w-3" /> {t("partner.admin.viewLiveGuestPage")} <ExternalLink className="h-2.5 w-2.5 opacity-60" />
                       </Link>
                     </Button>
                   </div>
@@ -751,16 +719,16 @@ export function AdminPartnersView() {
                       {loadingMenu ? (
                         <div className="py-4 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
                           <RefreshCw className="h-3.5 w-3.5 animate-spin text-primary" />
-                          <span>Đang tải thông tin thực đơn của quán...</span>
+                          <span>{t("partner.admin.loadingMenu")}</span>
                         </div>
                       ) : menuItems.length === 0 ? (
                         <div className="rounded-lg bg-muted/20 p-3 text-center text-[11px] text-muted-foreground border border-dashed border-border/80">
-                          Quán chưa tải lên ảnh thực đơn hoặc món ăn nào. (Admin có thể duyệt trước để quán hoàn thiện sau, hoặc chọn &quot;Cần bổ sung&quot; nếu yêu cầu có menu).
+                          {t("partner.admin.emptyMenuHint")}
                         </div>
                       ) : (
                         <>
                           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                            <span>Danh mục dịch vụ & món ăn ({menuItems.length} mục):</span>
+                            <span>{t("partner.admin.menuItemsCount", { count: menuItems.length })}</span>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-60 overflow-y-auto pr-1">
                             {menuItems.map((item, idx) => (
@@ -771,7 +739,7 @@ export function AdminPartnersView() {
                                 {item.imageUrl ? (
                                   <button
                                     type="button"
-                                    onClick={() => setLightboxImage({ url: item.imageUrl!, title: item.name || "Ảnh thực đơn" })}
+                                    onClick={() => setLightboxImage({ url: item.imageUrl!, title: item.name || t("partner.admin.menuPhotoFallback") })}
                                     className="relative h-12 w-12 rounded-md overflow-hidden bg-muted shrink-0 group cursor-pointer border border-border"
                                   >
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -794,7 +762,9 @@ export function AdminPartnersView() {
                                     {item.name}
                                   </div>
                                   <div className="text-[11px] text-primary font-bold">
-                                    {item.price > 0 ? `${item.price.toLocaleString("vi-VN")} ${item.currency || "VND"}` : "Liên hệ / Theo thời giá"}
+                                    {item.price > 0
+                                      ? `${item.price.toLocaleString(locale === "vi" ? "vi-VN" : "en-US")} ${item.currency || "VND"}`
+                                      : t("partner.admin.priceOnRequest")}
                                   </div>
                                   {item.category && (
                                     <Badge variant="outline" className="text-micro py-0 px-1 font-normal text-muted-foreground">
@@ -812,19 +782,19 @@ export function AdminPartnersView() {
 
                   {selectedBizKind === "HOTEL" && (
                     <div className="space-y-2 text-[11px] text-muted-foreground leading-relaxed">
-                      <p>Cơ sở lưu trú & khách sạn. Nhấn vào nút <strong>&quot;Xem trang du khách thực tế&quot;</strong> ở trên để đối soát chi tiết danh sách hạng phòng, giá niêm yết và chính sách nhận/trả phòng.</p>
+                      <p>{t("partner.admin.catalogHotelNote")}</p>
                     </div>
                   )}
 
                   {selectedBizKind === "RENTAL_SERVICE" && (
                     <div className="space-y-2 text-[11px] text-muted-foreground leading-relaxed">
-                      <p>Thuê xe & Dịch vụ trải nghiệm du lịch. Nhấn vào nút <strong>&quot;Xem trang du khách thực tế&quot;</strong> ở trên để đối soát danh mục phương tiện/thiết bị, giá niêm yết và biểu phí cho thuê.</p>
+                      <p>{t("partner.admin.catalogRentalNote")}</p>
                     </div>
                   )}
 
                   {selectedBizKind === "TOUR_GUIDE" && (
                     <div className="space-y-2 text-[11px] text-muted-foreground leading-relaxed">
-                      <p>Hướng dẫn viên du lịch chuyên nghiệp. Nhấn vào nút <strong>&quot;Xem trang du khách thực tế&quot;</strong> ở trên để xem đầy đủ hồ sơ giới thiệu tour, ngôn ngữ và biểu phí dẫn đoàn.</p>
+                      <p>{t("partner.admin.catalogGuideNote")}</p>
                     </div>
                   )}
                 </div>
@@ -849,10 +819,10 @@ export function AdminPartnersView() {
                       <div>
                         <h4 className="font-semibold text-xs text-foreground flex items-center gap-1.5">
                           <CheckCircle className="h-3.5 w-3.5 text-primary" />
-                          Tiêu chí thẩm định hồ sơ
+                          {t("partner.admin.checklistHeader")}
                         </h4>
                         <p className="text-[11px] text-muted-foreground mt-0.5">
-                          Đánh dấu Đạt cho các tiêu chí hợp lệ trước khi phê duyệt
+                          {t("partner.admin.checklistSubheader")}
                         </p>
                       </div>
 
@@ -864,7 +834,7 @@ export function AdminPartnersView() {
                         className="h-7 text-xs border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10 font-medium px-2.5"
                       >
                         <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
-                        Đạt tất cả
+                        {t("partner.admin.passAll")}
                       </Button>
                     </div>
 
@@ -926,7 +896,7 @@ export function AdminPartnersView() {
                                     : "bg-muted/80 text-muted-foreground hover:bg-muted hover:text-foreground"
                                 }`}
                               >
-                                {t("partner.checklist.pass") || "Đạt"}
+                                {t("partner.checklist.pass")}
                               </button>
 
                               <button
@@ -943,7 +913,7 @@ export function AdminPartnersView() {
                                     : "bg-muted/80 text-muted-foreground hover:bg-muted hover:text-foreground"
                                 }`}
                               >
-                                {t("partner.checklist.needsInfo") || "Cần bổ sung"}
+                                {t("partner.checklist.needsInfo")}
                               </button>
 
                               <button
@@ -960,7 +930,7 @@ export function AdminPartnersView() {
                                     : "bg-muted/80 text-muted-foreground hover:bg-muted hover:text-foreground"
                                 }`}
                               >
-                                {t("partner.checklist.fail") || "Không đạt"}
+                                {t("partner.checklist.fail")}
                               </button>
                             </div>
                           </div>
@@ -1046,7 +1016,7 @@ export function AdminPartnersView() {
                               {t("admin.partners.businessId", { id: clm.targetBusinessId || clm.businessId || "" })}
                             </span>
                             <span className="text-muted-foreground text-[11px]">
-                              {t("admin.partners.claims.claimant")}: {clm.applicantUserId || clm.claimantUserId || "Partner"} •{" "}
+                              {t("admin.partners.claims.claimant")}: {clm.applicantUserId || clm.claimantUserId || t("partner.admin.defaultClaimant")} •{" "}
                               {new Date(clm.createdAt).toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US")}
                             </span>
                           </div>
@@ -1059,7 +1029,7 @@ export function AdminPartnersView() {
                                   : "secondary"
                             }
                           >
-                            {claimState}
+                            {t(`partner.admin.states.${claimState}`, { defaultValue: claimState })}
                           </Badge>
                         </div>
 

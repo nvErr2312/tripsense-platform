@@ -36,11 +36,12 @@ for (const file of localeFiles) {
     continue;
   }
 
+  const normalizedRaw = raw.replace(/\r\n/g, '\n');
   const formatted = `${JSON.stringify(sortObject(translations[file.locale]), null, 2)}\n`;
   if (shouldFix) {
     await writeFile(file.path, formatted, 'utf8');
     console.log(`Đã sắp xếp ${file.filename}.`);
-  } else if (raw !== formatted) {
+  } else if (normalizedRaw !== formatted) {
     errors.push(`${file.filename} chưa được sắp xếp A → Z. Chạy: npm run i18n:sort`);
   }
 }

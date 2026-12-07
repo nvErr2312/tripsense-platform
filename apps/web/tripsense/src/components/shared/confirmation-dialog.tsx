@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useTranslation } from "@/i18n";
 
 interface ConfirmationDialogProps {
   open: boolean;
@@ -29,15 +30,18 @@ export function ConfirmationDialog({
   onOpenChange,
   title,
   description,
-  confirmText = "Confirm",
-  cancelText = "Cancel",
+  confirmText,
+  cancelText,
   variant = "default",
   loading = false,
   loadingText,
   onConfirm,
 }: ConfirmationDialogProps) {
+  const { t } = useTranslation();
   const [internalLoading, setInternalLoading] = React.useState(false);
 
+  const resolvedConfirmText = confirmText ?? t("common.confirm");
+  const resolvedCancelText = cancelText ?? t("common.cancel");
   const isPending = loading || internalLoading;
 
   const handleConfirm = async () => {
@@ -74,7 +78,7 @@ export function ConfirmationDialog({
             onClick={() => handleOpenChange(false)}
             disabled={isPending}
           >
-            {cancelText}
+            {resolvedCancelText}
           </Button>
           <Button
             variant={variant}
@@ -82,10 +86,11 @@ export function ConfirmationDialog({
             disabled={isPending}
             loading={isPending}
             loadingText={
-              loadingText || (confirmText === "Xóa" ? "Đang xóa..." : undefined)
+              loadingText ||
+              (variant === "destructive" ? t("common.deleting") : undefined)
             }
           >
-            {confirmText}
+            {resolvedConfirmText}
           </Button>
         </DialogFooter>
       </DialogContent>

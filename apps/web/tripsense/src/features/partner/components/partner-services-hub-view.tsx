@@ -55,12 +55,12 @@ export function PartnerServicesHubView() {
       }
     } catch (err: unknown) {
       if (version === requestVersion.current) {
-        setError(getSafeErrorMessage(err, "Không thể tải thông tin cơ sở đối tác."));
+        setError(getSafeErrorMessage(err, t("partner.hub.loadBusinessesError")));
       }
     } finally {
       if (version === requestVersion.current) setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   React.useEffect(() => {
     if (isAuthLoading) return;
@@ -81,7 +81,7 @@ export function PartnerServicesHubView() {
     return (
       <main className="container mx-auto flex min-h-[50vh] max-w-6xl flex-col items-center justify-center gap-3 px-4 py-12">
         <Spinner className="h-8 w-8 text-primary" />
-        <p className="text-sm text-muted-foreground">Đang tải danh mục dịch vụ đối tác...</p>
+        <p className="text-sm text-muted-foreground">{t("partner.hub.loadingServices")}</p>
       </main>
     );
   }
@@ -92,7 +92,7 @@ export function PartnerServicesHubView() {
         <div role="alert" className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-destructive">{error}</p>
           <Button variant="outline" size="sm" onClick={() => void loadBusinesses()}>
-            <RefreshCw className="mr-1.5 h-4 w-4" /> Thử lại
+            <RefreshCw className="mr-1.5 h-4 w-4" /> {t("common.retry")}
           </Button>
         </div>
       </main>
@@ -108,14 +108,14 @@ export function PartnerServicesHubView() {
               <Store className="h-7 w-7" />
             </div>
             <div className="max-w-md space-y-1.5">
-              <h2 className="text-xl font-bold text-foreground">Bạn chưa có cơ sở kinh doanh nào</h2>
+              <h2 className="text-xl font-bold text-foreground">{t("partner.hub.noBusinessesTitle")}</h2>
               <p className="text-sm text-muted-foreground">
-                Hãy đăng ký thông tin cơ sở kinh doanh miễn phí trước để bắt đầu thêm thực đơn, hạng phòng và dịch vụ của bạn trên TripSense.
+                {t("partner.hub.noBusinessesDesc")}
               </p>
             </div>
             <Button asChild className="mt-2 gap-2">
               <Link href="/partner">
-                <Plus className="h-4 w-4" /> Đăng ký cơ sở kinh doanh ngay
+                <Plus className="h-4 w-4" /> {t("partner.hub.registerBusinessCta")}
               </Link>
             </Button>
           </CardContent>
@@ -134,22 +134,22 @@ export function PartnerServicesHubView() {
               <Layers className="h-5 w-5" />
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Dịch vụ & Thực đơn
+              {t("partner.hub.servicesTitle")}
             </h1>
           </div>
           <p className="text-sm text-muted-foreground">
-            Cấu hình danh mục món ăn, hạng phòng khách sạn, phương tiện cho thuê và gói trải nghiệm theo từng cơ sở.
+            {t("partner.hub.servicesSubtitle")}
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Button asChild variant="outline" size="sm" className="h-9 text-xs gap-1.5">
             <Link href="/partner">
-              <Store className="h-3.5 w-3.5" /> Cơ sở kinh doanh
+              <Store className="h-3.5 w-3.5" /> {t("partner.hub.navBusinesses")}
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm" className="h-9 text-xs gap-1.5">
             <Link href="/partner/bookings">
-              <CalendarDays className="h-3.5 w-3.5" /> Quản lý Đơn đặt
+              <CalendarDays className="h-3.5 w-3.5" /> {t("partner.hub.navBookings")}
             </Link>
           </Button>
         </div>
@@ -159,7 +159,7 @@ export function PartnerServicesHubView() {
       <div className="grid gap-5">
         {businesses.map((business) => {
           const kind = business.kind;
-          const address = (business.draftProfile?.addressLine as string) || "Chưa cập nhật địa chỉ";
+          const address = (business.draftProfile?.addressLine as string) || t("partner.hub.addressNotUpdated");
           const city = (business.draftProfile?.city as string) || "";
           const fullLocation = city ? `${address}, ${city}` : address;
           const previewHref =
@@ -186,12 +186,12 @@ export function PartnerServicesHubView() {
                       </CardTitle>
                       <Badge variant="outline" className="text-xs font-medium whitespace-nowrap shrink-0">
                         {kind === "HOTEL"
-                          ? "Khách sạn / Lưu trú"
+                          ? t("partner.hub.kindHotel")
                           : kind === "RESTAURANT"
-                          ? "Quán ăn / Nhà hàng"
+                          ? t("partner.hub.kindRestaurant")
                           : kind === "RENTAL_SERVICE"
-                          ? "Dịch vụ cho thuê"
-                          : "Hướng dẫn viên du lịch"}
+                          ? t("partner.hub.kindRentalService")
+                          : t("partner.hub.kindTourGuide")}
                       </Badge>
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -204,12 +204,12 @@ export function PartnerServicesHubView() {
                   <div className="flex items-center gap-2 shrink-0 flex-wrap">
                     <Button asChild variant="outline" size="sm" className="h-8 text-xs gap-1.5">
                       <Link href={`/partner/bookings?businessId=${business.id}`}>
-                        <CalendarDays className="h-3.5 w-3.5" /> Đơn đặt của cơ sở
+                        <CalendarDays className="h-3.5 w-3.5" /> {t("partner.hub.businessBookings")}
                       </Link>
                     </Button>
                     <Button asChild variant="outline" size="sm" className="h-8 text-xs gap-1.5">
                       <Link href={previewHref} target="_blank">
-                        <Eye className="h-3.5 w-3.5" /> Xem trang khách <ExternalLink className="h-3 w-3 opacity-60" />
+                        <Eye className="h-3.5 w-3.5" /> {t("partner.hub.viewGuestPage")} <ExternalLink className="h-3 w-3 opacity-60" />
                       </Link>
                     </Button>
                   </div>
@@ -226,16 +226,16 @@ export function PartnerServicesHubView() {
                       </div>
                       <div className="space-y-1">
                         <h4 className="text-sm font-semibold text-foreground">
-                          Thực đơn & Bảng giá tham khảo
+                          {t("partner.hub.restaurantCardTitle")}
                         </h4>
                         <p className="text-xs text-muted-foreground">
-                          Tải ảnh chụp menu, bảng giá hoặc thêm một vài món đặc sắc của quán. Không bắt buộc phải nhập từng món lẻ.
+                          {t("partner.hub.restaurantCardDesc")}
                         </p>
                       </div>
                     </div>
                     <Button asChild className="shrink-0 gap-1.5">
                       <Link href={`/partner/businesses/${business.id}/restaurant-menu`}>
-                        <Utensils className="h-4 w-4" /> Thực đơn & Bảng giá
+                        <Utensils className="h-4 w-4" /> {t("partner.hub.restaurantCardCta")}
                       </Link>
                     </Button>
                   </div>
@@ -249,16 +249,16 @@ export function PartnerServicesHubView() {
                       </div>
                       <div className="space-y-1">
                         <h4 className="text-sm font-semibold text-foreground">
-                          Hạng phòng & Tiện nghi lưu trú
+                          {t("partner.hub.hotelCardTitle")}
                         </h4>
                         <p className="text-xs text-muted-foreground">
-                          Cấu hình các hạng phòng (Standard, Deluxe, VIP), tiện ích phòng, giá niêm yết và tình trạng phòng trống.
+                          {t("partner.hub.hotelCardDesc")}
                         </p>
                       </div>
                     </div>
                     <Button asChild className="shrink-0 gap-1.5">
                       <Link href={`/partner/businesses/${business.id}/hotel`}>
-                        <BedDouble className="h-4 w-4" /> Quản lý Hạng phòng & Giá
+                        <BedDouble className="h-4 w-4" /> {t("partner.hub.hotelCardCta")}
                       </Link>
                     </Button>
                   </div>
@@ -272,22 +272,22 @@ export function PartnerServicesHubView() {
                       </div>
                       <div className="space-y-1">
                         <h4 className="text-sm font-semibold text-foreground">
-                          Bài giới thiệu Tour & Trải nghiệm
+                          {t("partner.hub.guideCardTitle")}
                         </h4>
                         <p className="text-xs text-muted-foreground">
-                          Đăng tải bài viết quảng bá lộ trình tour, thông tin ngôn ngữ, kinh nghiệm bản địa và tiếp nhận yêu cầu từ du khách.
+                          {t("partner.hub.guideCardDesc")}
                         </p>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <Button asChild variant="default" className="gap-1.5">
                         <Link href={`/partner/businesses/${business.id}/guide-promotions`}>
-                          <Compass className="h-4 w-4" /> Bài quảng bá tour
+                          <Compass className="h-4 w-4" /> {t("partner.hub.guideCardCta")}
                         </Link>
                       </Button>
                       <Button asChild variant="outline" className="gap-1.5">
                         <Link href={`/partner/businesses/${business.id}/guide-inquiries`}>
-                          Hộp thư tư vấn
+                          {t("partner.hub.guideInquiriesCta")}
                         </Link>
                       </Button>
                     </div>
@@ -302,16 +302,16 @@ export function PartnerServicesHubView() {
                       </div>
                       <div className="space-y-1">
                         <h4 className="text-sm font-semibold text-foreground">
-                          Phương tiện & Dịch vụ cho thuê
+                          {t("partner.hub.rentalCardTitle")}
                         </h4>
                         <p className="text-xs text-muted-foreground">
-                          Quản lý xe máy, ô tô tự lái, lều trại dã ngoại, ván chèo SUP, thiết lập số lượng tồn kho và đơn giá theo ngày.
+                          {t("partner.hub.rentalCardDesc")}
                         </p>
                       </div>
                     </div>
                     <Button asChild className="shrink-0 gap-1.5 bg-teal-600 hover:bg-teal-700 text-white">
                       <Link href={`/partner/businesses/${business.id}/rentals`}>
-                        <Car className="h-4 w-4" /> Quản lý Danh mục cho thuê
+                        <Car className="h-4 w-4" /> {t("partner.hub.rentalCardCta")}
                       </Link>
                     </Button>
                   </div>
@@ -329,16 +329,16 @@ export function PartnerServicesHubView() {
             <div className="flex items-center gap-2">
               <BadgeCheck className="h-5 w-5 text-amber-600 dark:text-amber-400" />
               <h3 className="text-base font-bold text-foreground">
-                Đã hoàn tất danh mục dịch vụ? Mở bán bùng nổ cùng Gói Hội Viên Pro
+                {t("partner.hub.growthBannerTitle")}
               </h3>
             </div>
             <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
-              Mở khóa huy hiệu Tích xanh xác thực (Verified Partner), lên top đầu trang Khám phá, tự động được AI Trip Planner đề xuất vào lịch trình du khách đến địa phương và hưởng trọn 100% doanh thu (0% hoa hồng).
+              {t("partner.hub.growthBannerDesc")}
             </p>
           </div>
           <Button asChild className="shrink-0 gap-2 bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-600">
             <Link href="/partner/subscription">
-              <Sparkles className="h-4 w-4" /> Khám phá các Gói Hội Viên
+              <Sparkles className="h-4 w-4" /> {t("partner.hub.growthBannerCta")}
             </Link>
           </Button>
         </CardContent>

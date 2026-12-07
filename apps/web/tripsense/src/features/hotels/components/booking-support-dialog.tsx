@@ -40,10 +40,10 @@ export function BookingSupportDialog({
   const [ticketId, setTicketId] = React.useState<string | null>(null);
 
   const categories = [
-    { value: "PAYMENT_OR_REFUND", label: "Vấn đề thanh toán / Yêu cầu hoàn tiền" },
-    { value: "DATES_OR_GUESTS", label: "Thay đổi ngày lưu trú hoặc số khách" },
-    { value: "CHECK_IN_ISSUE", label: "Sự cố khi nhận phòng tại khách sạn" },
-    { value: "OTHER", label: "Hỗ trợ khác" },
+    { value: "PAYMENT_OR_REFUND", label: t("trip.hotels.supportCatPayment") },
+    { value: "DATES_OR_GUESTS", label: t("trip.hotels.supportCatDates") },
+    { value: "CHECK_IN_ISSUE", label: t("trip.hotels.supportCatCheckIn") },
+    { value: "OTHER", label: t("trip.hotels.supportCatOther") },
   ];
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -97,7 +97,7 @@ export function BookingSupportDialog({
             </DialogTitle>
           </div>
           <DialogDescription className="text-xs">
-            {booking.property_name} · Mã đơn: #TS-HTL-{booking.id.slice(0, 8).toUpperCase()}
+            {booking.property_name} · {t("trip.hotels.bookingCode")}: #TS-HTL-{booking.id.slice(0, 8).toUpperCase()}
           </DialogDescription>
         </DialogHeader>
 
@@ -105,10 +105,10 @@ export function BookingSupportDialog({
           <div className="py-4 space-y-3 text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
             <h4 className="font-bold text-sm text-foreground">
-              {t("trip.supportSubmittedTitle", { defaultValue: "Đã gửi yêu cầu hỗ trợ!" })}
+              {t("trip.supportSubmittedTitle")}
             </h4>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Mã yêu cầu của bạn: <span className="font-mono font-bold text-foreground">{ticketId}</span>. Đội ngũ hỗ trợ và bộ phận đối soát TripSense sẽ phản hồi sớm nhất qua email hoặc tin nhắn.
+              {t("trip.hotels.supportTicketNote", { code: ticketId })}
             </p>
             <Button size="sm" onClick={handleClose} className="mt-2">
               {t("common.close")}
@@ -149,7 +149,7 @@ export function BookingSupportDialog({
                 rows={4}
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
-                placeholder="Ví dụ: Tôi cần hoàn lại tiền do kế hoạch thay đổi, số tiền bị khấu trừ chưa chính xác..."
+                placeholder={t("trip.hotels.supportDetailsPlaceholder")}
                 className="text-xs resize-none"
               />
             </div>

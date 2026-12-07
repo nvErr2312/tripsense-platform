@@ -350,6 +350,7 @@ const PurePreviewMessage = ({
             placeTargets: placeMentionTargets,
             excludedNames: excludedPlaceNames,
             isStreaming: Boolean(isLoading),
+            locale,
           })
         : part.text.replace(/<!--[\s\S]*?-->/g, "").trim();
 

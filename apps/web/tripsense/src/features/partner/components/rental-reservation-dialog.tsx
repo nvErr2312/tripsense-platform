@@ -27,6 +27,7 @@ import { useAuthStore } from "@/features/auth/store/use-auth-store";
 import { resolveUserDisplayName } from "@/features/auth/utils/user-display";
 import { chatApi } from "@/features/chat/services/chat-api";
 import { notifyBookingActivityChanged } from "@/features/reservations/services/reservations-activity-api";
+import { useTranslation } from "@/i18n";
 import { getSafeErrorMessage } from "@/services/error-sanitizer";
 import {
   createRentalBooking,
@@ -100,6 +101,8 @@ export function RentalReservationDialog({
   defaultPickupAt,
   defaultReturnAt,
 }: RentalReservationDialogProps) {
+  const { t, locale } = useTranslation();
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
   const user = useAuthStore((state) => state.user);
 
   const supportsDelivery = Boolean(
@@ -214,19 +217,19 @@ export function RentalReservationDialog({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerName.trim()) {
-      setError("Vui lòng nhập tên người liên hệ.");
+      setError(t("partner.dialogs.rentalMissingName"));
       return;
     }
     if (!customerPhone.trim() || customerPhone.trim().length < 8) {
-      setError("Vui lòng nhập số điện thoại hợp lệ.");
+      setError(t("partner.dialogs.rentalInvalidPhone"));
       return;
     }
     if (pickupOption === "DOOR_DELIVERY" && !deliveryAddress.trim()) {
-      setError("Vui lòng nhập địa chỉ nhận xe/thiết bị.");
+      setError(t("partner.dialogs.rentalMissingDeliveryAddress"));
       return;
     }
     if (new Date(returnAt) <= new Date(pickupAt)) {
-      setError("Thời điểm trả phải sau thời điểm nhận.");
+      setError(t("partner.dialogs.rentalReturnAfterPickup"));
       return;
     }
 
@@ -257,19 +260,27 @@ export function RentalReservationDialog({
 
       const targetName = businessName || order.businessName || rentalItem.name;
       if (ownerUserId && user?.id && ownerUserId !== user.id) {
-        const pickupStr = new Date(order.pickupAt).toLocaleString("vi-VN");
-        const returnStr = new Date(order.returnAt).toLocaleString("vi-VN");
+        const pickupStr = new Date(order.pickupAt).toLocaleString(numberLocale);
+        const returnStr = new Date(order.returnAt).toLocaleString(numberLocale);
         const deliveryLine =
           pickupOption === "DOOR_DELIVERY"
-            ? `\n- Giao tận nơi: ${deliveryAddress.trim()}`
-            : "\n- Hình thức nhận: Lấy tại cửa hàng đối tác";
-        const noteLine = specialRequests.trim() ? `\n- Ghi chú: ${specialRequests.trim()}` : "";
-        const bookingSummaryMsg =
-          `[Yêu cầu đặt thuê mới] Chào ${targetName}, mình đã gửi đơn đặt thuê ${rentalItem.name} (x${quantity}):\n` +
-          `- Mã đơn: ${order.bookingCode}\n` +
-          `- Thời gian: ${pickupStr} → ${returnStr}${deliveryLine}\n` +
-          `- Người đặt: ${customerName.trim()} (SĐT: ${customerPhone.trim()})${noteLine}\n` +
-          `Nhờ shop kiểm tra và xác nhận giúp mình nhé!`;
+            ? t("partner.dialogs.rentalChatDelivery", { address: deliveryAddress.trim() })
+            : t("partner.dialogs.rentalChatStorePickup");
+        const noteLine = specialRequests.trim()
+          ? t("partner.dialogs.rentalChatNote", { note: specialRequests.trim() })
+          : "";
+        const bookingSummaryMsg = t("partner.dialogs.rentalChatSummary", {
+          targetName,
+          itemName: rentalItem.name,
+          quantity,
+          bookingCode: order.bookingCode,
+          pickupAt: pickupStr,
+          returnAt: returnStr,
+          deliveryLine,
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          noteLine,
+        });
         void chatApi.sendDirectMessage(ownerUserId, bookingSummaryMsg).catch(() => undefined);
       }
 
@@ -278,8 +289,12 @@ export function RentalReservationDialog({
         window.dispatchEvent(
           new CustomEvent("app:notification-toast", {
             detail: {
-              title: "Gửi yêu cầu thuê thành công!",
-              body: `Đơn ${order.bookingCode} (${rentalItem.name}) tại ${targetName} đã được gửi tới đối tác.`,
+              title: t("partner.dialogs.rentalSuccessTitle"),
+              body: t("partner.dialogs.rentalToastBody", {
+                bookingCode: order.bookingCode,
+                itemName: rentalItem.name,
+                targetName,
+              }),
               clickActionUrl: "/reservations?tab=rentals",
             },
           }),
@@ -288,7 +303,7 @@ export function RentalReservationDialog({
 
       if (onSuccess) onSuccess(order);
     } catch (err) {
-      setError(getSafeErrorMessage(err, "Không thể hoàn tất đơn đặt thuê."));
+      setError(getSafeErrorMessage(err, t("partner.dialogs.rentalBookingFailed")));
     } finally {
       setSubmitting(false);
     }
@@ -301,7 +316,7 @@ export function RentalReservationDialog({
   };
 
   const formatVnd = (val: number) =>
-    new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(val);
+    new Intl.NumberFormat(numberLocale, { style: "currency", currency: "VND" }).format(val);
 
   return (
     <Dialog open={open} onOpenChange={handleResetAndClose}>
@@ -309,10 +324,10 @@ export function RentalReservationDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Car className="h-5 w-5 text-teal-600" />
-            Đặt thuê {rentalItem.name}
+            {t("partner.dialogs.rentalDialogTitle", { name: rentalItem.name })}
           </DialogTitle>
           <DialogDescription>
-            Đơn giá {formatVnd(rentalItem.pricePerDay)}/ngày · Cam kết giao xe/thiết bị đúng hẹn & khử trùng sạch sẽ.
+            {t("partner.dialogs.rentalDialogDesc", { price: formatVnd(rentalItem.pricePerDay) })}
           </DialogDescription>
         </DialogHeader>
 
@@ -323,9 +338,11 @@ export function RentalReservationDialog({
             </div>
 
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-foreground">Gửi yêu cầu thuê thành công!</h3>
+              <h3 className="text-lg font-bold text-foreground">
+                {t("partner.dialogs.rentalSuccessTitle")}
+              </h3>
               <p className="text-xs text-muted-foreground">
-                Mã đơn thuê của bạn là:{" "}
+                {t("partner.dialogs.rentalBookingCodePrefix")}{" "}
                 <span className="font-mono font-bold text-teal-700 dark:text-teal-400">
                   {createdOrder.bookingCode}
                 </span>
@@ -334,52 +351,54 @@ export function RentalReservationDialog({
 
             <div className="rounded-xl border border-border/80 bg-muted/30 p-4 text-left text-xs space-y-2">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Phương tiện/Dịch vụ:</span>
+                <span className="text-muted-foreground">{t("partner.dialogs.rentalItemLabel")}</span>
                 <span className="font-semibold text-foreground">{createdOrder.rentalItemName} (x{createdOrder.quantity})</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Thời gian thuê:</span>
+                <span className="text-muted-foreground">{t("partner.dialogs.rentalPeriodLabel")}</span>
                 <span className="font-medium text-foreground">
-                  {new Date(createdOrder.pickupAt).toLocaleDateString("vi-VN")} → {new Date(createdOrder.returnAt).toLocaleDateString("vi-VN")}
+                  {new Date(createdOrder.pickupAt).toLocaleDateString(numberLocale)} → {new Date(createdOrder.returnAt).toLocaleDateString(numberLocale)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Tổng phí thuê:</span>
+                <span className="text-muted-foreground">{t("partner.dialogs.rentalTotalFeeLabel")}</span>
                 <span className="font-bold text-emerald-600">{formatVnd(createdOrder.totalAmount)}</span>
               </div>
               {createdOrder.depositAmount > 0 && (
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Tiền đặt cọc xe/đồ:</span>
+                  <span className="text-muted-foreground">{t("partner.dialogs.rentalDepositLabel")}</span>
                   <span className="font-semibold text-foreground">{formatVnd(createdOrder.depositAmount)}</span>
                 </div>
               )}
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Hình thức nhận:</span>
+                <span className="text-muted-foreground">{t("partner.dialogs.rentalPickupMethodLabel")}</span>
                 <span className="font-medium text-foreground">
                   {createdOrder.pickupOption === "DOOR_DELIVERY" || createdOrder.pickupOption === "DELIVERY_TO_LOCATION"
-                    ? `Giao tận nơi: ${createdOrder.deliveryAddress || "Theo địa chỉ đã đăng ký"}`
-                    : "Nhận tại cửa hàng đối tác"}
+                    ? t("partner.dialogs.rentalDeliveryWithAddress", {
+                        address: createdOrder.deliveryAddress || t("partner.dialogs.rentalRegisteredAddress"),
+                      })
+                    : t("partner.dialogs.rentalPickupAtStore")}
                 </span>
               </div>
             </div>
 
             <p className="text-micro text-muted-foreground italic">
-              Cơ sở đối tác sẽ liên hệ xác nhận qua điện thoại hoặc bạn có thể theo dõi trong mục Đơn đặt của tôi.
+              {t("partner.dialogs.rentalSuccessNote")}
             </p>
 
             <DialogFooter className="pt-2 sm:justify-center flex-wrap gap-2">
               <Button asChild variant="outline" className="text-xs">
-                <Link href="/reservations?tab=rentals">Xem đơn đặt của tôi</Link>
+                <Link href="/reservations?tab=rentals">{t("partner.dialogs.viewMyBookings")}</Link>
               </Button>
               {ownerUserId && user?.id !== ownerUserId && (
                 <Button asChild variant="outline" className="text-xs gap-1.5 border-teal-500/40 text-teal-700 dark:text-teal-300">
                   <Link href={`/chat?userId=${ownerUserId}`}>
-                    <MessageSquare className="h-3.5 w-3.5" /> Mở Chat
+                    <MessageSquare className="h-3.5 w-3.5" /> {t("partner.dialogs.openChat")}
                   </Link>
                 </Button>
               )}
               <Button onClick={handleResetAndClose} className="bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">
-                Đã hiểu
+                {t("partner.dialogs.gotIt")}
               </Button>
             </DialogFooter>
           </div>
@@ -396,19 +415,21 @@ export function RentalReservationDialog({
             <div className="flex items-center justify-between rounded-xl bg-teal-500/10 border border-teal-500/20 p-3 text-xs">
               <div className="flex items-center gap-2 text-teal-800 dark:text-teal-300 font-medium">
                 <ShieldCheck className="h-4 w-4 text-teal-600" />
-                <span>Tình trạng xe/đồ:</span>
+                <span>{t("partner.dialogs.rentalAvailabilityLabel")}</span>
               </div>
               {isCheckingAvailability ? (
                 <span className="flex items-center gap-1 text-muted-foreground">
-                  <Loader2 className="h-3 w-3 animate-spin" /> Đang kiểm tra...
+                  <Loader2 className="h-3 w-3 animate-spin" /> {t("partner.dialogs.rentalCheckingAvailability")}
                 </span>
               ) : isAvailable ? (
                 <span className="font-bold text-emerald-600">
-                  Còn sẵn xe ({availableCount ?? rentalItem.totalInventory} khả dụng)
+                  {t("partner.dialogs.rentalAvailableStatus", {
+                    count: availableCount ?? rentalItem.totalInventory,
+                  })}
                 </span>
               ) : (
                 <span className="font-bold text-destructive">
-                  Đã kín lịch trong khung giờ này
+                  {t("partner.dialogs.rentalUnavailableStatus")}
                 </span>
               )}
             </div>
@@ -417,7 +438,7 @@ export function RentalReservationDialog({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-primary" /> Thời điểm nhận (*)
+                  <Clock className="h-3.5 w-3.5 text-primary" /> {t("partner.dialogs.rentalPickupTimeLabel")}
                 </label>
                 <Input
                   type="datetime-local"
@@ -430,7 +451,7 @@ export function RentalReservationDialog({
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-primary" /> Thời điểm trả (*)
+                  <Clock className="h-3.5 w-3.5 text-primary" /> {t("partner.dialogs.rentalReturnTimeLabel")}
                 </label>
                 <Input
                   type="datetime-local"
@@ -445,7 +466,9 @@ export function RentalReservationDialog({
             {/* Quantity and Pickup Option */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Số lượng xe / bộ (*)</label>
+                <label className="text-xs font-semibold text-foreground">
+                  {t("partner.dialogs.rentalQuantityLabel")}
+                </label>
                 <Input
                   type="number"
                   min="1"
@@ -458,19 +481,22 @@ export function RentalReservationDialog({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Hình thức nhận (*)</label>
+                <label className="text-xs font-semibold text-foreground">
+                  {t("partner.dialogs.rentalPickupOptionLabel")}
+                </label>
                 <select
                   value={pickupOption}
                   onChange={(e) => setPickupOption(e.target.value as PickupOption)}
                   className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring font-medium"
                 >
-                  <option value="STORE_PICKUP">Lấy tại cửa hàng đối tác</option>
+                  <option value="STORE_PICKUP">{t("partner.dialogs.rentalStorePickupOption")}</option>
                   {supportsDelivery && (
                     <option value="DOOR_DELIVERY">
-                      Giao tận nơi (Khách sạn/Sân bay)
                       {rentalItem.deliveryFee && rentalItem.deliveryFee > 0
-                        ? ` (+${formatVnd(rentalItem.deliveryFee)})`
-                        : " (Miễn phí)"}
+                        ? t("partner.dialogs.rentalDoorDeliveryWithFee", {
+                            fee: formatVnd(rentalItem.deliveryFee),
+                          })
+                        : t("partner.dialogs.rentalDoorDeliveryFree")}
                     </option>
                   )}
                 </select>
@@ -480,10 +506,10 @@ export function RentalReservationDialog({
             {pickupOption === "DOOR_DELIVERY" && (
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-primary" /> Địa chỉ giao xe / đồ (*)
+                  <MapPin className="h-3.5 w-3.5 text-primary" /> {t("partner.dialogs.rentalDeliveryAddressLabel")}
                 </label>
                 <Input
-                  placeholder="Ví dụ: Khách sạn Mường Thanh, 60 Trần Phú, Nha Trang"
+                  placeholder={t("partner.dialogs.rentalDeliveryAddressPlaceholder")}
                   value={deliveryAddress}
                   onChange={(e) => setDeliveryAddress(e.target.value)}
                   required
@@ -495,9 +521,11 @@ export function RentalReservationDialog({
             {/* Customer Contact */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Họ và tên (*)</label>
+                <label className="text-xs font-semibold text-foreground">
+                  {t("partner.dialogs.fullNameRequiredLabel")}
+                </label>
                 <Input
-                  placeholder="Nguyễn Văn A"
+                  placeholder={t("partner.dialogs.fullNamePlaceholder")}
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   required
@@ -506,9 +534,11 @@ export function RentalReservationDialog({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Số điện thoại (*)</label>
+                <label className="text-xs font-semibold text-foreground">
+                  {t("partner.dialogs.phoneRequiredLabel")}
+                </label>
                 <Input
-                  placeholder="0912 345 678"
+                  placeholder={t("partner.dialogs.phonePlaceholder")}
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   required
@@ -518,10 +548,12 @@ export function RentalReservationDialog({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground">Ghi chú hoặc yêu cầu đặc biệt</label>
+              <label className="text-xs font-semibold text-foreground">
+                {t("partner.dialogs.rentalNotesLabel")}
+              </label>
               <Textarea
                 rows={2}
-                placeholder="Ví dụ: Cần 2 mũ bảo hiểm size lớn, chuẩn bị thêm giá kẹp điện thoại..."
+                placeholder={t("partner.dialogs.rentalNotesPlaceholder")}
                 value={specialRequests}
                 onChange={(e) => setSpecialRequests(e.target.value)}
                 className="text-xs"
@@ -531,16 +563,22 @@ export function RentalReservationDialog({
             {/* Price Preview Banner */}
             <div className="rounded-xl bg-muted/40 p-3 space-y-1.5 text-xs border border-border/60">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Thời gian thuê tạm tính:</span>
-                <span className="font-medium text-foreground">{totalDays} ngày ({quantity} xe/bộ)</span>
+                <span className="text-muted-foreground">
+                  {t("partner.dialogs.rentalEstimatedDurationLabel")}
+                </span>
+                <span className="font-medium text-foreground">
+                  {t("partner.dialogs.rentalDurationSummary", { days: totalDays, quantity })}
+                </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Tiền thuê dịch vụ:</span>
+                <span className="text-muted-foreground">
+                  {t("partner.dialogs.rentalServiceFeeLabel")}
+                </span>
                 <span className="font-bold text-foreground text-sm">{formatVnd(totalAmount)}</span>
               </div>
               {depositTotal > 0 && (
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Tiền cọc thiết bị/xe (Hoàn trả khi trả xe):</span>
+                  <span>{t("partner.dialogs.rentalRefundableDepositLabel")}</span>
                   <span>{formatVnd(depositTotal)}</span>
                 </div>
               )}
@@ -548,14 +586,18 @@ export function RentalReservationDialog({
 
             <DialogFooter className="pt-2">
               <Button type="button" variant="outline" onClick={handleResetAndClose}>
-                Hủy
+                {t("common.cancel")}
               </Button>
               <Button
                 type="submit"
                 disabled={submitting || isAvailable === false}
                 className="bg-teal-600 hover:bg-teal-700 text-white font-semibold"
               >
-                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Xác nhận đặt thuê"}
+                {submitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  t("partner.dialogs.rentalConfirmButton")
+                )}
               </Button>
             </DialogFooter>
           </form>

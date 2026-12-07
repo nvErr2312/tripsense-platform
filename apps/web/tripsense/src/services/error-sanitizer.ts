@@ -7,6 +7,8 @@
  * Part of TripSense Zero-Leak Policy (see docs/ERROR_HANDLING_AND_LOGGING_STANDARDS.md).
  */
 
+import { LOCALE_STORAGE_KEY } from "@/i18n/config";
+
 const SENSITIVE_PATTERNS: RegExp[] = [
   /jdbc/i,
   /\bsql\b/i,
@@ -84,6 +86,18 @@ export interface SanitizedResult {
  * - HTTP >= 500 or sensitive messages are scrubbed into a friendly user message with an incident reference code.
  * - Legitimate 4xx user validation messages (e.g., "Mật khẩu không hợp lệ") are preserved.
  */
+function getActiveClientLocale(): "vi" | "en" {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+      if (stored === "en") return "en";
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return "vi";
+}
+
 export function sanitizeErrorMessage(
   rawMessage?: string | null,
   status = 500,
@@ -91,11 +105,14 @@ export function sanitizeErrorMessage(
 ): SanitizedResult {
   const ref = incidentRef || createIncidentReference();
   const raw = (rawMessage || "").trim();
+  const isEn = getActiveClientLocale() === "en";
 
   // If server-side crash (5xx) or contains sensitive technical patterns -> scrub immediately
   if (status >= 500 || isSensitiveErrorMessage(raw)) {
     return {
-      message: `Hệ thống đang bận hoặc gián đoạn kết nối. Vui lòng thử lại sau. (Mã tham chiếu: ${ref})`,
+      message: isEn
+        ? `The system is temporarily busy or connection was interrupted. Please try again later. (Ref: ${ref})`
+        : `Hệ thống đang bận hoặc gián đoạn kết nối. Vui lòng thử lại sau. (Mã tham chiếu: ${ref})`,
       isSanitized: true,
       incidentRef: ref,
     };
@@ -104,7 +121,9 @@ export function sanitizeErrorMessage(
   // Fallback for empty messages on client errors
   if (!raw) {
     return {
-      message: `Đã có lỗi xảy ra (${status}). Vui lòng thử lại.`,
+      message: isEn
+        ? `Something went wrong (${status}). Please try again.`
+        : `Đã có lỗi xảy ra (${status}). Vui lòng thử lại.`,
       isSanitized: false,
       incidentRef: ref,
     };
@@ -161,9 +180,14 @@ export function sanitizeErrorData(data: unknown, status = 500): unknown {
  */
 export function getSafeErrorMessage(
   err: unknown,
-  fallback = "Đã có lỗi xảy ra. Vui lòng thử lại sau.",
+  fallback?: string,
 ): string {
-  if (!err) return fallback;
+  const resolvedFallback =
+    fallback ??
+    (getActiveClientLocale() === "en"
+      ? "Something went wrong. Please try again later."
+      : "Đã có lỗi xảy ra. Vui lòng thử lại sau.");
+  if (!err) return resolvedFallback;
 
   if (typeof err === "object" && err !== null && "message" in err) {
     const raw = String((err as { message?: unknown }).message || "");
@@ -180,5 +204,5 @@ export function getSafeErrorMessage(
     return sanitizeErrorMessage(err, 500).message;
   }
 
-  return fallback;
+  return resolvedFallback;
 }

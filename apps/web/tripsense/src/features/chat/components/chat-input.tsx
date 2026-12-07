@@ -4,6 +4,7 @@ import * as React from "react";
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useTranslation } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 export interface ChatInputProps {
@@ -28,9 +29,10 @@ export function shouldSubmitChatOnEnter(event: {
 export function ChatInput({
   onSend,
   isLoading = false,
-  placeholder = "Ask AI to plan a trip, suggest places, or optimize route...",
+  placeholder,
   className,
 }: ChatInputProps) {
+  const { t } = useTranslation();
   const [value, setValue] = React.useState("");
   const isComposingRef = React.useRef(false);
 
@@ -67,7 +69,7 @@ export function ChatInput({
         onKeyDown={handleKeyDown}
         onCompositionStart={() => { isComposingRef.current = true; }}
         onCompositionEnd={() => { isComposingRef.current = false; }}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t("chat.aiPanelInputPlaceholder")}
         rows={1}
         className="min-h-[38px] max-h-32 resize-none border-0 p-1.5 focus-visible:ring-0 focus-visible:ring-offset-0 text-sm shadow-none"
       />
@@ -79,7 +81,7 @@ export function ChatInput({
         className="h-11 w-11 shrink-0 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
       >
         <Send />
-        <span className="sr-only">Send message</span>
+        <span className="sr-only">{t("chat.sendMessage")}</span>
       </Button>
     </form>
   );

@@ -505,7 +505,7 @@ export function BatchEnrichmentCard({ onJobFinished }: BatchEnrichmentCardProps)
                 <span className="font-mono text-[11px] font-medium">{t("settings.batchCard.logsTitle")}</span>
               </div>
               <span className="font-mono text-xs text-zinc-500">
-                {progress.recentLogs.length} events
+                {t("settings.batchCard.eventsCount", { count: progress.recentLogs.length })}
               </span>
             </div>
 
@@ -514,7 +514,7 @@ export function BatchEnrichmentCard({ onJobFinished }: BatchEnrichmentCardProps)
               className="max-h-48 overflow-y-auto p-3 font-mono text-[11px] leading-relaxed select-text"
             >
               {progress.recentLogs.length === 0 ? (
-                <div className="text-zinc-600 italic">No events recorded yet...</div>
+                <div className="text-zinc-600 italic">{t("settings.batchCard.noEvents")}</div>
               ) : (
                 progress.recentLogs.map((log, idx) => {
                   let colorClass = "text-zinc-300";

@@ -125,7 +125,7 @@ export function AuthModal({
   const handleContinueEmail = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !email.includes("@")) {
-      setErrorMsg("Please enter a valid email address");
+      setErrorMsg(t("auth.invalidEmail"));
       return;
     }
     setErrorMsg("");
@@ -142,7 +142,7 @@ export function AuthModal({
     setErrorMsg("");
     try {
       const response = await loginWithGoogle(idToken);
-      setSuccessMsg("Logged in with Google successfully!");
+      setSuccessMsg(t("auth.googleLoginSuccess"));
 
       const rawParam =
         returnUrl ||
@@ -166,7 +166,7 @@ export function AuthModal({
     } catch (err: unknown) {
       const errorText = getAuthErrorMessage(
         err,
-        "Đăng nhập bằng Google không thành công. Vui lòng thử lại.",
+        t("errors.googleAuthFailed"),
         t,
         "oauth",
       );
@@ -189,14 +189,14 @@ export function AuthModal({
     e.preventDefault();
     if (loading) return;
     if (!password) {
-      setErrorMsg("Vui lòng nhập mật khẩu.");
+      setErrorMsg(t("auth.passwordRequired"));
       return;
     }
     setLoading(true);
     setErrorMsg("");
     try {
       const response = await login({ email, password });
-      setSuccessMsg("Đăng nhập thành công!");
+      setSuccessMsg(t("auth.loginSuccess"));
 
       const rawParam =
         returnUrl ||
@@ -221,9 +221,9 @@ export function AuthModal({
       setErrorMsg(
         getAuthErrorMessage(
           err,
-          "Email hoặc mật khẩu không chính xác. Vui lòng thử lại.",
+          t("errors.badCredentials"),
           t,
-        "oauth",
+          "oauth",
         ),
       );
     } finally {
@@ -235,11 +235,11 @@ export function AuthModal({
     e.preventDefault();
     if (loading) return;
     if (!email.trim() || !password || !confirmPassword) {
-      setErrorMsg("Vui lòng điền đầy đủ tất cả các trường.");
+      setErrorMsg(t("auth.fillAllFields"));
       return;
     }
     if (password !== confirmPassword) {
-      setErrorMsg("Mật khẩu xác nhận không khớp. Vui lòng kiểm tra lại.");
+      setErrorMsg(t("auth.passwordMismatch"));
       return;
     }
     setLoading(true);
@@ -248,14 +248,14 @@ export function AuthModal({
       await register({ email, password });
       setStep("verify-otp");
       setTimer(60);
-      setSuccessMsg("Mã xác thực đã được gửi tới email của bạn!");
+      setSuccessMsg(t("auth.otpSent"));
     } catch (err: unknown) {
       setErrorMsg(
         getAuthErrorMessage(
           err,
-          "Đăng ký không thành công. Email có thể đã được sử dụng.",
+          t("errors.emailInUse"),
           t,
-        "oauth",
+          "oauth",
         ),
       );
     } finally {
@@ -267,21 +267,21 @@ export function AuthModal({
     e.preventDefault();
     if (loading) return;
     if (otpCode.length < 6) {
-      setErrorMsg("Vui lòng nhập đầy đủ 6 chữ số mã xác thực.");
+      setErrorMsg(t("auth.otpLengthError"));
       return;
     }
     setLoading(true);
     setErrorMsg("");
     try {
       await verifyEmail({ email, code: otpCode });
-      setSuccessMsg("Xác thực email thành công! Vui lòng đăng nhập.");
+      setSuccessMsg(t("auth.verifySuccess"));
       setTimeout(() => {
         setMode("signin");
         setStep("login-password");
       }, 1200);
     } catch (err: unknown) {
       setErrorMsg(
-        getAuthErrorMessage(err, "Mã xác thực không hợp lệ hoặc đã hết hạn.", t),
+        getAuthErrorMessage(err, t("errors.otpInvalid"), t),
       );
     } finally {
       setLoading(false);
@@ -299,14 +299,14 @@ export function AuthModal({
         await resendCode({ email });
       }
       setTimer(60);
-      setSuccessMsg("Mã xác thực mới đã được gửi!");
+      setSuccessMsg(t("auth.otpResent"));
     } catch (err: unknown) {
       setErrorMsg(
         getAuthErrorMessage(
           err,
-          "Không thể gửi lại mã xác thực. Vui lòng thử lại sau.",
+          t("auth.resendFailed"),
           t,
-        "oauth",
+          "oauth",
         ),
       );
     } finally {
@@ -318,7 +318,7 @@ export function AuthModal({
     e.preventDefault();
     if (loading) return;
     if (!email.trim() || !email.includes("@")) {
-      setErrorMsg("Vui lòng nhập email hợp lệ.");
+      setErrorMsg(t("auth.invalidEmail"));
       return;
     }
     setLoading(true);
@@ -327,14 +327,14 @@ export function AuthModal({
       await forgotPasswordApi({ email });
       setStep("reset-password");
       setTimer(60);
-      setSuccessMsg("Mã xác nhận đã được gửi đến email của bạn!");
+      setSuccessMsg(t("auth.otpSent"));
     } catch (err: unknown) {
       setErrorMsg(
         getAuthErrorMessage(
           err,
-          "Có lỗi xảy ra. Vui lòng thử lại.",
+          t("errors.generic"),
           t,
-        "oauth",
+          "oauth",
         ),
       );
     } finally {
@@ -346,15 +346,15 @@ export function AuthModal({
     e.preventDefault();
     if (loading) return;
     if (otpCode.length < 6) {
-      setErrorMsg("Vui lòng nhập mã OTP 6 số.");
+      setErrorMsg(t("auth.otpLengthError"));
       return;
     }
     if (!password || password.length < 6) {
-      setErrorMsg("Mật khẩu mới phải có ít nhất 6 ký tự.");
+      setErrorMsg(t("auth.newPasswordMinLength"));
       return;
     }
     if (password !== confirmPassword) {
-      setErrorMsg("Mật khẩu xác nhận không khớp.");
+      setErrorMsg(t("auth.passwordMismatch"));
       return;
     }
 
@@ -362,7 +362,7 @@ export function AuthModal({
     setErrorMsg("");
     try {
       await resetPasswordApi({ email, otp: otpCode, newPassword: password });
-      setSuccessMsg("Đổi mật khẩu thành công! Đang chuyển hướng...");
+      setSuccessMsg(t("auth.passwordResetSuccess"));
       setTimeout(() => {
         setMode("signin");
         setStep("login-password");
@@ -371,9 +371,9 @@ export function AuthModal({
       setErrorMsg(
         getAuthErrorMessage(
           err,
-          "Mã OTP không hợp lệ hoặc đã hết hạn.",
+          t("errors.otpInvalid"),
           t,
-        "oauth",
+          "oauth",
         ),
       );
     } finally {
@@ -385,7 +385,7 @@ export function AuthModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[440px] p-6 sm:p-8 rounded-3xl border border-border bg-card shadow-2xl text-card-foreground">
         <DialogHeader className="sr-only">
-          <DialogTitle>Authentication</DialogTitle>
+          <DialogTitle>{t("auth.authentication")}</DialogTitle>
         </DialogHeader>
 
         {/* Back Button if in sub-step */}
@@ -399,7 +399,7 @@ export function AuthModal({
             className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <ArrowLeft className="h-5 w-5" />
-            <span className="sr-only">Back</span>
+            <span className="sr-only">{t("auth.back")}</span>
           </button>
         )}
 
@@ -411,13 +411,13 @@ export function AuthModal({
             <div className="space-y-1">
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                 {mode === "signin"
-                  ? `Welcome to ${siteConfig.name}`
-                  : `Join ${siteConfig.name}`}
+                  ? t("auth.welcomeTitle")
+                  : t("auth.joinTitle", { name: siteConfig.name })}
               </h2>
               <p className="text-xs text-muted-foreground">
                 {mode === "signin"
-                  ? "Sign in to access your saved trips and personalized itineraries"
-                  : "Create an account to start planning AI-powered travel"}
+                  ? t("auth.welcomeSubtitle")
+                  : t("auth.createAccountSubtitle")}
               </p>
             </div>
 
@@ -437,14 +437,14 @@ export function AuthModal({
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email"
+                placeholder={t("auth.email")}
                 className="h-12 rounded-full px-5 text-sm border-input bg-card shadow-2xs focus-visible:ring-2 focus-visible:ring-primary"
               />
               <Button
                 type="submit"
                 className="w-full h-12 rounded-full bg-black text-white hover:bg-black/90 font-semibold text-sm shadow-md transition-all border border-white/10"
               >
-                Continue
+                {t("auth.continue")}
               </Button>
             </form>
 
@@ -452,7 +452,7 @@ export function AuthModal({
             <div className="text-xs text-muted-foreground">
               {mode === "signin" ? (
                 <span>
-                  Don&apos;t have an account?{" "}
+                  {t("auth.noAccount")}{" "}
                   <button
                     type="button"
                     onClick={() => {
@@ -461,12 +461,12 @@ export function AuthModal({
                     }}
                     className="font-bold text-foreground underline hover:text-primary transition-colors"
                   >
-                    Sign up
+                    {t("auth.register")}
                   </button>
                 </span>
               ) : (
                 <span>
-                  Already have an account?{" "}
+                  {t("auth.alreadyHaveAccount")}{" "}
                   <button
                     type="button"
                     onClick={() => {
@@ -475,7 +475,7 @@ export function AuthModal({
                     }}
                     className="font-bold text-foreground underline hover:text-primary transition-colors"
                   >
-                    Sign in
+                    {t("auth.login")}
                   </button>
                 </span>
               )}
@@ -492,7 +492,7 @@ export function AuthModal({
                   }}
                   className="font-bold text-foreground underline hover:text-primary transition-colors"
                 >
-                  {t("auth.forgotPassword", { defaultValue: "Quên mật khẩu?" })}
+                  {t("auth.forgotPassword")}
                 </button>
               </div>
             )}
@@ -501,7 +501,7 @@ export function AuthModal({
             <div className="relative w-full flex items-center justify-center my-2">
               <div className="w-full border-t border-border" />
               <span className="absolute bg-card px-3 text-xs text-muted-foreground font-medium">
-                or
+                {t("common.or")}
               </span>
             </div>
 
@@ -516,9 +516,7 @@ export function AuthModal({
                       }
                     }}
                     onError={() => {
-                      setErrorMsg(
-                        "Đăng nhập bằng Google không thành công. Vui lòng thử lại.",
-                      );
+                      setErrorMsg(t("errors.googleAuthFailed"));
                     }}
                     shape="pill"
                     theme="outline"
@@ -559,19 +557,19 @@ export function AuthModal({
                       d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                     />
                   </svg>
-                  <span>Continue with Google</span>
+                  <span>{t("auth.continueGoogle")}</span>
                 </Button>
               )}
             </div>
 
             <p className="text-micro text-muted-foreground leading-relaxed pt-2">
-              By continuing, you agree to {siteConfig.name}&apos;s{" "}
+              {t("auth.termsAgreementPrefix", { name: siteConfig.name })}{" "}
               <Link href="#" className="underline hover:text-foreground">
-                Terms of Service
+                {t("auth.termsOfService")}
               </Link>{" "}
-              and acknowledge you&apos;ve read our{" "}
+              {t("auth.termsAgreementMiddle")}{" "}
               <Link href="#" className="underline hover:text-foreground">
-                Privacy Policy
+                {t("auth.privacyPolicy")}
               </Link>
               .
             </p>
@@ -582,10 +580,10 @@ export function AuthModal({
         {step === "login-password" && (
           <div className="flex flex-col items-center text-center space-y-6 pt-4">
             <h3 className="text-xl font-bold text-foreground">
-              Welcome back
+              {t("auth.welcomeBack")}
             </h3>
             <p className="text-xs text-muted-foreground">
-              Enter your password for{" "}
+              {t("auth.enterPasswordFor")}{" "}
               <span className="font-semibold text-foreground">{email}</span>
             </p>
 
@@ -604,7 +602,7 @@ export function AuthModal({
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
+                placeholder={t("auth.password")}
                 className="h-12 rounded-2xl px-4 text-sm"
                 autoFocus
               />
@@ -612,10 +610,10 @@ export function AuthModal({
                 type="submit"
                 disabled={loading}
                 loading={loading}
-                loadingText="Đang đăng nhập..."
+                loadingText={t("auth.loggingIn")}
                 className="w-full h-12 rounded-full font-semibold text-sm shadow-md"
               >
-                Đăng nhập
+                {t("auth.login")}
               </Button>
             </form>
             <div className="text-xs pt-1">
@@ -628,7 +626,7 @@ export function AuthModal({
                 }}
                 className="font-medium text-muted-foreground hover:text-foreground underline transition-colors"
               >
-                Quên mật khẩu?
+                {t("auth.forgotPassword")}
               </button>
             </div>
           </div>
@@ -638,10 +636,10 @@ export function AuthModal({
         {step === "register-details" && (
           <div className="flex flex-col items-center text-center space-y-6 pt-4">
             <h3 className="text-xl font-bold text-foreground">
-              Create your account
+              {t("auth.createAccount")}
             </h3>
             <p className="text-xs text-muted-foreground">
-              Registering with{" "}
+              {t("auth.registeringWith")}{" "}
               <span className="font-semibold text-foreground">{email}</span>
             </p>
 
@@ -660,7 +658,7 @@ export function AuthModal({
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Create Password"
+                placeholder={t("auth.createPasswordPlaceholder")}
                 className="h-12 rounded-2xl px-4 text-sm"
                 autoFocus
               />
@@ -668,17 +666,17 @@ export function AuthModal({
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Confirm Password"
+                placeholder={t("auth.confirmPassword")}
                 className="h-12 rounded-2xl px-4 text-sm"
               />
               <Button
                 type="submit"
                 disabled={loading}
                 loading={loading}
-                loadingText="Đang đăng ký..."
+                loadingText={t("auth.registering")}
                 className="w-full h-12 rounded-full font-semibold text-sm shadow-md gap-2"
               >
-                <span>Tiếp tục xác thực</span>
+                <span>{t("auth.continueToVerify")}</span>
                 <Sparkles className="h-4 w-4 text-amber-200" />
               </Button>
             </form>
@@ -694,11 +692,10 @@ export function AuthModal({
 
             <div className="space-y-1">
               <h3 className="text-xl font-bold text-foreground">
-                Check your email
+                {t("auth.checkEmail")}
               </h3>
               <p className="text-xs text-muted-foreground max-w-xs">
-                We sent a 6-digit verification code to{" "}
-                <span className="font-semibold text-foreground">{email}</span>
+                {t("auth.verificationCodeSent", { email })}
               </p>
             </div>
 
@@ -729,15 +726,15 @@ export function AuthModal({
                 type="submit"
                 disabled={loading || otpCode.length < 6}
                 loading={loading}
-                loadingText="Đang xác thực..."
+                loadingText={t("auth.verifying")}
                 className="w-full h-12 rounded-full font-semibold text-sm shadow-md"
               >
-                Xác thực mã OTP
+                {t("auth.verifyOtp")}
               </Button>
             </form>
 
             <div className="text-xs text-muted-foreground pt-2">
-              Didn&apos;t receive code?{" "}
+              {t("auth.didntReceiveCode")}{" "}
               <button
                 type="button"
                 onClick={handleResendCode}
@@ -747,7 +744,9 @@ export function AuthModal({
                   timer > 0 && "opacity-50 cursor-not-allowed",
                 )}
               >
-                {timer > 0 ? `Resend in ${timer}s` : "Resend Code"}
+                {timer > 0
+                  ? t("auth.resendInSeconds", { seconds: timer })
+                  : t("auth.resendCode")}
               </button>
             </div>
           </div>
@@ -757,10 +756,10 @@ export function AuthModal({
         {step === "forgot-password" && (
           <div className="flex flex-col items-center text-center space-y-6 pt-4">
             <h3 className="text-xl font-bold text-foreground">
-              Khôi phục mật khẩu
+              {t("auth.recoverPasswordTitle")}
             </h3>
             <p className="text-xs text-muted-foreground">
-              Nhập email liên kết với tài khoản của bạn để nhận mã khôi phục.
+              {t("auth.enterEmailToRecover")}
             </p>
 
             {errorMsg && (
@@ -778,7 +777,7 @@ export function AuthModal({
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email"
+                placeholder={t("auth.email")}
                 className="h-12 rounded-2xl px-4 text-sm"
                 required
                 autoFocus
@@ -787,10 +786,10 @@ export function AuthModal({
                 type="submit"
                 disabled={loading || !email}
                 loading={loading}
-                loadingText="Đang gửi..."
+                loadingText={t("common.sending")}
                 className="w-full h-12 rounded-full font-semibold text-sm shadow-md"
               >
-                Gửi mã OTP
+                {t("auth.sendOtp")}
               </Button>
             </form>
           </div>
@@ -801,10 +800,10 @@ export function AuthModal({
           <div className="flex flex-col items-center text-center space-y-6 pt-4">
             <div className="space-y-1">
               <h3 className="text-xl font-bold text-foreground">
-                Đặt lại mật khẩu
+                {t("auth.resetPasswordTitle")}
               </h3>
               <p className="text-xs text-muted-foreground">
-                Nhập mã OTP gồm 6 chữ số được gửi tới email của bạn cùng với mật khẩu mới.
+                {t("auth.enterResetOtpAndPassword")}
               </p>
             </div>
 
@@ -835,7 +834,7 @@ export function AuthModal({
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Mật khẩu mới"
+                  placeholder={t("auth.newPasswordPlaceholder")}
                   className="h-12 rounded-2xl px-4 text-sm"
                   required
                   minLength={6}
@@ -844,7 +843,7 @@ export function AuthModal({
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Xác nhận mật khẩu mới"
+                  placeholder={t("auth.confirmNewPasswordPlaceholder")}
                   className="h-12 rounded-2xl px-4 text-sm"
                   required
                   minLength={6}
@@ -854,15 +853,15 @@ export function AuthModal({
                 type="submit"
                 disabled={loading || otpCode.length < 6 || !password || !confirmPassword}
                 loading={loading}
-                loadingText="Đang xử lý..."
+                loadingText={t("common.processing")}
                 className="w-full h-12 rounded-full font-semibold text-sm shadow-md"
               >
-                Đặt lại mật khẩu
+                {t("auth.resetPasswordTitle")}
               </Button>
             </form>
 
             <div className="text-xs text-muted-foreground pt-1">
-              Chưa nhận được mã?{" "}
+              {t("auth.didntReceiveCode")}{" "}
               <button
                 type="button"
                 onClick={handleResendCode}
@@ -872,7 +871,9 @@ export function AuthModal({
                   timer > 0 && "opacity-50 cursor-not-allowed",
                 )}
               >
-                {timer > 0 ? `Gửi lại sau ${timer}s` : "Gửi lại mã"}
+                {timer > 0
+                  ? t("auth.resendInSeconds", { seconds: timer })
+                  : t("auth.resendCode")}
               </button>
             </div>
           </div>

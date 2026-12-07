@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { createGuideInquiry } from "../services/partner-api";
 import { useAuthStore } from "@/features/auth/store/use-auth-store";
+import { useTranslation } from "@/i18n";
 import type { CreateGuideInquiryInput } from "../types";
 
 export interface GuideInquiryFormModalProps {
@@ -42,6 +43,7 @@ export function GuideInquiryFormModal({
   topicIds,
 }: GuideInquiryFormModalProps) {
   const router = useRouter();
+  const { t } = useTranslation();
   const isAuthenticated = useAuthStore((state) => state.status === "authenticated");
 
   const [dateFrom, setDateFrom] = React.useState(
@@ -67,7 +69,7 @@ export function GuideInquiryFormModal({
     }
 
     if (!goals.trim()) {
-      setError("Vui lòng nêu rõ nhu cầu và mong muốn trải nghiệm của bạn.");
+      setError(t("partner.guideInquiryForm.goalsRequired"));
       return;
     }
 
@@ -100,7 +102,7 @@ export function GuideInquiryFormModal({
       onOpenChange(false);
       router.push(`/guide-inquiries/${created.id}`);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Đã có lỗi xảy ra khi gửi yêu cầu tư vấn");
+      setError(err instanceof Error ? err.message : t("partner.guideInquiryForm.submitError"));
     } finally {
       setLoading(false);
     }
@@ -111,10 +113,12 @@ export function GuideInquiryFormModal({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold">
-            Gửi yêu cầu tư vấn du lịch
+            {t("partner.guideInquiryForm.title")}
           </DialogTitle>
           <DialogDescription>
-            Kết nối với {guideDisplayName || "Hướng dẫn viên"} để nhận phương án thiết kế chuyến đi riêng.
+            {t("partner.guideInquiryForm.description", {
+              name: guideDisplayName || t("partner.guideInquiryForm.defaultGuideName"),
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -129,7 +133,7 @@ export function GuideInquiryFormModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="font-semibold text-foreground mb-1 block flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-primary" /> Từ ngày
+                <Calendar className="h-3.5 w-3.5 text-primary" /> {t("partner.guideInquiryForm.dateFrom")}
               </label>
               <Input
                 type="date"
@@ -139,7 +143,7 @@ export function GuideInquiryFormModal({
             </div>
             <div>
               <label className="font-semibold text-foreground mb-1 block flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-primary" /> Đến ngày
+                <Calendar className="h-3.5 w-3.5 text-primary" /> {t("partner.guideInquiryForm.dateTo")}
               </label>
               <Input
                 type="date"
@@ -152,7 +156,7 @@ export function GuideInquiryFormModal({
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="font-semibold text-foreground mb-1 block flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-primary" /> Người lớn
+                <Users className="h-3.5 w-3.5 text-primary" /> {t("partner.guideInquiryForm.adults")}
               </label>
               <Input
                 type="number"
@@ -163,7 +167,7 @@ export function GuideInquiryFormModal({
               />
             </div>
             <div>
-              <label className="font-semibold text-foreground mb-1 block">Trẻ em</label>
+              <label className="font-semibold text-foreground mb-1 block">{t("partner.guideInquiryForm.children")}</label>
               <Input
                 type="number"
                 min={0}
@@ -174,7 +178,7 @@ export function GuideInquiryFormModal({
             </div>
             <div>
               <label className="font-semibold text-foreground mb-1 block flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-primary" /> Thời lượng (phút)
+                <Clock className="h-3.5 w-3.5 text-primary" /> {t("partner.guideInquiryForm.durationMinutes")}
               </label>
               <Input
                 type="number"
@@ -187,11 +191,11 @@ export function GuideInquiryFormModal({
 
           <div>
             <label className="font-semibold text-foreground mb-1 block">
-              Mục tiêu chuyến đi & nhu cầu cụ thể *
+              {t("partner.guideInquiryForm.goalsLabel")}
             </label>
             <Textarea
               rows={3}
-              placeholder="VD: Chúng tôi muốn tìm hiểu văn hóa phố cổ kết hợp chụp ảnh áo dài và thử các món ăn vặt địa phương..."
+              placeholder={t("partner.guideInquiryForm.goalsPlaceholder")}
               value={goals}
               onChange={(e) => setGoals(e.target.value)}
             />
@@ -199,10 +203,10 @@ export function GuideInquiryFormModal({
 
           <div>
             <label className="font-semibold text-foreground mb-1 block">
-              Ghi chú thêm (thể lực, chế độ ăn, người cao tuổi...)
+              {t("partner.guideInquiryForm.supportNotesLabel")}
             </label>
             <Input
-              placeholder="Có người lớn tuổi đi cùng nên hạn chế đi bộ quá dốc..."
+              placeholder={t("partner.guideInquiryForm.supportNotesPlaceholder")}
               value={supportNotes}
               onChange={(e) => setSupportNotes(e.target.value)}
             />
@@ -210,7 +214,7 @@ export function GuideInquiryFormModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="font-semibold text-foreground mb-1 block">Ngân sách dự kiến tối thiểu (VND)</label>
+              <label className="font-semibold text-foreground mb-1 block">{t("partner.guideInquiryForm.minBudgetLabel")}</label>
               <Input
                 type="number"
                 value={minBudget}
@@ -218,7 +222,7 @@ export function GuideInquiryFormModal({
               />
             </div>
             <div>
-              <label className="font-semibold text-foreground mb-1 block">Ngân sách tối đa (VND)</label>
+              <label className="font-semibold text-foreground mb-1 block">{t("partner.guideInquiryForm.maxBudgetLabel")}</label>
               <Input
                 type="number"
                 value={maxBudget}
@@ -230,10 +234,10 @@ export function GuideInquiryFormModal({
 
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-            Hủy
+            {t("common.cancel")}
           </Button>
           <Button size="sm" onClick={handleSubmit} disabled={loading || !goals.trim()}>
-            {loading ? "Đang gửi..." : "Gửi yêu cầu tư vấn"}
+            {loading ? t("common.sending") : t("partner.guideInquiryForm.submitButton")}
           </Button>
         </DialogFooter>
       </DialogContent>

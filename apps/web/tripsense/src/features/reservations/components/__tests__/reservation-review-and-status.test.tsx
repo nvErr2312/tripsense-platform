@@ -1,6 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToString } from "react-dom/server";
+import { I18nProvider } from "@/i18n";
 import {
   ReservationReviewModal,
   getStoredReview,
@@ -29,12 +30,6 @@ vi.mock("@/components/ui/dialog", () => ({
   DialogFooter: ({ children, className }: { children: React.ReactNode; className?: string }) => (
     <div className={className}>{children}</div>
   ),
-}));
-
-vi.mock("@/i18n", () => ({
-  useTranslation: () => ({
-    t: (k: string, opts?: { defaultValue?: string }) => opts?.defaultValue || k,
-  }),
 }));
 
 vi.mock("sonner", () => ({
@@ -88,12 +83,14 @@ describe("ReservationReviewModal & Storage", () => {
 
   it("renders review modal markup when open", () => {
     const html = renderToString(
-      <ReservationReviewModal
-        open={true}
-        onOpenChange={() => {}}
-        reservationId="res-modal-test"
-        businessName="Nhà Hàng Biển Đông"
-      />
+      <I18nProvider initialLocale="vi">
+        <ReservationReviewModal
+          open={true}
+          onOpenChange={() => {}}
+          reservationId="res-modal-test"
+          businessName="Nhà Hàng Biển Đông"
+        />
+      </I18nProvider>
     );
 
     expect(html).toContain("Nhà Hàng Biển Đông");
@@ -130,7 +127,11 @@ describe("InChatReservationCard - Completed State & Time Formatting", () => {
       createdAt: "2020-01-01T00:00:00Z",
     };
 
-    const html = renderToString(<InChatReservationCard offer={pastOffer} />);
+    const html = renderToString(
+      <I18nProvider initialLocale="vi">
+        <InChatReservationCard offer={pastOffer} />
+      </I18nProvider>
+    );
 
     // Shows "Đã hoàn thành" badge
     expect(html).toContain("Đã hoàn thành");
@@ -165,7 +166,11 @@ describe("InChatReservationCard - Completed State & Time Formatting", () => {
       createdAt: "2026-11-05T00:00:00Z",
     };
 
-    const html = renderToString(<InChatReservationCard offer={futureOffer} />);
+    const html = renderToString(
+      <I18nProvider initialLocale="vi">
+        <InChatReservationCard offer={futureOffer} />
+      </I18nProvider>
+    );
 
     expect(html).toContain("Đã xác nhận");
     expect(html).not.toContain("Đã hoàn thành");
@@ -202,7 +207,9 @@ describe("CustomerReservationsView - Unified Dining Experience", () => {
     };
 
     const html = renderToString(
-      <CustomerReservationsView hideHeader={true} chatOffers={[chatOffer]} />
+      <I18nProvider initialLocale="vi">
+        <CustomerReservationsView hideHeader={true} chatOffers={[chatOffer]} />
+      </I18nProvider>
     );
 
     // Should render unified card with restaurant name prominently

@@ -114,7 +114,7 @@ export function LandingHeader({ onOpenAuthModal }: LandingHeaderProps) {
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
                 <Menu />
-                <span className="sr-only">Toggle navigation</span>
+                <span className="sr-only">{t("nav.toggleNavigation")}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-80">

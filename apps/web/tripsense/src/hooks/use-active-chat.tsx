@@ -192,10 +192,15 @@ export function ActiveChatProvider({
   const currentUserId = authUser?.id || "guest";
   const tripContextHintRef = useRef<ChatTripContextHint>({});
   const localeRef = useRef<string>(locale);
+  const tRef = useRef(t);
 
   useEffect(() => {
     localeRef.current = locale;
   }, [locale]);
+
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
 
   const syncTripContext = useCallback((hint: ChatTripContextHint) => {
     tripContextHintRef.current = hint;
@@ -258,13 +263,13 @@ export function ActiveChatProvider({
       }
       const msg = error.message || "";
       if (msg.includes("429") || msg.includes("quota") || msg.includes("Quota exceeded")) {
-        toast.error("Hệ thống AI đạt giới hạn lượt yêu cầu miễn phí (Free Tier). Vui lòng đợi khoảng 30-60 giây rồi thử lại!");
+        toast.error(t("chat.errors.aiRateLimited"));
       } else if (msg.includes("503") || msg.includes("high demand") || msg.includes("UNAVAILABLE")) {
-        toast.error("Mô hình AI hiện đang quá tải từ máy chủ Google. Vui lòng thử lại sau giây lát!");
+        toast.error(t("chat.errors.aiOverloaded"));
       } else if (msg.includes("Maximum update depth exceeded")) {
-        toast.error("Giao diện gặp lỗi khi hiển thị luồng phản hồi. Vui lòng tải lại hoặc thử gửi lại!");
+        toast.error(t("chat.errors.aiRenderError"));
       } else {
-        toast.error("Đã xảy ra lỗi khi kết nối với AI Service. Vui lòng thử lại!");
+        toast.error(t("chat.errors.aiConnectionError"));
       }
     },
     transport,
@@ -296,7 +301,7 @@ export function ActiveChatProvider({
           console.error("Failed to load chat history:", err);
           if (isMounted) {
             setIsHistoryLoading(false);
-            toast.error("Không thể tải lịch sử cuộc trò chuyện.");
+            toast.error(tRef.current("chat.errors.loadHistoryFailed"));
           }
         });
     } else {
@@ -354,10 +359,10 @@ export function ActiveChatProvider({
     return (
       currentChat?.title ||
       (messages.length > 0
-        ? (locale === "vi" ? "Lịch trình chuyến đi" : "Trip itinerary")
+        ? t("aiPlanner.defaultItineraryTitle")
         : t("aiPlanner.newChat"))
     );
-  }, [currentChat, messages.length, locale, t]);
+  }, [currentChat, messages.length, t]);
 
   // Rename chat
   const renameChat = useCallback(
@@ -365,16 +370,12 @@ export function ActiveChatProvider({
       if (!newTitle.trim()) return;
       try {
         await renameMutation.mutateAsync({ chatId, title: newTitle.trim() });
-        toast.success(
-          locale === "vi"
-            ? "Đã đổi tên cuộc trò chuyện thành công!"
-            : "Chat renamed successfully!"
-        );
+        toast.success(t("aiPlanner.renameSuccess"));
       } catch (err: any) {
-        toast.error(err.message || "Không thể đổi tên cuộc trò chuyện.");
+        toast.error(err.message || t("chat.errors.renameFailed"));
       }
     },
-    [chatId, renameMutation, locale]
+    [chatId, renameMutation, t]
   );
 
   // Delete chat
@@ -385,12 +386,12 @@ export function ActiveChatProvider({
         if (chatId === targetChatId) {
           startNewChat();
         }
-        toast.success("Đã xoá cuộc trò chuyện.");
+        toast.success(t("aiPlanner.deleteSuccess"));
       } catch {
-        toast.error("Không thể xoá cuộc trò chuyện.");
+        toast.error(t("chat.errors.deleteFailed"));
       }
     },
-    [chatId, deleteMutation, startNewChat]
+    [chatId, deleteMutation, startNewChat, t]
   );
 
   const value = useMemo<ActiveChatContextValue>(

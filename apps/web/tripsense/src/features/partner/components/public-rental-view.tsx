@@ -29,12 +29,13 @@ interface PublicRentalViewProps {
   businessId: string;
 }
 
-function formatVnd(amount: number): string {
-  return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount);
+function formatVnd(amount: number, numberLocale: string): string {
+  return new Intl.NumberFormat(numberLocale, { style: "currency", currency: "VND" }).format(amount);
 }
 
 export function PublicRentalView({ businessId }: PublicRentalViewProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const numberLocale = locale === "vi" ? "vi-VN" : "en-US";
   const currentUserId = useAuthStore((state) => state.user?.id);
   const [data, setData] = React.useState<PublicRentalListingDto | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -57,9 +58,7 @@ export function PublicRentalView({ businessId }: PublicRentalViewProps) {
           setError(
             getSafeErrorMessage(
               err,
-              t("partner.rental.notFound", {
-                defaultValue: "Không tìm thấy cơ sở cho thuê hoặc cơ sở chưa công khai.",
-              }),
+              t("partner.rental.notFound"),
             ),
           );
         }
@@ -89,17 +88,14 @@ export function PublicRentalView({ businessId }: PublicRentalViewProps) {
         <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-8 text-center text-destructive">
           <Store className="mx-auto h-12 w-12 mb-3 opacity-60" />
           <h2 className="text-lg font-bold mb-1">
-            {t("partner.rental.unavailableTitle", { defaultValue: "Cơ sở cho thuê chưa sẵn sàng" })}
+            {t("partner.rental.unavailableTitle")}
           </h2>
           <p className="text-xs text-muted-foreground mb-6 max-w-md mx-auto">
-            {error ||
-              t("partner.rental.unavailableDesc", {
-                defaultValue: "Cơ sở này có thể đang tạm ẩn hồ sơ hoặc chưa hoàn tất kích hoạt.",
-              })}
+            {error || t("partner.rental.unavailableDesc")}
           </p>
           <Button asChild variant="outline" size="sm">
             <Link href="/explore">
-              <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Quay lại khám phá
+              <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> {t("partner.marketplace.backToExplore")}
             </Link>
           </Button>
         </div>
@@ -108,7 +104,7 @@ export function PublicRentalView({ businessId }: PublicRentalViewProps) {
   }
 
   const inquiryMessage = encodeURIComponent(
-    `Xin chào ${data.displayName}, tôi muốn hỏi thuê xe/thiết bị. Bạn có thể tư vấn lịch trống giúp tôi được không?`,
+    t("partner.marketplace.rentalChatInquiry", { name: data.displayName }),
   );
   const chatHref = data.ownerUserId ? `/chat?userId=${data.ownerUserId}&message=${inquiryMessage}` : null;
 
@@ -117,12 +113,14 @@ export function PublicRentalView({ businessId }: PublicRentalViewProps) {
       <div className="flex items-center justify-between gap-2">
         <Button asChild variant="ghost" size="sm" className="h-8 gap-1.5 text-xs text-muted-foreground">
           <Link href="/explore">
-            <ArrowLeft className="h-4 w-4" /> Khám phá địa điểm
+            <ArrowLeft className="h-4 w-4" /> {t("partner.marketplace.explorePlaces")}
           </Link>
         </Button>
         {isOwner && (
           <Button asChild variant="outline" size="sm" className="h-8 text-xs">
-            <Link href={`/partner/businesses/${data.id}/rentals`}>Quản lý danh mục của tôi</Link>
+            <Link href={`/partner/businesses/${data.id}/rentals`}>
+              {t("partner.marketplace.manageMyCatalog")}
+            </Link>
           </Button>
         )}
       </div>
@@ -133,20 +131,20 @@ export function PublicRentalView({ businessId }: PublicRentalViewProps) {
           <div className="space-y-2.5">
             <div className="flex items-center gap-2 flex-wrap">
               <Badge variant="outline" className="border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300 text-[11px]">
-                <Car className="mr-1 h-3 w-3" /> Thuê xe & Dịch vụ trải nghiệm
+                <Car className="mr-1 h-3 w-3" /> {t("partner.marketplace.rentalExperienceBadge")}
               </Badge>
               {data.verifiedPartner && (
                 <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 text-[11px]">
-                  <ShieldCheck className="mr-1 h-3 w-3" /> Verified Partner
+                  <ShieldCheck className="mr-1 h-3 w-3" /> {t("partner.marketplace.verifiedPartnerBadge")}
                 </Badge>
               )}
               {data.acceptingNew ? (
                 <Badge variant="outline" className="border-blue-500/30 bg-blue-500/10 text-blue-600 text-[11px]">
-                  Đang mở nhận đặt
+                  {t("partner.marketplace.acceptingBookings")}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-700 text-[11px]">
-                  Tạm dừng nhận đặt online
+                  {t("partner.marketplace.onlineBookingPaused")}
                 </Badge>
               )}
             </div>
@@ -180,7 +178,7 @@ export function PublicRentalView({ businessId }: PublicRentalViewProps) {
           {!isOwner && chatHref && (
             <Button asChild variant="outline" size="sm" className="h-9 shrink-0 gap-1.5 font-semibold border-teal-500/40 text-teal-700 dark:text-teal-300">
               <Link href={chatHref}>
-                <MessageSquare className="h-4 w-4" /> Nhắn tin & Đặt qua Chat
+                <MessageSquare className="h-4 w-4" /> {t("partner.marketplace.messageAndBookViaChat")}
               </Link>
             </Button>
           )}
@@ -190,15 +188,17 @@ export function PublicRentalView({ businessId }: PublicRentalViewProps) {
       {/* Items Catalog Grid */}
       <div className="space-y-3">
         <h2 className="text-base font-bold text-foreground">
-          Danh mục phương tiện & thiết bị ({data.items.length})
+          {t("partner.marketplace.rentalCatalogTitle", { count: data.items.length })}
         </h2>
 
         {data.items.length === 0 ? (
           <Card className="border-dashed p-10 text-center rounded-2xl">
             <Car className="mx-auto h-10 w-10 text-muted-foreground/40 mb-2" />
-            <p className="text-sm font-semibold text-foreground">Chưa có phương tiện hoặc thiết bị nào được mở bán</p>
+            <p className="text-sm font-semibold text-foreground">
+              {t("partner.marketplace.rentalCatalogEmptyTitle")}
+            </p>
             <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
-              Đối tác hiện chưa cập nhật danh mục chi tiết. Bạn có thể liên hệ trực tiếp hoặc nhắn tin qua Chat để hỏi tình trạng xe trống.
+              {t("partner.marketplace.rentalCatalogEmptyDesc")}
             </p>
           </Card>
         ) : (
@@ -217,14 +217,16 @@ export function PublicRentalView({ businessId }: PublicRentalViewProps) {
                       <div>
                         <h3 className="font-bold text-base text-foreground">{item.name}</h3>
                         <p className="text-micro text-muted-foreground mt-0.5">
-                          Kho: {item.totalInventory} khả dụng
+                          {t("partner.marketplace.rentalStockAvailable", { count: item.totalInventory })}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
                         <span className="text-base font-bold text-teal-600 dark:text-teal-400">
-                          {formatVnd(item.pricePerDay)}
+                          {formatVnd(item.pricePerDay, numberLocale)}
                         </span>
-                        <span className="block text-[11px] text-muted-foreground">/ ngày</span>
+                        <span className="block text-[11px] text-muted-foreground">
+                          {t("partner.marketplace.perDaySuffix")}
+                        </span>
                       </div>
                     </div>
 
@@ -235,12 +237,14 @@ export function PublicRentalView({ businessId }: PublicRentalViewProps) {
                     <div className="flex flex-wrap gap-1.5 text-[11px] text-muted-foreground pt-1">
                       {item.depositAmount > 0 && (
                         <Badge variant="outline" className="text-[11px]">
-                          Cọc: {formatVnd(item.depositAmount)}
+                          {t("partner.marketplace.rentalDepositBadge", {
+                            amount: formatVnd(item.depositAmount, numberLocale),
+                          })}
                         </Badge>
                       )}
                       {item.deliveryAvailable && (
                         <Badge variant="outline" className="text-[11px] border-teal-500/30 text-teal-700 dark:text-teal-300">
-                          Hỗ trợ giao tận nơi
+                          {t("partner.marketplace.deliverySupportedBadge")}
                         </Badge>
                       )}
                     </div>
@@ -258,7 +262,9 @@ export function PublicRentalView({ businessId }: PublicRentalViewProps) {
                     className="w-full h-9 gap-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white"
                   >
                     <Calendar className="h-3.5 w-3.5" />
-                    {data.acceptingNew ? "Đặt thuê ngay" : "Cơ sở tạm dừng nhận đơn"}
+                    {data.acceptingNew
+                      ? t("partner.marketplace.bookRentalNow")
+                      : t("partner.marketplace.rentalStorePaused")}
                   </Button>
                 </div>
               </Card>

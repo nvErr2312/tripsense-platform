@@ -9,10 +9,13 @@ import { AlertCircle } from "lucide-react";
 import { useAuth, getAuthErrorMessage, isUserAdmin, isUserPartner } from "@/features/auth";
 import { AuthModal } from "@/features/auth/components/auth-modal";
 import { sanitizeReturnUrl } from "@/lib/url-utils";
+import { useTranslation } from "@/i18n";
+import { siteConfig } from "@/config/site";
 
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
+  const { t } = useTranslation();
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -25,11 +28,11 @@ export default function LoginPage() {
     if (loading) return;
 
     if (!email.trim() || !email.includes("@")) {
-      setErrorMsg("Vui lòng nhập địa chỉ email hợp lệ");
+      setErrorMsg(t("auth.invalidEmail"));
       return;
     }
     if (!password) {
-      setErrorMsg("Vui lòng nhập mật khẩu");
+      setErrorMsg(t("auth.passwordRequired"));
       return;
     }
 
@@ -50,10 +53,7 @@ export default function LoginPage() {
       router.replace(destination);
     } catch (err: unknown) {
       setErrorMsg(
-        getAuthErrorMessage(
-          err,
-          "Thông tin đăng nhập không chính xác. Vui lòng thử lại.",
-        ),
+        getAuthErrorMessage(err, t("errors.badCredentials"), t),
       );
     } finally {
       setLoading(false);
@@ -64,10 +64,10 @@ export default function LoginPage() {
     <div className="w-full rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-xl text-card-foreground">
       <div className="flex flex-col items-center text-center space-y-2 mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Đăng nhập vào TripSense
+          {t("auth.loginPageTitle", { name: siteConfig.name })}
         </h1>
         <p className="text-xs text-muted-foreground">
-          Khám phá lịch trình du lịch thông minh cùng trợ lý AI
+          {t("auth.loginPageSubtitle")}
         </p>
       </div>
 
@@ -87,14 +87,14 @@ export default function LoginPage() {
             htmlFor="login-email"
             className="text-xs font-medium text-muted-foreground"
           >
-            Email
+            {t("auth.email")}
           </label>
           <Input
             id="login-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="ban@example.com"
+            placeholder={t("auth.emailPlaceholder")}
             autoComplete="email"
             disabled={loading}
             className="h-11 rounded-xl px-3.5 text-sm"
@@ -108,14 +108,14 @@ export default function LoginPage() {
               htmlFor="login-password"
               className="text-xs font-medium text-muted-foreground"
             >
-              Mật khẩu
+              {t("auth.password")}
             </label>
             <button
               type="button"
               onClick={() => setShowForgotModal(true)}
               className="text-xs font-medium text-primary hover:underline"
             >
-              Quên mật khẩu?
+              {t("auth.forgotPassword")}
             </button>
           </div>
           <Input
@@ -134,20 +134,20 @@ export default function LoginPage() {
           type="submit"
           disabled={loading}
           loading={loading}
-          loadingText="Đang đăng nhập..."
+          loadingText={t("auth.loggingIn")}
           className="w-full h-11 rounded-xl font-semibold text-sm shadow-sm mt-2"
         >
-          Đăng nhập
+          {t("auth.login")}
         </Button>
       </form>
 
       <div className="mt-6 text-center text-xs text-muted-foreground">
-        Chưa có tài khoản?{" "}
+        {t("auth.noAccount")}{" "}
         <Link
           href="/register"
           className="font-semibold text-primary hover:underline underline-offset-4"
         >
-          Đăng ký ngay
+          {t("auth.registerNow")}
         </Link>
       </div>
 
