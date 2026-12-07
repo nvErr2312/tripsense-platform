@@ -4678,6 +4678,7 @@
       "agoSeconds": "{{seconds}} giây trước",
       "answer": {
         "ask": "{{name}} cắm cờ ở {{place}}. Bạn có đến đó không?",
+        "askNoPlace": "{{name}} vừa cắm cờ tập trung. Bạn có đến đó không?",
         "declined": "Không đến",
         "going": "Đang đến cờ",
         "join": "Bạn không đến. Bấm để đi",

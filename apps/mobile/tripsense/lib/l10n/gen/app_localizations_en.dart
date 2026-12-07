@@ -3171,6 +3171,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String liveAskGoingNoPlace(String name) {
+    return '$name planted a meeting flag. Are you going there?';
+  }
+
+  @override
   String get liveAnswerShareToRoute =>
       'You are going. Share your location to see your route.';
 

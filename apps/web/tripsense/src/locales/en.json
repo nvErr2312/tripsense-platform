@@ -4678,6 +4678,7 @@
       "agoSeconds": "{{seconds}} s ago",
       "answer": {
         "ask": "{{name}} planted a flag at {{place}}. Are you going there?",
+        "askNoPlace": "{{name}} planted a meeting flag. Are you going there?",
         "declined": "Not going",
         "going": "Going to the flag",
         "join": "You are not going. Click to join",
