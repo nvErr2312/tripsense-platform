@@ -650,10 +650,9 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
   Future<void> _draw(MapLibreMapController controller, LiveMapData data) async {
     final wanted = <String, SymbolOptions>{};
     final gliding = <String>{};
-    // Android draws a map image pixel for pixel, so scale it to logical size.
-    final density = defaultTargetPlatform == TargetPlatform.android
-        ? MediaQuery.devicePixelRatioOf(context)
-        : 1.0;
+    // Android and iOS both draw a map image one pixel per device pixel, so
+    // scale it to logical size.
+    final density = MediaQuery.devicePixelRatioOf(context);
     final baseSize = density / _imageScale;
 
     for (final pin in data.places) {
