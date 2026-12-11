@@ -6,6 +6,7 @@ import '../../../../app/design/app_tokens.dart';
 import '../../../../app/routes.dart';
 import '../../../../core/network/gateway_client.dart';
 import '../../../../core/ui/app_icons.dart';
+import '../../../../core/ui/app_tiles.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../data/place_json.dart';
 import '../../domain/place.dart';
@@ -55,7 +56,7 @@ class NearbyPlaces extends ConsumerWidget {
               : Column(
                   children: [
                     for (final item in items)
-                      ListTile(
+                      AppListTile(
                         key: Key('nearby-${item.id}'),
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(

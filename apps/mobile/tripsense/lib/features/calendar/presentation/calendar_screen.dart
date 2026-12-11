@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../trips/domain/trips.dart';
@@ -25,6 +26,7 @@ class CalendarScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: linkBack(context),
         title: Text(l10n.calendarTitle),
         actions: [
           TextButton(
@@ -83,7 +85,7 @@ class _MonthGrid extends ConsumerWidget {
       decoration: BoxDecoration(
         color: colors.card,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        boxShadow: AppShadows.soft,
+        border: Border.all(color: context.colors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -106,7 +108,7 @@ class _MonthGrid extends ConsumerWidget {
                     key: const Key('calendar-month'),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -215,7 +217,7 @@ class _DayCell extends ConsumerWidget {
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: textColor,
                       fontWeight: isSelected || isToday
-                          ? FontWeight.w800
+                          ? FontWeight.w700
                           : FontWeight.w500,
                     ),
                   ),
@@ -263,19 +265,30 @@ class _DayAgenda extends ConsumerWidget {
         Text(
           toBeginningOfSentenceCase(DateFormat.MMMMEEEEd(locale).format(day)),
           style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        if (onDay.isEmpty)
+        if (onDay.isEmpty) ...[
           Text(
             l10n.calendarNothingToday,
             key: const Key('calendar-empty'),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colors.mutedForeground,
             ),
-          )
-        else ...[
+          ),
+          // An empty day still points at what is coming up next.
+          if (_upcoming(trips).isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xl),
+            Text(l10n.calendarUpcoming, style: theme.textTheme.titleMedium),
+            const SizedBox(height: AppSpacing.sm),
+            for (final trip in _upcoming(trips))
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: _TripRow(trip: trip),
+              ),
+          ],
+        ] else ...[
           Text(
             l10n.calendarTripsOnDay,
             style: theme.textTheme.labelLarge?.copyWith(
@@ -328,6 +341,18 @@ class _DayAgenda extends ConsumerWidget {
   }
 }
 
+/// Up to three trips that start today or later, soonest first.
+List<Trip> _upcoming(List<Trip> trips) {
+  final today = dateOnly(DateTime.now());
+  final dated = [
+    for (final t in trips)
+      if (DateTime.tryParse(t.startDate) case final start?
+          when !dateOnly(start).isBefore(today))
+        (start, t),
+  ]..sort((a, b) => a.$1.compareTo(b.$1));
+  return [for (final e in dated.take(3)) e.$2];
+}
+
 class _TripRow extends StatelessWidget {
   const _TripRow({required this.trip});
 
@@ -363,11 +388,13 @@ class _TripRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
-                      trip.destinationName,
+                      '${trip.destinationName} · '
+                      '${formatDate(trip.startDate)} – '
+                      '${formatDate(trip.endDate)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
@@ -416,7 +443,7 @@ class _EntryRow extends StatelessWidget {
                     : (time.length >= 5 ? time.substring(0, 5) : time),
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: colors.primary,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),

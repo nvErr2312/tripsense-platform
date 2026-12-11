@@ -7,7 +7,9 @@ import 'package:image_picker/image_picker.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/network/uuid.dart';
+import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tiles.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
@@ -131,6 +133,7 @@ class _ComposePostScreenState extends ConsumerState<ComposePostScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: linkBack(context),
         title: Text(
           trip == null ? l10n.composeTitle : l10n.composeShareTripTitle,
         ),
@@ -204,7 +207,7 @@ class _ComposePostScreenState extends ConsumerState<ComposePostScreen> {
                   (PostVisibility.unlisted, l10n.composeVisUnlisted),
                   (PostVisibility.private, l10n.composeVisPrivate),
                 ])
-                  ChoiceChip(
+                  AppChip(
                     key: Key('visibility-${vis.name}'),
                     label: Text(label),
                     selected: _visibility == vis,
@@ -212,7 +215,7 @@ class _ComposePostScreenState extends ConsumerState<ComposePostScreen> {
                   ),
               ],
             ),
-            CheckboxListTile(
+            AppCheckTile(
               key: const Key('compose-consent'),
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,

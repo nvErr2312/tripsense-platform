@@ -5,8 +5,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tiles.dart';
 import '../../../core/ui/color_tiles.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../trips/presentation/item_places.dart';
 import '../domain/planner.dart';
@@ -90,6 +93,7 @@ class _ItineraryPreviewScreenState
     return Scaffold(
       key: const Key('itinerary-preview'),
       appBar: AppBar(
+        leading: linkBack(context),
         title: Text(
           proposal.title,
           maxLines: 1,
@@ -107,7 +111,7 @@ class _ItineraryPreviewScreenState
                 for (final (i, d) in days.indexed)
                   Padding(
                     padding: const EdgeInsets.only(right: AppSpacing.sm),
-                    child: ChoiceChip(
+                    child: AppChip(
                       key: Key('preview-day-${d.dayNumber}'),
                       label: Text(l10n.tripDayLabel(d.dayNumber)),
                       selected: i == _day,
@@ -128,7 +132,7 @@ class _ItineraryPreviewScreenState
               child: Text(
                 day.theme,
                 style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -270,11 +274,7 @@ class _Stop extends ConsumerWidget {
         .value
         ?.photoUrl;
     final fallback = Center(
-      child: IconBadge(
-        activityIcon(activity.category),
-        activityColor(activity.category),
-        size: 44,
-      ),
+      child: IconBadge(activityIcon(activity.category), size: 44),
     );
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: colors.mutedForeground,
@@ -332,7 +332,7 @@ class _Stop extends ConsumerWidget {
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -347,7 +347,7 @@ class _Stop extends ConsumerWidget {
                         Text(
                           activity.title,
                           style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         if (facts.isNotEmpty)
@@ -376,7 +376,7 @@ class _Stop extends ConsumerWidget {
                     ),
                   ),
                   if (onChanged != null)
-                    Checkbox(
+                    AppCheckbox(
                       key: Key('preview-check-${activity.itemKey}'),
                       value: included,
                       semanticLabel: activity.title,

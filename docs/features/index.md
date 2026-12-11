@@ -140,6 +140,7 @@ Track every feature that enters the multi-agent workflow.
 | `unified-hotel-restaurant-reservation-experience` | DONE | `services/trip-service`, `apps/web/tripsense`, `services/api-gateway` | [Docs](./unified-hotel-restaurant-reservation-experience.md) |
 | `google-analytics-integration` | DONE | `apps/web/tripsense`, `apps/mobile/tripsense` | [Docs](./google-analytics-integration.md) |
 | `admin-unified-finance-dashboard` | DONE | `services/trip-service`, `services/api-gateway`, `apps/web/tripsense` | [Docs](./admin-unified-finance-dashboard.md) |
+| `mobile-audit-backend-fixes` | WAITING_FOR_APPROVAL | `services/api-gateway`, `services/social-service`, `services/place-service` | [Docs](./mobile-audit-backend-fixes.md) |
 
 ## Statuses
 

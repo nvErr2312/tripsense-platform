@@ -1,12 +1,14 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tabs.dart';
+import '../../../core/ui/picker_field.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -42,10 +44,8 @@ class _RentalsScreenState extends ConsumerState<RentalsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          l10n.rentalsTitle,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        leading: linkBack(context),
+        title: Text(l10n.rentalsTitle),
       ),
       body: Column(
         children: [
@@ -61,7 +61,7 @@ class _RentalsScreenState extends ConsumerState<RentalsScreen> {
                 });
               },
               decoration: InputDecoration(
-                hintText: l10n.rentalsTitle,
+                hintText: l10n.rentalsSearch,
                 prefixIcon: const Icon(AppIcons.magnifyingGlass),
               ),
             ),
@@ -96,59 +96,31 @@ class _RentalsScreenState extends ConsumerState<RentalsScreen> {
                               showDragHandle: true,
                               builder: (_) => RentalSheet(item: item),
                             ),
-                            child: Row(
+                            child: ServiceRow(
+                              icon: rentalIcon(item.category, item.name),
+                              imageUrl: item.thumbnailUrl,
                               children: [
-                                if (item.thumbnailUrl != null)
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadius.lg,
-                                    ),
-                                    child: CachedNetworkImage(
-                                      imageUrl: item.thumbnailUrl!,
-                                      width: 72,
-                                      height: 72,
-                                      fit: BoxFit.cover,
-                                      errorWidget: (_, _, _) =>
-                                          const SizedBox(width: 72, height: 72),
-                                    ),
-                                  ),
-                                if (item.thumbnailUrl != null)
-                                  const SizedBox(width: AppSpacing.md),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        item.name,
-                                        style: theme.textTheme.titleSmall
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                      ),
-                                      Text(
-                                        l10n.rentalsPerDay(
-                                          formatVnd(context, item.pricePerDay),
-                                        ),
-                                      ),
-                                      if (item.depositAmount != null)
-                                        Text(
-                                          l10n.rentalsDeposit(
-                                            formatVnd(
-                                              context,
-                                              item.depositAmount!,
-                                            ),
-                                          ),
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                                color: context
-                                                    .colors
-                                                    .mutedForeground,
-                                              ),
-                                        ),
-                                    ],
-                                  ),
+                                Text(
+                                  item.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium,
                                 ),
+                                Text(
+                                  l10n.rentalsPerDay(
+                                    formatVnd(context, item.pricePerDay),
+                                  ),
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                                if (item.depositAmount != null)
+                                  Text(
+                                    l10n.rentalsDeposit(
+                                      formatVnd(context, item.depositAmount!),
+                                    ),
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: context.colors.mutedForeground,
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -269,6 +241,7 @@ class _RentalSheetState extends ConsumerState<RentalSheet> {
             const SizedBox(height: AppSpacing.md),
             OutlinedButton(
               key: const Key('rental-pickup'),
+              style: pickerFieldStyle(context),
               onPressed: () async {
                 final picked = await _pickDateTime(_pickup);
                 if (picked != null) setState(() => _pickup = picked);
@@ -278,6 +251,7 @@ class _RentalSheetState extends ConsumerState<RentalSheet> {
             const SizedBox(height: AppSpacing.sm),
             OutlinedButton(
               key: const Key('rental-return'),
+              style: pickerFieldStyle(context),
               onPressed: () async {
                 final picked = await _pickDateTime(_return);
                 if (picked != null) setState(() => _return = picked);
@@ -288,21 +262,14 @@ class _RentalSheetState extends ConsumerState<RentalSheet> {
                 widget.item.storePickupAvailable)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                child: SegmentedButton<bool>(
+                child: AppSegmented<bool>(
                   key: const Key('rental-mode'),
                   segments: [
-                    ButtonSegment(
-                      value: false,
-                      label: Text(l10n.rentalsStorePickup),
-                    ),
-                    ButtonSegment(
-                      value: true,
-                      label: Text(l10n.rentalsDelivery),
-                    ),
+                    (false, l10n.rentalsStorePickup),
+                    (true, l10n.rentalsDelivery),
                   ],
-                  selected: {_delivery},
-                  onSelectionChanged: (v) =>
-                      setState(() => _delivery = v.first),
+                  selected: _delivery,
+                  onChanged: (v) => setState(() => _delivery = v),
                 ),
               ),
             if (_delivery) ...[
@@ -370,4 +337,25 @@ class _RentalSheetState extends ConsumerState<RentalSheet> {
       ),
     );
   }
+}
+
+/// The glyph for a rental: clear words in its name win (partners often file
+/// cameras and tents as plain equipment), then the category.
+IconData rentalIcon(String? category, [String name = '']) {
+  final n = name.toLowerCase();
+  bool has(List<String> words) => words.any(n.contains);
+  if (has(['máy ảnh', 'camera', 'gopro', 'flycam'])) return AppIcons.camera;
+  if (has(['lều', 'tent', 'cắm trại', 'camping'])) return AppIcons.tent;
+  if (has(['xe đạp', 'bicycle', 'bike'])) return AppIcons.bicycle;
+  if (has(['ô tô', 'xe hơi'])) return AppIcons.car;
+  if (has(['kayak', 'chèo', 'lặn', 'snorkel'])) return AppIcons.waves;
+  return switch (category?.toUpperCase()) {
+    'CAR_4_SEATS' || 'CAR_7_SEATS' => AppIcons.car,
+    'BICYCLE' => AppIcons.bicycle,
+    'CAMPING_GEAR' || 'ACTIVITY_GEAR' => AppIcons.tent,
+    'WATER_SPORTS' => AppIcons.waves,
+    'PHOTOGRAPHY_GEAR' => AppIcons.camera,
+    'EQUIPMENT' || 'OTHER' => AppIcons.package,
+    _ => AppIcons.motorcycle,
+  };
 }

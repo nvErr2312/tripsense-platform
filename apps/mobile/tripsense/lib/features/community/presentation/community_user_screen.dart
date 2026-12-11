@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -71,7 +72,10 @@ class _CommunityUserScreenState extends ConsumerState<CommunityUserScreen> {
     final following = _following ?? author?.isFollowing ?? false;
 
     return Scaffold(
-      appBar: AppBar(title: Text(author?.name ?? l10n.userPostsTitle)),
+      appBar: AppBar(
+        leading: linkBack(context),
+        title: Text(author?.name ?? l10n.userPostsTitle),
+      ),
       body: RefreshIndicator(
         onRefresh: notifier.refresh,
         child: feed.when(

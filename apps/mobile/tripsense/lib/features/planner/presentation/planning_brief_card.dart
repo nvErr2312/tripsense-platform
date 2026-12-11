@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tiles.dart';
+import '../../../core/ui/picker_field.dart';
 import '../../../core/ui/snack.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/planning_brief_repository.dart';
@@ -44,7 +46,7 @@ class PlanningBriefCard extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: missing ? colors.amberSoft : colors.emeraldSoft,
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -92,14 +94,14 @@ class PlanningBriefCard extends ConsumerWidget {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        boxShadow: AppShadows.soft,
+        border: Border.all(color: colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(AppIcons.mapTrifold, size: 18, color: colors.emerald),
+              Icon(AppIcons.mapTrifold, size: 18, color: colors.brand),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
@@ -261,6 +263,7 @@ class _BriefSheetState extends State<_BriefSheet> {
             const SizedBox(height: AppSpacing.sm),
             OutlinedButton.icon(
               key: const Key('brief-dates'),
+              style: pickerFieldStyle(context),
               onPressed: _pickDates,
               icon: const Icon(AppIcons.calendarCheck),
               label: Text(
@@ -281,7 +284,7 @@ class _BriefSheetState extends State<_BriefSheet> {
               (v) => setState(() => _children = v),
               0,
             ),
-            SwitchListTile(
+            AppSwitchTile(
               contentPadding: EdgeInsets.zero,
               title: Text(l10n.briefBudgetFlexible),
               value: _flexible,

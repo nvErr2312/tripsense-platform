@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/page_header.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../places/domain/place_tools.dart';
@@ -113,23 +115,14 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final collections = ref.watch(collectionsControllerProvider).value ?? [];
 
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.savedTitle,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontSize: 26,
-                  letterSpacing: -0.2,
-                ),
-              ),
-            ),
+        TabHeader(
+          title: l10n.savedTitle,
+          actions: [
             IconButton(
               key: const Key('manage-collections'),
               tooltip: l10n.savedManageCollections,
@@ -138,13 +131,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
             ),
           ],
         ),
-        Text(
-          l10n.savedDescription,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: context.colors.mutedForeground,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.sm),
         TextField(
           key: const Key('saved-search'),
           textInputAction: TextInputAction.search,
@@ -181,17 +168,11 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
 
   Widget _chip(String label, String? id) {
     final selected = _collectionId == id;
-    final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.only(right: AppSpacing.sm),
-      child: ChoiceChip(
+      child: AppChip(
         key: Key('saved-chip-${id ?? 'all'}'),
         label: Text(label),
-        showCheckmark: false,
-        labelStyle: TextStyle(
-          fontWeight: FontWeight.w600,
-          color: selected ? colors.primaryForeground : colors.foreground,
-        ),
         selected: selected,
         onSelected: (_) => setState(() => _collectionId = id),
       ),

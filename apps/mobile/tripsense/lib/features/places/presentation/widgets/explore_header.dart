@@ -1,91 +1,239 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/design/app_tokens.dart';
+import '../../../../app/routes.dart';
+import '../../../../core/ui/app_chip.dart';
 import '../../../../core/ui/app_icons.dart';
+import '../../../../core/ui/brand.dart';
+import '../../../../core/ui/color_tiles.dart';
+import '../../../../core/ui/destination_cover.dart';
 import '../../../../l10n/gen/app_localizations.dart';
+import '../../../shell/main_shell.dart';
 import '../../domain/destinations.dart';
 
-/// The sunset panel on top of Explore: greeting, where, and search. Its lower
-/// edge is a wave, after the river the city is built around.
-class ExploreHero extends StatelessWidget {
-  const ExploreHero({
+/// "Where": the destination chip that opens the city sheet.
+class DestinationChip extends StatelessWidget {
+  const DestinationChip({
     super.key,
-    required this.name,
     required this.destination,
-    required this.onPickDestination,
-    required this.mapMode,
-    required this.onToggleMap,
-    required this.search,
-    this.compact = false,
+    required this.onTap,
   });
 
-  final String? name;
   final String destination;
-  final VoidCallback onPickDestination;
-  final bool mapMode;
-  final VoidCallback onToggleMap;
-  final Widget search;
+  final VoidCallback onTap;
 
-  /// Map and suggestion modes drop the greeting to give them room.
-  final bool compact;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(AppRadius.md),
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(AppIcons.mapPinFill, size: 18, color: context.colors.brand),
+          const SizedBox(width: 6),
+          Text(destination, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(width: 4),
+          const Icon(AppIcons.caretDown, size: 16),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Top of Explore: an orange band with the city being explored, quick switches
+/// to the other cities and the map. White text sits only at large sizes (the
+/// band is 3.6:1 at its lightest); small labels live in dark or white pills.
+class ExploreBand extends StatelessWidget {
+  const ExploreBand({
+    super.key,
+    required this.destination,
+    required this.onPick,
+    required this.onSwitch,
+    required this.onMap,
+    required this.onSearch,
+  });
+
+  final DestinationPreset destination;
+  final VoidCallback onPick;
+  final ValueChanged<DestinationPreset> onSwitch;
+  final VoidCallback onMap;
+  final VoidCallback onSearch;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return ClipPath(
-      clipper: const _WaveClipper(),
-      child: Container(
-        decoration: const BoxDecoration(gradient: AppGradients.hero),
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.page,
-          AppSpacing.lg,
-          AppSpacing.page,
-          AppSpacing.xxl + AppSpacing.sm,
+    final colors = context.colors;
+    final photo = destinationAsset(destination.name);
+    final others = [
+      for (final d in destinationPresets)
+        if (d.id != destination.id) d,
+    ];
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: DecoratedBox(
+        key: const Key('explore-band'),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            // Light theme's brand at the top in both themes: the dark theme's
+            // brand is a pale orange that white text cannot sit on.
+            colors: [AppColors.light.brand, colors.brandDeep],
+          ),
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!compact) ...[
-              if (name != null && name!.isNotEmpty)
-                Text(
-                  l10n.exploreGreeting(name!),
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: Colors.white,
-                  ),
-                ),
-              Text(
-                l10n.exploreHeroTitle,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  height: 1.15,
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                MediaQuery.paddingOf(context).top + AppSpacing.sm,
+                AppSpacing.sm,
+                0,
+              ),
+              child: SizedBox(
+                height: 48,
+                child: Row(
+                  children: [
+                    const SizedBox(width: 60, child: MenuButton(onBand: true)),
+                    Expanded(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const BrandMark(size: 28),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            l10n.appName,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(
+                      width: 60,
+                      child: IconButton(
+                        key: const Key('band-search'),
+                        tooltip: l10n.exploreSearchHint,
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppColors.light.foreground,
+                          fixedSize: const Size(44, 44),
+                        ),
+                        icon: const Icon(AppIcons.magnifyingGlass, size: 22),
+                        onPressed: onSearch,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.lg),
-            ],
-            Row(
-              children: [
-                _HeroPill(
-                  key: const Key('destination-pill'),
-                  icon: AppIcons.mapPinFill,
-                  label: destination,
-                  trailing: AppIcons.caretDown,
-                  onTap: onPickDestination,
-                ),
-                const Spacer(),
-                _HeroPill(
-                  key: const Key('map-toggle'),
-                  icon: mapMode
-                      ? AppIcons.listBullets
-                      : AppIcons.mapTrifoldFill,
-                  label: mapMode ? l10n.exploreShowList : l10n.exploreShowMap,
-                  onTap: onToggleMap,
-                ),
-              ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            search,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.lg,
+                AppSpacing.page,
+                AppSpacing.xl,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          button: true,
+                          label:
+                              '${l10n.exploreChooseDestination}: '
+                              '${destination.name}',
+                          child: InkWell(
+                            key: const Key('destination-pill'),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                            onTap: onPick,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      destination.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.displayLarge
+                                          ?.copyWith(color: Colors.white),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Icon(
+                                    AppIcons.caretDown,
+                                    color: Colors.white,
+                                    size: 22,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: [
+                            _BandPill(
+                              key: const Key('map-toggle'),
+                              icon: AppIcons.mapTrifold,
+                              label: l10n.exploreShowMap,
+                              light: true,
+                              onTap: onMap,
+                            ),
+                            for (final d in others)
+                              _BandPill(
+                                key: Key('destination-quick-${d.id}'),
+                                label: d.name,
+                                onTap: () => onSwitch(d),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (photo != null) ...[
+                    const SizedBox(width: AppSpacing.md),
+                    Container(
+                      width: 92,
+                      height: 108,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.hero),
+                        border: Border.all(color: Colors.white, width: 3),
+                        image: DecorationImage(
+                          image: AssetImage(photo),
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            // The white sheet that the rest of Explore sits on.
+            Container(
+              height: AppRadius.xxl,
+              decoration: BoxDecoration(
+                color: colors.background,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.xxl),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -93,70 +241,168 @@ class ExploreHero extends StatelessWidget {
   }
 }
 
-class _HeroPill extends StatelessWidget {
-  const _HeroPill({
+/// Pill on the orange band: white for the map, dark glass for other cities.
+class _BandPill extends StatelessWidget {
+  const _BandPill({
     super.key,
-    required this.icon,
     required this.label,
     required this.onTap,
-    this.trailing,
+    this.icon,
+    this.light = false,
   });
 
-  final IconData icon;
   final String label;
-  final IconData? trailing;
+  final IconData? icon;
+  final bool light;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white.withValues(alpha: 0.22),
-    shape: const StadiumBorder(),
-    child: InkWell(
-      customBorder: const StadiumBorder(),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 18, color: Colors.white),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-              ),
+  Widget build(BuildContext context) {
+    final fg = light ? const Color(0xFF0A0A0A) : Colors.white;
+    return Material(
+      color: light ? Colors.white : Colors.black.withValues(alpha: 0.2),
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 18, color: fg),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  label,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(color: fg),
+                ),
+              ],
             ),
-            if (trailing != null) Icon(trailing, size: 18, color: Colors.white),
-          ],
+          ),
         ),
       ),
-    ),
-  );
-}
-
-class _WaveClipper extends CustomClipper<Path> {
-  const _WaveClipper();
-
-  @override
-  Path getClip(Size size) {
-    const dip = 24.0;
-    final w = size.width;
-    final h = size.height;
-    return Path()
-      ..lineTo(0, h - dip)
-      ..quadraticBezierTo(w * 0.25, h + 4, w * 0.5, h - dip * 0.6)
-      ..quadraticBezierTo(w * 0.75, h - dip * 1.4, w, h - dip * 0.2)
-      ..lineTo(w, 0)
-      ..close();
+    );
   }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 
-/// Category switcher as round icon tiles, each with its own colour.
+/// Entry to the planner tab, the app's main job, for the city on screen.
+class ExplorePlanCard extends StatelessWidget {
+  const ExplorePlanCard({super.key, required this.destination});
+
+  final String destination;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = context.colors;
+    return Material(
+      color: colors.primary,
+      borderRadius: BorderRadius.circular(AppRadius.hero),
+      child: InkWell(
+        key: const Key('explore-plan'),
+        borderRadius: BorderRadius.circular(AppRadius.hero),
+        onTap: () => context.push(Routes.aiPlanner),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: colors.brand,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  AppIcons.pathBold,
+                  color: Colors.white,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.explorePlanTitle(destination),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: colors.primaryForeground,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.explorePlanBody,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.primaryForeground.withValues(alpha: 0.8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                AppIcons.caretRight,
+                size: 18,
+                color: colors.primaryForeground,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bookable services and the community, one tap from Explore.
+class ExploreServices extends StatelessWidget {
+  const ExploreServices({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ShortcutRow([
+      Shortcut(
+        id: 'hotels',
+        icon: AppIcons.bed,
+        label: l10n.reservationsTabHotels,
+        onTap: () => context.push(Routes.hotels),
+      ),
+      Shortcut(
+        id: 'restaurants',
+        icon: AppIcons.forkKnife,
+        label: l10n.reservationsTabRestaurants,
+        onTap: () => context.push(Routes.restaurants),
+      ),
+      Shortcut(
+        id: 'guides',
+        icon: AppIcons.personSimpleHike,
+        label: l10n.reservationsTabGuides,
+        onTap: () => context.push(Routes.guides),
+      ),
+      Shortcut(
+        id: 'rentals',
+        icon: AppIcons.motorcycle,
+        label: l10n.reservationsTabRentals,
+        onTap: () => context.push(Routes.rentals),
+      ),
+      Shortcut(
+        id: 'community',
+        icon: AppIcons.chatsCircle,
+        label: l10n.navCommunity,
+        onTap: () => context.push(Routes.community),
+      ),
+    ]);
+  }
+}
+
+/// Category filter chips.
 class ExploreCategories extends StatelessWidget {
   const ExploreCategories({
     super.key,
@@ -169,71 +415,37 @@ class ExploreCategories extends StatelessWidget {
   final String Function(ExploreTab) label;
   final ValueChanged<ExploreTab> onSelected;
 
-  static (IconData, Color) _style(ExploreTab tab) => switch (tab) {
-    ExploreTab.forYou => (AppIcons.fireFill, Color(0xFFD9480F)),
-    ExploreTab.food => (AppIcons.forkKnifeFill, Color(0xFFD9304F)),
-    ExploreTab.cafes => (AppIcons.coffeeFill, Color(0xFF9C5B21)),
-    ExploreTab.stays => (AppIcons.buildingsFill, Color(0xFF0E7C9B)),
-    ExploreTab.attractions => (AppIcons.umbrellaFill, Color(0xFF0E8F6E)),
+  static IconData _icon(ExploreTab tab) => switch (tab) {
+    ExploreTab.forYou => AppIcons.compass,
+    ExploreTab.food => AppIcons.forkKnife,
+    ExploreTab.cafes => AppIcons.coffee,
+    ExploreTab.stays => AppIcons.buildings,
+    ExploreTab.attractions => AppIcons.umbrellaFill,
   };
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final tab in ExploreTab.values)
-            Expanded(
-              child: InkWell(
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: AppChip(
                 key: Key('tab-${tab.name}'),
-                borderRadius: BorderRadius.circular(AppRadius.xl),
-                onTap: () => onSelected(tab),
-                child: Semantics(
-                  button: true,
-                  selected: tab == selected,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            color: tab == selected
-                                ? _style(tab).$2
-                                : _style(tab).$2.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Icon(
-                            _style(tab).$1,
-                            color: tab == selected
-                                ? Colors.white
-                                : _style(tab).$2,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          label(tab),
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: tab == selected
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            color: tab == selected
-                                ? colors.foreground
-                                : colors.mutedForeground,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                avatar: Icon(
+                  _icon(tab),
+                  size: 16,
+                  color: tab == selected
+                      ? colors.primaryForeground
+                      : colors.foreground,
                 ),
+                label: Text(label(tab)),
+                selected: tab == selected,
+                onSelected: (_) => onSelected(tab),
               ),
             ),
         ],

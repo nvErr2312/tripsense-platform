@@ -8,7 +8,9 @@ import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/network/uuid.dart';
+import '../../../core/ui/app_buttons.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/picker_field.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
@@ -100,7 +102,10 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
     final comments = ref.watch(commentsProvider(widget.postId));
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.postDetailTitle)),
+      appBar: AppBar(
+        leading: linkBack(context),
+        title: Text(l10n.postDetailTitle),
+      ),
       body: post == null
           ? (async.hasError
                 ? ErrorView(
@@ -264,7 +269,7 @@ class _CommentComposer extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                IconButton.filled(
+                RoundIconButton(
                   key: const Key('comment-send'),
                   tooltip: l10n.commentsSend,
                   onPressed: sending ? null : onSend,
@@ -396,7 +401,7 @@ class _CommentTileState extends ConsumerState<_CommentTile> {
                             Icon(
                               c.isLiked ? AppIcons.heartFill : AppIcons.heart,
                               size: 16,
-                              color: c.isLiked ? colors.rose : null,
+                              color: c.isLiked ? colors.brand : null,
                             ),
                             const SizedBox(width: 4),
                             Text('${c.likeCount}'),
@@ -504,6 +509,7 @@ class _ImportSheetState extends State<_ImportSheet> {
           const SizedBox(height: AppSpacing.md),
           OutlinedButton.icon(
             key: const Key('import-dates'),
+            style: pickerFieldStyle(context),
             onPressed: _pick,
             icon: const Icon(AppIcons.calendarCheck),
             label: Text(

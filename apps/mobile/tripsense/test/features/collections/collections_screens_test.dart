@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:trip/app/app_theme.dart';
 import 'package:trip/app/routes.dart';
 import 'package:trip/core/ui/app_icons.dart';
+import 'package:trip/core/ui/app_tiles.dart';
 import 'package:trip/features/collections/data/collections_repository_impl.dart';
 import 'package:trip/features/collections/domain/collections.dart';
 import 'package:trip/features/collections/presentation/collections_controller.dart';
@@ -247,7 +248,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('save-p1')));
       await tester.pumpAndSettle();
-      final tile = tester.widget<CheckboxListTile>(
+      final tile = tester.widget<AppCheckTile>(
         find.byKey(const Key('pick-c1')),
       );
       expect(tile.value, isTrue);
@@ -277,9 +278,7 @@ void main() {
 
       expect(find.text('Beaches'), findsOneWidget);
       final newId = repo.collections.first.id;
-      final tile = tester.widget<CheckboxListTile>(
-        find.byKey(Key('pick-$newId')),
-      );
+      final tile = tester.widget<AppCheckTile>(find.byKey(Key('pick-$newId')));
       expect(tile.value, isTrue);
     });
 

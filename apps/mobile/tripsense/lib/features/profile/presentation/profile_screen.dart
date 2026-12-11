@@ -5,8 +5,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_buttons.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/color_tiles.dart';
+import '../../../core/ui/page_header.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/sections.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
@@ -31,110 +34,60 @@ class ProfileScreen extends ConsumerWidget {
     final avatarUrl = profile?.avatarUrl ?? user?.avatarUrl;
 
     final coverUrl = profile?.coverUrl;
-    final top = MediaQuery.paddingOf(context).top;
-    final canPop = Navigator.canPop(context);
     return Scaffold(
+      appBar: AppBar(
+        // The menu button as a tab; a back arrow when opened any other way.
+        leading: ShellScope.leadingOf(context) ?? linkBack(context),
+        leadingWidth: 60,
+        centerTitle: true,
+        title: Text(l10n.navProfile),
+      ),
       body: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
+        value: Theme.of(context).brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            SizedBox(
-              height: top + 190,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    bottom: 48,
-                    child: ClipRRect(
-                      borderRadius: const BorderRadius.vertical(
-                        bottom: Radius.circular(32),
-                      ),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          const DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: AppGradients.hero,
-                            ),
-                          ),
-                          if (coverUrl != null)
-                            Image.network(
-                              coverUrl,
-                              key: const Key('profile-cover'),
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) =>
-                                  const SizedBox.shrink(),
-                            ),
-                          const DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.center,
-                                colors: [Color(0x66000000), Color(0x00000000)],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+            if (coverUrl != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.page,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.hero),
+                  child: AspectRatio(
+                    aspectRatio: 3,
+                    child: Image.network(
+                      coverUrl,
+                      key: const Key('profile-cover'),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          ColoredBox(color: colors.muted),
                     ),
                   ),
-                  Positioned(
-                    top: top,
-                    left: AppSpacing.sm,
-                    right: AppSpacing.sm,
-                    height: kToolbarHeight,
-                    child: Row(
-                      children: [
-                        if (canPop) const BackButton(color: Colors.white),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            l10n.navProfile,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          key: const Key('profile-settings'),
-                          tooltip: l10n.navSettings,
-                          color: Colors.white,
-                          icon: const Icon(AppIcons.gearSix),
-                          onPressed: () => context.push(Routes.settings),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (user != null)
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: CircleAvatar(
-                        radius: 52,
-                        backgroundColor: colors.background,
-                        child: CircleAvatar(
-                          radius: 47,
-                          backgroundColor: colors.secondary,
-                          foregroundColor: colors.primary,
-                          backgroundImage: avatarUrl == null
-                              ? null
-                              : NetworkImage(avatarUrl),
-                          child: avatarUrl == null
-                              ? Text(
-                                  (name ?? '?').characters.first.toUpperCase(),
-                                  style: theme.textTheme.headlineMedium
-                                      ?.copyWith(
-                                        color: colors.primary,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                )
-                              : null,
-                        ),
-                      ),
-                    ),
-                ],
+                ),
               ),
-            ),
+            if (user != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.lg),
+                child: Center(
+                  child: CircleAvatar(
+                    radius: 40,
+                    backgroundColor: colors.muted,
+                    foregroundColor: colors.foreground,
+                    backgroundImage: avatarUrl == null
+                        ? null
+                        : NetworkImage(avatarUrl),
+                    child: avatarUrl == null
+                        ? Text(
+                            (name ?? '?').characters.first.toUpperCase(),
+                            style: theme.textTheme.headlineMedium,
+                          )
+                        : null,
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.all(AppSpacing.page),
               child: Column(
@@ -145,9 +98,7 @@ class ProfileScreen extends ConsumerWidget {
                       name ?? '',
                       key: const Key('profile-name'),
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
+                      style: theme.textTheme.headlineSmall,
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -167,7 +118,7 @@ class ProfileScreen extends ConsumerWidget {
                           ),
                           decoration: BoxDecoration(
                             color: colors.accent,
-                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -175,7 +126,7 @@ class ProfileScreen extends ConsumerWidget {
                               Icon(
                                 AppIcons.mapPinFill,
                                 size: 15,
-                                color: colors.primary,
+                                color: colors.mutedForeground,
                               ),
                               const SizedBox(width: 5),
                               Flexible(
@@ -208,7 +159,8 @@ class ProfileScreen extends ConsumerWidget {
                         spacing: AppSpacing.sm,
                         children: [
                           for (final entry in profile.socialLinks.entries)
-                            IconButton.filledTonal(
+                            RoundIconButton(
+                              filled: false,
                               key: Key('social-${entry.key}'),
                               tooltip: entry.key.isEmpty
                                   ? entry.key
@@ -252,32 +204,28 @@ class ProfileScreen extends ConsumerWidget {
                       children: [
                         ShortcutRow([
                           Shortcut(
-                            id: 'trips',
-                            icon: AppIcons.suitcaseRollingFill,
-                            color: AppTileColors.orange,
-                            label: l10n.navTrips,
-                            onTap: () => context.go(Routes.trips),
-                          ),
-                          Shortcut(
                             id: 'reservations',
-                            icon: AppIcons.receiptFill,
-                            color: AppTileColors.teal,
+                            icon: AppIcons.receipt,
                             label: l10n.reservationsTitle,
                             onTap: () => context.push(Routes.reservations),
                           ),
                           Shortcut(
                             id: 'community',
-                            icon: AppIcons.chatsCircleFill,
-                            color: AppTileColors.green,
+                            icon: AppIcons.chatsCircle,
                             label: l10n.navCommunity,
                             onTap: () => context.push(Routes.community),
                           ),
                           Shortcut(
-                            id: 'saved',
-                            icon: AppIcons.heartFill,
-                            color: AppTileColors.rose,
-                            label: l10n.navSaved,
-                            onTap: () => context.go(Routes.saved),
+                            id: 'collections',
+                            icon: AppIcons.folderSimple,
+                            label: l10n.collectionsTitle,
+                            onTap: () => context.push(Routes.collections),
+                          ),
+                          Shortcut(
+                            id: 'calendar',
+                            icon: AppIcons.calendarDots,
+                            label: l10n.calendarTitle,
+                            onTap: () => context.push(Routes.calendar),
                           ),
                         ]),
                       ],
@@ -286,21 +234,19 @@ class ProfileScreen extends ConsumerWidget {
                   SectionCard(
                     children: [
                       SettingRow(
+                        key: const Key('profile-settings'),
                         icon: AppIcons.gearSix,
-                        color: AppTileColors.brown,
                         title: l10n.navSettings,
                         onTap: () => context.push(Routes.settings),
                       ),
                       SettingRow(
                         icon: AppIcons.headset,
-                        color: AppTileColors.teal,
                         title: l10n.settingsSupport,
                         onTap: () => context.push(Routes.support),
                       ),
                       SettingRow(
                         key: const Key('profile-logout'),
                         icon: AppIcons.signOut,
-                        color: colors.destructive,
                         title: l10n.commonLogout,
                         titleColor: colors.destructive,
                         trailing: const SizedBox.shrink(),

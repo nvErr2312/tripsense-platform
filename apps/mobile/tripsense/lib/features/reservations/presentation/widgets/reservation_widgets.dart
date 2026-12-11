@@ -1,20 +1,24 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/design/app_tokens.dart';
+import '../../../../core/ui/app_card.dart';
+import '../../../../core/ui/app_chip.dart';
 import '../../../../core/ui/app_icons.dart';
+import '../../../../core/ui/color_tiles.dart';
 import '../../../../core/ui/snack.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../data/reservations_repository_impl.dart';
 import '../reservations_controllers.dart';
 
-/// Rounded white card used by every reservation list.
+/// Card used by every reservation list.
 class ReservationCard extends StatelessWidget {
   const ReservationCard({
     super.key,
     required this.child,
     this.onTap,
-    this.padding = const EdgeInsets.all(AppSpacing.lg),
+    this.padding = const EdgeInsets.all(AppSpacing.md),
   });
 
   final Widget child;
@@ -24,30 +28,60 @@ class ReservationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.md),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        boxShadow: AppShadows.soft,
-      ),
-      child: Material(
-        color: context.colors.card,
-        clipBehavior: Clip.antiAlias,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
-        ),
-      ),
-    ),
+    child: AppCard(onTap: onTap, padding: padding, child: child),
   );
 }
 
-/// One booking: a coloured banner naming it, then its details.
+/// A bookable thing in a list: picture or type tile, then its facts.
+class ServiceRow extends StatelessWidget {
+  const ServiceRow({
+    super.key,
+    required this.icon,
+    required this.children,
+    this.imageUrl,
+  });
+
+  final IconData icon;
+  final String? imageUrl;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = PlaceholderTile(icon, iconSize: 24);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: SizedBox.square(
+            dimension: 72,
+            child: imageUrl == null
+                ? fallback
+                : CachedNetworkImage(
+                    imageUrl: imageUrl!,
+                    fit: BoxFit.cover,
+                    memCacheWidth: 256,
+                    errorWidget: (_, _, _) => fallback,
+                  ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: children,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One booking: what it is and its status, then its details.
 class BookingCard extends StatelessWidget {
   const BookingCard({
     super.key,
     required this.icon,
-    required this.color,
     required this.title,
     required this.status,
     required this.children,
@@ -56,7 +90,6 @@ class BookingCard extends StatelessWidget {
   });
 
   final IconData icon;
-  final Color color;
   final String title;
   final String? subtitle;
   final String status;
@@ -68,77 +101,71 @@ class BookingCard extends StatelessWidget {
     final theme = Theme.of(context);
     return ReservationCard(
       onTap: onTap,
-      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color.lerp(color, Colors.white, 0.18)!, color],
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
-                  ),
-                  child: Icon(icon, color: Colors.white),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconBadge(icon, size: 40),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    if (subtitle != null)
                       Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
+                        subtitle!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: context.colors.mutedForeground,
                         ),
                       ),
-                      if (subtitle != null)
-                        Text(
-                          subtitle!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.white.withValues(alpha: 0.9),
-                          ),
-                        ),
-                    ],
-                  ),
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: context.colors.card,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  child: StatusPill(status),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              StatusPill(status),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: children,
-            ),
-          ),
+          const SizedBox(height: AppSpacing.md),
+          ...children,
         ],
       ),
     );
   }
+}
+
+/// The screen's main action, pinned above the home indicator.
+class BottomAction extends StatelessWidget {
+  const BottomAction({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: context.colors.background,
+      border: Border(top: BorderSide(color: context.colors.border)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.md,
+          AppSpacing.page,
+          AppSpacing.md + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: child,
+      ),
+    ),
+  );
 }
 
 /// Start and end dates facing each other.
@@ -171,19 +198,14 @@ class DateSpan extends StatelessWidget {
                   color: colors.mutedForeground,
                 ),
               ),
-              Text(
-                value,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
+              Text(value, style: theme.textTheme.titleSmall),
             ],
           ),
         );
     return Row(
       children: [
         side(fromLabel, from, CrossAxisAlignment.start),
-        Icon(AppIcons.arrowRight, size: 18, color: colors.primary),
+        Icon(AppIcons.arrowRight, size: 18, color: colors.mutedForeground),
         side(toLabel, to, CrossAxisAlignment.end),
       ],
     );
@@ -196,13 +218,8 @@ class PriceText extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Text(
-    value,
-    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-      color: context.colors.primary,
-      fontWeight: FontWeight.w900,
-    ),
-  );
+  Widget build(BuildContext context) =>
+      Text(value, style: Theme.of(context).textTheme.titleMedium);
 }
 
 class InfoLine extends StatelessWidget {
@@ -281,7 +298,7 @@ class StatusPill extends StatelessWidget {
             : bad
             ? colors.secondary
             : colors.amberSoft,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Text(
         statusText(AppLocalizations.of(context), status),
@@ -395,7 +412,7 @@ class _SupportCaseSheetState extends ConsumerState<_SupportCaseSheet> {
               runSpacing: AppSpacing.sm,
               children: [
                 for (final entry in categories.entries)
-                  ChoiceChip(
+                  AppChip(
                     key: Key('case-${entry.key}'),
                     label: Text(entry.value),
                     selected: _category == entry.key,

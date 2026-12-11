@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/design/app_tokens.dart';
 import '../../../../app/routes.dart';
+import '../../../../core/ui/app_chip.dart';
 import '../../../../core/ui/app_icons.dart';
 import '../../../../core/ui/snack.dart';
 import '../../../../l10n/gen/app_localizations.dart';
@@ -30,12 +31,7 @@ class DiscoveryRail extends ConsumerWidget {
 
     Widget title(String text) => Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Text(
-        text,
-        style: theme.textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
-      ),
+      child: Text(text, style: theme.textTheme.titleSmall),
     );
 
     return Padding(
@@ -48,12 +44,12 @@ class DiscoveryRail extends ConsumerWidget {
               key: const Key('weather-card'),
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: context.colors.amberSoft,
+                color: context.colors.muted,
                 borderRadius: BorderRadius.circular(AppRadius.xl),
               ),
               child: Row(
                 children: [
-                  Icon(AppIcons.sun, color: context.colors.amber),
+                  Icon(AppIcons.sun, color: context.colors.foreground),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text(
@@ -80,11 +76,9 @@ class DiscoveryRail extends ConsumerWidget {
                   for (final d in trending)
                     Padding(
                       padding: const EdgeInsets.only(right: AppSpacing.sm),
-                      child: Chip(
-                        avatar: const Icon(AppIcons.trendUp, size: 16),
-                        label: Text(
-                          '${d.name} · ${l10n.communityShares(d.shareCount)}',
-                        ),
+                      child: AppChip(
+                        avatar: const Icon(AppIcons.mapPin, size: 16),
+                        label: Text(d.name),
                       ),
                     ),
                 ],
@@ -95,7 +89,7 @@ class DiscoveryRail extends ConsumerWidget {
           if (creators.isNotEmpty) ...[
             title(l10n.communityCreators),
             SizedBox(
-              height: 112,
+              height: 136,
               child: ListView.separated(
                 clipBehavior: Clip.none,
                 scrollDirection: Axis.horizontal,
@@ -155,28 +149,43 @@ class _CreatorTileState extends ConsumerState<_CreatorTile> {
         decoration: BoxDecoration(
           color: colors.card,
           borderRadius: BorderRadius.circular(AppRadius.card),
-          boxShadow: AppShadows.soft,
+          border: Border.all(color: context.colors.border),
         ),
         child: Column(
           children: [
-            UserAvatar(author: author, radius: 18),
+            UserAvatar(author: author, radius: 22),
+            const SizedBox(height: 6),
             Text(
               c.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            SizedBox(
-              height: 28,
-              child: TextButton(
+            const SizedBox(height: AppSpacing.sm),
+            // Black pill to follow, grey once following.
+            Material(
+              color: _following ? colors.muted : colors.primary,
+              shape: const StadiumBorder(),
+              child: InkWell(
                 key: Key('creator-follow-${c.id}'),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 28),
-                  padding: EdgeInsets.zero,
-                ),
-                onPressed: _toggle,
-                child: Text(
-                  _following ? l10n.communityFollowing : l10n.communityFollow,
+                customBorder: const StadiumBorder(),
+                onTap: _toggle,
+                child: SizedBox(
+                  height: 32,
+                  width: double.infinity,
+                  child: Center(
+                    child: Text(
+                      _following
+                          ? l10n.communityFollowing
+                          : l10n.communityFollow,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: _following
+                            ? colors.foreground
+                            : colors.primaryForeground,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

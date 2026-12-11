@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/ui/app_dialog.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/color_tiles.dart';
 import '../../../core/ui/destination_cover.dart';
@@ -81,7 +82,7 @@ class AssistantText extends StatelessWidget {
             padding: const EdgeInsets.only(top: 2),
             child: Text(
               heading.group(1)!.replaceAll('**', ''),
-              style: base?.copyWith(fontWeight: FontWeight.w800),
+              style: base?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
         );
@@ -98,7 +99,7 @@ class AssistantText extends StatelessWidget {
                     '•',
                     style: base?.copyWith(
                       color: context.colors.primary,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -199,7 +200,7 @@ class _DayHeading extends StatelessWidget {
               title,
               style: Theme.of(
                 context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -384,7 +385,7 @@ Future<bool> applyProposal(
     final days = proposal.changedDays.map(l10n.tripDayLabel).join(', ');
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         title: Text(l10n.plannerSaveChanges),
         content: Text(l10n.plannerReplaceBody(days)),
         actions: [
@@ -483,8 +484,7 @@ class _ProposalCardState extends ConsumerState<ProposalCard> {
       decoration: BoxDecoration(
         color: colors.card,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: colors.border.withValues(alpha: 0.6)),
-        boxShadow: AppShadows.soft,
+        border: Border.all(color: colors.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -505,7 +505,7 @@ class _ProposalCardState extends ConsumerState<ProposalCard> {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleLarge?.copyWith(
                       color: Colors.white,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -628,15 +628,6 @@ IconData activityIcon(String? category) => switch (category) {
   _ => AppIcons.ticket,
 };
 
-Color activityColor(String? category) => switch (category) {
-  'FOOD' => AppTileColors.rose,
-  'CAFE' => AppTileColors.brown,
-  'STAY' => AppTileColors.teal,
-  'BEACH' => AppTileColors.teal,
-  'ATTRACTION' => AppTileColors.green,
-  _ => AppTileColors.orange,
-};
-
 /// The plan at a glance: one tile per day showing what kind of stops it has.
 class _DayStrip extends StatelessWidget {
   const _DayStrip({required this.days});
@@ -672,10 +663,9 @@ class _DayStrip extends StatelessWidget {
                 children: [
                   Text(
                     l10n.tripDayLabel(day.dayNumber),
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w900,
-                    ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelLarge?.copyWith(color: colors.foreground),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -683,11 +673,7 @@ class _DayStrip extends StatelessWidget {
                     runSpacing: 6,
                     children: [
                       for (final a in day.activities.take(6))
-                        Icon(
-                          activityIcon(a.category),
-                          size: 18,
-                          color: activityColor(a.category),
-                        ),
+                        Icon(activityIcon(a.category), size: 18),
                     ],
                   ),
                 ],
@@ -729,7 +715,7 @@ class _DayBlock extends StatelessWidget {
             child: Text(
               l10n.plannerDayTitle(day.dayNumber, day.theme),
               style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -741,11 +727,7 @@ class _DayBlock extends StatelessWidget {
                 children: [
                   Column(
                     children: [
-                      IconBadge(
-                        activityIcon(a.category),
-                        activityColor(a.category),
-                        size: 36,
-                      ),
+                      IconBadge(activityIcon(a.category), size: 36),
                       if (i < day.activities.length - 1)
                         Expanded(
                           child: Container(width: 2, color: colors.border),

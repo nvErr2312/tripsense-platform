@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tabs.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../l10n/gen/app_localizations.dart';
 
 /// Static help page: the backend has no support/ticket API, so this only
@@ -23,7 +25,10 @@ class SupportScreen extends StatelessWidget {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.supportTitle)),
+      appBar: AppBar(
+        leading: linkBack(context),
+        title: Text(l10n.supportTitle),
+      ),
       body: ListView(
         key: const Key('support-list'),
         padding: const EdgeInsets.all(AppSpacing.page),
@@ -37,19 +42,9 @@ class SupportScreen extends StatelessWidget {
                 color: colors.muted,
                 borderRadius: BorderRadius.circular(AppRadius.xl),
               ),
-              child: Theme(
-                data: theme.copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  title: Text(question, style: theme.textTheme.titleSmall),
-                  childrenPadding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                  children: [Text(answer, style: theme.textTheme.bodyMedium)],
-                ),
+              child: AppExpandable(
+                title: Text(question, style: theme.textTheme.titleSmall),
+                child: Text(answer, style: theme.textTheme.bodyMedium),
               ),
             ),
           const SizedBox(height: AppSpacing.xl),

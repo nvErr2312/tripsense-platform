@@ -5,8 +5,13 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/ui/action_menu.dart';
+import '../../../core/ui/app_buttons.dart';
+import '../../../core/ui/app_dialog.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tiles.dart';
 import '../../../core/ui/failure_message.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/collections.dart';
@@ -59,7 +64,7 @@ class CollectionsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(l10n.collectionDelete),
         content: Text(l10n.collectionDeleteHint),
         actions: [
@@ -92,8 +97,11 @@ class CollectionsScreen extends ConsumerWidget {
     final notifier = ref.read(collectionsControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.collectionsTitle)),
-      floatingActionButton: FloatingActionButton.extended(
+      appBar: AppBar(
+        leading: linkBack(context),
+        title: Text(l10n.collectionsTitle),
+      ),
+      floatingActionButton: AppFab(
         key: const Key('collection-new'),
         onPressed: () => _edit(context, ref),
         icon: const Icon(AppIcons.folderSimplePlus),
@@ -119,7 +127,7 @@ class CollectionsScreen extends ConsumerWidget {
                     final c = items[i];
                     return Card(
                       margin: EdgeInsets.zero,
-                      child: ListTile(
+                      child: AppListTile(
                         key: Key('collection-${c.id}'),
                         leading: const Icon(AppIcons.folderSimple),
                         title: Text(
@@ -134,7 +142,7 @@ class CollectionsScreen extends ConsumerWidget {
                           Routes.collectionDetail(c.id),
                           extra: c,
                         ),
-                        trailing: PopupMenuButton<String>(
+                        trailing: ActionMenuButton<String>(
                           key: Key('collection-menu-${c.id}'),
                           onSelected: (v) => v == 'edit'
                               ? _edit(context, ref, c)
@@ -167,7 +175,7 @@ class CollectionDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(collection.name)),
+    appBar: AppBar(leading: linkBack(context), title: Text(collection.name)),
     body: SavedPlacesList(collectionId: collection.id),
   );
 }
@@ -195,7 +203,7 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(
         widget.renaming ? l10n.collectionRename : l10n.collectionCreate,
       ),

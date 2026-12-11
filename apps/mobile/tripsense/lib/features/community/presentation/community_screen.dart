@@ -6,7 +6,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_buttons.dart';
+import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -60,16 +63,13 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final feed = ref.watch(feedControllerProvider(_key));
     final notifier = ref.read(feedControllerProvider(_key).notifier);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          l10n.communityTitle,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        leading: linkBack(context),
+        title: Text(l10n.communityTitle),
         actions: [
           IconButton(
             key: const Key('community-saved'),
@@ -79,7 +79,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: AppFab(
         key: const Key('community-compose'),
         onPressed: () async {
           final created = await context.push<bool>(Routes.communityCompose);
@@ -105,13 +105,6 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
               96,
             ),
             children: [
-              Text(
-                l10n.communitySubtitle,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: context.colors.mutedForeground,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
               SizedBox(
                 height: 44,
                 child: ListView(
@@ -120,16 +113,9 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                     for (final f in FeedFilter.values)
                       Padding(
                         padding: const EdgeInsets.only(right: AppSpacing.sm),
-                        child: ChoiceChip(
+                        child: AppChip(
                           key: Key('feed-filter-${f.name}'),
-                          showCheckmark: false,
                           label: Text(_label(l10n, f)),
-                          labelStyle: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: _filter == f
-                                ? context.colors.primaryForeground
-                                : context.colors.foreground,
-                          ),
                           selected: _filter == f,
                           onSelected: (_) => setState(() => _filter = f),
                         ),
@@ -138,15 +124,15 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              const DiscoveryRail(),
               if (state.items.isEmpty)
                 EmptyView(
                   message: l10n.communityEmpty,
                   icon: AppIcons.chatsCircle,
                 ),
-              for (final post in state.items)
+              // Stories first; discovery sits after the first one.
+              for (final (i, post) in state.items.indexed) ...[
                 Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
                   child: PostCard(
                     post: post,
                     onChanged: notifier.replace,
@@ -156,6 +142,9 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                     },
                   ),
                 ),
+                if (i == 0) const DiscoveryRail(),
+              ],
+              if (state.items.isEmpty) const DiscoveryRail(),
               if (state.hasMore)
                 const Padding(
                   padding: EdgeInsets.all(AppSpacing.lg),

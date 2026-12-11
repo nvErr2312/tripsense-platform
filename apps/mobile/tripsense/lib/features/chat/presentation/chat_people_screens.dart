@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tiles.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../collections/presentation/collections_controller.dart';
@@ -56,7 +58,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
     final ownId = ref.watch(signedInUserIdProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.chatNew)),
+      appBar: AppBar(leading: linkBack(context), title: Text(l10n.chatNew)),
       body: Column(
         children: [
           Padding(
@@ -110,7 +112,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
                         itemCount: list.length,
                         itemBuilder: (context, i) {
                           final p = list[i];
-                          return ListTile(
+                          return AppListTile(
                             key: Key('person-${p.userId}'),
                             enabled: !_opening,
                             contentPadding: EdgeInsets.zero,
@@ -148,7 +150,10 @@ class BlockedUsersScreen extends ConsumerWidget {
     final blocked = ref.watch(blockedUsersProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.chatBlockedUsers)),
+      appBar: AppBar(
+        leading: linkBack(context),
+        title: Text(l10n.chatBlockedUsers),
+      ),
       body: blocked.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(

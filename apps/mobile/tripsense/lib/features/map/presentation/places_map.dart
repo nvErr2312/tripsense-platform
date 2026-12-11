@@ -1,11 +1,10 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../places/domain/place.dart';
+import 'map_style.dart';
 
 /// One pin on the map.
 class MapMarker {
@@ -44,40 +43,12 @@ final placesMapBuilderProvider = Provider<PlacesMapBuilder>(
       (context, data) => MapLibrePlacesMap(
         key: const Key('maplibre-map'),
         data: data,
-        styleString: _styleFor(ref.read(appConfigProvider)),
+        styleString: mapStyleFor(ref.read(appConfigProvider)),
       ),
 );
 
-/// Open raster fallback used on the web when the vector style is unavailable.
-const _fallbackStyle = {
-  'version': 8,
-  'sources': {
-    'map-tiles': {
-      'type': 'raster',
-      'tiles': [
-        'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-        'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-      ],
-      'tileSize': 256,
-      'attribution': '© OpenStreetMap © CARTO',
-    },
-  },
-  'layers': [
-    {
-      'id': 'map-tiles-layer',
-      'type': 'raster',
-      'source': 'map-tiles',
-      'minzoom': 0,
-      'maxzoom': 20,
-    },
-  ],
-};
-
-String _styleFor(AppConfig config) =>
-    config.mapStyleUrl ?? jsonEncode(_fallbackStyle);
-
-const _markerColor = '#0a0a0a';
-const _selectedColor = '#f97316';
+const _markerColor = '#ea580c';
+const _selectedColor = '#0a0a0a';
 
 class MapLibrePlacesMap extends StatefulWidget {
   const MapLibrePlacesMap({
@@ -93,7 +64,14 @@ class MapLibrePlacesMap extends StatefulWidget {
   State<MapLibrePlacesMap> createState() => _MapLibrePlacesMapState();
 }
 
-class _MapLibrePlacesMapState extends State<MapLibrePlacesMap> {
+class _MapLibrePlacesMapState extends State<MapLibrePlacesMap>
+    with MapStyleFallback {
+  @override
+  void initState() {
+    super.initState();
+    awaitStyle(widget.styleString);
+  }
+
   MapLibreMapController? _controller;
   bool _styleLoaded = false;
   bool _syncing = false;
@@ -128,7 +106,9 @@ class _MapLibrePlacesMapState extends State<MapLibrePlacesMap> {
   }
 
   void _onStyleLoaded() {
+    styleArrived();
     _styleLoaded = true;
+    _needsFit = true;
     _sync();
   }
 
@@ -221,20 +201,22 @@ class _MapLibrePlacesMapState extends State<MapLibrePlacesMap> {
   @override
   Widget build(BuildContext context) {
     final data = widget.data;
-    return MapLibreMap(
-      styleString: widget.styleString,
-      initialCameraPosition: CameraPosition(
-        target: LatLng(data.center.lat, data.center.lng),
-        zoom: data.zoom,
+    return withLoadingCover(
+      MapLibreMap(
+        styleString: styleOr(widget.styleString),
+        initialCameraPosition: CameraPosition(
+          target: LatLng(data.center.lat, data.center.lng),
+          zoom: data.zoom,
+        ),
+        onMapCreated: _onCreated,
+        onStyleLoadedCallback: _onStyleLoaded,
+        compassEnabled: false,
+        rotateGesturesEnabled: false,
+        tiltGesturesEnabled: false,
+        scrollGesturesEnabled: data.interactive,
+        zoomGesturesEnabled: data.interactive,
+        dragEnabled: data.interactive,
       ),
-      onMapCreated: _onCreated,
-      onStyleLoadedCallback: _onStyleLoaded,
-      compassEnabled: false,
-      rotateGesturesEnabled: false,
-      tiltGesturesEnabled: false,
-      scrollGesturesEnabled: data.interactive,
-      zoomGesturesEnabled: data.interactive,
-      dragEnabled: data.interactive,
     );
   }
 }

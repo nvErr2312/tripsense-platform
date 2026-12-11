@@ -5,8 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/ui/action_menu.dart';
 import '../../../core/ui/app_icons.dart';
-import '../../../core/ui/color_tiles.dart';
+import '../../../core/ui/app_tabs.dart';
+import '../../../core/ui/safe_pop.dart';
+import '../../../core/ui/sections.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -27,61 +30,56 @@ class ReservationsHubScreen extends ConsumerWidget {
       length: 4,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-            l10n.reservationsTitle,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
+          leading: linkBack(context),
+          title: Text(l10n.reservationsTitle),
           actions: [
-            PopupMenuButton<String>(
+            ActionMenuButton<String>(
               key: const Key('hub-discover'),
               icon: const Icon(AppIcons.plus),
               tooltip: l10n.reservationsDiscover,
+              title: l10n.reservationsDiscover,
               onSelected: (path) => context.push(path),
               itemBuilder: (_) => [
                 PopupMenuItem(
                   value: Routes.hotels,
-                  child: Text(l10n.reservationsTabHotels),
+                  child: MenuLabel(
+                    AppIcons.buildings,
+                    l10n.reservationsTabHotels,
+                  ),
                 ),
                 PopupMenuItem(
                   value: Routes.restaurants,
-                  child: Text(l10n.reservationsTabRestaurants),
+                  child: MenuLabel(
+                    AppIcons.forkKnife,
+                    l10n.reservationsTabRestaurants,
+                  ),
                 ),
                 PopupMenuItem(
                   value: Routes.guides,
-                  child: Text(l10n.reservationsTabGuides),
+                  child: MenuLabel(
+                    AppIcons.personSimpleHike,
+                    l10n.reservationsTabGuides,
+                  ),
                 ),
                 PopupMenuItem(
                   value: Routes.rentals,
-                  child: Text(l10n.reservationsTabRentals),
+                  child: MenuLabel(
+                    AppIcons.motorcycle,
+                    l10n.reservationsTabRentals,
+                  ),
                 ),
               ],
             ),
           ],
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              0,
-              AppSpacing.md,
-              AppSpacing.sm,
-            ),
-            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-            dividerColor: Colors.transparent,
-            indicatorSize: TabBarIndicatorSize.tab,
-            splashBorderRadius: BorderRadius.circular(AppRadius.pill),
-            indicator: BoxDecoration(
-              gradient: AppGradients.hero,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-            ),
-            labelColor: Colors.white,
-            unselectedLabelColor: context.colors.foreground,
-            labelStyle: const TextStyle(fontWeight: FontWeight.w800),
+          bottom: AppTabBar(
             tabs: [
-              _PillTab(AppIcons.buildings, l10n.reservationsTabHotels),
-              _PillTab(AppIcons.forkKnife, l10n.reservationsTabRestaurants),
-              _PillTab(AppIcons.personSimpleHike, l10n.reservationsTabGuides),
-              _PillTab(AppIcons.motorcycle, l10n.reservationsTabRentals),
+              AppTab(l10n.reservationsTabHotels, icon: AppIcons.buildings),
+              AppTab(l10n.reservationsTabRestaurants, icon: AppIcons.forkKnife),
+              AppTab(
+                l10n.reservationsTabGuides,
+                icon: AppIcons.personSimpleHike,
+              ),
+              AppTab(l10n.reservationsTabRentals, icon: AppIcons.motorcycle),
             ],
           ),
         ),
@@ -104,12 +102,10 @@ class _AsyncList<T> extends ConsumerWidget {
     required this.provider,
     required this.itemBuilder,
     required this.emptyIcon,
-    required this.emptyColor,
     required this.discover,
   });
 
   final IconData emptyIcon;
-  final Color emptyColor;
   final String discover;
 
   final FutureProvider<List<T>> provider;
@@ -136,23 +132,11 @@ class _AsyncList<T> extends ConsumerWidget {
                 padding: const EdgeInsets.all(AppSpacing.page),
                 children: [
                   const SizedBox(height: AppSpacing.xxl),
-                  Center(child: IconBadge(emptyIcon, emptyColor, size: 112)),
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    l10n.reservationsEmpty,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  Center(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(200, 46),
-                      ),
-                      icon: const Icon(AppIcons.magnifyingGlass, size: 18),
-                      label: Text(l10n.reservationsDiscover),
-                      onPressed: () => context.push(discover),
-                    ),
+                  EmptyView(
+                    icon: emptyIcon,
+                    message: l10n.reservationsEmpty,
+                    actionLabel: l10n.reservationsDiscover,
+                    onAction: () => context.push(discover),
                   ),
                 ],
               )
@@ -189,25 +173,6 @@ Future<void> _run(
   }
 }
 
-class _PillTab extends StatelessWidget {
-  const _PillTab(this.icon, this.label);
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Tab(
-    height: 42,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [Icon(icon, size: 18), const SizedBox(width: 6), Text(label)],
-      ),
-    ),
-  );
-}
-
 class _CancelButton extends StatelessWidget {
   const _CancelButton({super.key, required this.onPressed});
 
@@ -232,14 +197,12 @@ class _HotelsTab extends StatelessWidget {
   Widget build(BuildContext context) => _AsyncList<HotelBooking>(
     provider: hotelBookingsProvider,
     emptyIcon: AppIcons.buildingsFill,
-    emptyColor: AppTileColors.orange,
     discover: Routes.hotels,
     itemBuilder: (context, ref, b) {
       final l10n = AppLocalizations.of(context);
       return BookingCard(
         key: Key('hotel-booking-${b.id}'),
         icon: AppIcons.buildingsFill,
-        color: AppTileColors.orange,
         title: b.hotelName,
         subtitle: b.roomName,
         status: b.status,
@@ -278,14 +241,12 @@ class _RestaurantsTab extends StatelessWidget {
   Widget build(BuildContext context) => _AsyncList<RestaurantRequest>(
     provider: myRestaurantRequestsProvider,
     emptyIcon: AppIcons.forkKnifeFill,
-    emptyColor: AppTileColors.rose,
     discover: Routes.restaurants,
     itemBuilder: (context, ref, r) {
       final l10n = AppLocalizations.of(context);
       return BookingCard(
         key: Key('restaurant-request-${r.id}'),
         icon: AppIcons.forkKnifeFill,
-        color: AppTileColors.rose,
         title: r.businessName,
         subtitle: l10n.restaurantParties(r.adults, r.children),
         status: r.state,
@@ -322,12 +283,10 @@ class _GuidesTab extends StatelessWidget {
   Widget build(BuildContext context) => _AsyncList<GuideInquiry>(
     provider: myInquiriesProvider,
     emptyIcon: AppIcons.personSimpleHike,
-    emptyColor: AppTileColors.green,
     discover: Routes.guides,
     itemBuilder: (context, ref, i) => BookingCard(
       key: Key('inquiry-${i.id}'),
       icon: AppIcons.personSimpleHike,
-      color: AppTileColors.green,
       title: i.goals ?? AppLocalizations.of(context).inquiryDetailTitle,
       status: i.state,
       onTap: () => context.push(Routes.guideInquiry(i.id)),
@@ -345,14 +304,12 @@ class _RentalsTab extends StatelessWidget {
   Widget build(BuildContext context) => _AsyncList<RentalBooking>(
     provider: myRentalsProvider,
     emptyIcon: AppIcons.motorcycle,
-    emptyColor: AppTileColors.teal,
     discover: Routes.rentals,
     itemBuilder: (context, ref, r) {
       final l10n = AppLocalizations.of(context);
       return BookingCard(
         key: Key('rental-${r.id}'),
         icon: AppIcons.motorcycle,
-        color: AppTileColors.teal,
         title: '${r.itemName} × ${r.quantity}',
         subtitle: r.code,
         status: r.status,

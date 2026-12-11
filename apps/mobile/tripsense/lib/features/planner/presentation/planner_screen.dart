@@ -4,9 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_buttons.dart';
+import '../../../core/ui/app_card.dart';
+import '../../../core/ui/app_dialog.dart';
 import '../../../core/ui/app_icons.dart';
-import '../../../core/ui/brand.dart';
-import '../../../core/ui/color_tiles.dart';
+import '../../../core/ui/app_tiles.dart';
+import '../../../core/ui/destination_cover.dart';
+import '../../../core/ui/page_header.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../trips/presentation/trips_controller.dart';
@@ -190,14 +194,15 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 if (state.sending)
-                  IconButton.filledTonal(
+                  RoundIconButton(
+                    filled: false,
                     key: const Key('planner-stop'),
                     tooltip: l10n.plannerStop,
                     onPressed: notifier.stop,
                     icon: const Icon(AppIcons.stopFill),
                   )
                 else
-                  IconButton.filled(
+                  RoundIconButton(
                     key: const Key('planner-send'),
                     tooltip: l10n.plannerSend,
                     onPressed: _input.text.trim().isEmpty ? null : _send,
@@ -237,50 +242,56 @@ class _Header extends StatelessWidget {
         AppSpacing.page,
         AppSpacing.sm,
         AppSpacing.sm,
-        AppSpacing.xs,
+        0,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton.tonalIcon(
-                key: const Key('planner-preview'),
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-                onPressed: onPreview,
-                icon: const Icon(AppIcons.calendarDots, size: 18),
-                label: Text(
-                  l10n.plannerPreview,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+          TabHeader(
+            title: l10n.navAiPlanner,
+            actions: [
+              IconButton(
+                key: const Key('planner-new'),
+                tooltip: l10n.plannerNewChat,
+                onPressed: onNew,
+                icon: const Icon(AppIcons.pencilSimple),
               ),
-            ),
-          ),
-          if (linked)
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.xs),
-              child: Tooltip(
-                message: l10n.plannerLinkedTrip,
-                child: Icon(
-                  AppIcons.linkSimple,
-                  key: const Key('planner-linked'),
-                  size: 20,
-                  color: colors.primary,
-                ),
+              IconButton(
+                key: const Key('planner-history'),
+                tooltip: l10n.plannerHistory,
+                onPressed: onHistory,
+                icon: const Icon(AppIcons.clockCounterClockwise),
               ),
-            ),
-          IconButton(
-            key: const Key('planner-new'),
-            tooltip: l10n.plannerNewChat,
-            onPressed: onNew,
-            icon: const Icon(AppIcons.chatCircleDots),
+            ],
           ),
-          IconButton(
-            key: const Key('planner-history'),
-            tooltip: l10n.plannerHistory,
-            onPressed: onHistory,
-            icon: const Icon(AppIcons.clockCounterClockwise),
+          // Appears once there is an itinerary (or a linked trip) to show.
+          Row(
+            children: [
+              if (onPreview != null)
+                TextButton.icon(
+                  key: const Key('planner-preview'),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    padding: EdgeInsets.zero,
+                  ),
+                  onPressed: onPreview,
+                  icon: const Icon(AppIcons.calendarDots, size: 18),
+                  label: Text(l10n.plannerPreview),
+                ),
+              if (linked)
+                Padding(
+                  padding: const EdgeInsets.only(left: AppSpacing.md),
+                  child: Tooltip(
+                    message: l10n.plannerLinkedTrip,
+                    child: Icon(
+                      AppIcons.linkSimple,
+                      key: const Key('planner-linked'),
+                      size: 20,
+                      color: colors.brand,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
@@ -306,63 +317,60 @@ class _Welcome extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.page),
       children: [
-        const SizedBox(height: AppSpacing.xl),
-        const Center(child: BrandMark(size: 56, icon: AppIcons.sparkleFill)),
         const SizedBox(height: AppSpacing.lg),
-        Text(
-          l10n.plannerWelcomeTitle,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Icon(AppIcons.path, size: 32, color: colors.brand),
         ),
+        const SizedBox(height: AppSpacing.md),
+        Text(l10n.plannerWelcomeTitle, style: theme.textTheme.displayLarge),
         const SizedBox(height: AppSpacing.sm),
         Text(
           l10n.plannerWelcomeHint,
-          textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: colors.mutedForeground,
-            height: 1.45,
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
         for (var i = 0; i < suggestions.length; i++)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Material(
-              color: colors.card,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.xl),
-                side: BorderSide(color: colors.border),
-              ),
+            child: AppCard(
               child: InkWell(
                 key: Key('planner-suggestion-$i'),
-                borderRadius: BorderRadius.circular(AppRadius.xl),
                 onTap: () => onPick(suggestions[i]),
                 child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  padding: const EdgeInsets.all(AppSpacing.sm),
                   child: Row(
                     children: [
-                      IconBadge(
-                        const [
-                          AppIcons.umbrellaFill,
-                          AppIcons.bowlFoodFill,
-                          AppIcons.usersFourFill,
-                        ][i % 3],
-                        const [
-                          AppTileColors.orange,
-                          AppTileColors.rose,
-                          AppTileColors.teal,
-                        ][i % 3],
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        child: SizedBox.square(
+                          dimension: 48,
+                          child: destinationAsset(suggestions[i]) == null
+                              ? const PlaceholderTile(
+                                  AppIcons.mapTrifold,
+                                  iconSize: 22,
+                                )
+                              : Image.asset(
+                                  destinationAsset(suggestions[i])!,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 160,
+                                ),
+                        ),
                       ),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: Text(
                           suggestions[i],
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: theme.textTheme.bodyMedium,
                         ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Icon(
+                        AppIcons.arrowUp,
+                        size: 18,
+                        color: colors.mutedForeground,
                       ),
                     ],
                   ),
@@ -387,47 +395,77 @@ class _HistorySheet extends ConsumerWidget {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.7,
         ),
-        child: chats.when(
-          loading: () => const SizedBox(height: 160, child: LoadingView()),
-          error: (e, _) => ErrorView(
-            error: e,
-            onRetry: () => ref.invalidate(plannerChatsProvider),
-          ),
-          data: (items) => items.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(AppSpacing.xl),
-                  child: EmptyView(
-                    icon: AppIcons.clockCounterClockwise,
-                    message: l10n.plannerHistoryEmpty,
-                  ),
-                )
-              : ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: items.length,
-                  itemBuilder: (_, i) {
-                    final chat = items[i];
-                    return ListTile(
-                      key: Key('planner-chat-${chat.id}'),
-                      leading: Icon(
-                        chat.tripId == null
-                            ? AppIcons.chatCircle
-                            : AppIcons.suitcaseRolling,
-                      ),
-                      title: Text(
-                        chat.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: PlannerChatMenu(
-                        chat: chat,
-                        onDelete: () => _confirmDelete(context, ref, chat),
-                      ),
-                      onTap: () => Navigator.of(context).pop(chat),
-                    );
-                  },
-                ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                0,
+                AppSpacing.page,
+                AppSpacing.sm,
+              ),
+              child: Text(
+                l10n.plannerHistory,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            Flexible(child: _HistoryList(chats: chats)),
+          ],
         ),
       ),
+    );
+  }
+}
+
+class _HistoryList extends ConsumerWidget {
+  const _HistoryList({required this.chats});
+
+  final AsyncValue<List<PlannerChat>> chats;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return chats.when(
+      loading: () => const SizedBox(height: 160, child: LoadingView()),
+      error: (e, _) => ErrorView(
+        error: e,
+        onRetry: () => ref.invalidate(plannerChatsProvider),
+      ),
+      data: (items) => items.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: EmptyView(
+                icon: AppIcons.clockCounterClockwise,
+                message: l10n.plannerHistoryEmpty,
+              ),
+            )
+          : ListView.builder(
+              shrinkWrap: true,
+              itemCount: items.length,
+              itemBuilder: (_, i) {
+                final chat = items[i];
+                return AppListTile(
+                  key: Key('planner-chat-${chat.id}'),
+                  leading: Icon(
+                    chat.tripId == null
+                        ? AppIcons.chatCircle
+                        : AppIcons.suitcaseRolling,
+                  ),
+                  title: Text(
+                    chat.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: PlannerChatMenu(
+                    chat: chat,
+                    onDelete: () => _confirmDelete(context, ref, chat),
+                  ),
+                  onTap: () => Navigator.of(context).pop(chat),
+                );
+              },
+            ),
     );
   }
 
@@ -440,7 +478,7 @@ class _HistorySheet extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppDialog(
         title: Text(l10n.plannerDeleteTitle),
         content: Text(l10n.plannerDeleteBody),
         actions: [

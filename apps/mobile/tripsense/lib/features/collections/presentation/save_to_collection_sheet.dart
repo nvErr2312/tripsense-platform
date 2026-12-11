@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/ui/app_tiles.dart';
 import '../../../core/ui/failure_message.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -190,7 +191,7 @@ class _SheetState extends ConsumerState<SaveToCollectionSheet> {
                       shrinkWrap: true,
                       children: [
                         for (final c in items)
-                          CheckboxListTile(
+                          AppCheckTile(
                             key: Key('pick-${c.id}'),
                             value: _selected.contains(c.id),
                             title: Text(c.name),

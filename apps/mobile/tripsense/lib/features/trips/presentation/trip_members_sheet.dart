@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/action_menu.dart';
+import '../../../core/ui/app_chip.dart';
+import '../../../core/ui/app_dialog.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tiles.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../profile/presentation/profile_controller.dart';
@@ -94,7 +98,7 @@ class _TripMembersSheetState extends ConsumerState<TripMembersSheet> {
     final l10n = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(l10n.tripLeave),
         content: Text(l10n.tripLeaveHint),
         actions: [
@@ -149,7 +153,7 @@ class _TripMembersSheetState extends ConsumerState<TripMembersSheet> {
           Text(
             l10n.tripMembers,
             style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -163,7 +167,7 @@ class _TripMembersSheetState extends ConsumerState<TripMembersSheet> {
                     : isUuid
                     ? roleLabel(l10n, member.role)
                     : member.label;
-                return ListTile(
+                return AppListTile(
                   key: Key('member-${member.id}'),
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
@@ -172,7 +176,7 @@ class _TripMembersSheetState extends ConsumerState<TripMembersSheet> {
                   title: Text(name),
                   subtitle: Text(roleLabel(l10n, member.role)),
                   trailing: data.isOwner && member.role != TripMemberRole.owner
-                      ? PopupMenuButton<Object>(
+                      ? ActionMenuButton<Object>(
                           key: Key('member-menu-${member.id}'),
                           onSelected: (value) => _guard(
                             () => value is TripMemberRole
@@ -208,7 +212,7 @@ class _TripMembersSheetState extends ConsumerState<TripMembersSheet> {
               ),
             ),
             for (final invitation in data.pendingInvitations)
-              ListTile(
+              AppListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(AppIcons.envelopeSimple),
                 title: Text(invitation.inviteeEmail),
@@ -232,7 +236,7 @@ class _TripMembersSheetState extends ConsumerState<TripMembersSheet> {
                 ])
                   Padding(
                     padding: const EdgeInsets.only(right: AppSpacing.sm),
-                    child: ChoiceChip(
+                    child: AppChip(
                       key: Key('invite-role-${role.name}'),
                       label: Text(roleLabel(l10n, role)),
                       showCheckmark: false,

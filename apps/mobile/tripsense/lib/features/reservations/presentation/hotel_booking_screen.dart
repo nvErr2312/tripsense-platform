@@ -6,6 +6,7 @@ import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tiles.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -106,7 +107,7 @@ class _HotelBookingScreenState extends ConsumerState<HotelBookingScreen> {
                       Text(
                         '${l10n.hotelBookingTotal}: ${formatVnd(context, b.total)}',
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       if (b.isHeld && b.expiresAt != null)
@@ -221,7 +222,7 @@ class _VoucherTile extends ConsumerWidget {
                   child: Text(l10n.voucherNone),
                 ),
               for (final v in vouchers)
-                ListTile(
+                AppListTile(
                   key: Key('voucher-${v.code}'),
                   leading: const Icon(AppIcons.tag),
                   title: Text('${v.code} · ${v.title}'),

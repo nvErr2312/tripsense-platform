@@ -100,7 +100,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authWelcomeTitle => 'Welcome to TripSense';
 
   @override
-  String get authWelcomeSubtitle => 'Plan smarter trips with AI.';
+  String get authWelcomeSubtitle =>
+      'Plan your trip day by day and keep it in one place.';
 
   @override
   String get authLoginTitle => 'Sign in';
@@ -434,6 +435,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exploreTabCafes => 'Cafés';
 
   @override
+  String explorePlacesIn(String city) {
+    return 'Places in $city';
+  }
+
+  @override
+  String explorePlanTitle(String city) {
+    return 'Plan a trip to $city';
+  }
+
+  @override
+  String get explorePlanBody =>
+      'Give the days and budget; TripSense lays out each day.';
+
+  @override
   String get exploreTabStays => 'Stays';
 
   @override
@@ -674,6 +689,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tripDayEmpty => 'Nothing planned for this day.';
+
+  @override
+  String get tripAddStop => 'Add stop';
 
   @override
   String get tripAddItem => 'Add to this day';
@@ -985,6 +1003,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Email support@tripsense.vn and we will reply within one business day.';
 
   @override
+  String get calendarUpcoming => 'Coming up';
+
+  @override
   String get calendarTitle => 'Calendar';
 
   @override
@@ -1098,6 +1119,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatReportSent => 'Report sent. Thank you.';
+
+  @override
+  String get chatYouPrefix => 'You:';
 
   @override
   String get chatBlockedUsers => 'Blocked people';
@@ -1364,16 +1388,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plannerLinkedTrip => 'Linked to a trip';
-
-  @override
-  String get authHeroBadge => 'Next-Gen AI Travel Companion';
-
-  @override
-  String get authHeroTitle => 'Travel differently.';
-
-  @override
-  String get authHeroSubtitle =>
-      'Plan trips, get personalized recommendations, and book all in one place with intelligent AI assistance.';
 
   @override
   String get collectionDefaultName => 'Favorites';
@@ -1718,7 +1732,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String exportHeader(String destination, String name) {
-    return '$name — $destination';
+    return '$name, $destination';
   }
 
   @override
@@ -2320,7 +2334,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reservationsDiscover => 'Book services';
 
   @override
-  String get reservationsTabHotels => 'Stays';
+  String get reservationsTabHotels => 'Hotels';
 
   @override
   String get reservationsTabRestaurants => 'Dining';
@@ -2374,7 +2388,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String hotelsNights(int count) {
-    return '$count nights';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nights',
+      one: '1 night',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2455,6 +2475,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String restaurantParties(int adults, int children) {
     return '$adults adults, $children children';
   }
+
+  @override
+  String get guidesMyRequests => 'My requests';
 
   @override
   String get guidesTitle => 'Local guides';
@@ -2817,11 +2840,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guidesTopic => 'Topic';
 
   @override
-  String exploreGreeting(String name) {
-    return 'Hi $name!';
-  }
-
-  @override
   String get exploreGreetingGuest => 'Welcome to TripSense';
 
   @override
@@ -2906,9 +2924,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tripItemEdit => 'Edit item';
-
-  @override
-  String get exploreHeroTitle => 'Where to today?';
 
   @override
   String get hotelsBanner => 'Send a request and pay at the property.';
@@ -3225,4 +3240,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get liveMemberFallback => 'Member';
+
+  @override
+  String get placeShowMore => 'Read more';
+
+  @override
+  String get placeShowLess => 'Show less';
+
+  @override
+  String get rentalsSearch => 'Search bikes and gear';
+
+  @override
+  String get accountViewProfile => 'View your profile';
+
+  @override
+  String get exploreExploring => 'Exploring';
+
+  @override
+  String tripStartsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'In $days days',
+      one: 'Starts tomorrow',
+      zero: 'Starts today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripUnderway => 'Happening now';
 }

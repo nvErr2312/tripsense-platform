@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tiles.dart';
+import '../../../core/ui/brand.dart';
+import '../../../core/ui/page_header.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
-import '../../auth/presentation/session_controller.dart';
 import '../../collections/presentation/widgets/save_button.dart';
 import '../../map/presentation/places_map.dart';
+import '../../shell/main_shell.dart';
 import '../domain/destinations.dart';
 import '../domain/place.dart';
 import 'explore_controller.dart';
@@ -36,11 +40,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   final _focus = FocusNode();
   bool _mapMode = false;
   final _headerKey = GlobalKey();
+  final _bandKey = GlobalKey();
+  final _scroll = ScrollController();
 
   @override
   void dispose() {
     _controller.dispose();
     _focus.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -76,7 +83,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               ),
             ),
             for (final d in destinationPresets)
-              ListTile(
+              AppListTile(
                 key: Key('destination-${d.id}'),
                 title: Text(d.name),
                 trailing: d.id == current.id
@@ -97,89 +104,379 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final state = ref.watch(exploreControllerProvider);
     final suggestions = ref.watch(autocompleteControllerProvider).value ?? [];
     final showSuggestions = _focus.hasFocus && suggestions.isNotEmpty;
+    final controller = ref.read(exploreControllerProvider.notifier);
+    final search = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+      child: TextField(
+        key: const Key('explore-search'),
+        controller: _controller,
+        focusNode: _focus,
+        textInputAction: TextInputAction.search,
+        onChanged: (value) {
+          setState(() {});
+          ref
+              .read(autocompleteControllerProvider.notifier)
+              .onQueryChanged(value, state.destination);
+        },
+        onSubmitted: _submit,
+        decoration: InputDecoration(
+          hintText: l10n.exploreSearchHint,
+          prefixIcon: const Icon(AppIcons.magnifyingGlass),
+          border: _pillBorder(Colors.transparent),
+          enabledBorder: _pillBorder(Colors.transparent),
+          focusedBorder: _pillBorder(context.colors.primary, 1.5),
+          suffixIcon: _controller.text.isEmpty
+              ? null
+              : IconButton(
+                  key: const Key('explore-clear'),
+                  tooltip: l10n.exploreClearSearch,
+                  icon: const Icon(AppIcons.x),
+                  onPressed: _clear,
+                ),
+        ),
+      ),
+    );
+    final categories = ExploreCategories(
+      selected: state.tab,
+      label: (tab) => _tabLabel(l10n, tab),
+      onSelected: (tab) {
+        _controller.clear();
+        controller.selectTab(tab);
+      },
+    );
 
-    final session = ref.watch(sessionControllerProvider);
-    final userName = session is SessionAuthenticated
-        ? session.user.displayName
-        : null;
-
+    // Map and suggestions need the room: the orange band steps aside.
+    final compact = _mapMode || showSuggestions;
     final header = KeyedSubtree(
       key: _headerKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ExploreHero(
-            name: userName,
-            compact: _mapMode || showSuggestions,
-            destination: state.destination.name,
-            onPickDestination: _pickDestination,
-            mapMode: _mapMode,
-            onToggleMap: () => setState(() => _mapMode = !_mapMode),
-            search: TextField(
-              key: const Key('explore-search'),
-              controller: _controller,
-              focusNode: _focus,
-              textInputAction: TextInputAction.search,
-              onChanged: (value) {
-                setState(() {});
-                ref
-                    .read(autocompleteControllerProvider.notifier)
-                    .onQueryChanged(value, state.destination);
-              },
-              onSubmitted: _submit,
-              decoration: InputDecoration(
-                hintText: l10n.exploreSearchHint,
-                fillColor: context.colors.card,
-                prefixIcon: const Icon(AppIcons.magnifyingGlass),
-                suffixIcon: _controller.text.isEmpty
-                    ? null
-                    : IconButton(
-                        key: const Key('explore-clear'),
-                        tooltip: l10n.exploreClearSearch,
-                        icon: const Icon(AppIcons.x),
-                        onPressed: _clear,
-                      ),
+      child: compact
+          ? SafeArea(
+              bottom: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TabHeader(
+                    title: l10n.appName,
+                    leading: const BrandMark(size: 32),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.page,
+                      AppSpacing.sm,
+                      AppSpacing.sm,
+                      AppSpacing.sm,
+                    ),
+                  ),
+                  search,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.page,
+                    ),
+                    child: Row(
+                      children: [
+                        DestinationChip(
+                          key: const Key('destination-pill'),
+                          destination: state.destination.name,
+                          onTap: _pickDestination,
+                        ),
+                        const Spacer(),
+                        TextButton.icon(
+                          key: const Key('map-toggle'),
+                          onPressed: () => setState(() => _mapMode = !_mapMode),
+                          icon: Icon(
+                            _mapMode
+                                ? AppIcons.listBullets
+                                : AppIcons.mapTrifoldFill,
+                            size: 18,
+                          ),
+                          label: Text(
+                            _mapMode
+                                ? l10n.exploreShowList
+                                : l10n.exploreShowMap,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  categories,
+                  const SizedBox(height: AppSpacing.md),
+                ],
               ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ExploreBand(
+                  key: _bandKey,
+                  destination: state.destination,
+                  onPick: _pickDestination,
+                  onSwitch: controller.selectDestination,
+                  onMap: () => setState(() => _mapMode = true),
+                  onSearch: _focus.requestFocus,
+                ),
+                search,
+                if (!state.isSearching) ...[
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.sm,
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      0,
+                    ),
+                    child: ExploreServices(),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.page,
+                      AppSpacing.md,
+                      AppSpacing.page,
+                      0,
+                    ),
+                    child: ExplorePlanCard(destination: state.destination.name),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.page,
+                      AppSpacing.xl,
+                      AppSpacing.page,
+                      AppSpacing.md,
+                    ),
+                    child: Text(
+                      l10n.explorePlacesIn(state.destination.name),
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                ] else
+                  const SizedBox(height: AppSpacing.md),
+                categories,
+                const SizedBox(height: AppSpacing.md),
+              ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          ExploreCategories(
-            selected: state.tab,
-            label: (tab) => _tabLabel(l10n, tab),
-            onSelected: (tab) {
-              _controller.clear();
-              ref.read(exploreControllerProvider.notifier).selectTab(tab);
-            },
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
-      ),
     );
 
     // Map and suggestions need a fixed header; the feed scrolls it away so the
     // photos get the whole screen.
     if (showSuggestions || _mapMode) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header,
-          Expanded(
-            child: showSuggestions
-                ? _Suggestions(
-                    suggestions: suggestions,
-                    onPick: (s) {
-                      _controller.text = s.title;
-                      _submit(s.title);
-                    },
-                  )
-                : _MapResults(state: state),
-          ),
-        ],
+      // Back closes the map (or the suggestions) before it leaves the app.
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          if (_mapMode) {
+            setState(() => _mapMode = false);
+          } else {
+            _focus.unfocus();
+            setState(() {});
+          }
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            Expanded(
+              child: showSuggestions
+                  ? _Suggestions(
+                      suggestions: suggestions,
+                      onPick: (s) {
+                        _controller.text = s.title;
+                        _submit(s.title);
+                      },
+                    )
+                  : _MapResults(state: state),
+            ),
+          ],
+        ),
       );
     }
-    return _Results(state: state, header: header);
+    return _CollapsingBar(
+      bandKey: _bandKey,
+      bar: _CompactBar(
+        city: state.destination.name,
+        onPick: _pickDestination,
+        onSearch: () async {
+          await _scroll.animateTo(
+            0,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+          );
+          _focus.requestFocus();
+        },
+        onMap: () => setState(() => _mapMode = true),
+        categories: ExploreCategories(
+          selected: state.tab,
+          label: (tab) => _tabLabel(l10n, tab),
+          onSelected: (tab) {
+            _controller.clear();
+            controller.selectTab(tab);
+          },
+        ),
+      ),
+      child: _Results(state: state, header: header, scroll: _scroll),
+    );
   }
 }
+
+/// Explore draws under the status bar. Once the orange band has scrolled
+/// past, a compact orange bar slides down in its place: city, search, map and
+/// the category chips stay one tap away.
+class _CollapsingBar extends StatefulWidget {
+  const _CollapsingBar({
+    required this.bandKey,
+    required this.bar,
+    required this.child,
+  });
+
+  final GlobalKey bandKey;
+  final Widget bar;
+  final Widget child;
+
+  @override
+  State<_CollapsingBar> createState() => _CollapsingBarState();
+}
+
+class _CollapsingBarState extends State<_CollapsingBar> {
+  bool _shown = false;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final band = widget.bandKey.currentContext?.size?.height ?? 280;
+    // Slide in as soon as the orange no longer reaches below the status bar
+    // (28 is the band's white cap), so light icons never sit on white.
+    final top = MediaQuery.paddingOf(context).top;
+    final shown = n.metrics.pixels > band - top - 28;
+    if (shown != _shown) setState(() => _shown = shown);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Stack(
+        children: [
+          NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: widget.child,
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) => SlideTransition(
+                position: Tween(
+                  begin: const Offset(0, -1),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+              child: _shown ? widget.bar : const SizedBox.shrink(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CompactBar extends StatelessWidget {
+  const _CompactBar({
+    required this.city,
+    required this.onPick,
+    required this.onSearch,
+    required this.onMap,
+    required this.categories,
+  });
+
+  final String city;
+  final VoidCallback onPick;
+  final VoidCallback onSearch;
+  final VoidCallback onMap;
+  final Widget categories;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Material(
+      key: const Key('explore-compact-bar'),
+      color: colors.background,
+      elevation: 2,
+      shadowColor: Colors.black26,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: AppColors.light.brand,
+            child: SafeArea(
+              bottom: false,
+              child: SizedBox(
+                height: 56,
+                child: Row(
+                  children: [
+                    const MenuButton(onBand: true),
+                    Flexible(
+                      child: TextButton(
+                        onPressed: onPick,
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                city,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(AppIcons.caretDown, size: 18),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      tooltip: l10n.exploreSearchHint,
+                      color: Colors.white,
+                      icon: const Icon(AppIcons.magnifyingGlass),
+                      onPressed: onSearch,
+                    ),
+                    IconButton(
+                      tooltip: l10n.exploreShowMap,
+                      color: Colors.white,
+                      icon: const Icon(AppIcons.mapTrifold),
+                      onPressed: onMap,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: categories,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+OutlineInputBorder _pillBorder(Color color, [double width = 1]) =>
+    OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.pill),
+      borderSide: BorderSide(color: color, width: width),
+    );
 
 class _Suggestions extends StatelessWidget {
   const _Suggestions({required this.suggestions, required this.onPick});
@@ -191,7 +488,7 @@ class _Suggestions extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     children: [
       for (final s in suggestions)
-        ListTile(
+        AppListTile(
           leading: const Icon(AppIcons.magnifyingGlass),
           title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: s.subtitle == null
@@ -204,10 +501,15 @@ class _Suggestions extends StatelessWidget {
 }
 
 class _Results extends ConsumerWidget {
-  const _Results({required this.state, required this.header});
+  const _Results({
+    required this.state,
+    required this.header,
+    required this.scroll,
+  });
 
   final ExploreState state;
   final Widget header;
+  final ScrollController scroll;
 
   Widget _fixed(Widget body) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -242,6 +544,7 @@ class _Results extends ConsumerWidget {
           onRefresh: controller.refresh,
           child: ListView.builder(
             key: const Key('explore-list'),
+            controller: scroll,
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(bottom: AppSpacing.page),
             itemCount: places.length + (note == null ? 1 : 2) + 1,
@@ -277,7 +580,7 @@ class _Results extends ConsumerWidget {
                   AppSpacing.page,
                   0,
                   AppSpacing.page,
-                  AppSpacing.lg,
+                  AppSpacing.md,
                 ),
                 child: PlaceCard(
                   place: place,
@@ -355,9 +658,9 @@ class _Skeleton extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.page),
       itemCount: 3,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.lg),
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
       itemBuilder: (_, _) => Container(
-        height: 240,
+        height: 280,
         decoration: BoxDecoration(
           color: colors.muted,
           borderRadius: BorderRadius.circular(AppRadius.card),

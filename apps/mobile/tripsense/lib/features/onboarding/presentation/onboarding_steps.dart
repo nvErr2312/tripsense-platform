@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/onboarding_catalog.dart';
@@ -17,7 +18,7 @@ OnboardingController _notifier(WidgetRef ref) =>
 OnboardingDraft _draft(WidgetRef ref) =>
     ref.watch(onboardingControllerProvider.select((s) => s.draft));
 
-/// Pill-shaped choice, filled black when selected (like the web chips).
+/// Choice chip, filled black when selected (like the web chips).
 class OptionChip extends StatelessWidget {
   const OptionChip({
     super.key,
@@ -33,24 +34,12 @@ class OptionChip extends StatelessWidget {
   final VoidCallback? onDeleted;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return FilterChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      onSelected: (_) => onTap(),
-      onDeleted: onDeleted,
-      labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-        color: selected ? colors.primaryForeground : colors.foreground,
-      ),
-      deleteIconColor: selected ? colors.primaryForeground : colors.foreground,
-      selectedColor: colors.primary,
-      backgroundColor: colors.background,
-      side: BorderSide(color: selected ? colors.primary : colors.border),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-    );
-  }
+  Widget build(BuildContext context) => AppChip(
+    label: Text(label),
+    selected: selected,
+    onSelected: (_) => onTap(),
+    onDeleted: onDeleted,
+  );
 }
 
 /// Full-width pill row with a round check on the right (web option list).
@@ -74,7 +63,9 @@ class OptionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final foreground = selected ? colors.primaryForeground : colors.foreground;
-    const shape = StadiumBorder();
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.control),
+    );
 
     return Material(
       color: selected ? colors.primary : colors.background,
@@ -134,7 +125,7 @@ class OptionRow extends StatelessWidget {
 
 OutlineInputBorder _boxBorder(Color color, [double width = 1]) =>
     OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.xxl),
+      borderRadius: BorderRadius.circular(AppRadius.control),
       borderSide: BorderSide(color: color, width: width),
     );
 
@@ -257,7 +248,7 @@ class _HomeCityStepState extends ConsumerState<HomeCityStep> {
               ),
             for (final item in shown)
               OptionChip(
-                label: '${item.flag} ${item.name}'.trim(),
+                label: item.chipLabel,
                 selected: city == item.name,
                 onTap: () => _notifier(ref).setHomeCity(item.name),
               ),
@@ -363,7 +354,7 @@ class _PlacesStepState extends ConsumerState<PlacesStep> {
               ),
             for (final d in catalog)
               OptionChip(
-                label: '${d.flag} ${d.name}'.trim(),
+                label: d.chipLabel,
                 selected: selected.contains(d.ref),
                 onTap: () => _notifier(ref).togglePlace(d.ref),
               ),

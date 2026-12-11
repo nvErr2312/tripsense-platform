@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Android emulator -> host machine API Gateway (see README for iOS/device).
-const defaultApiBaseUrl = 'http://10.0.2.2:8085';
+/// Android emulator -> API Gateway of the local docker compose stack, published
+/// on host port 18080 by env/compose.local.yml (see README for iOS/device).
+const defaultApiBaseUrl = 'http://10.0.2.2:18080';
 
 class AppConfig {
   const AppConfig({

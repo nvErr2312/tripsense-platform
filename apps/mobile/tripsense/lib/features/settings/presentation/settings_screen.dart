@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_dialog.dart';
 import '../../../core/ui/app_icons.dart';
-import '../../../core/ui/color_tiles.dart';
+import '../../../core/ui/app_tabs.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/sections.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/data/auth_repository_impl.dart';
@@ -22,7 +24,7 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(l10n.settingsLogoutAll),
         content: Text(l10n.settingsLogoutAllHint),
         actions: [
@@ -59,7 +61,7 @@ class SettingsScreen extends ConsumerWidget {
     final mode = ref.watch(themeModeProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.navSettings)),
+      appBar: AppBar(leading: linkBack(context), title: Text(l10n.navSettings)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.page),
         children: [
@@ -99,9 +101,6 @@ class SettingsScreen extends ConsumerWidget {
               ])
                 SettingRow(
                   icon: AppIcons.globeHemisphereEast,
-                  color: option.$1 == 'vi'
-                      ? AppTileColors.orange
-                      : AppTileColors.teal,
                   title: option.$2,
                   trailing: Icon(
                     current == option.$1
@@ -121,26 +120,22 @@ class SettingsScreen extends ConsumerWidget {
             title: l10n.settingsAccount,
             children: [
               if (user != null && user.hasPassword)
-                ExpansionTile(
+                AppExpandable(
                   key: const Key('open-password'),
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  leading: const IconBadge(
-                    AppIcons.shieldCheck,
-                    AppTileColors.green,
-                    size: 40,
-                  ),
+                  leading: const Icon(AppIcons.shieldCheck, size: 22),
                   title: Text(
                     l10n.settingsChangePassword,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                  childrenPadding: const EdgeInsets.fromLTRB(
+                  padding: const EdgeInsets.fromLTRB(
                     AppSpacing.lg,
                     AppSpacing.sm,
                     AppSpacing.lg,
                     AppSpacing.md,
                   ),
-                  children: const [_ChangePasswordForm()],
+                  child: const _ChangePasswordForm(),
                 )
               else if (user != null)
                 Padding(
@@ -150,21 +145,26 @@ class SettingsScreen extends ConsumerWidget {
                     key: const Key('no-password-note'),
                   ),
                 ),
+              SettingRow(
+                key: const Key('chat-blocked'),
+                icon: AppIcons.prohibit,
+                title: l10n.chatBlockedUsers,
+                onTap: () => context.push(Routes.chatBlocked),
+              ),
+              SettingRow(
+                key: const Key('open-support'),
+                icon: AppIcons.headset,
+                title: l10n.settingsSupport,
+                onTap: () => context.push(Routes.support),
+              ),
               if (user != null)
                 SettingRow(
                   key: const Key('logout-all'),
                   icon: AppIcons.devices,
-                  color: colors.destructive,
+                  titleColor: colors.destructive,
                   title: l10n.settingsLogoutAll,
                   onTap: () => _logoutAll(context, ref),
                 ),
-              SettingRow(
-                key: const Key('open-support'),
-                icon: AppIcons.headset,
-                color: AppTileColors.teal,
-                title: l10n.settingsSupport,
-                onTap: () => context.push(Routes.support),
-              ),
             ],
           ),
         ],
@@ -190,8 +190,8 @@ class _ThemeOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    const light = Color(0xFFFFFCFA);
-    const dark = Color(0xFF221A15);
+    final light = AppColors.light.background;
+    final dark = AppColors.dark.card;
     final background = switch (mode) {
       ThemeMode.light => [light, light],
       ThemeMode.dark => [dark, dark],
@@ -229,7 +229,7 @@ class _ThemeOption extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.xl),
                   border: Border.all(
                     color: selected ? colors.primary : colors.border,
-                    width: selected ? 2.5 : 1,
+                    width: selected ? 2 : 1,
                   ),
                 ),
                 child: Column(
@@ -238,12 +238,12 @@ class _ThemeOption extends StatelessWidget {
                     Container(
                       height: 24,
                       decoration: BoxDecoration(
-                        gradient: AppGradients.hero,
-                        borderRadius: BorderRadius.circular(8),
+                        color: AppColors.light.brand,
+                        borderRadius: BorderRadius.circular(6),
                       ),
                     ),
-                    line(44, const Color(0xFF9A8A82)),
-                    line(30, const Color(0xFFC9B9B0)),
+                    line(44, AppColors.light.ring),
+                    line(30, AppColors.light.border),
                   ],
                 ),
               ),
@@ -253,8 +253,7 @@ class _ThemeOption extends StatelessWidget {
                 maxLines: 2,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: selected ? colors.primary : colors.mutedForeground,
-                  fontWeight: FontWeight.w800,
+                  color: selected ? colors.foreground : colors.mutedForeground,
                 ),
               ),
             ],

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../core/analytics/analytics_service.dart';
 import '../core/ui/app_icons.dart';
+import '../core/ui/page_header.dart';
+import '../core/ui/safe_pop.dart';
 import '../core/ui/state_views.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
@@ -107,6 +109,26 @@ class NotFoundScreen extends StatelessWidget {
   }
 }
 
+/// A tab-style screen (own header, no app bar) shown on its own, with a back
+/// button where the tabs have the menu button.
+class _Pushed extends StatelessWidget {
+  const _Pushed(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: ShellScope(
+        leading: Builder(
+          builder: (context) => linkBack(context) ?? const BackButton(),
+        ),
+        child: child,
+      ),
+    ),
+  );
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   final sessionChanged = ValueNotifier<int>(0);
   ref.listen(sessionControllerProvider, (_, _) => sessionChanged.value++);
@@ -167,53 +189,31 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: Routes.onboarding,
         builder: (_, _) => const OnboardingScreen(),
       ),
-      // Bottom tabs, same five as the web mobile navigation.
+      // Bottom tabs. The "+" button between them opens a sheet, not a branch.
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => MainShell(navigationShell: shell),
         branches: [
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.explore,
-                builder: (_, _) => const ExploreScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.chat,
-                builder: (_, _) => const ConversationsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.trips,
-                builder: (_, _) => const TripsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.aiPlanner,
-                builder: (_, _) => const PlannerScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.saved,
-                builder: (_, _) => const SavedScreen(),
-              ),
-            ],
-          ),
+          for (final (path, screen) in const <(String, Widget)>[
+            (Routes.explore, ExploreScreen()),
+            (Routes.trips, TripsScreen()),
+            (Routes.chat, ConversationsScreen()),
+            (Routes.profile, ProfileScreen()),
+          ])
+            StatefulShellBranch(
+              routes: [GoRoute(path: path, builder: (_, _) => screen)],
+            ),
         ],
       ),
-      // Opened from the avatar menu (web header user menu).
+      // Full screens of their own, reached from the side panel and "+".
+      GoRoute(
+        path: Routes.aiPlanner,
+        builder: (_, _) => const _Pushed(PlannerScreen()),
+      ),
+      GoRoute(
+        path: Routes.saved,
+        builder: (_, _) => const _Pushed(SavedScreen()),
+      ),
+      // Opened from the side panel.
       GoRoute(
         path: Routes.community,
         builder: (_, _) => const CommunityScreen(),
@@ -303,11 +303,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const SupportCasesScreen(),
       ),
       GoRoute(
-        path: Routes.profile,
-        builder: (_, _) => const ProfileScreen(),
-        routes: [
-          GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
-        ],
+        path: Routes.profileEdit,
+        builder: (_, _) => const EditProfileScreen(),
       ),
       GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen()),
       GoRoute(path: Routes.support, builder: (_, _) => const SupportScreen()),

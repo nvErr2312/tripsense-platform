@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/action_menu.dart';
+import '../../../core/ui/app_dialog.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tiles.dart';
 import '../../../core/ui/snack.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../trips/presentation/trips_controller.dart';
@@ -61,7 +64,7 @@ class PlannerChatMenu extends ConsumerWidget {
                   child: Text(l10n.addToTripNoTrips),
                 ),
               for (final trip in page.items)
-                ListTile(
+                AppListTile(
                   key: Key('link-trip-${trip.id}'),
                   leading: const Icon(AppIcons.suitcaseRolling),
                   title: Text(trip.name),
@@ -83,7 +86,7 @@ class PlannerChatMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return PopupMenuButton<String>(
+    return ActionMenuButton<String>(
       key: Key('planner-menu-${chat.id}'),
       onSelected: (action) => switch (action) {
         'rename' => _rename(context, ref),
@@ -124,7 +127,7 @@ class _RenameDialogState extends State<_RenameDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l10n.aiRenameTitle),
       content: TextField(
         key: const Key('planner-rename-field'),

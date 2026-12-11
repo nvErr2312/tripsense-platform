@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/picker_field.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/trips_repository_impl.dart';
 import '../domain/trips.dart';
@@ -140,12 +142,18 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     Widget dateField(String label, DateTime? value, bool start) => Expanded(
       child: OutlinedButton(
         key: Key(start ? 'trip-start' : 'trip-end'),
-        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
+        style: pickerFieldStyle(context),
         onPressed: () => _pick(start: start),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: Theme.of(context).textTheme.labelSmall),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: context.colors.mutedForeground,
+              ),
+            ),
             Text(
               value == null ? l10n.tripPickDate : formatDate(isoDate(value)),
             ),
@@ -156,6 +164,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: linkBack(context),
         title: Text(
           widget.trip == null ? l10n.tripCreateTitle : l10n.tripEditTitle,
         ),

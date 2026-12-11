@@ -7,8 +7,8 @@ import 'design/app_typography.dart';
 const controlHeight = 48.0;
 const inputHeight = 56.0;
 
-/// Material theme built from the web design tokens: neutral palette, flat
-/// surfaces, hairline borders and fully rounded (pill) controls.
+/// Material theme built from the design tokens (DESIGN.md): neutral palette,
+/// pill buttons, 16px fields and 28px sheets.
 ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
   final c = brightness == Brightness.dark ? AppColors.dark : AppColors.light;
   final textTheme = buildAppTextTheme(c.foreground);
@@ -21,7 +21,7 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
     onSecondary: c.primary,
     secondaryContainer: c.accent,
     onSecondaryContainer: c.foreground,
-    tertiary: c.blue,
+    tertiary: c.brand,
     onTertiary: Colors.white,
     error: c.destructive,
     onError: Colors.white,
@@ -38,15 +38,15 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
   );
 
   const pill = StadiumBorder();
-  final pillBorder = BorderSide(color: c.border);
-  final buttonText = textTheme.labelLarge?.copyWith(
-    fontWeight: FontWeight.w600,
-    fontSize: 15,
+  final control = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(AppRadius.control),
   );
+  final hairline = BorderSide(color: c.border);
+  final buttonText = textTheme.labelLarge?.copyWith(fontSize: 15);
 
   OutlineInputBorder inputBorder(Color color, [double width = 1]) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.pill),
+        borderRadius: BorderRadius.circular(AppRadius.control),
         borderSide: BorderSide(color: color, width: width),
       );
 
@@ -65,26 +65,24 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: textTheme.titleLarge?.copyWith(
-        fontWeight: FontWeight.w800,
-      ),
+      titleTextStyle: textTheme.titleLarge?.copyWith(fontSize: 18),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: c.primary,
       foregroundColor: c.primaryForeground,
-      shape: const StadiumBorder(),
-      elevation: 4,
+      shape: pill,
+      elevation: 2,
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: c.primary),
     tabBarTheme: TabBarThemeData(
-      labelColor: c.primary,
+      labelColor: c.foreground,
       unselectedLabelColor: c.mutedForeground,
       indicatorColor: c.primary,
       dividerColor: c.border,
-      labelStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+      labelStyle: textTheme.labelLarge,
       unselectedLabelStyle: textTheme.labelLarge,
     ),
-    listTileTheme: ListTileThemeData(iconColor: c.primary),
+    listTileTheme: ListTileThemeData(iconColor: c.foreground),
     dividerTheme: DividerThemeData(color: c.border, space: 1, thickness: 1),
     cardTheme: CardThemeData(
       color: c.card,
@@ -93,18 +91,17 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.card),
-        side: BorderSide(color: c.border.withValues(alpha: 0.6)),
+        side: hairline,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      // Soft filled field instead of a hairline outline.
       fillColor: c.muted,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 17),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       border: inputBorder(Colors.transparent),
       enabledBorder: inputBorder(Colors.transparent),
       disabledBorder: inputBorder(Colors.transparent),
-      focusedBorder: inputBorder(c.primary, 1.8),
+      focusedBorder: inputBorder(c.primary, 1.5),
       errorBorder: inputBorder(c.destructive),
       focusedErrorBorder: inputBorder(c.destructive, 1.5),
       labelStyle: textTheme.bodyMedium?.copyWith(color: c.mutedForeground),
@@ -124,7 +121,7 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
         foregroundColor: c.foreground,
         selectedBackgroundColor: c.primary,
         selectedForegroundColor: c.primaryForeground,
-        side: pillBorder,
+        side: hairline,
         textStyle: textTheme.labelLarge,
       ),
     ),
@@ -135,7 +132,7 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
         disabledBackgroundColor: c.primary.withValues(alpha: 0.4),
         disabledForegroundColor: c.primaryForeground.withValues(alpha: 0.9),
         minimumSize: const Size.fromHeight(controlHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 32),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         shape: pill,
         elevation: 0,
         textStyle: buttonText,
@@ -145,15 +142,15 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
       style: OutlinedButton.styleFrom(
         foregroundColor: c.foreground,
         minimumSize: const Size.fromHeight(controlHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         shape: pill,
-        side: pillBorder,
+        side: hairline,
         textStyle: buttonText,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: c.primary,
+        foregroundColor: c.foreground,
         shape: pill,
         textStyle: buttonText,
       ),
@@ -166,33 +163,33 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
         color: c.primaryForeground,
       ),
       checkmarkColor: c.primaryForeground,
-      side: BorderSide(color: c.border.withValues(alpha: 0.8)),
+      side: hairline,
       shape: pill,
+      showCheckmark: false,
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: c.background,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      height: 68,
-      indicatorColor: c.accent,
+      height: 64,
+      indicatorColor: Colors.transparent,
       overlayColor: WidgetStateProperty.all(Colors.transparent),
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
-          size: states.contains(WidgetState.selected) ? 26 : 24,
+          size: 24,
           color: states.contains(WidgetState.selected)
-              ? c.primary
+              ? c.foreground
               : c.mutedForeground,
         ),
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => textTheme.labelSmall?.copyWith(
-          letterSpacing: 0,
           fontWeight: states.contains(WidgetState.selected)
               ? FontWeight.w700
               : FontWeight.w500,
           color: states.contains(WidgetState.selected)
-              ? c.primary
+              ? c.foreground
               : c.mutedForeground,
         ),
       ),
@@ -203,7 +200,21 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
       contentTextStyle: textTheme.bodyMedium?.copyWith(
         color: c.primaryForeground,
       ),
-      shape: const StadiumBorder(),
+      shape: control,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: c.background,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
+      ),
+    ),
+    badgeTheme: BadgeThemeData(
+      backgroundColor: c.brandText,
+      textColor: Colors.white,
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(minimumSize: const Size(44, 44)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.background,

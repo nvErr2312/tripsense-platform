@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/page_header.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../collections/presentation/collections_controller.dart';
@@ -24,42 +25,16 @@ class ConversationsScreen extends ConsumerWidget {
     final state = ref.watch(conversationsControllerProvider);
     final notifier = ref.read(conversationsControllerProvider.notifier);
 
-    final header = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.chatTitle,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontSize: 26,
-                  letterSpacing: -0.2,
-                ),
-              ),
-            ),
-            IconButton(
-              key: const Key('chat-blocked'),
-              tooltip: l10n.chatBlockedUsers,
-              onPressed: () => context.push(Routes.chatBlocked),
-              icon: const Icon(AppIcons.prohibit),
-            ),
-            IconButton.filled(
-              key: const Key('chat-new'),
-              tooltip: l10n.chatNew,
-              style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-              onPressed: () => context.push(Routes.chatNew),
-              icon: const Icon(AppIcons.pencilSimple),
-            ),
-          ],
+    final header = TabHeader(
+      title: l10n.chatTitle,
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      actions: [
+        IconButton(
+          key: const Key('chat-new'),
+          tooltip: l10n.chatNew,
+          onPressed: () => context.push(Routes.chatNew),
+          icon: const Icon(AppIcons.pencilSimple),
         ),
-        Text(
-          l10n.chatDescription,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: colors.mutedForeground,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
       ],
     );
 
@@ -109,7 +84,7 @@ class ConversationsScreen extends ConsumerWidget {
                     '${l10n.chatRequests} (${requests.length})',
                     style: theme.textTheme.titleSmall?.copyWith(
                       color: colors.primary,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -142,7 +117,7 @@ class ConversationTile extends ConsumerWidget {
     final preview = conversation.isIncomingRequest
         ? l10n.chatRequestFrom(conversation.peer.displayName)
         : [
-            if (last != null && last.senderId == ownId) '↪',
+            if (last != null && last.senderId == ownId) l10n.chatYouPrefix,
             last?.previewText ?? '',
           ].where((s) => s.isNotEmpty).join(' ');
 
@@ -173,7 +148,7 @@ class ConversationTile extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: unread
-                                ? FontWeight.w800
+                                ? FontWeight.w700
                                 : FontWeight.w600,
                           ),
                         ),
@@ -233,7 +208,7 @@ class ConversationTile extends ConsumerWidget {
                                 : '${conversation.unreadCount}',
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: colors.primaryForeground,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),

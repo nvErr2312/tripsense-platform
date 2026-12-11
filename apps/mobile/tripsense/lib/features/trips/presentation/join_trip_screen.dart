@@ -48,7 +48,10 @@ class JoinTripScreen extends ConsumerWidget {
     final preview = token.isEmpty ? null : ref.watch(_previewProvider(token));
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.tripJoinTitle)),
+      appBar: AppBar(
+        leading: linkBack(context),
+        title: Text(l10n.tripJoinTitle),
+      ),
       body: preview == null
           ? EmptyView(message: l10n.tripJoinInvalid, icon: AppIcons.linkBreak)
           : preview.when(

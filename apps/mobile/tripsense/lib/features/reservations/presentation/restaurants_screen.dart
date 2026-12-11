@@ -8,7 +8,10 @@ import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/network/uuid.dart';
+import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tiles.dart';
+import '../../../core/ui/picker_field.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
@@ -52,10 +55,8 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          l10n.restaurantsTitle,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        leading: linkBack(context),
+        title: Text(l10n.restaurantsTitle),
       ),
       body: Column(
         children: [
@@ -95,19 +96,27 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
                           ReservationCard(
                             key: Key('restaurant-${r.id}'),
                             onTap: () => context.push(Routes.restaurant(r.id)),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            child: ServiceRow(
+                              icon: AppIcons.forkKnife,
                               children: [
                                 Text(
                                   r.name,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium,
                                 ),
-                                if (r.address != null) Text(r.address!),
+                                if (r.address != null)
+                                  Text(
+                                    r.address!,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
                                 if (r.cuisine.isNotEmpty)
                                   Text(
                                     r.cuisine.join(' · '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: context.colors.mutedForeground,
                                     ),
@@ -243,7 +252,19 @@ class _RestaurantDetailScreenState
     final slots = _slots;
 
     return Scaffold(
-      appBar: AppBar(title: Text(async.value?.name ?? '')),
+      appBar: AppBar(
+        leading: linkBack(context),
+        title: Text(async.value?.name ?? ''),
+      ),
+      bottomNavigationBar: async.hasValue
+          ? BottomAction(
+              child: FilledButton(
+                key: const Key('restaurant-send'),
+                onPressed: _slot == null || _sending ? null : _send,
+                child: Text(l10n.restaurantSend),
+              ),
+            )
+          : null,
       body: async.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(
@@ -254,20 +275,20 @@ class _RestaurantDetailScreenState
         data: (r) => ListView(
           padding: const EdgeInsets.all(AppSpacing.page),
           children: [
-            if (r.address != null) Text(r.address!),
+            if (r.address != null) InfoLine(AppIcons.mapPin, r.address!),
             if (r.openingHours != null)
-              Text('${l10n.restaurantHours}: ${r.openingHours}'),
-            if (r.cuisine.isNotEmpty) Text(r.cuisine.join(' · ')),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              l10n.restaurantReserve,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+              InfoLine(
+                AppIcons.clock,
+                '${l10n.restaurantHours}: ${r.openingHours}',
               ),
-            ),
+            if (r.cuisine.isNotEmpty)
+              InfoLine(AppIcons.forkKnife, r.cuisine.join(' · ')),
+            const SizedBox(height: AppSpacing.lg),
+            Text(l10n.restaurantReserve, style: theme.textTheme.titleLarge),
             const SizedBox(height: AppSpacing.sm),
             OutlinedButton.icon(
               key: const Key('restaurant-date'),
+              style: pickerFieldStyle(context),
               onPressed: _pickDate,
               icon: const Icon(AppIcons.calendarCheck),
               label: Text(
@@ -300,7 +321,7 @@ class _RestaurantDetailScreenState
                 runSpacing: AppSpacing.sm,
                 children: [
                   for (final s in value)
-                    ChoiceChip(
+                    AppChip(
                       key: Key('slot-${s.startsAt.toIso8601String()}'),
                       label: Text(
                         TimeOfDay.fromDateTime(
@@ -322,22 +343,12 @@ class _RestaurantDetailScreenState
               maxLength: 500,
               decoration: InputDecoration(labelText: l10n.restaurantNotes),
             ),
-            FilledButton(
-              key: const Key('restaurant-send'),
-              onPressed: _slot == null || _sending ? null : _send,
-              child: Text(l10n.restaurantSend),
-            ),
             if (r.menu.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xl),
-              Text(
-                l10n.restaurantMenu,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              Text(l10n.restaurantMenu, style: theme.textTheme.titleLarge),
               const SizedBox(height: AppSpacing.sm),
               for (final item in r.menu)
-                ListTile(
+                AppListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(item.name),
                   subtitle: item.description == null

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/design/app_tokens.dart';
@@ -32,9 +33,12 @@ class SaveButton extends ConsumerWidget {
         tooltip: saved ? l10n.saveButtonSaved : l10n.saveButtonSave,
         icon: Icon(
           saved ? AppIcons.heartFill : AppIcons.heart,
-          color: saved ? colors.rose : colors.foreground,
+          color: saved ? colors.brand : colors.foreground,
         ),
-        onPressed: () => showSaveToCollectionSheet(context, place),
+        onPressed: () {
+          HapticFeedback.lightImpact();
+          showSaveToCollectionSheet(context, place);
+        },
       ),
     );
   }

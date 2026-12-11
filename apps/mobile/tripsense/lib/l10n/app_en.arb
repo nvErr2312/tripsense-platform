@@ -35,7 +35,7 @@
   "errBadCredentials": "Incorrect email or password.",
   "errWebOnlyRole": "This account is managed on the TripSense website. Please sign in there.",
   "authWelcomeTitle": "Welcome to TripSense",
-  "authWelcomeSubtitle": "Plan smarter trips with AI.",
+  "authWelcomeSubtitle": "Plan your trip day by day and keep it in one place.",
   "authLoginTitle": "Sign in",
   "authEmail": "Email",
   "authPassword": "Password",
@@ -192,6 +192,11 @@
   "exploreTabForYou": "For you",
   "exploreTabFood": "Food",
   "exploreTabCafes": "Cafés",
+  "explorePlacesIn": "Places in {city}",
+  "@explorePlacesIn": {"placeholders": {"city": {"type": "String"}}},
+  "explorePlanTitle": "Plan a trip to {city}",
+  "@explorePlanTitle": {"placeholders": {"city": {"type": "String"}}},
+  "explorePlanBody": "Give the days and budget; TripSense lays out each day.",
   "exploreTabStays": "Stays",
   "exploreTabAttractions": "Attractions",
   "exploreEmptyTitle": "No places found",
@@ -305,6 +310,7 @@
     }
   },
   "tripDayEmpty": "Nothing planned for this day.",
+  "tripAddStop": "Add stop",
   "tripAddItem": "Add to this day",
   "tripItemTitle": "What are you doing?",
   "tripItemStart": "Start time",
@@ -437,6 +443,7 @@
   "supportFaq3A": "Distances need location permission. Enable it in your phone settings and reopen the place.",
   "supportContactTitle": "Contact us",
   "supportContactBody": "Email support@tripsense.vn and we will reply within one business day.",
+  "calendarUpcoming": "Coming up",
   "calendarTitle": "Calendar",
   "calendarToday": "Today",
   "calendarPrevMonth": "Previous month",
@@ -494,6 +501,7 @@
   "chatReportTitle": "Report this conversation",
   "chatReportHint": "What happened?",
   "chatReportSent": "Report sent. Thank you.",
+  "chatYouPrefix": "You:",
   "chatBlockedUsers": "Blocked people",
   "chatNoBlocked": "You have not blocked anyone.",
   "chatUnblock": "Unblock",
@@ -630,9 +638,6 @@
   "plannerCreated": "Trip created.",
   "plannerAdded": "Added to your trip.",
   "plannerLinkedTrip": "Linked to a trip",
-  "authHeroBadge": "Next-Gen AI Travel Companion",
-  "authHeroTitle": "Travel differently.",
-  "authHeroSubtitle": "Plan trips, get personalized recommendations, and book all in one place with intelligent AI assistance.",
   "collectionDefaultName": "Favorites",
   "saveQuickDone": "Saved to {name}",
   "@saveQuickDone": {
@@ -793,7 +798,7 @@
   "budgetNotSet": "No budget set yet. Edit the trip to add one.",
   "budgetEdit": "Set budget",
   "calendarNoTrips": "No trips on this day.",
-  "exportHeader": "{name} — {destination}",
+  "exportHeader": "{name}, {destination}",
   "@exportHeader": {
     "placeholders": {
       "destination": {
@@ -1112,7 +1117,7 @@
   "supportCases": "My support requests",
   "reservationsTitle": "Reservations",
   "reservationsDiscover": "Book services",
-  "reservationsTabHotels": "Stays",
+  "reservationsTabHotels": "Hotels",
   "reservationsTabRestaurants": "Dining",
   "reservationsTabGuides": "Guides",
   "reservationsTabRentals": "Rentals",
@@ -1136,7 +1141,7 @@
   "hotelsRooms": "Rooms",
   "hotelsSearch": "Search stays",
   "hotelsNone": "No rooms available for these dates.",
-  "hotelsNights": "{count} nights",
+  "hotelsNights": "{count, plural, one{1 night} other{{count} nights}}",
   "@hotelsNights": {
     "placeholders": {
       "count": {
@@ -1198,6 +1203,7 @@
       }
     }
   },
+  "guidesMyRequests": "My requests",
   "guidesTitle": "Local guides",
   "guidesNone": "No guides available yet.",
   "guidesExperience": "{years} years of experience",
@@ -1358,14 +1364,6 @@
   "postVisibilityUpdated": "Visibility updated.",
   "guidesArea": "Area",
   "guidesTopic": "Topic",
-  "exploreGreeting": "Hi {name}!",
-  "@exploreGreeting": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "exploreGreetingGuest": "Welcome to TripSense",
   "exploreHeadline": "Where will you wander today?",
   "commonBackHome": "Back to Explore",
@@ -1394,7 +1392,6 @@
   "statusResolved": "Resolved",
   "tripEditTitle": "Edit trip",
   "tripItemEdit": "Edit item",
-  "exploreHeroTitle": "Where to today?",
   "hotelsBanner": "Send a request and pay at the property.",
   "profileSectionAbout": "About you",
   "bookingFrom": "From",
@@ -1490,9 +1487,21 @@
   "liveDaysAll": "All days",
   "liveDaysHidden": "Hide places",
   "liveNoPosition": "{count, plural, =1{1 place has no position} other{{count} places have no position}}",
-  "@liveNoPosition": {"placeholders": {"count": {"type": "int"}}},
+  "@liveNoPosition": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "liveRoutesPending": "No road route yet for {names}. Trying again.",
-  "@liveRoutesPending": {"placeholders": {"names": {"type": "String"}}},
+  "@liveRoutesPending": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "liveSearchClear": "Clear search",
   "liveSearchEmpty": "No matching address found.",
   "liveSearchError": "Could not search addresses right now. You can still tap the map to choose a point.",
@@ -1577,5 +1586,19 @@
   "liveMinUnit": "min",
   "liveHourUnit": "h",
   "liveRetry": "Try again",
-  "liveMemberFallback": "Member"
+  "liveMemberFallback": "Member",
+  "placeShowMore": "Read more",
+  "placeShowLess": "Show less",
+  "rentalsSearch": "Search bikes and gear",
+  "accountViewProfile": "View your profile",
+  "exploreExploring": "Exploring",
+  "tripStartsIn": "{days, plural, =0{Starts today} =1{Starts tomorrow} other{In {days} days}}",
+  "@tripStartsIn": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "tripUnderway": "Happening now"
 }

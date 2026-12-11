@@ -2,10 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/ui/action_menu.dart';
+import '../../../core/ui/app_buttons.dart';
+import '../../../core/ui/app_dialog.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/failure_message.dart';
 import '../../../core/ui/safe_pop.dart';
@@ -101,7 +105,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     final l10n = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (_) => AppDialog(
         title: Text(l10n.chatBlockTitle),
         content: Text(l10n.chatBlockBody(c.peer.displayName)),
         actions: [
@@ -153,6 +157,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: linkBack(context),
         titleSpacing: 0,
         title: Row(
           children: [
@@ -172,7 +177,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   if (conversation?.online ?? false)
@@ -189,7 +194,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         ),
         actions: [
           if (conversation != null)
-            PopupMenuButton<_ThreadMenu>(
+            ActionMenuButton<_ThreadMenu>(
               key: const Key('thread-menu'),
               tooltip: l10n.chatMenu,
               onSelected: (action) {
@@ -278,6 +283,13 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                       : null;
                   return _MessageBubble(
                     message: message,
+                    // A time line starts the thread and any gap over 30 min.
+                    showTime:
+                        previous == null ||
+                        message.createdAt
+                                .difference(previous.createdAt)
+                                .inMinutes >
+                            30,
                     mine: message.senderId == ownId,
                     groupedWithPrevious:
                         previous != null &&
@@ -329,7 +341,7 @@ class _RequestBanner extends StatelessWidget {
             l10n.chatRequestFrom(conversation.peer.displayName),
             style: Theme.of(
               context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: AppSpacing.md),
           Row(
@@ -394,12 +406,14 @@ class _Notice extends StatelessWidget {
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
     required this.message,
+    required this.showTime,
     required this.mine,
     required this.groupedWithPrevious,
     required this.onRetry,
   });
 
   final ChatMessage message;
+  final bool showTime;
   final bool mine;
   final bool groupedWithPrevious;
   final VoidCallback onRetry;
@@ -485,13 +499,32 @@ class _MessageBubble extends StatelessWidget {
       ChatMessageStatus.sent => null,
     };
 
+    final local = message.createdAt.toLocal();
+    final clock = DateFormat.Hm(
+      Localizations.localeOf(context).toString(),
+    ).format(local);
+    final day = formatChatTime(context, local);
     return Padding(
-      padding: EdgeInsets.only(top: groupedWithPrevious ? 3 : AppSpacing.md),
+      padding: EdgeInsets.only(
+        top: groupedWithPrevious && !showTime ? 3 : AppSpacing.md,
+      ),
       child: Column(
         crossAxisAlignment: mine
             ? CrossAxisAlignment.end
             : CrossAxisAlignment.start,
         children: [
+          if (showTime)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Center(
+                child: Text(
+                  day == clock ? clock : '$day $clock',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.mutedForeground,
+                  ),
+                ),
+              ),
+            ),
           GestureDetector(
             onTap: failed ? onRetry : null,
             child: ConstrainedBox(
@@ -585,10 +618,9 @@ class _Composer extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            IconButton.filled(
+            RoundIconButton(
               key: const Key('composer-send'),
               tooltip: l10n.chatSend,
-              style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: onSend,
               icon: const Icon(AppIcons.paperPlaneTiltFill),
             ),
@@ -619,7 +651,7 @@ class _ReportDialogState extends State<_ReportDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l10n.chatReportTitle),
       content: TextField(
         key: const Key('report-reason'),

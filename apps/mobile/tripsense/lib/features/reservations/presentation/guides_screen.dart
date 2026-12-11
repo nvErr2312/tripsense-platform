@@ -8,7 +8,11 @@ import 'package:go_router/go_router.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/ui/app_card.dart';
+import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/picker_field.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -41,10 +45,21 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
             children: [
+              Padding(
+                padding: const EdgeInsets.only(right: AppSpacing.md),
+                child: Center(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: context.colors.mutedForeground,
+                    ),
+                  ),
+                ),
+              ),
               for (final item in items)
                 Padding(
                   padding: const EdgeInsets.only(right: AppSpacing.sm),
-                  child: FilterChip(
+                  child: AppChip(
                     key: Key('guide-filter-${item.id}'),
                     label: Text(item.label(vi)),
                     selected: selected == item.id,
@@ -65,16 +80,13 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          l10n.guidesTitle,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        leading: linkBack(context),
+        title: Text(l10n.guidesTitle),
         actions: [
-          IconButton(
+          TextButton(
             key: const Key('guides-my-requests'),
-            tooltip: l10n.inquiryMyTitle,
-            icon: const Icon(AppIcons.clipboardText),
             onPressed: () => context.push(Routes.guideInquiries),
+            child: Text(l10n.guidesMyRequests),
           ),
         ],
       ),
@@ -144,23 +156,30 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
                               key: Key('guide-${g.businessId}'),
                               onTap: () =>
                                   context.push(Routes.guide(g.businessId)),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              child: ServiceRow(
+                                icon: AppIcons.personSimpleHike,
                                 children: [
                                   Text(
                                     g.name,
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.titleMedium,
                                   ),
                                   if (g.bio != null)
                                     Text(
                                       g.bio!,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall,
                                     ),
                                   if (g.yearsExperience != null)
                                     Text(
                                       l10n.guidesExperience(g.yearsExperience!),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color:
+                                                context.colors.mutedForeground,
+                                          ),
                                     ),
                                 ],
                               ),
@@ -188,7 +207,10 @@ class GuideDetailScreen extends ConsumerWidget {
     final async = ref.watch(guideProvider(guideId));
 
     return Scaffold(
-      appBar: AppBar(title: Text(async.value?.name ?? '')),
+      appBar: AppBar(
+        leading: linkBack(context),
+        title: Text(async.value?.name ?? ''),
+      ),
       body: async.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(
@@ -198,42 +220,64 @@ class GuideDetailScreen extends ConsumerWidget {
         data: (g) => ListView(
           padding: const EdgeInsets.all(AppSpacing.page),
           children: [
-            if (g.bio != null) Text(g.bio!),
-            if (g.yearsExperience != null)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
-                child: Text(l10n.guidesExperience(g.yearsExperience!)),
-              ),
-            if (g.languages.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
-                child: Text(
-                  '${l10n.guidesLanguages}: ${g.languages.join(', ')}',
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 32,
+                  backgroundColor: context.colors.muted,
+                  foregroundColor: context.colors.foreground,
+                  child: Text(
+                    g.name.characters.first.toUpperCase(),
+                    style: theme.textTheme.titleLarge,
+                  ),
                 ),
-              ),
-            const SizedBox(height: AppSpacing.xl),
-            Text(
-              l10n.guidesPackages,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      if (g.yearsExperience != null)
+                        Tag(l10n.guidesExperience(g.yearsExperience!)),
+                      for (final language in g.languages)
+                        Tag(language.toUpperCase()),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.sm),
+            if (g.bio != null) ...[
+              const SizedBox(height: AppSpacing.lg),
+              Text(g.bio!, style: theme.textTheme.bodyLarge),
+            ],
+            const SizedBox(height: AppSpacing.xl),
+            Text(l10n.guidesPackages, style: theme.textTheme.titleLarge),
+            const SizedBox(height: AppSpacing.md),
             for (final p in g.promotions)
               ReservationCard(
                 key: Key('promotion-${p.id}'),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      p.title,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    Text(p.title, style: theme.textTheme.titleMedium),
+                    if (p.summary != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.xs),
+                        child: Text(
+                          p.summary!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: context.colors.mutedForeground,
+                          ),
+                        ),
                       ),
-                    ),
-                    if (p.summary != null) Text(p.summary!),
                     if (p.priceAmount != null)
-                      Text(formatVnd(context, p.priceAmount!)),
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.sm),
+                        child: Text(
+                          formatVnd(context, p.priceAmount!),
+                          style: theme.textTheme.titleLarge,
+                        ),
+                      ),
                     const SizedBox(height: AppSpacing.sm),
                     FilledButton(
                       key: Key('request-${p.id}'),
@@ -403,6 +447,7 @@ class _InquiryFormSheetState extends ConsumerState<InquiryFormSheet> {
             ),
             OutlinedButton.icon(
               key: const Key('inquiry-dates'),
+              style: pickerFieldStyle(context),
               onPressed: _pickDates,
               icon: const Icon(AppIcons.calendarCheck),
               label: Text(formatDateRange(context, _range.start, _range.end)),
@@ -477,7 +522,10 @@ class GuideInquiriesScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final async = ref.watch(myInquiriesProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.inquiryMyTitle)),
+      appBar: AppBar(
+        leading: linkBack(context),
+        title: Text(l10n.inquiryMyTitle),
+      ),
       body: async.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(
@@ -543,7 +591,10 @@ class GuideInquiryDetailScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.inquiryDetailTitle)),
+      appBar: AppBar(
+        leading: linkBack(context),
+        title: Text(l10n.inquiryDetailTitle),
+      ),
       body: async.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(

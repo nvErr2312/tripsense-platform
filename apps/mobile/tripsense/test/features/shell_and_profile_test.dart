@@ -67,74 +67,91 @@ void main() {
     expect(find.text('Sign in'), findsWidgets);
   });
 
-  testWidgets('a restored traveler lands on Explore with 5 bottom tabs', (
+  testWidgets('a restored traveler lands on Explore with four tabs and +', (
     tester,
   ) async {
     final (_, router) = await _pumpApp(tester);
 
     expect(router.state.uri.path, Routes.explore);
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationDestination), findsNWidgets(5));
-    for (final label in ['Explore', 'Chat', 'Trips', 'Planner', 'Saved']) {
-      expect(find.text(label), findsWidgets, reason: label);
+    expect(find.byKey(const Key('tab-bar')), findsOneWidget);
+    for (final id in ['explore', 'trips', 'create', 'chat', 'profile']) {
+      expect(find.byKey(Key('nav-$id')), findsOneWidget, reason: id);
     }
   });
 
   testWidgets('every tab opens its own page', (tester) async {
     final (_, router) = await _pumpApp(tester);
 
-    for (final (label, path) in [
-      ('Chat', Routes.chat),
-      ('Trips', Routes.trips),
-      ('Planner', Routes.aiPlanner),
-      ('Saved', Routes.saved),
-      ('Explore', Routes.explore),
+    for (final (id, path) in [
+      ('chat', Routes.chat),
+      ('trips', Routes.trips),
+      ('profile', Routes.profile),
+      ('explore', Routes.explore),
     ]) {
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text(label),
-        ),
-      );
+      await tester.tap(find.byKey(Key('nav-$id')));
       await tester.pumpAndSettle();
 
-      expect(router.state.uri.path, path, reason: label);
-      expect(find.text('Coming soon'), findsNothing, reason: label);
+      expect(router.state.uri.path, path, reason: id);
+      expect(find.text('Coming soon'), findsNothing, reason: id);
     }
   });
 
-  testWidgets('the header shows the brand and a user menu', (tester) async {
+  testWidgets('the header shows the brand, the menu and search', (
+    tester,
+  ) async {
     await _pumpApp(tester);
 
     expect(find.text('TripSense'), findsOneWidget);
-    expect(find.byKey(const Key('user-menu')), findsOneWidget);
+    expect(find.byKey(const Key('menu-button')), findsOneWidget);
+    expect(find.byKey(const Key('band-search')), findsOneWidget);
     expect(find.text('A'), findsOneWidget, reason: 'avatar initial');
   });
 
-  testWidgets('the user menu opens profile and community pages', (
+  testWidgets('the + button offers what can be created', (tester) async {
+    final (_, router) = await _pumpApp(tester);
+
+    await tester.tap(find.byKey(const Key('nav-create')));
+    await tester.pumpAndSettle();
+    for (final id in ['plan', 'trip', 'post', 'message']) {
+      expect(find.byKey(Key('create-$id')), findsOneWidget, reason: id);
+    }
+    await tester.tap(find.byKey(const Key('create-plan')));
+    await tester.pumpAndSettle();
+
+    expect(router.state.uri.path, Routes.aiPlanner);
+    expect(find.byType(BackButton), findsOneWidget);
+  });
+
+  testWidgets('the side panel opens saved places and community', (
     tester,
   ) async {
     final (_, router) = await _pumpApp(tester);
 
-    await tester.tap(find.byKey(const Key('user-menu')));
+    await tester.tap(find.byKey(const Key('menu-button')));
     await tester.pumpAndSettle();
-    expect(find.text('Community'), findsOneWidget);
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.byKey(const Key('account-saved')));
     await tester.pumpAndSettle();
-
-    expect(router.state.uri.path, Routes.profile);
-    expect(find.text('Alex Traveler'), findsOneWidget);
-    expect(find.text('a@b.com'), findsOneWidget);
+    expect(router.state.uri.path, Routes.saved);
 
     router.pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('user-menu')));
+    await tester.tap(find.byKey(const Key('menu-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Community'));
+    await tester.tap(find.byKey(const Key('account-community')));
     await tester.pumpAndSettle();
 
     expect(router.state.uri.path, Routes.community);
     expect(find.byKey(const Key('community-compose')), findsOneWidget);
+  });
+
+  testWidgets('the profile tab shows who is signed in', (tester) async {
+    await _pumpApp(tester);
+
+    await tester.tap(find.byKey(const Key('nav-profile')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Alex Traveler'), findsOneWidget);
+    expect(find.text('a@b.com'), findsOneWidget);
   });
 
   testWidgets('logging out from the user menu returns to login', (
@@ -142,9 +159,9 @@ void main() {
   ) async {
     final (repo, router) = await _pumpApp(tester);
 
-    await tester.tap(find.byKey(const Key('user-menu')));
+    await tester.tap(find.byKey(const Key('menu-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Log out'));
+    await tester.tap(find.byKey(const Key('account-logout')));
     await tester.pumpAndSettle();
 
     expect(repo.logoutCalls, 1);

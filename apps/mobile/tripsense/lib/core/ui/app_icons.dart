@@ -336,6 +336,11 @@ abstract final class AppIcons {
     fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );
+  static const list = IconData(
+    0xe2f0,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
   static const listBullets = IconData(
     0xe2f2,
     fontFamily: 'PhosphorRegular',
@@ -622,6 +627,71 @@ abstract final class AppIcons {
   );
   static const broadcast = IconData(
     0xe0f2,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const dotsThreeVertical = IconData(
+    0xe208,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const airplaneTakeoff = IconData(
+    0xe504,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const sunHorizon = IconData(
+    0xe5b6,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const clockCountdown = IconData(
+    0xed2c,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const bellFill = IconData(
+    0xe0ce,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const mountains = IconData(
+    0xe7ae,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const path = IconData(
+    0xe39c,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const pathBold = IconData(
+    0xe39c,
+    fontFamily: 'PhosphorBold',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const bicycle = IconData(
+    0xe0d6,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const car = IconData(
+    0xe112,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const tent = IconData(
+    0xe8ba,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const waves = IconData(
+    0xe6de,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const package = IconData(
+    0xe390,
     fontFamily: 'PhosphorRegular',
     fontPackage: 'phosphor_flutter',
   );

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../app/design/app_tokens.dart';
-import 'app_icons.dart';
 
 /// Bundled photo for a destination the app has one for.
 String? destinationAsset(String destination) {
@@ -20,7 +19,7 @@ String? destinationAsset(String destination) {
 }
 
 /// Cover picture for a trip or plan: its own image, else a photo of the
-/// destination, else the sunset gradient. A shade keeps white text readable.
+/// destination, else a dark neutral. A shade keeps white text readable.
 class DestinationCover extends StatelessWidget {
   const DestinationCover({
     super.key,
@@ -37,13 +36,7 @@ class DestinationCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const fallback = DecoratedBox(
-      decoration: BoxDecoration(gradient: AppGradients.hero),
-      child: Align(
-        alignment: Alignment(0.85, -0.2),
-        child: Icon(AppIcons.mapTrifoldFill, size: 84, color: Colors.white24),
-      ),
-    );
+    const fallback = ColoredBox(color: Color(0xFF3F3F46));
     final asset = destinationAsset(destination);
     final Widget local = asset == null
         ? fallback

@@ -4,40 +4,25 @@ import '../../app/design/app_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'app_icons.dart';
 
-/// Sunset logo mark (compass).
+/// The TripSense logo, the same artwork as the web (tool/generate_icons.py).
 class BrandMark extends StatelessWidget {
-  const BrandMark({
-    super.key,
-    this.size = 40,
-    this.icon = AppIcons.compass,
-    this.round = false,
-  });
+  const BrandMark({super.key, this.size = 40});
 
   final double size;
-  final IconData icon;
-
-  /// Circle (onboarding badge) instead of the rounded-square logo tile.
-  final bool round;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        gradient: AppGradients.hero,
-        shape: round ? BoxShape.circle : BoxShape.rectangle,
-        borderRadius: round ? null : BorderRadius.circular(size * 0.32),
-        boxShadow: AppShadows.card,
-      ),
-      child: Icon(icon, size: size * 0.58, color: Colors.white),
-    );
-  }
+  Widget build(BuildContext context) => Image.asset(
+    'assets/images/logo.png',
+    width: size,
+    height: size,
+    filterQuality: FilterQuality.medium,
+    excludeFromSemantics: true,
+  );
 }
 
 /// Logo mark + "TripSense" wordmark.
 class BrandHeader extends StatelessWidget {
-  const BrandHeader({super.key, this.size = 36});
+  const BrandHeader({super.key, this.size = 32});
 
   final double size;
 
@@ -51,11 +36,7 @@ class BrandHeader extends StatelessWidget {
         const SizedBox(width: AppSpacing.md),
         Text(
           AppLocalizations.of(context).appName,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-            fontSize: 22,
-            letterSpacing: -0.2,
-          ),
+          style: theme.textTheme.titleLarge,
         ),
       ],
     );

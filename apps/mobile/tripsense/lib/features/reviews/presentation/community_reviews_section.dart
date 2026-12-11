@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/ui/action_menu.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/snack.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -93,7 +94,7 @@ class CommunityReviewsSection extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(AppIcons.starFill, color: colors.amber),
+              Icon(AppIcons.starFill, color: colors.star),
               const SizedBox(width: 4),
               Text(
                 page.reviewCount == 0
@@ -146,7 +147,7 @@ class _ReviewCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.card,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        boxShadow: AppShadows.soft,
+        border: Border.all(color: context.colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,10 +162,10 @@ class _ReviewCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Icon(AppIcons.starFill, size: 16, color: colors.amber),
+              Icon(AppIcons.starFill, size: 16, color: colors.star),
               Text('${review.rating}'),
               if (review.isMine)
-                PopupMenuButton<bool>(
+                ActionMenuButton<bool>(
                   key: const Key('review-menu'),
                   onSelected: (edit) => edit ? onEdit() : onDelete(),
                   itemBuilder: (_) => [
@@ -245,7 +246,7 @@ class _ReviewEditorState extends State<_ReviewEditor> {
                   onPressed: () => setState(() => _rating = star),
                   icon: Icon(
                     star <= _rating ? AppIcons.starFill : AppIcons.star,
-                    color: colors.amber,
+                    color: colors.star,
                   ),
                 ),
             ],

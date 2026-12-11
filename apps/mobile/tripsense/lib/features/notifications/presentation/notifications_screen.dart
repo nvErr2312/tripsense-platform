@@ -6,35 +6,16 @@ import 'package:intl/intl.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/failure_message.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/notifications.dart';
 import 'notifications_controller.dart';
 
 enum _Filter { all, trips, hotels, chat }
-
-/// Bell with the unread count; opens the notifications screen.
-class NotificationBell extends ConsumerWidget {
-  const NotificationBell({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final count = ref.watch(notificationBadgeProvider);
-    return IconButton(
-      key: const Key('notification-bell'),
-      tooltip: l10n.notifBell,
-      onPressed: () => context.push(Routes.notifications),
-      icon: Badge(
-        isLabelVisible: count > 0,
-        label: Text(count > 99 ? '99+' : '$count'),
-        child: const Icon(AppIcons.bell),
-      ),
-    );
-  }
-}
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -69,6 +50,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: linkBack(context),
         title: Text(l10n.notifTitle),
         actions: [
           IconButton(
@@ -93,7 +75,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 for (final f in _Filter.values)
                   Padding(
                     padding: const EdgeInsets.only(right: AppSpacing.sm),
-                    child: ChoiceChip(
+                    child: AppChip(
                       key: Key('notif-filter-${f.name}'),
                       label: Text(label(f)),
                       selected: _filter == f,
@@ -252,7 +234,7 @@ class _NotificationCardState extends ConsumerState<_NotificationCard> {
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: n.read
                                 ? FontWeight.w600
-                                : FontWeight.w800,
+                                : FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 2),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_buttons.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/sections.dart';
@@ -18,32 +19,17 @@ import 'profile_controller.dart';
 const profileNameMax = 50;
 const profileBioMax = 300;
 
-/// Soft filled field used on this form.
+/// Field of this form; shape and colours come from the theme.
 InputDecoration _field(
   BuildContext context,
   String label,
   IconData icon, {
   bool tall = false,
-}) {
-  final colors = context.colors;
-  OutlineInputBorder border(Color color, [double width = 1]) =>
-      OutlineInputBorder(
-        borderRadius: BorderRadius.circular(AppRadius.xl + 2),
-        borderSide: BorderSide(color: color, width: width),
-      );
-  return InputDecoration(
-    labelText: label,
-    alignLabelWithHint: tall,
-    filled: true,
-    fillColor: colors.muted.withValues(alpha: 0.5),
-    prefixIcon: Icon(icon, size: 20, color: colors.primary),
-    border: border(Colors.transparent),
-    enabledBorder: border(Colors.transparent),
-    focusedBorder: border(colors.primary, 1.6),
-    errorBorder: border(colors.destructive),
-    focusedErrorBorder: border(colors.destructive, 1.6),
-  );
-}
+}) => InputDecoration(
+  labelText: label,
+  alignLabelWithHint: tall,
+  prefixIcon: Icon(icon, size: 20),
+);
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -169,7 +155,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen>
     final user = session is SessionAuthenticated ? session.user : null;
     final profile = ref.watch(profileProvider).value;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.profileEdit)),
+      appBar: AppBar(leading: linkBack(context), title: Text(l10n.profileEdit)),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: EdgeInsets.fromLTRB(
@@ -333,11 +319,11 @@ class _MediaHeader extends StatelessWidget {
           Positioned.fill(
             bottom: 40,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.card),
+              borderRadius: BorderRadius.circular(AppRadius.hero),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: colors.muted,
-                  gradient: coverUrl == null ? AppGradients.hero : null,
+                  // No cover yet: the soft orange used for missing photos.
+                  color: colors.brandSoft,
                   image: coverUrl == null
                       ? null
                       : DecorationImage(
@@ -354,7 +340,9 @@ class _MediaHeader extends StatelessWidget {
           Positioned(
             right: AppSpacing.sm,
             top: AppSpacing.sm,
-            child: IconButton.filledTonal(
+            child: RoundIconButton(
+              floating: true,
+              size: 40,
               key: const Key('change-cover'),
               tooltip: l10n.profileChangeCover,
               icon: const Icon(AppIcons.camera),
@@ -373,27 +361,39 @@ class _MediaHeader extends StatelessWidget {
                     color: colors.background,
                   ),
                   child: CircleAvatar(
-                    radius: 40,
-                    backgroundColor: colors.secondary,
+                    radius: 44,
+                    backgroundColor: colors.border,
                     foregroundColor: colors.foreground,
                     backgroundImage: avatarUrl == null
                         ? null
                         : NetworkImage(avatarUrl!),
                     child: uploadingAvatar
                         ? const CircularProgressIndicator()
-                        : (avatarUrl == null ? Text(initial) : null),
+                        : (avatarUrl == null
+                              ? Text(
+                                  initial,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineMedium,
+                                )
+                              : null),
                   ),
                 ),
                 Positioned(
                   right: 0,
-                  bottom: 0,
-                  child: IconButton.filled(
-                    key: const Key('change-avatar'),
-                    tooltip: l10n.profileChangeAvatar,
-                    visualDensity: VisualDensity.compact,
-                    iconSize: 18,
-                    icon: const Icon(AppIcons.camera),
-                    onPressed: onAvatar,
+                  bottom: 2,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: colors.background, width: 2),
+                    ),
+                    child: RoundIconButton(
+                      key: const Key('change-avatar'),
+                      size: 32,
+                      tooltip: l10n.profileChangeAvatar,
+                      icon: const Icon(AppIcons.camera),
+                      onPressed: onAvatar,
+                    ),
                   ),
                 ),
               ],

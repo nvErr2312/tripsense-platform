@@ -92,7 +92,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               child: Text(
                 l10n.authRegisterTitle,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   decoration: TextDecoration.underline,
                 ),
               ),

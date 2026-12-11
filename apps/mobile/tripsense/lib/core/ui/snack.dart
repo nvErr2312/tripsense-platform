@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 import '../errors/app_failure.dart';
+import 'app_dialog.dart';
 import 'failure_message.dart';
 
 /// Safe, localized message for any thrown object (never raw error text).
@@ -30,7 +31,7 @@ Future<bool> confirmDialog(
   final l10n = AppLocalizations.of(context);
   final result = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
+    builder: (dialogContext) => AppDialog(
       title: Text(title),
       content: body == null ? null : Text(body),
       actions: [

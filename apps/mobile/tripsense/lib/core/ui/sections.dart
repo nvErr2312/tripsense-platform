@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../app/design/app_tokens.dart';
+import 'app_card.dart';
 import 'app_icons.dart';
-import 'color_tiles.dart';
 
-/// A titled white card that groups related rows or fields.
+/// A titled bordered card that groups related rows or fields.
 class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
@@ -19,7 +19,6 @@ class SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: Column(
@@ -27,30 +26,17 @@ class SectionCard extends StatelessWidget {
         children: [
           if (title != null)
             Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: AppSpacing.sm),
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
               child: Text(
                 title!,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.card),
-              boxShadow: AppShadows.soft,
-            ),
-            child: Material(
-              color: colors.card,
-              clipBehavior: Clip.antiAlias,
-              borderRadius: BorderRadius.circular(AppRadius.card),
-              child: Padding(
-                padding: padding,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: children,
-                ),
-              ),
+          AppCard(
+            padding: padding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
             ),
           ),
         ],
@@ -59,12 +45,11 @@ class SectionCard extends StatelessWidget {
   }
 }
 
-/// One tappable row: coloured icon, label, optional hint and chevron.
+/// One tappable row: icon, label, optional hint and chevron.
 class SettingRow extends StatelessWidget {
   const SettingRow({
     super.key,
     required this.icon,
-    required this.color,
     required this.title,
     required this.onTap,
     this.subtitle,
@@ -73,7 +58,6 @@ class SettingRow extends StatelessWidget {
   });
 
   final IconData icon;
-  final Color color;
   final String title;
   final String? subtitle;
   final Widget? trailing;
@@ -93,7 +77,7 @@ class SettingRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            IconBadge(icon, color, size: 40),
+            Icon(icon, size: 22, color: titleColor ?? colors.foreground),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
@@ -102,7 +86,7 @@ class SettingRow extends StatelessWidget {
                   Text(
                     title,
                     style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: titleColor,
                     ),
                   ),
@@ -139,7 +123,7 @@ class MenuLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Icon(icon, size: 20, color: context.colors.primary),
+      Icon(icon, size: 20, color: IconTheme.of(context).color),
       const SizedBox(width: AppSpacing.md),
       Flexible(child: Text(label)),
     ],

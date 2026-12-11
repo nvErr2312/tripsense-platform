@@ -7,7 +7,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/network/uuid.dart';
+import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tabs.dart';
+import '../../../core/ui/app_tiles.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/trips.dart';
@@ -56,15 +60,14 @@ class TripToolsScreen extends StatelessWidget {
       length: 4,
       child: Scaffold(
         appBar: AppBar(
+          leading: linkBack(context),
           title: Text(l10n.toolsTitle),
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
+          bottom: AppTabBar(
             tabs: [
-              Tab(text: l10n.toolsChecklist),
-              Tab(text: l10n.toolsIdeas),
-              Tab(text: l10n.toolsReminders),
-              Tab(text: l10n.toolsSafety),
+              AppTab(l10n.toolsChecklist),
+              AppTab(l10n.toolsIdeas),
+              AppTab(l10n.toolsReminders),
+              AppTab(l10n.toolsSafety),
             ],
           ),
         ),
@@ -235,7 +238,7 @@ class _ChecklistTabState extends ConsumerState<_ChecklistTab> {
                   setState(() => items.remove(item));
                   _save();
                 },
-                child: CheckboxListTile(
+                child: AppCheckTile(
                   key: Key('check-${item.id}'),
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
@@ -258,7 +261,7 @@ class _ChecklistTabState extends ConsumerState<_ChecklistTab> {
           spacing: AppSpacing.sm,
           children: [
             for (final c in _Category.values)
-              ChoiceChip(
+              AppChip(
                 label: Text(_label(l10n, c)),
                 selected: _category == c,
                 onSelected: (_) => setState(() => _category = c),
@@ -387,7 +390,7 @@ class _IdeasTabState extends ConsumerState<_IdeasTab> {
           shrinkWrap: true,
           children: [
             for (final d in itinerary.days)
-              ListTile(
+              AppListTile(
                 key: Key('pin-day-${d.dayNumber}'),
                 leading: CircleAvatar(child: Text('${d.dayNumber}')),
                 title: Text(l10n.tripDetailDay(d.dayNumber)),
@@ -463,7 +466,7 @@ class _IdeasTabState extends ConsumerState<_IdeasTab> {
                       icon: Icon(
                         AppIcons.thumbsDownFill,
                         size: 20,
-                        color: idea.myVote == -1 ? colors.rose : null,
+                        color: idea.myVote == -1 ? colors.destructive : null,
                       ),
                       onPressed: () => _vote(idea, -1),
                     ),
@@ -566,7 +569,7 @@ class _RemindersTabState extends ConsumerState<_RemindersTab> {
           ('remind3DaysBefore', l10n.reminders3Days),
           ('remindActivity1HourBefore', l10n.remindersActivity),
         ])
-          SwitchListTile(
+          AppSwitchTile(
             key: Key('reminder-$key'),
             contentPadding: EdgeInsets.zero,
             title: Text(label),
@@ -590,7 +593,7 @@ class _SafetyTab extends StatelessWidget {
     final colors = context.colors;
     final hotlines = [
       ('113', l10n.safetyPolice, AppIcons.shieldStar, colors.blue),
-      ('115', l10n.safetyAmbulance, AppIcons.firstAid, colors.rose),
+      ('115', l10n.safetyAmbulance, AppIcons.firstAid, colors.destructive),
       ('114', l10n.safetyFire, AppIcons.fire, colors.amber),
     ];
     final tips = [
@@ -609,7 +612,7 @@ class _SafetyTab extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         for (final (number, label, icon, color) in hotlines)
-          ListTile(
+          AppListTile(
             key: Key('hotline-$number'),
             contentPadding: EdgeInsets.zero,
             leading: CircleAvatar(
@@ -620,7 +623,7 @@ class _SafetyTab extends StatelessWidget {
             trailing: Text(
               number,
               style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
             onTap: () => launchUrl(Uri(scheme: 'tel', path: number)),

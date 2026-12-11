@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/errors/app_failure.dart';
@@ -99,6 +100,9 @@ class AuthFormPage extends StatelessWidget {
           ? AppBar(
               backgroundColor: Colors.transparent,
               scrolledUnderElevation: 0,
+              systemOverlayStyle: theme.brightness == Brightness.dark
+                  ? SystemUiOverlayStyle.light
+                  : SystemUiOverlayStyle.dark,
               leading: BackButton(onPressed: () => Navigator.maybePop(context)),
             )
           : null,
@@ -123,13 +127,7 @@ class AuthFormPage extends StatelessWidget {
                     const PhotoCollage(),
                     const SizedBox(height: AppSpacing.xl),
                   ],
-                  Text(
-                    title,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontSize: 26,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
+                  Text(title, style: theme.textTheme.headlineMedium),
                   if (subtitle != null) ...[
                     const SizedBox(height: AppSpacing.sm),
                     Text(

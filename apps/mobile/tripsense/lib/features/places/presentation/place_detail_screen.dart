@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../app/routes.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../collections/presentation/widgets/save_button.dart';
 import '../../map/presentation/places_map.dart';
@@ -38,60 +41,156 @@ class PlaceDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = ref.watch(placeDetailsProvider(place)).value ?? place;
-    return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 260,
-            leading: Padding(
-              padding: const EdgeInsets.all(6),
-              child: CircleAvatar(
-                backgroundColor: context.colors.background.withValues(
-                  alpha: 0.9,
-                ),
-                child: IconButton(
-                  key: const Key('place-back'),
-                  tooltip: AppLocalizations.of(context).placeBack,
-                  color: context.colors.foreground,
-                  icon: const Icon(AppIcons.arrowLeft),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-              ),
-            ),
-            actions: [
-              Padding(
+    return _HeroStatusIcons(
+      lightOverHero: shown.photoUrls.isNotEmpty || PlaceArt.darkTop(shown),
+      builder: (overlay) => Scaffold(
+        bottomNavigationBar: _ActionBar(place: shown),
+        body: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              pinned: true,
+              systemOverlayStyle: overlay,
+              expandedHeight: 280,
+              leading: Padding(
                 padding: const EdgeInsets.all(6),
-                child: SaveButton(place: shown),
-              ),
-            ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: Stack(
-                fit: StackFit.expand,
-                children: [
-                  PlaceGallery(
-                    photos: shown.photoUrls,
-                    fallback: PlaceImage(place: shown, aspectRatio: 1),
+                child: CircleAvatar(
+                  backgroundColor: context.colors.background.withValues(
+                    alpha: 0.9,
                   ),
-                  // Top scrim keeps the status bar and round buttons legible
-                  // on any photo.
-                  const IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.center,
-                          colors: [Color(0x66000000), Color(0x00000000)],
+                  child: IconButton(
+                    key: const Key('place-back'),
+                    tooltip: AppLocalizations.of(context).placeBack,
+                    color: context.colors.foreground,
+                    icon: const Icon(AppIcons.arrowLeft),
+                    onPressed: () => context.popOr(Routes.explore),
+                  ),
+                ),
+              ),
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: SaveButton(place: shown),
+                ),
+              ],
+              flexibleSpace: FlexibleSpaceBar(
+                background: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (shown.photoUrls.isEmpty)
+                      PlaceArt(place: shown)
+                    else
+                      PlaceGallery(
+                        photos: shown.photoUrls,
+                        fallback: PlaceArt(place: shown),
+                      ),
+                    // Top scrim keeps the status bar and round buttons legible
+                    // on any photo.
+                    const IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.center,
+                            colors: [Color(0x66000000), Color(0x00000000)],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
+            SliverToBoxAdapter(child: _Body(place: shown)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Light status icons while a photo or dark scene is behind them, the page's
+/// own once the header has collapsed into a plain bar.
+class _HeroStatusIcons extends StatefulWidget {
+  const _HeroStatusIcons({required this.lightOverHero, required this.builder});
+
+  final bool lightOverHero;
+  final Widget Function(SystemUiOverlayStyle overlay) builder;
+
+  @override
+  State<_HeroStatusIcons> createState() => _HeroStatusIconsState();
+}
+
+class _HeroStatusIconsState extends State<_HeroStatusIcons> {
+  bool _collapsed = false;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final collapsed = n.metrics.pixels > 280 - kToolbarHeight - 24;
+    if (collapsed != _collapsed) setState(() => _collapsed = collapsed);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final darkPage = Theme.of(context).brightness == Brightness.dark;
+    final light = darkPage || (!_collapsed && widget.lightOverHero);
+    return NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: widget.builder(
+        light ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      ),
+    );
+  }
+}
+
+/// Directions and "add to trip", always within thumb reach.
+class _ActionBar extends ConsumerWidget {
+  const _ActionBar({required this.place});
+
+  final Place place;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.colors.background,
+        border: Border(top: BorderSide(color: context.colors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.md,
+            AppSpacing.page,
+            AppSpacing.md,
           ),
-          SliverToBoxAdapter(child: _Body(place: shown)),
-        ],
+          child: Row(
+            children: [
+              OutlinedButton.icon(
+                key: const Key('place-directions'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                icon: const Icon(AppIcons.navigationArrow, size: 18),
+                label: Text(l10n.placeDirections),
+                onPressed: () => openDirections(context, ref, place),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: FilledButton.icon(
+                  key: const Key('place-add-to-trip'),
+                  icon: const Icon(AppIcons.suitcaseRolling, size: 18),
+                  label: Text(
+                    l10n.placeAddToTrip,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onPressed: () => showAddToTripSheet(context, place),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -115,7 +214,36 @@ class _Body extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(place.name, style: theme.textTheme.headlineSmall),
+          if (placeCategoryName(l10n, place) case final category?) ...[
+            DecoratedBox(
+              key: const Key('place-category'),
+              decoration: BoxDecoration(
+                color: colors.brandSoft,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(placeIcon(place), size: 16, color: colors.brandText),
+                    const SizedBox(width: 6),
+                    Text(
+                      category,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colors.brandText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          Text(place.name, style: theme.textTheme.headlineMedium),
           const SizedBox(height: AppSpacing.sm),
           RatingRow(place: place),
           if (place.address != null) ...[
@@ -123,33 +251,11 @@ class _Body extends ConsumerWidget {
             _InfoLine(icon: AppIcons.mapPin, text: place.address!),
           ],
           PlaceDistance(place: place),
-          const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('place-directions'),
-                  icon: const Icon(AppIcons.navigationArrow),
-                  label: Text(l10n.placeDirections),
-                  onPressed: () => openDirections(context, ref, place),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: FilledButton.icon(
-                  key: const Key('place-add-to-trip'),
-                  icon: const Icon(AppIcons.suitcaseRolling),
-                  label: Text(l10n.placeAddToTrip),
-                  onPressed: () => showAddToTripSheet(context, place),
-                ),
-              ),
-            ],
-          ),
           if (place.location != null)
             _Section(
               title: l10n.placeLocation,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.xl),
+                borderRadius: BorderRadius.circular(AppRadius.hero),
                 child: SizedBox(
                   key: const Key('place-map'),
                   height: 200,
@@ -171,7 +277,7 @@ class _Body extends ConsumerWidget {
           if (place.description != null)
             _Section(
               title: l10n.placeAbout,
-              child: Text(place.description!, style: theme.textTheme.bodyLarge),
+              child: _ExpandableText(place.description!),
             ),
           if (days.isNotEmpty)
             _Section(
@@ -317,7 +423,7 @@ class _ReviewTile extends StatelessWidget {
                   ),
                 ),
                 if (review.rating != null) ...[
-                  Icon(AppIcons.starFill, size: 16, color: colors.amber),
+                  Icon(AppIcons.starFill, size: 16, color: colors.star),
                   Text(review.rating!.toStringAsFixed(1)),
                 ],
               ],
@@ -329,6 +435,46 @@ class _ReviewTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Long descriptions start folded so the facts below stay within reach.
+class _ExpandableText extends StatefulWidget {
+  const _ExpandableText(this.text);
+
+  final String text;
+
+  @override
+  State<_ExpandableText> createState() => _ExpandableTextState();
+}
+
+class _ExpandableTextState extends State<_ExpandableText> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final long = widget.text.length > 280;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.text,
+          maxLines: _open || !long ? null : 5,
+          overflow: _open || !long ? null : TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        if (long)
+          TextButton(
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, 44),
+            ),
+            onPressed: () => setState(() => _open = !_open),
+            child: Text(_open ? l10n.placeShowLess : l10n.placeShowMore),
+          ),
+      ],
     );
   }
 }

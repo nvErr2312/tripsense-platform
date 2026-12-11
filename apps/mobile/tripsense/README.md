@@ -25,11 +25,11 @@ lib/
 
 ## Environment
 
-Default Gateway URL (Android emulator -> host): `http://10.0.2.2:8085`.
+Default Gateway URL (Android emulator -> host): `http://10.0.2.2:18080`.
 
 ```shell
 # iOS simulator / desktop / physical device on the same network
-flutter run --dart-define=TRIPSENSE_API_BASE_URL=http://localhost:8085
+flutter run --dart-define=TRIPSENSE_API_BASE_URL=http://localhost:18080
 ```
 
 ### Deployed server (no local backend)
