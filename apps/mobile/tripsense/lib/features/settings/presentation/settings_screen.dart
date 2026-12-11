@@ -222,10 +222,15 @@ class _ThemeOption extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: background,
-                    stops: const [0.5, 0.5],
-                  ),
+                  // Only "system" is split in two; a gradient of one colour
+                  // still draws a seam down the middle.
+                  color: mode == ThemeMode.system ? null : background.first,
+                  gradient: mode != ThemeMode.system
+                      ? null
+                      : LinearGradient(
+                          colors: background,
+                          stops: const [0.5, 0.5],
+                        ),
                   borderRadius: BorderRadius.circular(AppRadius.xl),
                   border: Border.all(
                     color: selected ? colors.primary : colors.border,
