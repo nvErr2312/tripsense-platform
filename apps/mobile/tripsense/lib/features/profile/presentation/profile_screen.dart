@@ -7,17 +7,15 @@ import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/ui/app_buttons.dart';
 import '../../../core/ui/app_icons.dart';
-import '../../../core/ui/color_tiles.dart';
 import '../../../core/ui/page_header.dart';
 import '../../../core/ui/safe_pop.dart';
-import '../../../core/ui/sections.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../places/data/location_service.dart';
 import '../domain/profile.dart';
 import 'profile_controller.dart';
 
-/// Own profile: avatar, name, location, bio, plus edit / settings / log out.
+/// Own profile: avatar, name, location, bio, edit, and settings in the bar.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -41,6 +39,15 @@ class ProfileScreen extends ConsumerWidget {
         leadingWidth: 60,
         centerTitle: true,
         title: Text(l10n.navProfile),
+        // Everything else about the account lives in the side panel.
+        actions: [
+          IconButton(
+            key: const Key('profile-settings'),
+            tooltip: l10n.navSettings,
+            icon: const Icon(AppIcons.gearSix),
+            onPressed: () => context.push(Routes.settings),
+          ),
+        ],
       ),
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: Theme.of(context).brightness == Brightness.dark
@@ -198,64 +205,7 @@ class ProfileScreen extends ConsumerWidget {
                         onPressed: () => context.push(Routes.profileEdit),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xl),
-                    SectionCard(
-                      padding: const EdgeInsets.all(AppSpacing.sm),
-                      children: [
-                        ShortcutRow([
-                          Shortcut(
-                            id: 'reservations',
-                            icon: AppIcons.receipt,
-                            label: l10n.reservationsTitle,
-                            onTap: () => context.push(Routes.reservations),
-                          ),
-                          Shortcut(
-                            id: 'community',
-                            icon: AppIcons.chatsCircle,
-                            label: l10n.navCommunity,
-                            onTap: () => context.push(Routes.community),
-                          ),
-                          Shortcut(
-                            id: 'collections',
-                            icon: AppIcons.folderSimple,
-                            label: l10n.collectionsTitle,
-                            onTap: () => context.push(Routes.collections),
-                          ),
-                          Shortcut(
-                            id: 'calendar',
-                            icon: AppIcons.calendarDots,
-                            label: l10n.calendarTitle,
-                            onTap: () => context.push(Routes.calendar),
-                          ),
-                        ]),
-                      ],
-                    ),
                   ],
-                  SectionCard(
-                    children: [
-                      SettingRow(
-                        key: const Key('profile-settings'),
-                        icon: AppIcons.gearSix,
-                        title: l10n.navSettings,
-                        onTap: () => context.push(Routes.settings),
-                      ),
-                      SettingRow(
-                        icon: AppIcons.headset,
-                        title: l10n.settingsSupport,
-                        onTap: () => context.push(Routes.support),
-                      ),
-                      SettingRow(
-                        key: const Key('profile-logout'),
-                        icon: AppIcons.signOut,
-                        title: l10n.commonLogout,
-                        titleColor: colors.destructive,
-                        trailing: const SizedBox.shrink(),
-                        onTap: () => ref
-                            .read(sessionControllerProvider.notifier)
-                            .logout(),
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),

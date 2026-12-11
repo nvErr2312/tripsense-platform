@@ -277,10 +277,13 @@ khi thêm điểm và ô nhận, trả đồ khi thuê vẫn là nút viền; gi
   Kế hoạch và Địa điểm đã lưu thành trang riêng có nút quay lại.
 - Màn trống dùng bộ hình vẽ riêng (`EmptyArt`) thay cho icon trong vòng tròn.
 - `flutter analyze` sạch, `flutter test` 489 qua. Đã xem trên máy ảo: header, menu, bảng +, các tab, màn
-  trống Đã lưu. Máy ảo tắt giữa chừng nên các màn trống khác và chế độ tối của khung mới chưa xem.
+  trống Đã lưu. Sau đó đã xem thêm trên máy ảo: Thông báo, Đặt chỗ, Người đã chặn, Yêu cầu hướng dẫn viên (màn trống)
+và chế độ tối của khung mới, menu, bảng +. Trang Hồ sơ bỏ các mục đã có trong menu, chỉ còn thông tin,
+Chỉnh sửa hồ sơ và nút Cài đặt.
 
 ![Khung điều hướng mới](redesign-mobile-app-audit/after-16-threads-shell.jpg)
 ![Hình cho màn trống](redesign-mobile-app-audit/after-17-empty-art.jpg)
+![Màn trống và chế độ tối](redesign-mobile-app-audit/after-18-dark-and-empty.jpg)
 
 ## Lỗi backend thấy khi audit (chưa sửa, ngoài phạm vi UI)
 
