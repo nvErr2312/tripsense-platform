@@ -11,7 +11,9 @@ import '../../../core/network/uuid.dart';
 import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/app_tiles.dart';
+import '../../../core/ui/bottom_action.dart';
 import '../../../core/ui/picker_field.dart';
+import '../../../core/ui/picture_header.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
@@ -275,10 +277,8 @@ class _RestaurantDetailScreenState
     final slots = _slots;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: linkBack(context),
-        title: Text(l10n.restaurantsTitle),
-      ),
+      // Loading and errors have no picture to sit under.
+      appBar: async.hasValue ? null : AppBar(leading: linkBack(context)),
       bottomNavigationBar: async.hasValue
           ? BottomAction(
               child: Column(
@@ -311,103 +311,129 @@ class _RestaurantDetailScreenState
           onRetry: () =>
               ref.invalidate(restaurantProvider(widget.restaurantId)),
         ),
-        data: (r) => ListView(
-          padding: const EdgeInsets.all(AppSpacing.page),
-          children: [
-            DetailHeader(
-              icon: AppIcons.forkKnife,
+        data: (r) => CustomScrollView(
+          slivers: [
+            PictureHeader(
+              leading: linkBack(context) ?? const BackButton(),
               title: r.name,
-              children: [
-                if (r.address != null) InfoLine(AppIcons.mapPin, r.address!),
-                if (r.openingHours != null)
-                  InfoLine(
-                    AppIcons.clock,
-                    '${l10n.restaurantHours}: ${r.openingHours}',
-                  ),
-                if (r.cuisine.isNotEmpty)
-                  InfoLine(AppIcons.forkKnife, r.cuisine.join(', ')),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            Text(l10n.restaurantReserve, style: theme.textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.sm),
-            OutlinedButton.icon(
-              key: const Key('restaurant-date'),
-              style: pickerFieldStyle(context),
-              onPressed: _pickDate,
-              icon: const Icon(AppIcons.calendarCheck),
-              label: Text(
-                '${l10n.restaurantDate}: ${formatDate(context, _date)}',
+              lightOverPicture: false,
+              picture: PlaceArt(
+                place: Place(
+                  id: r.id,
+                  name: r.name,
+                  categories: const ['restaurant'],
+                ),
               ),
             ),
-            _stepper(l10n.inquiryAdults, _adults, (v) {
-              setState(() => _adults = v);
-              _loadSlots();
-            }, min: 1),
-            _stepper(l10n.inquiryChildren, _children, (v) {
-              setState(() => _children = v);
-              _loadSlots();
-            }),
-            Text(l10n.restaurantPickSlot, style: theme.textTheme.labelLarge),
-            const SizedBox(height: AppSpacing.sm),
-            switch (slots) {
-              null || AsyncLoading() => const Padding(
-                padding: EdgeInsets.all(AppSpacing.md),
-                child: LoadingView(),
-              ),
-              AsyncError(:final error) => ErrorView(
-                error: error,
-                onRetry: _loadSlots,
-              ),
-              AsyncData(:final value) when !value.any((s) => s.available) =>
-                Text(l10n.restaurantNoSlots),
-              AsyncData(:final value) => Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
+            SliverPadding(
+              padding: const EdgeInsets.all(AppSpacing.page),
+              sliver: SliverList.list(
                 children: [
-                  for (final s in value)
-                    AppChip(
-                      key: Key('slot-${s.startsAt.toIso8601String()}'),
-                      label: Text(
-                        TimeOfDay.fromDateTime(
-                          s.startsAt.toLocal(),
-                        ).format(context),
-                      ),
-                      selected: _slot == s.startsAt,
-                      onSelected: s.available
-                          ? (_) => setState(() => _slot = s.startsAt)
-                          : null,
+                  Text(r.name, style: theme.textTheme.headlineMedium),
+                  const SizedBox(height: AppSpacing.sm),
+                  if (r.address != null) InfoLine(AppIcons.mapPin, r.address!),
+                  if (r.openingHours != null)
+                    InfoLine(
+                      AppIcons.clock,
+                      '${l10n.restaurantHours}: ${r.openingHours}',
                     ),
+                  if (r.cuisine.isNotEmpty)
+                    InfoLine(AppIcons.forkKnife, r.cuisine.join(', ')),
+                  const SizedBox(height: AppSpacing.xl),
+                  Text(
+                    l10n.restaurantReserve,
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  OutlinedButton.icon(
+                    key: const Key('restaurant-date'),
+                    style: pickerFieldStyle(context),
+                    onPressed: _pickDate,
+                    icon: const Icon(AppIcons.calendarCheck),
+                    label: Text(
+                      '${l10n.restaurantDate}: ${formatDate(context, _date)}',
+                    ),
+                  ),
+                  _stepper(l10n.inquiryAdults, _adults, (v) {
+                    setState(() => _adults = v);
+                    _loadSlots();
+                  }, min: 1),
+                  _stepper(l10n.inquiryChildren, _children, (v) {
+                    setState(() => _children = v);
+                    _loadSlots();
+                  }),
+                  Text(
+                    l10n.restaurantPickSlot,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  switch (slots) {
+                    null || AsyncLoading() => const Padding(
+                      padding: EdgeInsets.all(AppSpacing.md),
+                      child: LoadingView(),
+                    ),
+                    AsyncError(:final error) => ErrorView(
+                      error: error,
+                      onRetry: _loadSlots,
+                    ),
+                    AsyncData(:final value)
+                        when !value.any((s) => s.available) =>
+                      Text(l10n.restaurantNoSlots),
+                    AsyncData(:final value) => Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        for (final s in value)
+                          AppChip(
+                            key: Key('slot-${s.startsAt.toIso8601String()}'),
+                            label: Text(
+                              TimeOfDay.fromDateTime(
+                                s.startsAt.toLocal(),
+                              ).format(context),
+                            ),
+                            selected: _slot == s.startsAt,
+                            onSelected: s.available
+                                ? (_) => setState(() => _slot = s.startsAt)
+                                : null,
+                          ),
+                      ],
+                    ),
+                  },
+                  const SizedBox(height: AppSpacing.md),
+                  TextField(
+                    key: const Key('restaurant-notes'),
+                    controller: _notes,
+                    maxLength: 500,
+                    decoration: InputDecoration(
+                      labelText: l10n.restaurantNotes,
+                    ),
+                  ),
+                  if (r.menu.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.xl),
+                    Text(
+                      l10n.restaurantMenu,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    for (final item in r.menu)
+                      AppListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(item.name),
+                        subtitle: item.description == null
+                            ? null
+                            : Text(item.description!),
+                        trailing: Text(
+                          formatVnd(context, item.price),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: colors.foreground,
+                          ),
+                        ),
+                      ),
+                  ],
                 ],
               ),
-            },
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              key: const Key('restaurant-notes'),
-              controller: _notes,
-              maxLength: 500,
-              decoration: InputDecoration(labelText: l10n.restaurantNotes),
             ),
-            if (r.menu.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.xl),
-              Text(l10n.restaurantMenu, style: theme.textTheme.titleLarge),
-              const SizedBox(height: AppSpacing.sm),
-              for (final item in r.menu)
-                AppListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(item.name),
-                  subtitle: item.description == null
-                      ? null
-                      : Text(item.description!),
-                  trailing: Text(
-                    formatVnd(context, item.price),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: colors.foreground,
-                    ),
-                  ),
-                ),
-            ],
           ],
         ),
       ),

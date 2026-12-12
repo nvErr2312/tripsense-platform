@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,8 +18,6 @@ import '../features/calendar/presentation/calendar_screen.dart';
 import '../features/chat/presentation/chat_people_screens.dart';
 import '../features/chat/presentation/chat_thread_screen.dart';
 import '../features/chat/presentation/conversations_screen.dart';
-import '../features/collections/domain/collections.dart';
-import '../features/collections/presentation/collections_screen.dart';
 import '../features/collections/presentation/saved_screen.dart';
 import '../features/community/domain/community.dart';
 import '../features/community/presentation/community_screen.dart';
@@ -49,7 +48,6 @@ import '../features/startup/presentation/splash_screen.dart';
 import '../features/trips/domain/trips.dart';
 import '../features/trips/presentation/create_trip_screen.dart';
 import '../features/trips/presentation/join_trip_screen.dart';
-import '../features/trips/presentation/trip_budget_screen.dart';
 import '../features/trips/presentation/trip_detail_screen.dart';
 import '../features/trips/presentation/trip_tools_screen.dart';
 import '../features/trips/presentation/trips_screen.dart';
@@ -117,13 +115,19 @@ class _Pushed extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: ShellScope(
-        leading: Builder(
-          builder: (context) => linkBack(context) ?? const BackButton(),
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    // No app bar here to set the status icons for the page's colour.
+    value: Theme.of(context).brightness == Brightness.dark
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark,
+    child: Scaffold(
+      body: SafeArea(
+        child: ShellScope(
+          leading: Builder(
+            builder: (context) => linkBack(context) ?? const BackButton(),
+          ),
+          child: child,
         ),
-        child: child,
       ),
     ),
   );
@@ -206,10 +210,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
       // Reached from the side panel.
-      GoRoute(
-        path: Routes.profile,
-        builder: (_, _) => const _Pushed(ProfileScreen()),
-      ),
+      GoRoute(path: Routes.profile, builder: (_, _) => const ProfileScreen()),
       // Opened from the side panel.
       GoRoute(
         path: Routes.community,
@@ -283,12 +284,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           tripName: state.extra is Trip ? (state.extra as Trip).name : null,
         ),
       ),
+      // The budget is part of the trip page now; old links land there.
       GoRoute(
         path: Routes.tripBudgetPattern,
-        builder: (_, state) => TripBudgetScreen(
-          tripId: state.pathParameters['id'] ?? '',
-          initial: state.extra is Trip ? state.extra as Trip : null,
-        ),
+        redirect: (_, state) => Routes.trip(state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: Routes.tripToolsPattern,
@@ -305,23 +304,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen()),
       GoRoute(path: Routes.support, builder: (_, _) => const SupportScreen()),
-      GoRoute(
-        path: Routes.collections,
-        builder: (_, _) => const CollectionsScreen(),
-      ),
+      // Collections are managed in the Saved tab; links land there.
+      GoRoute(path: Routes.collections, redirect: (_, _) => Routes.saved),
       GoRoute(
         path: Routes.collectionDetailPattern,
-        builder: (_, state) {
-          final extra = state.extra;
-          return CollectionDetailScreen(
-            collection: extra is PlaceCollection
-                ? extra
-                : PlaceCollection(
-                    id: state.pathParameters['id'] ?? '',
-                    name: '',
-                  ),
-          );
-        },
+        builder: (_, state) => _Pushed(
+          SavedScreen(initialCollectionId: state.pathParameters['id']),
+        ),
       ),
       GoRoute(path: Routes.calendar, builder: (_, _) => const CalendarScreen()),
       GoRoute(path: Routes.chatNew, builder: (_, _) => const NewChatScreen()),

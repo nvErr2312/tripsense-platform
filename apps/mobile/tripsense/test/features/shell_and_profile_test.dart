@@ -179,14 +179,16 @@ void main() {
     expect(tester.getTopLeft(bar).dx, greaterThan(closedLeft + 200));
   });
 
-  testWidgets('the side panel opens collections and community', (tester) async {
+  testWidgets('the side panel opens reservations and community', (
+    tester,
+  ) async {
     final (_, router) = await _pumpApp(tester);
 
     await tester.tap(find.byKey(const Key('menu-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('account-collections')));
+    await tester.tap(find.byKey(const Key('account-reservations')));
     await tester.pumpAndSettle();
-    expect(router.state.uri.path, Routes.collections);
+    expect(router.state.uri.path, Routes.reservations);
 
     router.pop();
     await tester.pumpAndSettle();

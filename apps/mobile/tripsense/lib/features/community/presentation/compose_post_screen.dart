@@ -10,6 +10,7 @@ import '../../../core/network/uuid.dart';
 import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/app_tiles.dart';
+import '../../../core/ui/bottom_action.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
@@ -136,6 +137,21 @@ class _ComposePostScreenState extends ConsumerState<ComposePostScreen> {
         leading: linkBack(context),
         title: Text(
           trip == null ? l10n.composeTitle : l10n.composeShareTripTitle,
+        ),
+      ),
+      bottomNavigationBar: BottomAction(
+        child: FilledButton(
+          key: const Key('compose-publish'),
+          onPressed: canPublish ? _publish : null,
+          child: _busy
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(
+                  trip == null ? l10n.composePublish : l10n.composeSharePublish,
+                ),
         ),
       ),
       body: ListView(
@@ -282,22 +298,6 @@ class _ComposePostScreenState extends ConsumerState<ComposePostScreen> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ),
-          const SizedBox(height: AppSpacing.lg),
-          FilledButton(
-            key: const Key('compose-publish'),
-            onPressed: canPublish ? _publish : null,
-            child: _busy
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(
-                    trip == null
-                        ? l10n.composePublish
-                        : l10n.composeSharePublish,
-                  ),
-          ),
         ],
       ),
     );

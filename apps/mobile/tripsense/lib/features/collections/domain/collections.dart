@@ -39,8 +39,10 @@ class SavedPage {
     required this.items,
     required this.page,
     required this.totalPages,
+    this.total,
   });
 
+  final int? total;
   final List<SavedPlaceItem> items;
   final int page;
   final int totalPages;

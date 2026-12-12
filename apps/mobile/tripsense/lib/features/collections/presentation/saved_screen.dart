@@ -4,13 +4,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/action_menu.dart';
 import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/page_header.dart';
+import '../../../core/ui/sections.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../places/domain/place_tools.dart';
 import '../../places/presentation/widgets/place_card.dart';
+import 'collection_actions.dart';
 import 'collections_controller.dart';
 import 'widgets/save_button.dart';
 
@@ -107,14 +110,17 @@ class SavedPlacesList extends ConsumerWidget {
 
 /// "Saved" bottom tab: collection filter chips + saved places.
 class SavedScreen extends ConsumerStatefulWidget {
-  const SavedScreen({super.key});
+  const SavedScreen({super.key, this.initialCollectionId});
+
+  /// The collection a link points at.
+  final String? initialCollectionId;
 
   @override
   ConsumerState<SavedScreen> createState() => _SavedScreenState();
 }
 
 class _SavedScreenState extends ConsumerState<SavedScreen> {
-  String? _collectionId;
+  late String? _collectionId = widget.initialCollectionId;
   String _query = '';
 
   @override
@@ -122,17 +128,45 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
     final l10n = AppLocalizations.of(context);
     final collections = ref.watch(collectionsControllerProvider).value ?? [];
 
+    final current = collections.where((c) => c.id == _collectionId).firstOrNull;
+
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TabHeader(
           title: l10n.savedTitle,
           actions: [
+            // Rename or delete the collection being looked at.
+            if (current != null)
+              ActionMenuButton<String>(
+                key: const Key('collection-menu'),
+                onSelected: (v) async {
+                  if (v == 'edit') {
+                    await editCollection(context, ref, current);
+                  } else if (await deleteCollection(context, ref, current) &&
+                      mounted) {
+                    setState(() => _collectionId = null);
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: MenuLabel(
+                      AppIcons.pencilSimple,
+                      l10n.collectionRename,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: MenuLabel(AppIcons.trash, l10n.collectionDelete),
+                  ),
+                ],
+              ),
             IconButton(
-              key: const Key('manage-collections'),
-              tooltip: l10n.savedManageCollections,
-              icon: const Icon(AppIcons.folderSimple),
-              onPressed: () => context.push(Routes.collections),
+              key: const Key('collection-new'),
+              tooltip: l10n.collectionCreate,
+              icon: const Icon(AppIcons.folderSimplePlus),
+              onPressed: () => editCollection(context, ref),
             ),
           ],
         ),

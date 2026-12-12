@@ -58,8 +58,13 @@ class AppTabBar extends StatelessWidget implements PreferredSizeWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: i == current ? colors.primary : colors.muted,
+                          color: i == current ? colors.primary : colors.card,
                           borderRadius: BorderRadius.circular(AppRadius.pill),
+                          border: Border.all(
+                            color: i == current
+                                ? colors.primary
+                                : colors.border,
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,

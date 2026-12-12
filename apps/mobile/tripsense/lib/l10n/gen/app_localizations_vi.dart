@@ -3280,4 +3280,25 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get supportCaseHint => 'Chuyện gì đã xảy ra?';
+
+  @override
+  String get prefsEdit => 'Sửa';
+
+  @override
+  String get prefsParty => 'Đi cùng';
+
+  @override
+  String get profileMyPosts => 'Bài viết của bạn';
+
+  @override
+  String get profileStatTrips => 'Chuyến đi';
+
+  @override
+  String get profileStatPosts => 'Bài viết';
+
+  @override
+  String get profileStatSaved => 'Đã lưu';
+
+  @override
+  String get budgetAdd => 'Thêm ngân sách';
 }

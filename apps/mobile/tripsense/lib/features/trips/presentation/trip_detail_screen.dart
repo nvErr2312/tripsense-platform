@@ -6,12 +6,14 @@ import 'package:share_plus/share_plus.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../../core/format/formatters.dart' show formatVnd;
 import '../../../core/ui/action_menu.dart';
 import '../../../core/ui/app_buttons.dart';
 import '../../../core/ui/app_dialog.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/color_tiles.dart';
 import '../../../core/ui/destination_cover.dart';
+import '../../../core/ui/picture_header.dart';
 import '../../../core/ui/plain_text.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/sections.dart';
@@ -31,7 +33,6 @@ import 'trips_screen.dart' show TripCard;
 enum _TripAction {
   edit,
   tools,
-  budget,
   clone,
   share,
   community,
@@ -70,10 +71,6 @@ class TripDetailScreen extends ConsumerWidget {
     }
     if (action == _TripAction.tools) {
       await context.push(Routes.tripTools(trip.id));
-      return;
-    }
-    if (action == _TripAction.budget) {
-      await context.push(Routes.tripBudget(trip.id), extra: trip);
       return;
     }
     if (action == _TripAction.clone) {
@@ -122,7 +119,6 @@ class TripDetailScreen extends ConsumerWidget {
       switch (action) {
         case _TripAction.edit ||
             _TripAction.tools ||
-            _TripAction.budget ||
             _TripAction.clone ||
             _TripAction.share ||
             _TripAction.community:
@@ -166,53 +162,50 @@ class TripDetailScreen extends ConsumerWidget {
     final trip = fresh.value ?? initial;
     final itinerary = ref.watch(itineraryControllerProvider(tripId));
     final canEdit = itinerary.value?.canEdit ?? false;
+    final menu = [
+      if (trip != null && itinerary.value?.canManageMembers == true)
+        ActionMenuButton<_TripAction>(
+          key: const Key('trip-menu'),
+          onSelected: (a) => _onAction(context, ref, a, trip),
+          itemBuilder: (_) => [
+            PopupMenuItem(
+              value: _TripAction.edit,
+              child: MenuLabel(AppIcons.pencilSimple, l10n.tripEditTitle),
+            ),
+            PopupMenuItem(
+              value: _TripAction.clone,
+              child: MenuLabel(AppIcons.copy, l10n.tripDetailClone),
+            ),
+            PopupMenuItem(
+              value: _TripAction.community,
+              child: MenuLabel(
+                AppIcons.chatsCircle,
+                l10n.tripDetailShareCommunity,
+              ),
+            ),
+            if (trip.status != TripStatus.confirmed)
+              PopupMenuItem(
+                value: _TripAction.confirm,
+                child: MenuLabel(AppIcons.checkCircle, l10n.tripConfirmTrip),
+              ),
+            if (trip.status != TripStatus.cancelled)
+              PopupMenuItem(
+                value: _TripAction.cancel,
+                child: MenuLabel(AppIcons.prohibit, l10n.tripCancelTrip),
+              ),
+            PopupMenuItem(
+              value: _TripAction.delete,
+              child: MenuLabel(AppIcons.trash, l10n.tripDelete),
+            ),
+          ],
+        ),
+    ];
 
     return Scaffold(
-      appBar: AppBar(
-        leading: linkBack(context),
-        title: Text(trip?.name ?? ''),
-        actions: [
-          if (trip != null && itinerary.value?.canManageMembers == true)
-            ActionMenuButton<_TripAction>(
-              key: const Key('trip-menu'),
-              onSelected: (a) => _onAction(context, ref, a, trip),
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: _TripAction.edit,
-                  child: MenuLabel(AppIcons.pencilSimple, l10n.tripEditTitle),
-                ),
-                PopupMenuItem(
-                  value: _TripAction.clone,
-                  child: MenuLabel(AppIcons.copy, l10n.tripDetailClone),
-                ),
-                PopupMenuItem(
-                  value: _TripAction.community,
-                  child: MenuLabel(
-                    AppIcons.chatsCircle,
-                    l10n.tripDetailShareCommunity,
-                  ),
-                ),
-                if (trip.status != TripStatus.confirmed)
-                  PopupMenuItem(
-                    value: _TripAction.confirm,
-                    child: MenuLabel(
-                      AppIcons.checkCircle,
-                      l10n.tripConfirmTrip,
-                    ),
-                  ),
-                if (trip.status != TripStatus.cancelled)
-                  PopupMenuItem(
-                    value: _TripAction.cancel,
-                    child: MenuLabel(AppIcons.prohibit, l10n.tripCancelTrip),
-                  ),
-                PopupMenuItem(
-                  value: _TripAction.delete,
-                  child: MenuLabel(AppIcons.trash, l10n.tripDelete),
-                ),
-              ],
-            ),
-        ],
-      ),
+      // The loaded page has its own picture header.
+      appBar: itinerary.hasValue
+          ? null
+          : AppBar(leading: linkBack(context), title: Text(trip?.name ?? '')),
       body: itinerary.when(
         loading: () => trip == null
             ? const LoadingView()
@@ -240,6 +233,19 @@ class TripDetailScreen extends ConsumerWidget {
           child: CustomScrollView(
             key: const Key('itinerary-list'),
             slivers: [
+              PictureHeader(
+                leading: linkBack(context) ?? const BackButton(),
+                title: trip?.name,
+                actions: menu,
+                picture: trip == null
+                    ? ColoredBox(color: context.colors.brandDeep)
+                    : DestinationCover(
+                        destination: trip.destinationName,
+                        imageUrl: trip.coverImageUrl,
+                        height: PictureHeader.height,
+                        child: const SizedBox.shrink(),
+                      ),
+              ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.page,
@@ -252,6 +258,14 @@ class TripDetailScreen extends ConsumerWidget {
                     if (trip != null) ...[
                       _TripHero(
                         trip: trip,
+                        onBudget: data.canManageMembers
+                            ? () => _onAction(
+                                context,
+                                ref,
+                                _TripAction.edit,
+                                trip,
+                              )
+                            : null,
                         itemCount: data.days.fold(
                           0,
                           (n, d) => n + d.items.length,
@@ -279,17 +293,6 @@ class TripDetailScreen extends ConsumerWidget {
                               ),
                             ),
                             if (data.canManageMembers) ...[
-                              Shortcut(
-                                id: 'budget',
-                                icon: AppIcons.wallet,
-                                label: l10n.tripDetailBudget,
-                                onTap: () => _onAction(
-                                  context,
-                                  ref,
-                                  _TripAction.budget,
-                                  trip,
-                                ),
-                              ),
                               Shortcut(
                                 id: 'tools',
                                 icon: AppIcons.listChecks,
@@ -814,7 +817,14 @@ class _ItemNotesState extends State<_ItemNotes> {
 
 /// Destination photo, then the trip's key facts in plain text.
 class _TripHero extends StatelessWidget {
-  const _TripHero({required this.trip, required this.itemCount});
+  const _TripHero({
+    required this.trip,
+    required this.itemCount,
+    required this.onBudget,
+  });
+
+  /// Opens the trip form to set the budget; null for people who cannot.
+  final VoidCallback? onBudget;
 
   final Trip trip;
   final int itemCount;
@@ -827,19 +837,10 @@ class _TripHero extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.hero),
-          child: DestinationCover(
-            destination: trip.destinationName,
-            imageUrl: trip.coverImageUrl,
-            height: 168,
-            child: const SizedBox.shrink(),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(trip.destinationName, style: theme.textTheme.headlineMedium),
+        Text(trip.name, style: theme.textTheme.headlineMedium),
         Text(
           [
+            trip.destinationName,
             '${formatDate(trip.startDate)} – ${formatDate(trip.endDate)}',
             l10n.tripDaysCount(trip.dayCount),
             l10n.tripStopsCount(itemCount),
@@ -853,7 +854,77 @@ class _TripHero extends StatelessWidget {
           label: displayStatusLabel(l10n, trip.displayStatus),
           color: statusColor(colors, trip.displayStatus),
         ),
+        _BudgetLine(trip: trip, onEdit: onBudget),
       ],
+    );
+  }
+}
+
+/// The trip's money at a glance: total and what that is per day and person.
+class _BudgetLine extends StatelessWidget {
+  const _BudgetLine({required this.trip, required this.onEdit});
+
+  final Trip trip;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = context.colors;
+    final budget = trip.budgetAmount;
+    if (budget == null || budget <= 0) {
+      if (onEdit == null) return const SizedBox.shrink();
+      return TextButton.icon(
+        key: const Key('budget-edit'),
+        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+        onPressed: onEdit,
+        icon: const Icon(AppIcons.wallet, size: 18),
+        label: Text(l10n.budgetAdd),
+      );
+    }
+    final days = trip.dayCount < 1 ? 1 : trip.dayCount;
+    final travelers = trip.travelerCount ?? 0;
+    final parts = [
+      '${l10n.budgetPerDay}: ${formatVnd(context, budget / days)}',
+      if (travelers > 1)
+        '${l10n.budgetPerPerson}: ${formatVnd(context, budget / travelers)}',
+    ];
+    return InkWell(
+      key: const Key('budget-edit'),
+      onTap: onEdit,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            Icon(AppIcons.wallet, size: 20, color: colors.mutedForeground),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    formatVnd(context, budget),
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  Text(
+                    parts.join('\n'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.mutedForeground,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (onEdit != null)
+              Icon(
+                AppIcons.pencilSimple,
+                size: 18,
+                color: colors.mutedForeground,
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

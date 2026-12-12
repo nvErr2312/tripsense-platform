@@ -10,8 +10,14 @@ CommunityRepository _repo(Ref ref) => ref.read(communityRepositoryProvider);
 typedef FeedKey = ({FeedFilter filter, String? userId});
 
 class FeedState {
-  const FeedState({this.items = const [], this.page = 0, this.hasMore = false});
+  const FeedState({
+    this.items = const [],
+    this.page = 0,
+    this.hasMore = false,
+    this.total,
+  });
 
+  final int? total;
   final List<SocialPost> items;
   final int page;
   final bool hasMore;
@@ -31,7 +37,12 @@ class FeedController extends AsyncNotifier<FeedState> {
     final page = await _repo(
       ref,
     ).feed(filter: key.filter, userId: key.userId, size: pageSize);
-    return FeedState(items: page.items, page: page.page, hasMore: page.hasMore);
+    return FeedState(
+      items: page.items,
+      page: page.page,
+      hasMore: page.hasMore,
+      total: page.total,
+    );
   }
 
   Future<void> refresh() async {
@@ -61,6 +72,7 @@ class FeedController extends AsyncNotifier<FeedState> {
           ],
           page: next.page,
           hasMore: next.hasMore,
+          total: next.total,
         ),
       );
     } on Object {
@@ -78,6 +90,7 @@ class FeedController extends AsyncNotifier<FeedState> {
         items: [for (final p in current.items) p.id == post.id ? post : p],
         page: current.page,
         hasMore: current.hasMore,
+        total: current.total,
       ),
     );
   }
@@ -93,6 +106,7 @@ class FeedController extends AsyncNotifier<FeedState> {
         ],
         page: current.page,
         hasMore: current.hasMore,
+        total: current.total == null ? null : current.total! - 1,
       ),
     );
   }

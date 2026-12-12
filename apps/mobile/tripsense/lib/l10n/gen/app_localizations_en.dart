@@ -3320,4 +3320,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get supportCaseHint => 'What happened?';
+
+  @override
+  String get prefsEdit => 'Edit';
+
+  @override
+  String get prefsParty => 'Travels with';
+
+  @override
+  String get profileMyPosts => 'Your posts';
+
+  @override
+  String get profileStatTrips => 'Trips';
+
+  @override
+  String get profileStatPosts => 'Posts';
+
+  @override
+  String get profileStatSaved => 'Saved';
+
+  @override
+  String get budgetAdd => 'Add a budget';
 }

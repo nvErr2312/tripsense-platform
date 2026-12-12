@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/picture_header.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../collections/presentation/widgets/save_button.dart';
@@ -41,109 +41,35 @@ class PlaceDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = ref.watch(placeDetailsProvider(place)).value ?? place;
-    return _HeroStatusIcons(
-      lightOverHero: shown.photoUrls.isNotEmpty || PlaceArt.darkTop(shown),
-      builder: (overlay) => Scaffold(
-        bottomNavigationBar: _ActionBar(place: shown),
-        body: CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              pinned: true,
-              systemOverlayStyle: overlay,
-              expandedHeight: 280,
-              leading: Padding(
-                padding: const EdgeInsets.all(6),
-                child: CircleAvatar(
-                  backgroundColor: context.colors.background.withValues(
-                    alpha: 0.9,
-                  ),
-                  child: IconButton(
-                    key: const Key('place-back'),
-                    tooltip: AppLocalizations.of(context).placeBack,
-                    color: context.colors.foreground,
-                    icon: const Icon(AppIcons.arrowLeft),
-                    onPressed: () => context.popOr(Routes.explore),
-                  ),
-                ),
-              ),
-              actions: [
-                Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: SaveButton(place: shown),
-                ),
-              ],
-              flexibleSpace: FlexibleSpaceBar(
-                background: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (shown.photoUrls.isEmpty)
-                      PlaceArt(place: shown)
-                    else
-                      PlaceGallery(
-                        photos: shown.photoUrls,
-                        fallback: PlaceArt(place: shown),
-                      ),
-                    // Top scrim keeps the status bar and round buttons legible
-                    // on any photo.
-                    const IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.center,
-                            colors: [Color(0x66000000), Color(0x00000000)],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+    return Scaffold(
+      bottomNavigationBar: _ActionBar(place: shown),
+      body: CustomScrollView(
+        slivers: [
+          PictureHeader(
+            lightOverPicture:
+                shown.photoUrls.isNotEmpty || PlaceArt.darkTop(shown),
+            title: shown.name,
+            leading: IconButton(
+              key: const Key('place-back'),
+              tooltip: AppLocalizations.of(context).placeBack,
+              icon: const Icon(AppIcons.arrowLeft),
+              onPressed: () => context.popOr(Routes.explore),
             ),
-            SliverToBoxAdapter(child: _Body(place: shown)),
-          ],
-        ),
+            actions: [SaveButton(place: shown)],
+            picture: shown.photoUrls.isEmpty
+                ? PlaceArt(place: shown)
+                : PlaceGallery(
+                    photos: shown.photoUrls,
+                    fallback: PlaceArt(place: shown),
+                  ),
+          ),
+          SliverToBoxAdapter(child: _Body(place: shown)),
+        ],
       ),
     );
   }
 }
 
-/// Light status icons while a photo or dark scene is behind them, the page's
-/// own once the header has collapsed into a plain bar.
-class _HeroStatusIcons extends StatefulWidget {
-  const _HeroStatusIcons({required this.lightOverHero, required this.builder});
-
-  final bool lightOverHero;
-  final Widget Function(SystemUiOverlayStyle overlay) builder;
-
-  @override
-  State<_HeroStatusIcons> createState() => _HeroStatusIconsState();
-}
-
-class _HeroStatusIconsState extends State<_HeroStatusIcons> {
-  bool _collapsed = false;
-
-  bool _onScroll(ScrollNotification n) {
-    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
-    final collapsed = n.metrics.pixels > 280 - kToolbarHeight - 24;
-    if (collapsed != _collapsed) setState(() => _collapsed = collapsed);
-    return false;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final darkPage = Theme.of(context).brightness == Brightness.dark;
-    final light = darkPage || (!_collapsed && widget.lightOverHero);
-    return NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
-      child: widget.builder(
-        light ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      ),
-    );
-  }
-}
-
-/// Directions and "add to trip", always within thumb reach.
 class _ActionBar extends ConsumerWidget {
   const _ActionBar({required this.place});
 

@@ -180,6 +180,19 @@ compact rows; do not shrink them or remove the picture without being asked.
 - Date and time pickers use the app theme (`datePickerTheme`, `timePickerTheme`: Nunito, 28px corners, black
   selection) and the app's own "Hủy".
 
+## Page patterns
+
+- Place, trip and restaurant pages open under `PictureHeader`: an edge-to-edge picture that collapses
+  into a bar with the name. A guide is a person and keeps `DetailHeader`.
+- A pushed page has its own `AppBar` (title beside the back button). Do not wrap it in another
+  scaffold, or the status bar loses its colour.
+- A long form pins its button with `BottomAction`.
+- Chips and in-page tabs share one look: outlined, black when on.
+- A whole-page empty state is drawn (`EmptyView`); a small block inside a page is one line of text.
+- The profile is the traveler's page: who they are, real counts that lead somewhere, preferences,
+  their posts. One way in per thing: no settings button there, no support row in settings.
+- The trip's budget sits on the trip page; collections are managed in the Saved tab.
+
 ## Keyboard and chat
 
 - An iPhone has no back button: every screen must let the keyboard close by tapping outside or

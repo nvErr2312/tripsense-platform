@@ -1616,5 +1616,12 @@
   "validationNameRequired": "Enter a display name",
   "validationItemTitleRequired": "Enter what you will do",
   "commonAdd": "Add",
-  "supportCaseHint": "What happened?"
+  "supportCaseHint": "What happened?",
+  "prefsEdit": "Edit",
+  "prefsParty": "Travels with",
+  "profileMyPosts": "Your posts",
+  "profileStatTrips": "Trips",
+  "profileStatPosts": "Posts",
+  "profileStatSaved": "Saved",
+  "budgetAdd": "Add a budget"
 }

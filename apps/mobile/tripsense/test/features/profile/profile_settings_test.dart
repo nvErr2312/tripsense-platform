@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -178,8 +180,12 @@ void main() {
 
   testWidgets('settings changes the password', (tester) async {
     final auth = FakeAuthRepository(restored: travelerUser);
-    await _pump(tester, profiles: _FakeProfileRepository(), auth: auth);
-    await tester.tap(find.byKey(const Key('profile-settings')));
+    final router = await _pump(
+      tester,
+      profiles: _FakeProfileRepository(),
+      auth: auth,
+    );
+    unawaited(router.push(Routes.settings));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('open-password')));
@@ -203,8 +209,12 @@ void main() {
       ..changePasswordError = const AppFailure(
         type: AppFailureType.unauthorized,
       );
-    await _pump(tester, profiles: _FakeProfileRepository(), auth: auth);
-    await tester.tap(find.byKey(const Key('profile-settings')));
+    final router = await _pump(
+      tester,
+      profiles: _FakeProfileRepository(),
+      auth: auth,
+    );
+    unawaited(router.push(Routes.settings));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('open-password')));
     await tester.pumpAndSettle();
@@ -227,8 +237,12 @@ void main() {
     );
     final auth = FakeAuthRepository(restored: noPassword)
       ..loginResult = noPassword;
-    await _pump(tester, profiles: _FakeProfileRepository(), auth: auth);
-    await tester.tap(find.byKey(const Key('profile-settings')));
+    final router = await _pump(
+      tester,
+      profiles: _FakeProfileRepository(),
+      auth: auth,
+    );
+    unawaited(router.push(Routes.settings));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('no-password-note')), findsOneWidget);
@@ -238,8 +252,8 @@ void main() {
   testWidgets('language picker switches the app language and persists it', (
     tester,
   ) async {
-    await _pump(tester, profiles: _FakeProfileRepository());
-    await tester.tap(find.byKey(const Key('profile-settings')));
+    final router = await _pump(tester, profiles: _FakeProfileRepository());
+    unawaited(router.push(Routes.settings));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Tiếng Việt'));

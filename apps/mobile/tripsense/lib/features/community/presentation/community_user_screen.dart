@@ -74,7 +74,7 @@ class _CommunityUserScreenState extends ConsumerState<CommunityUserScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: linkBack(context),
-        title: Text(author?.name ?? l10n.userPostsTitle),
+        title: Text(l10n.userPostsTitle),
       ),
       body: RefreshIndicator(
         onRefresh: notifier.refresh,

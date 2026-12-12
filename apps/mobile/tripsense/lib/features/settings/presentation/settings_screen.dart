@@ -151,12 +151,6 @@ class SettingsScreen extends ConsumerWidget {
                 title: l10n.chatBlockedUsers,
                 onTap: () => context.push(Routes.chatBlocked),
               ),
-              SettingRow(
-                key: const Key('open-support'),
-                icon: AppIcons.headset,
-                title: l10n.settingsSupport,
-                onTap: () => context.push(Routes.support),
-              ),
               if (user != null)
                 SettingRow(
                   key: const Key('logout-all'),

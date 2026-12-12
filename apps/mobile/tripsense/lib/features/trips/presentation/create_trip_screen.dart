@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/bottom_action.dart';
 import '../../../core/ui/picker_field.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -169,6 +170,21 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
           widget.trip == null ? l10n.tripCreateTitle : l10n.tripEditTitle,
         ),
       ),
+      bottomNavigationBar: BottomAction(
+        child: FilledButton(
+          key: const Key('trip-submit'),
+          onPressed: _saving ? null : _submit,
+          child: _saving
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(
+                  widget.trip == null ? l10n.tripCreateSubmit : l10n.commonSave,
+                ),
+        ),
+      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -251,22 +267,6 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                 controller: _notes,
                 maxLines: 3,
                 decoration: InputDecoration(labelText: l10n.tripFieldNotes),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              FilledButton(
-                key: const Key('trip-submit'),
-                onPressed: _saving ? null : _submit,
-                child: _saving
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(
-                        widget.trip == null
-                            ? l10n.tripCreateSubmit
-                            : l10n.commonSave,
-                      ),
               ),
             ],
           ),

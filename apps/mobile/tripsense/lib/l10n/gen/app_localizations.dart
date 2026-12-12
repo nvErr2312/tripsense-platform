@@ -6163,6 +6163,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What happened?'**
   String get supportCaseHint;
+
+  /// No description provided for @prefsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get prefsEdit;
+
+  /// No description provided for @prefsParty.
+  ///
+  /// In en, this message translates to:
+  /// **'Travels with'**
+  String get prefsParty;
+
+  /// No description provided for @profileMyPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Your posts'**
+  String get profileMyPosts;
+
+  /// No description provided for @profileStatTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips'**
+  String get profileStatTrips;
+
+  /// No description provided for @profileStatPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts'**
+  String get profileStatPosts;
+
+  /// No description provided for @profileStatSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get profileStatSaved;
+
+  /// No description provided for @budgetAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a budget'**
+  String get budgetAdd;
 }
 
 class _AppLocalizationsDelegate

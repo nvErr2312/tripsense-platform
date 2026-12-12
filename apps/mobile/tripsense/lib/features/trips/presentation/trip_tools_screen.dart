@@ -437,7 +437,8 @@ class _IdeasTabState extends ConsumerState<_IdeasTab> {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        if (ideas.isEmpty) Text(l10n.ideasEmpty),
+        if (ideas.isEmpty)
+          EmptyView(icon: AppIcons.listChecks, message: l10n.ideasEmpty),
         for (final idea in ideas)
           Container(
             key: Key('idea-${idea.id}'),

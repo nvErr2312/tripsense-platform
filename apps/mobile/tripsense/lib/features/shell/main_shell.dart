@@ -521,12 +521,6 @@ class AppDrawer extends ConsumerWidget {
                 badge: unread,
               ),
               row(
-                'collections',
-                AppIcons.bookmarkSimple,
-                l10n.collectionsTitle,
-                () => open(Routes.collections),
-              ),
-              row(
                 'reservations',
                 AppIcons.receipt,
                 l10n.reservationsTitle,

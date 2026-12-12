@@ -1454,5 +1454,12 @@
   "validationNameRequired": "Nhập tên hiển thị",
   "validationItemTitleRequired": "Nhập tên hoạt động",
   "commonAdd": "Thêm",
-  "supportCaseHint": "Chuyện gì đã xảy ra?"
+  "supportCaseHint": "Chuyện gì đã xảy ra?",
+  "prefsEdit": "Sửa",
+  "prefsParty": "Đi cùng",
+  "profileMyPosts": "Bài viết của bạn",
+  "profileStatTrips": "Chuyến đi",
+  "profileStatPosts": "Bài viết",
+  "profileStatSaved": "Đã lưu",
+  "budgetAdd": "Thêm ngân sách"
 }

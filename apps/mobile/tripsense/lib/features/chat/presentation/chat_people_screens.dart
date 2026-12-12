@@ -53,7 +53,6 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final colors = context.colors;
     final results = ref.watch(chatUserSearchProvider(_value));
     final ownId = ref.watch(signedInUserIdProvider);
 
@@ -77,13 +76,9 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
           ),
           Expanded(
             child: _value.trim().length < 2
-                ? Center(
-                    child: Text(
-                      l10n.chatSearchMin,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.mutedForeground,
-                      ),
-                    ),
+                ? EmptyView(
+                    icon: AppIcons.userFocus,
+                    message: l10n.chatSearchMin,
                   )
                 : results.when(
                     loading: () => const LoadingView(),

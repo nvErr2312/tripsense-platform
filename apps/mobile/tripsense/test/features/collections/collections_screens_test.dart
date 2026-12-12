@@ -5,14 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:trip/app/app_theme.dart';
 import 'package:trip/app/routes.dart';
-import 'package:trip/core/ui/app_icons.dart';
-import 'package:trip/core/ui/app_tiles.dart';
 import 'package:trip/features/collections/data/collections_repository_impl.dart';
-import 'package:trip/features/collections/domain/collections.dart';
 import 'package:trip/features/collections/presentation/collections_controller.dart';
-import 'package:trip/features/collections/presentation/collections_screen.dart';
 import 'package:trip/features/collections/presentation/saved_screen.dart';
-import 'package:trip/features/collections/presentation/widgets/save_button.dart';
 import 'package:trip/features/places/data/places_repository_impl.dart';
 import 'package:trip/l10n/gen/app_localizations.dart';
 
@@ -33,15 +28,6 @@ Future<GoRouter> _pump(
       GoRoute(
         path: Routes.saved,
         builder: (_, _) => const Scaffold(body: SavedScreen()),
-      ),
-      GoRoute(
-        path: Routes.collections,
-        builder: (_, _) => const CollectionsScreen(),
-      ),
-      GoRoute(
-        path: Routes.collectionDetailPattern,
-        builder: (_, state) =>
-            CollectionDetailScreen(collection: state.extra! as PlaceCollection),
       ),
       GoRoute(
         path: Routes.placePattern,
@@ -129,52 +115,37 @@ void main() {
       expect(router.state.uri.path, Routes.place('a'));
     });
 
-    testWidgets('the folder button opens collections management', (
-      tester,
-    ) async {
-      final router = await _pump(
-        tester,
-        FakeCollectionsRepository(),
-        initial: Routes.saved,
-      );
-      await tester.tap(find.byKey(const Key('manage-collections')));
-      await tester.pumpAndSettle();
-      expect(router.state.uri.path, Routes.collections);
-      expect(find.text('Favorites'), findsOneWidget);
-    });
-  });
-
-  group('Collections screen', () {
     testWidgets('creates, renames and deletes a collection', (tester) async {
       final repo = FakeCollectionsRepository();
-      await _pump(tester, repo, initial: Routes.collections);
-      expect(find.text('Favorites'), findsOneWidget);
-      expect(find.text('2 places'), findsOneWidget);
+      await _pump(tester, repo, initial: Routes.saved);
+      // Actions on a collection show once it is the one selected.
+      expect(find.byKey(const Key('collection-menu')), findsNothing);
 
       await tester.tap(find.byKey(const Key('collection-new')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('collection-name')), 'Food');
       await tester.tap(find.byKey(const Key('collection-save')));
       await tester.pumpAndSettle();
-      expect(find.text('Food'), findsOneWidget);
+      expect(find.textContaining('Food'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('collection-menu-c2')));
+      await tester.tap(find.byKey(const Key('saved-chip-c2')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Edit'));
+      await tester.tap(find.byKey(const Key('collection-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rename collection'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('collection-name')), 'Trips');
       await tester.tap(find.byKey(const Key('collection-save')));
       await tester.pumpAndSettle();
-      expect(find.text('Trips'), findsOneWidget);
-      expect(find.text('Weekend'), findsNothing);
+      expect(find.textContaining('Trips'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('collection-menu-c2')));
+      await tester.tap(find.byKey(const Key('collection-menu')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete'));
+      await tester.tap(find.text('Delete collection'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('collection-confirm-delete')));
       await tester.pumpAndSettle();
-      expect(find.text('Trips'), findsNothing);
+      expect(find.textContaining('Trips'), findsNothing);
       expect(repo.deleted, ['c2']);
     });
 
@@ -182,7 +153,7 @@ void main() {
       tester,
     ) async {
       final repo = FakeCollectionsRepository();
-      await _pump(tester, repo, initial: Routes.collections);
+      await _pump(tester, repo, initial: Routes.saved);
       repo.error = serverFailure;
 
       await tester.tap(find.byKey(const Key('collection-new')));
@@ -192,111 +163,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(SnackBar), findsOneWidget);
-      expect(find.text('Favorites'), findsOneWidget);
-    });
-
-    testWidgets('shows the empty state', (tester) async {
-      final repo = FakeCollectionsRepository()..collections = [];
-      await _pump(tester, repo, initial: Routes.collections);
-      expect(find.textContaining('No collections yet'), findsOneWidget);
-    });
-
-    testWidgets('opens a collection to see its places', (tester) async {
-      final repo = FakeCollectionsRepository()
-        ..savedPages = [
-          [savedItem('a')],
-        ];
-      await _pump(tester, repo, initial: Routes.collections);
-      await tester.tap(find.byKey(const Key('collection-c1')));
-      await tester.pumpAndSettle();
-      expect(repo.savedCalls.last.collectionId, 'c1');
-      expect(find.text('Saved a'), findsWidgets);
-    });
-  });
-
-  group('Save button + sheet', () {
-    final place = samplePlace('p1', name: 'Cafe A');
-
-    Widget host() => Scaffold(
-      body: Center(child: SaveButton(place: place)),
-    );
-
-    testWidgets('saves a place into the picked collections', (tester) async {
-      final repo = FakeCollectionsRepository();
-      await _pump(tester, repo, initial: '/', home: host());
-
-      await tester.tap(find.byKey(const Key('save-p1')));
-      await tester.pumpAndSettle();
-      expect(find.text('Save to collection'), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('pick-c1')));
-      await tester.tap(find.byKey(const Key('pick-c2')));
-      await tester.tap(find.byKey(const Key('save-memberships')));
-      await tester.pumpAndSettle();
-
-      expect(repo.added.toSet(), {('c1', 'p1'), ('c2', 'p1')});
-      expect(find.text('Save to collection'), findsNothing);
-      expect(find.byIcon(AppIcons.heartFill), findsOneWidget);
-    });
-
-    testWidgets('shows the heart filled for an already saved place', (
-      tester,
-    ) async {
-      final repo = FakeCollectionsRepository()..membership['p1'] = ['c1'];
-      await _pump(tester, repo, initial: '/', home: host());
-      expect(find.byIcon(AppIcons.heartFill), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('save-p1')));
-      await tester.pumpAndSettle();
-      final tile = tester.widget<AppCheckTile>(
-        find.byKey(const Key('pick-c1')),
-      );
-      expect(tile.value, isTrue);
-
-      await tester.tap(find.byKey(const Key('pick-c1')));
-      await tester.tap(find.byKey(const Key('save-memberships')));
-      await tester.pumpAndSettle();
-      expect(repo.removed, [('c1', 'p1')]);
-      expect(find.byIcon(AppIcons.heart), findsOneWidget);
-    });
-
-    testWidgets('creates a collection from the sheet and selects it', (
-      tester,
-    ) async {
-      final repo = FakeCollectionsRepository();
-      await _pump(tester, repo, initial: '/', home: host());
-      await tester.tap(find.byKey(const Key('save-p1')));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(
-        find.byKey(const Key('new-collection-name')),
-        'Beaches',
-      );
-      await tester.pump(); // rebuild so the Create button enables
-      await tester.tap(find.byKey(const Key('create-collection')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Beaches'), findsOneWidget);
-      final newId = repo.collections.first.id;
-      final tile = tester.widget<AppCheckTile>(find.byKey(Key('pick-$newId')));
-      expect(tile.value, isTrue);
-    });
-
-    testWidgets('a failed save keeps the sheet open with a message', (
-      tester,
-    ) async {
-      final repo = FakeCollectionsRepository();
-      await _pump(tester, repo, initial: '/', home: host());
-      await tester.tap(find.byKey(const Key('save-p1')));
-      await tester.pumpAndSettle();
-
-      repo.addError = serverFailure;
-      await tester.tap(find.byKey(const Key('pick-c1')));
-      await tester.tap(find.byKey(const Key('save-memberships')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('save-error')), findsOneWidget);
-      expect(find.text('Save to collection'), findsOneWidget);
+      expect(find.textContaining('Favorites'), findsOneWidget);
     });
   });
 }

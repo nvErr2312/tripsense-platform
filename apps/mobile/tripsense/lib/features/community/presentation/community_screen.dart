@@ -19,6 +19,9 @@ import 'widgets/discovery_rail.dart';
 import 'widgets/post_card.dart';
 
 /// Community feed (opened from the avatar menu).
+/// Posts read before the weather, destinations and creators break in.
+const discoveryAfter = 4;
+
 class CommunityScreen extends ConsumerStatefulWidget {
   const CommunityScreen({super.key});
 
@@ -129,7 +132,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   message: l10n.communityEmpty,
                   icon: AppIcons.chatsCircle,
                 ),
-              // Stories first; discovery sits after the first one.
+              // Stories first; discovery comes after a few of them.
               for (final (i, post) in state.items.indexed) ...[
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -142,9 +145,9 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                     },
                   ),
                 ),
-                if (i == 0) const DiscoveryRail(),
+                if (i == discoveryAfter - 1) const DiscoveryRail(),
               ],
-              if (state.items.isEmpty) const DiscoveryRail(),
+              if (state.items.length < discoveryAfter) const DiscoveryRail(),
               if (state.hasMore)
                 const Padding(
                   padding: EdgeInsets.all(AppSpacing.lg),

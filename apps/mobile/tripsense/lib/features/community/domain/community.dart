@@ -109,8 +109,10 @@ class PostsPage {
     required this.page,
     required this.hasMore,
     this.nextCursor,
+    this.total,
   });
 
+  final int? total;
   final List<SocialPost> items;
   final int page;
   final bool hasMore;
