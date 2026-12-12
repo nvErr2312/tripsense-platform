@@ -5,6 +5,7 @@ import '../../../app/design/app_tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/ui/action_menu.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/sections.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -172,11 +173,17 @@ class _ReviewCard extends StatelessWidget {
                   itemBuilder: (_) => [
                     PopupMenuItem(
                       value: true,
-                      child: Text(AppLocalizations.of(context).reviewEdit),
+                      child: MenuLabel(
+                        AppIcons.pencilSimple,
+                        AppLocalizations.of(context).reviewEdit,
+                      ),
                     ),
                     PopupMenuItem(
                       value: false,
-                      child: Text(AppLocalizations.of(context).reviewDelete),
+                      child: MenuLabel(
+                        AppIcons.trash,
+                        AppLocalizations.of(context).reviewDelete,
+                      ),
                     ),
                   ],
                 ),

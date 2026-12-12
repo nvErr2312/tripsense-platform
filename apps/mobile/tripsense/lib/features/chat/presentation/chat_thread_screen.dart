@@ -13,6 +13,7 @@ import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/composer.dart';
 import '../../../core/ui/failure_message.dart';
 import '../../../core/ui/safe_pop.dart';
+import '../../../core/ui/sections.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../collections/presentation/collections_controller.dart';
@@ -217,20 +218,18 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
               itemBuilder: (_) => [
                 PopupMenuItem(
                   value: _ThreadMenu.mute,
-                  child: Text(
+                  child: MenuLabel(
+                    conversation.muted ? AppIcons.bell : AppIcons.bellSlash,
                     conversation.muted ? l10n.chatUnmute : l10n.chatMute,
                   ),
                 ),
                 PopupMenuItem(
                   value: _ThreadMenu.report,
-                  child: Text(l10n.chatReport),
+                  child: MenuLabel(AppIcons.flag, l10n.chatReport),
                 ),
                 PopupMenuItem(
                   value: _ThreadMenu.block,
-                  child: Text(
-                    l10n.chatBlock,
-                    style: TextStyle(color: colors.destructive),
-                  ),
+                  child: MenuLabel(AppIcons.prohibit, l10n.chatBlock),
                 ),
               ],
             ),

@@ -29,7 +29,13 @@ InputDecoration _field(
 }) => InputDecoration(
   labelText: label,
   alignLabelWithHint: tall,
-  prefixIcon: Icon(icon, size: 20),
+  // A tall field keeps its icon beside the first line, not halfway down.
+  prefixIcon: tall
+      ? Padding(
+          padding: const EdgeInsets.only(bottom: 44),
+          child: Icon(icon, size: 20),
+        )
+      : Icon(icon, size: 20),
 );
 
 class EditProfileScreen extends ConsumerStatefulWidget {
@@ -217,7 +223,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen>
                         AppIcons.user,
                       ),
                       validator: (v) => (v ?? '').trim().isEmpty
-                          ? l10n.validationRequired
+                          ? l10n.validationNameRequired
                           : null,
                     ),
                     const SizedBox(height: AppSpacing.sm),

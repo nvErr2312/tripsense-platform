@@ -65,7 +65,6 @@
   "authResendCode": "Resend code",
   "authCodeSent": "A new code has been sent.",
   "authVerified": "Email verified. Please sign in.",
-  "validationRequired": "This field is required",
   "validationEmail": "Enter a valid email address",
   "validationPasswordMin": "Password must be at least {min} characters",
   "@validationPasswordMin": {
@@ -436,9 +435,9 @@
   "supportTitle": "Help & support",
   "supportFaqTitle": "Frequently asked questions",
   "supportFaq1Q": "How do I plan a trip?",
-  "supportFaq1A": "Open the Trips tab, tap +, choose a destination and dates, then add places to each day.",
+  "supportFaq1A": "Open the Trips tab, tap \"Create trip\", pick a destination and dates, then add places to each day.",
   "supportFaq2Q": "How do I invite friends?",
-  "supportFaq2A": "Open a trip, tap the people icon and send an invitation by email. You choose whether they can edit or only view.",
+  "supportFaq2A": "Open a trip, tap Members and send an invitation by email. You choose whether they can edit or only view.",
   "supportFaq3Q": "Why can’t I see distances?",
   "supportFaq3A": "Distances need location permission. Enable it in your phone settings and reopen the place.",
   "supportContactTitle": "Contact us",
@@ -1611,5 +1610,11 @@
   "restaurantNeedTime": "Pick a time to send your request.",
   "budgetNote": "Split from the total by the trip's days and travelers.",
   "budgetChange": "Edit budget",
-  "communityBack": "Back to Community"
+  "communityBack": "Back to Community",
+  "validationEmailRequired": "Enter your email",
+  "validationPasswordRequired": "Enter your password",
+  "validationNameRequired": "Enter a display name",
+  "validationItemTitleRequired": "Enter what you will do",
+  "commonAdd": "Add",
+  "supportCaseHint": "What happened?"
 }

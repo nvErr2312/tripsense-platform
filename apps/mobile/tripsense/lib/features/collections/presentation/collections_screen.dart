@@ -12,6 +12,7 @@ import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/app_tiles.dart';
 import '../../../core/ui/failure_message.dart';
 import '../../../core/ui/safe_pop.dart';
+import '../../../core/ui/sections.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/collections.dart';
@@ -75,7 +76,7 @@ class CollectionsScreen extends ConsumerWidget {
           FilledButton(
             key: const Key('collection-confirm-delete'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.commonDelete),
+            child: MenuLabel(AppIcons.trash, l10n.commonDelete),
           ),
         ],
       ),
@@ -150,7 +151,10 @@ class CollectionsScreen extends ConsumerWidget {
                           itemBuilder: (_) => [
                             PopupMenuItem(
                               value: 'edit',
-                              child: Text(l10n.commonEdit),
+                              child: MenuLabel(
+                                AppIcons.pencilSimple,
+                                l10n.commonEdit,
+                              ),
                             ),
                             PopupMenuItem(
                               value: 'delete',

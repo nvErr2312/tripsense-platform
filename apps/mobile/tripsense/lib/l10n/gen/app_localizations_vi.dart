@@ -171,9 +171,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get authVerified => 'Đã xác minh email. Vui lòng đăng nhập.';
 
   @override
-  String get validationRequired => 'Vui lòng nhập thông tin này';
-
-  @override
   String get validationEmail => 'Email không hợp lệ';
 
   @override
@@ -962,14 +959,14 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get supportFaq1A =>
-      'Mở tab Chuyến đi, nhấn +, chọn điểm đến và ngày đi, rồi thêm địa điểm vào từng ngày.';
+      'Mở tab Chuyến đi, nhấn \"Tạo chuyến đi\", chọn điểm đến và ngày đi, rồi thêm địa điểm vào từng ngày.';
 
   @override
   String get supportFaq2Q => 'Làm sao để mời bạn bè?';
 
   @override
   String get supportFaq2A =>
-      'Mở một chuyến đi, nhấn biểu tượng người dùng và gửi lời mời qua email. Bạn chọn quyền chỉnh sửa hoặc chỉ xem.';
+      'Mở một chuyến đi, nhấn Thành viên và gửi lời mời qua email. Bạn chọn quyền chỉnh sửa hoặc chỉ xem.';
 
   @override
   String get supportFaq3Q => 'Vì sao tôi không thấy khoảng cách?';
@@ -3265,4 +3262,22 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get communityBack => 'Về Cộng đồng';
+
+  @override
+  String get validationEmailRequired => 'Nhập email';
+
+  @override
+  String get validationPasswordRequired => 'Nhập mật khẩu';
+
+  @override
+  String get validationNameRequired => 'Nhập tên hiển thị';
+
+  @override
+  String get validationItemTitleRequired => 'Nhập tên hoạt động';
+
+  @override
+  String get commonAdd => 'Thêm';
+
+  @override
+  String get supportCaseHint => 'Chuyện gì đã xảy ra?';
 }

@@ -656,7 +656,7 @@ class _Suggestions extends StatelessWidget {
     children: [
       for (final s in suggestions)
         AppListTile(
-          leading: const Icon(AppIcons.magnifyingGlass),
+          leading: const Icon(AppIcons.mapPin),
           title: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: s.subtitle == null
               ? null

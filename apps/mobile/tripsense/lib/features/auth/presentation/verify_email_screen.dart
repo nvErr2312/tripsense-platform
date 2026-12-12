@@ -49,7 +49,10 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
             maxLength: otpLength,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             autofillHints: const [AutofillHints.oneTimeCode],
-            decoration: InputDecoration(labelText: l10n.authOtpCode),
+            decoration: InputDecoration(
+              labelText: l10n.authOtpCode,
+              counterText: '',
+            ),
             validator: validators.otp,
             onFieldSubmitted: (_) => _verify(l10n),
           ),

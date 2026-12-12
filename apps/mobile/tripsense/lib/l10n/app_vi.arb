@@ -51,7 +51,6 @@
   "authResendCode": "Gửi lại mã",
   "authCodeSent": "Đã gửi mã mới.",
   "authVerified": "Đã xác minh email. Vui lòng đăng nhập.",
-  "validationRequired": "Vui lòng nhập thông tin này",
   "validationEmail": "Email không hợp lệ",
   "validationPasswordMin": "Mật khẩu tối thiểu {min} ký tự",
   "validationOtp": "Nhập đủ mã 6 chữ số",
@@ -373,9 +372,9 @@
   "supportTitle": "Hỗ trợ",
   "supportFaqTitle": "Câu hỏi thường gặp",
   "supportFaq1Q": "Làm sao để lên kế hoạch chuyến đi?",
-  "supportFaq1A": "Mở tab Chuyến đi, nhấn +, chọn điểm đến và ngày đi, rồi thêm địa điểm vào từng ngày.",
+  "supportFaq1A": "Mở tab Chuyến đi, nhấn \"Tạo chuyến đi\", chọn điểm đến và ngày đi, rồi thêm địa điểm vào từng ngày.",
   "supportFaq2Q": "Làm sao để mời bạn bè?",
-  "supportFaq2A": "Mở một chuyến đi, nhấn biểu tượng người dùng và gửi lời mời qua email. Bạn chọn quyền chỉnh sửa hoặc chỉ xem.",
+  "supportFaq2A": "Mở một chuyến đi, nhấn Thành viên và gửi lời mời qua email. Bạn chọn quyền chỉnh sửa hoặc chỉ xem.",
   "supportFaq3Q": "Vì sao tôi không thấy khoảng cách?",
   "supportFaq3A": "Khoảng cách cần quyền vị trí. Hãy bật trong cài đặt điện thoại rồi mở lại địa điểm.",
   "supportContactTitle": "Liên hệ",
@@ -1449,5 +1448,11 @@
   "restaurantNeedTime": "Chọn giờ để gửi yêu cầu.",
   "budgetNote": "Chia từ tổng ngân sách theo số ngày và số người của chuyến đi.",
   "budgetChange": "Sửa ngân sách",
-  "communityBack": "Về Cộng đồng"
+  "communityBack": "Về Cộng đồng",
+  "validationEmailRequired": "Nhập email",
+  "validationPasswordRequired": "Nhập mật khẩu",
+  "validationNameRequired": "Nhập tên hiển thị",
+  "validationItemTitleRequired": "Nhập tên hoạt động",
+  "commonAdd": "Thêm",
+  "supportCaseHint": "Chuyện gì đã xảy ra?"
 }

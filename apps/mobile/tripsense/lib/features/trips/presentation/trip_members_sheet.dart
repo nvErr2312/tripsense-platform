@@ -171,6 +171,8 @@ class _TripMembersSheetState extends ConsumerState<TripMembersSheet> {
                   key: Key('member-${member.id}'),
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
+                    backgroundColor: context.colors.muted,
+                    foregroundColor: context.colors.foreground,
                     child: Text(name.characters.first.toUpperCase()),
                   ),
                   title: Text(name),

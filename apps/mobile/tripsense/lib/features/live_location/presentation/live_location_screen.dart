@@ -1395,7 +1395,22 @@ class _DayPicker extends StatelessWidget {
                     key: Key('live-day-$id'),
                     avatar: color == null
                         ? null
-                        : CircleAvatar(backgroundColor: Color(color)),
+                        : Center(
+                            widthFactor: 1,
+                            heightFactor: 1,
+                            child: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: Color(color),
+                                shape: BoxShape.circle,
+                                // Ink dots need an edge on the dark theme.
+                                border: Border.all(
+                                  color: context.colors.mutedForeground,
+                                ),
+                              ),
+                            ),
+                          ),
                     showCheckmark: false,
                     label: Text(label),
                     selected: choice == id,

@@ -133,10 +133,17 @@ class _PushDrawerState extends State<PushDrawer>
                           child: ExcludeSemantics(
                             excluding: !open,
                             // A swipe left on the menu closes it too.
-                            child: GestureDetector(
-                              onHorizontalDragUpdate: _drag,
-                              onHorizontalDragEnd: _release,
-                              child: widget.menu,
+                            // The status bar sits over the menu now, so its
+                            // icons follow the menu's page colour.
+                            child: AnnotatedRegion<SystemUiOverlayStyle>(
+                              value: darkPage
+                                  ? SystemUiOverlayStyle.light
+                                  : SystemUiOverlayStyle.dark,
+                              child: GestureDetector(
+                                onHorizontalDragUpdate: _drag,
+                                onHorizontalDragEnd: _release,
+                                child: widget.menu,
+                              ),
                             ),
                           ),
                         ),
@@ -166,19 +173,35 @@ class _PushDrawerState extends State<PushDrawer>
                                   value: t > 0.3 && !darkPage
                                       ? SystemUiOverlayStyle.dark
                                       : SystemUiOverlayStyle.light,
-                                  child: widget.child,
+                                  // Its own semantics node, so the page's
+                                  // routes cannot hide the menu painted
+                                  // under it from screen readers.
+                                  child: Semantics(
+                                    container: true,
+                                    explicitChildNodes: true,
+                                    child: ExcludeSemantics(
+                                      excluding: open,
+                                      child: widget.child,
+                                    ),
+                                  ),
                                 ),
                                 if (open)
                                   Positioned.fill(
-                                    child: GestureDetector(
-                                      key: const Key('drawer-scrim'),
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: close,
-                                      onHorizontalDragUpdate: _drag,
-                                      onHorizontalDragEnd: _release,
-                                      child: ColoredBox(
-                                        color: colors.background.withValues(
-                                          alpha: 0.5 * t,
+                                    child: Semantics(
+                                      button: true,
+                                      label: MaterialLocalizations.of(
+                                        context,
+                                      ).closeButtonLabel,
+                                      child: GestureDetector(
+                                        key: const Key('drawer-scrim'),
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: close,
+                                        onHorizontalDragUpdate: _drag,
+                                        onHorizontalDragEnd: _release,
+                                        child: ColoredBox(
+                                          color: colors.background.withValues(
+                                            alpha: 0.5 * t,
+                                          ),
                                         ),
                                       ),
                                     ),

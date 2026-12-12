@@ -53,7 +53,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
                 maxLength: otpLength,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 autofillHints: const [AutofillHints.oneTimeCode],
-                decoration: InputDecoration(labelText: l10n.authOtpCode),
+                decoration: InputDecoration(
+                  labelText: l10n.authOtpCode,
+                  counterText: '',
+                ),
                 validator: validators.otp,
               ),
               const SizedBox(height: 8),

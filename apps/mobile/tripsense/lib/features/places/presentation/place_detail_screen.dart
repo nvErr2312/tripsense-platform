@@ -172,13 +172,29 @@ class _ActionBar extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              OutlinedButton.icon(
-                key: const Key('place-directions'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-                icon: const Icon(AppIcons.navigationArrow, size: 18),
-                label: Text(l10n.placeDirections),
-                onPressed: () => openDirections(context, ref, place),
-              ),
+              // With large text the second button keeps only its icon, so the
+              // main action is never cut off.
+              if (MediaQuery.textScalerOf(context).scale(14) > 16)
+                IconButton.outlined(
+                  key: const Key('place-directions'),
+                  tooltip: l10n.placeDirections,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 48,
+                    height: 48,
+                  ),
+                  icon: const Icon(AppIcons.navigationArrow, size: 20),
+                  onPressed: () => openDirections(context, ref, place),
+                )
+              else
+                OutlinedButton.icon(
+                  key: const Key('place-directions'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                  icon: const Icon(AppIcons.navigationArrow, size: 18),
+                  label: Text(l10n.placeDirections),
+                  onPressed: () => openDirections(context, ref, place),
+                ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: FilledButton.icon(

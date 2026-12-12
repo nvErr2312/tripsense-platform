@@ -173,9 +173,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authVerified => 'Email verified. Please sign in.';
 
   @override
-  String get validationRequired => 'This field is required';
-
-  @override
   String get validationEmail => 'Enter a valid email address';
 
   @override
@@ -979,14 +976,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get supportFaq1A =>
-      'Open the Trips tab, tap +, choose a destination and dates, then add places to each day.';
+      'Open the Trips tab, tap \"Create trip\", pick a destination and dates, then add places to each day.';
 
   @override
   String get supportFaq2Q => 'How do I invite friends?';
 
   @override
   String get supportFaq2A =>
-      'Open a trip, tap the people icon and send an invitation by email. You choose whether they can edit or only view.';
+      'Open a trip, tap Members and send an invitation by email. You choose whether they can edit or only view.';
 
   @override
   String get supportFaq3Q => 'Why can’t I see distances?';
@@ -3305,4 +3302,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get communityBack => 'Back to Community';
+
+  @override
+  String get validationEmailRequired => 'Enter your email';
+
+  @override
+  String get validationPasswordRequired => 'Enter your password';
+
+  @override
+  String get validationNameRequired => 'Enter a display name';
+
+  @override
+  String get validationItemTitleRequired => 'Enter what you will do';
+
+  @override
+  String get commonAdd => 'Add';
+
+  @override
+  String get supportCaseHint => 'What happened?';
 }

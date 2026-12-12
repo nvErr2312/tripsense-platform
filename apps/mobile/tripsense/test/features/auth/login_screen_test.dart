@@ -36,7 +36,8 @@ void main() {
 
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
     await tester.pump();
-    expect(find.text('This field is required'), findsNWidgets(2));
+    expect(find.text('Enter your email'), findsOneWidget);
+    expect(find.text('Enter your password'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).first, 'not-an-email');
     await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));

@@ -20,12 +20,12 @@ class AuthValidators {
 
   String? email(String? value) {
     final text = value?.trim() ?? '';
-    if (text.isEmpty) return l10n.validationRequired;
+    if (text.isEmpty) return l10n.validationEmailRequired;
     return _emailPattern.hasMatch(text) ? null : l10n.validationEmail;
   }
 
   String? requiredPassword(String? value) =>
-      (value == null || value.isEmpty) ? l10n.validationRequired : null;
+      (value == null || value.isEmpty) ? l10n.validationPasswordRequired : null;
 
   String? newPassword(String? value) =>
       (value ?? '').length >= minPasswordLength

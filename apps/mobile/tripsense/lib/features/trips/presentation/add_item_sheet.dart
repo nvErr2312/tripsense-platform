@@ -166,7 +166,7 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
                 key: const Key('item-title'),
                 controller: _title,
                 validator: (v) => (v == null || v.trim().isEmpty)
-                    ? l10n.validationRequired
+                    ? l10n.validationItemTitleRequired
                     : null,
                 decoration: InputDecoration(labelText: l10n.tripItemTitle),
               ),
@@ -190,7 +190,7 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
                 key: const Key('item-submit'),
                 onPressed: _saving ? null : _submit,
                 child: Text(
-                  widget.item == null ? l10n.commonCreate : l10n.commonSave,
+                  widget.item == null ? l10n.commonAdd : l10n.commonSave,
                 ),
               ),
             ],

@@ -157,7 +157,7 @@ void main() {
     await tester.tap(find.byKey(const Key('edit-save')));
     await tester.pumpAndSettle();
 
-    expect(find.text('This field is required'), findsOneWidget);
+    expect(find.text('Enter a display name'), findsOneWidget);
     expect(profiles.lastUpdate, isNull);
   });
 

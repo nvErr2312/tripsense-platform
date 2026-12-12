@@ -141,6 +141,20 @@ void main() {
     expect(tester.getTopLeft(bar).dx, closedLeft);
   });
 
+  testWidgets('screen readers reach the open menu, not the page', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _pumpApp(tester);
+
+    await tester.tap(find.byKey(const Key('menu-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.semantics.byLabel('Log out'), findsOne);
+    expect(find.semantics.byLabel('TripSense'), findsOne);
+    handle.dispose();
+  });
+
   testWidgets('swiping left on the open menu closes it', (tester) async {
     await _pumpApp(tester);
     final bar = find.byKey(const Key('tab-bar'));

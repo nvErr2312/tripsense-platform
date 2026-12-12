@@ -404,12 +404,6 @@ abstract class AppLocalizations {
   /// **'Email verified. Please sign in.'**
   String get authVerified;
 
-  /// No description provided for @validationRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'This field is required'**
-  String get validationRequired;
-
   /// No description provided for @validationEmail.
   ///
   /// In en, this message translates to:
@@ -1853,7 +1847,7 @@ abstract class AppLocalizations {
   /// No description provided for @supportFaq1A.
   ///
   /// In en, this message translates to:
-  /// **'Open the Trips tab, tap +, choose a destination and dates, then add places to each day.'**
+  /// **'Open the Trips tab, tap \"Create trip\", pick a destination and dates, then add places to each day.'**
   String get supportFaq1A;
 
   /// No description provided for @supportFaq2Q.
@@ -1865,7 +1859,7 @@ abstract class AppLocalizations {
   /// No description provided for @supportFaq2A.
   ///
   /// In en, this message translates to:
-  /// **'Open a trip, tap the people icon and send an invitation by email. You choose whether they can edit or only view.'**
+  /// **'Open a trip, tap Members and send an invitation by email. You choose whether they can edit or only view.'**
   String get supportFaq2A;
 
   /// No description provided for @supportFaq3Q.
@@ -6133,6 +6127,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to Community'**
   String get communityBack;
+
+  /// No description provided for @validationEmailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email'**
+  String get validationEmailRequired;
+
+  /// No description provided for @validationPasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get validationPasswordRequired;
+
+  /// No description provided for @validationNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a display name'**
+  String get validationNameRequired;
+
+  /// No description provided for @validationItemTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter what you will do'**
+  String get validationItemTitleRequired;
+
+  /// No description provided for @commonAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get commonAdd;
+
+  /// No description provided for @supportCaseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get supportCaseHint;
 }
 
 class _AppLocalizationsDelegate

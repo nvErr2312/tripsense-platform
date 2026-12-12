@@ -456,6 +456,7 @@ class _SupportCaseSheetState extends ConsumerState<_SupportCaseSheet> {
               maxLines: 6,
               maxLength: 2000,
               decoration: InputDecoration(
+                hintText: l10n.supportCaseHint,
                 errorText: _invalid ? l10n.supportCaseRequired : null,
               ),
             ),

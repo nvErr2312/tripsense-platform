@@ -10,6 +10,7 @@ import '../../../../core/ui/action_menu.dart';
 import '../../../../core/ui/app_dialog.dart';
 import '../../../../core/ui/app_icons.dart';
 import '../../../../core/ui/app_tiles.dart';
+import '../../../../core/ui/sections.dart';
 import '../../../../core/ui/snack.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../auth/presentation/session_controller.dart';
@@ -281,18 +282,27 @@ class PostCard extends ConsumerWidget {
                 },
                 itemBuilder: (_) => [
                   if (mine && post.type == PostType.standard)
-                    PopupMenuItem(value: 'edit', child: Text(l10n.postEdit)),
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: MenuLabel(AppIcons.pencilSimple, l10n.postEdit),
+                    ),
                   if (mine && post.type == PostType.tripShare)
                     PopupMenuItem(
                       value: 'visibility',
-                      child: Text(l10n.composeVisibility),
+                      child: MenuLabel(
+                        AppIcons.usersThree,
+                        l10n.composeVisibility,
+                      ),
                     ),
                   if (mine)
-                    PopupMenuItem(value: 'delete', child: Text(l10n.postDelete))
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: MenuLabel(AppIcons.trash, l10n.postDelete),
+                    )
                   else
                     PopupMenuItem(
                       value: 'report',
-                      child: Text(l10n.postReport),
+                      child: MenuLabel(AppIcons.flag, l10n.postReport),
                     ),
                 ],
               ),
@@ -539,6 +549,7 @@ Future<String?> pickReportReason(BuildContext context) {
     builder: (sheetContext) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
