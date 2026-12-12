@@ -89,7 +89,7 @@ content: the tab bar, the map card, sheets.
 band. One primary action per screen. Explore places are large cards (16:10 image above the facts);
 secondary lists are rows with a thumbnail, never text blocks.
 
-A missing photo never gets drawn scenery (see Pictures).
+A missing place photo shows `PlaceArt` (see Pictures).
 
 Explore, top to bottom: band (menu, app name, search, city, map and other-city pills, city photo), white
 sheet with search, service shortcuts, planner card, "Địa điểm ở {city}", category chips, places.
@@ -158,9 +158,11 @@ a circle.
 ## Pictures
 
 Real pictures only: the item's own photo, or a bundled city photo (`destinationAsset`). Without one,
-show a flat `PlaceholderTile` with a meaningful icon, or no picture. Never draw scenery to fill space.
+show a flat `PlaceholderTile` with a meaningful icon, or no picture. Places are the one exception
+below; do not draw scenery anywhere else.
 
-- Explore: a large card only for a place with a photo; otherwise a row with its category tile.
+- Explore: every place is a large card. Without a photo it shows `PlaceArt` (drawn sky and hills by
+  category), which the user chose over compact rows; it is never presented as a photo.
 - Trips: the first trip is a cover card, the rest are rows with a date block.
 - Browse lists (restaurants, guides, rentals) are flat rows with hairlines (`ServiceTile`). A leading
   mark only when it says something: a guide's initial, the kind of rental gear.
