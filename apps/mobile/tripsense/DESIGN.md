@@ -180,6 +180,16 @@ compact rows; do not shrink them or remove the picture without being asked.
 - Date and time pickers use the app theme (`datePickerTheme`, `timePickerTheme`: Nunito, 28px corners, black
   selection) and the app's own "Hủy".
 
+## Keyboard and chat
+
+- An iPhone has no back button: every screen must let the keyboard close by tapping outside or
+  dragging (`DismissKeyboard`, `dismissKeyboardOnDrag`, set once in `app.dart`). Chat lists bounce so
+  that even a short one can be dragged.
+- Menus and sheets opened from a screen with a field close the keyboard first.
+- The planner is a chat: one header row with its actions, no toolbar under it; the trip summary card
+  steps aside while typing; the tab bar does not fold away on scroll.
+- A plan at a glance names each day's stops; never a grid of category icons.
+
 ## Touch and text size
 
 - Hit areas are 44dp or more even when the drawing is smaller (a 36dp pill sits in a 44dp area).

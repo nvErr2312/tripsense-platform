@@ -493,7 +493,7 @@ class _ProposalCardState extends ConsumerState<ProposalCard> {
         children: [
           DestinationCover(
             destination: p.destination,
-            height: 170,
+            height: 140,
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
@@ -629,7 +629,7 @@ IconData activityIcon(String? category) => switch (category) {
   _ => AppIcons.ticket,
 };
 
-/// The plan at a glance: one tile per day showing what kind of stops it has.
+/// The plan at a glance: where each day goes, a line or two per day.
 class _DayStrip extends StatelessWidget {
   const _DayStrip({required this.days});
 
@@ -638,44 +638,34 @@ class _DayStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = context.colors;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    final theme = Theme.of(context);
+    return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
         AppSpacing.md,
         AppSpacing.lg,
         0,
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final day in days)
-            Container(
-              width: 112,
-              margin: const EdgeInsets.only(right: AppSpacing.sm),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: colors.secondary,
-                borderRadius: BorderRadius.circular(AppRadius.xl),
-              ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     l10n.tripDayLabel(day.dayNumber),
-                    style: Theme.of(
-                      context,
-                    ).textTheme.labelLarge?.copyWith(color: colors.foreground),
+                    style: theme.textTheme.labelLarge,
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 5,
-                    runSpacing: 6,
-                    children: [
-                      for (final a in day.activities.take(6))
-                        Icon(activityIcon(a.category), size: 18),
-                    ],
+                  Text(
+                    day.activities.map((a) => a.title).join(', '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: context.colors.mutedForeground,
+                    ),
                   ),
                 ],
               ),

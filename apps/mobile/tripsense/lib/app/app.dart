@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/ui/keyboard.dart';
 import '../features/settings/presentation/locale_controller.dart';
 import '../features/settings/presentation/theme_controller.dart';
 import '../l10n/gen/app_localizations.dart';
@@ -15,6 +16,8 @@ class TripSenseApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
+      scrollBehavior: dismissKeyboardOnDrag,
+      builder: (_, child) => DismissKeyboard(child: child!),
       onGenerateTitle: (context) => AppLocalizations.of(context).appName,
       theme: buildTripSenseTheme(),
       darkTheme: buildTripSenseTheme(brightness: Brightness.dark),

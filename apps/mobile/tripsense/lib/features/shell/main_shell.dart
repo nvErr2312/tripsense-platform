@@ -21,6 +21,9 @@ import 'push_drawer.dart';
 class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.navigationShell});
 
+  /// Index of the planner, a chat.
+  static const plannerTab = 3;
+
   final StatefulNavigationShell navigationShell;
 
   @override
@@ -128,6 +131,7 @@ class _HideOnScrollState extends State<_HideOnScroll> {
   bool _onScroll(ScrollUpdateNotification n) {
     final delta = n.scrollDelta ?? 0;
     if (n.metrics.axis != Axis.vertical || n.dragDetails == null) return false;
+    if (widget.tab == MainShell.plannerTab) return false;
     bool visible = _visible;
     if (n.metrics.pixels < 80 || delta < -4) {
       visible = true;

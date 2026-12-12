@@ -269,6 +269,9 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 key: const Key('thread-list'),
                 controller: _scroll,
                 reverse: true,
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.page,
                   vertical: AppSpacing.md,

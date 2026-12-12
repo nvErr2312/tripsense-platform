@@ -33,13 +33,30 @@ class PlannerScreen extends ConsumerStatefulWidget {
   ConsumerState<PlannerScreen> createState() => _PlannerScreenState();
 }
 
-class _PlannerScreenState extends ConsumerState<PlannerScreen> {
+class _PlannerScreenState extends ConsumerState<PlannerScreen>
+    with WidgetsBindingObserver {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final _inputFocus = FocusNode();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// The keyboard opening or closing changes the room for the chat: keep its
+  /// end in sight.
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    setState(() {});
+    if (_inputFocus.hasFocus) _toBottom();
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _inputFocus.dispose();
     _input.dispose();
     _scroll.dispose();
@@ -65,6 +82,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
   }
 
   Future<void> _openHistory() async {
+    _inputFocus.unfocus();
     final picked = await showModalBottomSheet<PlannerChat>(
       useRootNavigator: true,
       context: context,
@@ -144,6 +162,10 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
               : ListView.builder(
                   key: const Key('planner-messages'),
                   controller: _scroll,
+                  // A short chat can still be dragged to close the keyboard.
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
+                  ),
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.page,
                     AppSpacing.md,
@@ -163,7 +185,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                   },
                 ),
         ),
-        PlanningBriefCard(chatId: state.chatId),
+        // While typing, the room goes to the conversation.
+        if (View.of(context).viewInsets.bottom == 0)
+          PlanningBriefCard(chatId: state.chatId),
         DecoratedBox(
           decoration: BoxDecoration(
             color: colors.background,
@@ -240,6 +264,7 @@ class _Header extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
 
+    // One row: the chat keeps every line below it.
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.page,
@@ -247,54 +272,31 @@ class _Header extends StatelessWidget {
         AppSpacing.sm,
         0,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TabHeader(
-            title: l10n.navAiPlanner,
-            actions: [
-              IconButton(
-                key: const Key('planner-new'),
-                tooltip: l10n.plannerNewChat,
-                onPressed: onNew,
-                icon: const Icon(AppIcons.pencilSimple),
+      child: TabHeader(
+        title: l10n.navAiPlanner,
+        actions: [
+          if (onPreview != null)
+            IconButton(
+              key: const Key('planner-preview'),
+              tooltip: linked ? l10n.plannerLinkedTrip : l10n.plannerPreview,
+              onPressed: onPreview,
+              icon: Icon(
+                AppIcons.calendarDots,
+                key: linked ? const Key('planner-linked') : null,
+                color: linked ? colors.brand : null,
               ),
-              IconButton(
-                key: const Key('planner-history'),
-                tooltip: l10n.plannerHistory,
-                onPressed: onHistory,
-                icon: const Icon(AppIcons.clockCounterClockwise),
-              ),
-            ],
+            ),
+          IconButton(
+            key: const Key('planner-new'),
+            tooltip: l10n.plannerNewChat,
+            onPressed: onNew,
+            icon: const Icon(AppIcons.pencilSimple),
           ),
-          // Appears once there is an itinerary (or a linked trip) to show.
-          Row(
-            children: [
-              if (onPreview != null)
-                TextButton.icon(
-                  key: const Key('planner-preview'),
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                    padding: EdgeInsets.zero,
-                  ),
-                  onPressed: onPreview,
-                  icon: const Icon(AppIcons.calendarDots, size: 18),
-                  label: Text(l10n.plannerPreview),
-                ),
-              if (linked)
-                Padding(
-                  padding: const EdgeInsets.only(left: AppSpacing.md),
-                  child: Tooltip(
-                    message: l10n.plannerLinkedTrip,
-                    child: Icon(
-                      AppIcons.linkSimple,
-                      key: const Key('planner-linked'),
-                      size: 20,
-                      color: colors.brand,
-                    ),
-                  ),
-                ),
-            ],
+          IconButton(
+            key: const Key('planner-history'),
+            tooltip: l10n.plannerHistory,
+            onPressed: onHistory,
+            icon: const Icon(AppIcons.clockCounterClockwise),
           ),
         ],
       ),

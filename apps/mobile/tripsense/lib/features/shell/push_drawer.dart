@@ -62,11 +62,15 @@ class _PushDrawerState extends State<PushDrawer>
   bool get isOpen => _anim.value > 0.5;
 
   @override
-  void open() => _anim.animateTo(
-    1,
-    curve: Curves.easeOutCubic,
-    duration: const Duration(milliseconds: 260),
-  );
+  void open() {
+    // The menu must not open under a keyboard.
+    FocusManager.instance.primaryFocus?.unfocus();
+    _anim.animateTo(
+      1,
+      curve: Curves.easeOutCubic,
+      duration: const Duration(milliseconds: 260),
+    );
+  }
 
   @override
   void close() => _anim.animateBack(
