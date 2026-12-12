@@ -107,7 +107,9 @@ Navigation:
 - Bottom: a floating pill of icons: Explore, trips, a "+" button, chat, and the traveler's avatar
   (profile). Labels are for screen readers and long press.
 - "+" opens a sheet: new plan, new trip, new post, new message.
-- Top left: the menu button (with the unread notification count) opens a side panel: saved places and
+- Top left: the menu button (with the unread notification count) opens a side panel that pushes the
+  whole page, tab bar included, aside (page rounded and dimmed, menu behind it, `PushDrawer`). Tap or
+  swipe left to close, swipe right to open, back closes it first: saved places and
   collections up front, then notifications, planner, reservations, community, calendar; then
   settings, support, log out.
 - Tab headers: menu left, title centred, the screen's own actions right.

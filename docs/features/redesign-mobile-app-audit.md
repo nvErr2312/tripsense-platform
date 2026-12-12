@@ -285,6 +285,16 @@ Chỉnh sửa hồ sơ và nút Cài đặt.
 ![Hình cho màn trống](redesign-mobile-app-audit/after-17-empty-art.jpg)
 ![Màn trống và chế độ tối](redesign-mobile-app-audit/after-18-dark-and-empty.jpg)
 
+## Vòng 10 (menu đẩy màn hình như Threads)
+
+`Drawer` của Flutter đè lên trang; Threads đẩy cả trang sang phải. Tự viết `PushDrawer` (Stack +
+AnimationController, không thêm gói): trang và thanh tab trượt sang phải, bo góc, mờ đi, menu nằm phía
+sau; chạm hoặc vuốt trái để đóng, vuốt phải để mở, nút back đóng menu trước. Vùng vuốt mở bắt đầu sau
+vùng cử chỉ quay lại của Android. Đã thử trên máy ảo: mở, đóng bằng chạm, đóng bằng vuốt, chọn mục rồi
+quay lại. `flutter test` 492 qua.
+
+![Menu đẩy trang sang bên](redesign-mobile-app-audit/after-19-push-drawer.jpg)
+
 ## Lỗi backend thấy khi audit (chưa sửa, ngoài phạm vi UI)
 
 Đã đọc code và log để tìm nguyên nhân; chưa sửa vì sửa service cần kế hoạch được duyệt (`AGENTS.md`).

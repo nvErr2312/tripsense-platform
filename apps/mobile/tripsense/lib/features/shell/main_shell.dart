@@ -11,6 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../auth/presentation/session_controller.dart';
 import '../chat/presentation/chat_controller.dart';
 import '../notifications/presentation/notifications_controller.dart';
+import 'push_drawer.dart';
 
 /// The four tabs (Explore, trips, chat, profile) with a create button between
 /// them. Everything else lives in the side panel behind the menu button.
@@ -36,55 +37,58 @@ class MainShell extends ConsumerWidget {
 
     return _HideOnScroll(
       tab: navigationShell.currentIndex,
-      builder: (context, navVisible) => Scaffold(
-        drawer: const AppDrawer(),
-        // Status icons follow the page; the Explore band sets light ones over
-        // itself and paints under the status bar.
-        body: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: Theme.of(context).brightness == Brightness.dark
-              ? SystemUiOverlayStyle.light
-              : SystemUiOverlayStyle.dark,
-          child: SafeArea(
-            top: navigationShell.currentIndex != 0,
-            bottom: false,
-            child: Builder(
-              builder: (context) => ShellScope(
-                leading: const MenuButton(),
-                child: navigationShell,
+      builder: (context, navVisible) => PushDrawer(
+        menu: const AppDrawer(),
+        child: Scaffold(
+          // Status icons follow the page; the Explore band sets light ones over
+          // itself and paints under the status bar.
+          body: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: Theme.of(context).brightness == Brightness.dark
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
+            child: SafeArea(
+              top: navigationShell.currentIndex != 0,
+              bottom: false,
+              child: Builder(
+                builder: (context) => ShellScope(
+                  leading: const MenuButton(),
+                  child: navigationShell,
+                ),
               ),
             ),
           ),
-        ),
-        bottomNavigationBar: _Collapse(
-          visible: navVisible,
-          child: _TabBar(
-            current: navigationShell.currentIndex,
-            onTap: go,
-            onCreate: () => showCreateSheet(context),
-            avatarUrl: user?.avatarUrl,
-            initial: (user?.displayName ?? '?').characters.first.toUpperCase(),
-            items: [
-              _TabItem(
-                'explore',
-                AppIcons.compass,
-                AppIcons.compassFill,
-                l10n.navExplore,
-              ),
-              _TabItem(
-                'trips',
-                AppIcons.suitcaseRolling,
-                AppIcons.suitcaseRollingFill,
-                l10n.navTrips,
-              ),
-              _TabItem(
-                'chat',
-                AppIcons.chatCircle,
-                AppIcons.chatCircleFill,
-                l10n.navChat,
-                badge: unreadChat,
-              ),
-              _TabItem('profile', null, null, l10n.navProfile),
-            ],
+          bottomNavigationBar: _Collapse(
+            visible: navVisible,
+            child: _TabBar(
+              current: navigationShell.currentIndex,
+              onTap: go,
+              onCreate: () => showCreateSheet(context),
+              avatarUrl: user?.avatarUrl,
+              initial: (user?.displayName ?? '?').characters.first
+                  .toUpperCase(),
+              items: [
+                _TabItem(
+                  'explore',
+                  AppIcons.compass,
+                  AppIcons.compassFill,
+                  l10n.navExplore,
+                ),
+                _TabItem(
+                  'trips',
+                  AppIcons.suitcaseRolling,
+                  AppIcons.suitcaseRollingFill,
+                  l10n.navTrips,
+                ),
+                _TabItem(
+                  'chat',
+                  AppIcons.chatCircle,
+                  AppIcons.chatCircleFill,
+                  l10n.navChat,
+                  badge: unreadChat,
+                ),
+                _TabItem('profile', null, null, l10n.navProfile),
+              ],
+            ),
           ),
         ),
       ),
@@ -413,7 +417,7 @@ class MenuButton extends ConsumerWidget {
         radius: 28,
         onTap: () {
           HapticFeedback.selectionClick();
-          Scaffold.of(context).openDrawer();
+          PushDrawer.maybeOf(context)?.open();
         },
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
@@ -471,7 +475,7 @@ class AppDrawer extends ConsumerWidget {
     final unread = ref.watch(notificationBadgeProvider);
 
     void open(String route) {
-      Scaffold.of(context).closeDrawer();
+      PushDrawer.maybeOf(context)?.close();
       GoRouter.of(context).push(route);
     }
 
@@ -558,9 +562,9 @@ class AppDrawer extends ConsumerWidget {
       ),
     );
 
-    return Drawer(
+    return Material(
       key: const Key('app-drawer'),
-      backgroundColor: colors.background,
+      color: colors.background,
       child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.page),
@@ -628,7 +632,7 @@ class AppDrawer extends ConsumerWidget {
                 () => open(Routes.support),
               ),
               row('logout', AppIcons.signOut, l10n.commonLogout, () {
-                Scaffold.of(context).closeDrawer();
+                PushDrawer.maybeOf(context)?.close();
                 ref.read(sessionControllerProvider.notifier).logout();
               }, color: colors.destructive),
             ]),

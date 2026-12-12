@@ -122,6 +122,52 @@ void main() {
     expect(find.byType(BackButton), findsOneWidget);
   });
 
+  testWidgets('the menu pushes the page aside and the page closes it again', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    final bar = find.byKey(const Key('tab-bar'));
+    final closedLeft = tester.getTopLeft(bar).dx;
+    expect(find.byKey(const Key('account-saved')).hitTestable(), findsNothing);
+
+    await tester.tap(find.byKey(const Key('menu-button')));
+    await tester.pumpAndSettle();
+    // The whole page, tab bar included, slides right; the menu shows behind.
+    expect(tester.getTopLeft(bar).dx, greaterThan(closedLeft + 200));
+    expect(
+      find.byKey(const Key('account-saved')).hitTestable(),
+      findsOneWidget,
+    );
+
+    await tester.tapAt(const Offset(780, 600));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(bar).dx, closedLeft);
+  });
+
+  testWidgets('swiping left on the open menu closes it', (tester) async {
+    await _pumpApp(tester);
+    final bar = find.byKey(const Key('tab-bar'));
+    final closedLeft = tester.getTopLeft(bar).dx;
+    await tester.tap(find.byKey(const Key('menu-button')));
+    await tester.pumpAndSettle();
+
+    await tester.dragFrom(const Offset(500, 900), const Offset(-400, 0));
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(bar).dx, closedLeft);
+  });
+
+  testWidgets('swiping in from the left opens the menu', (tester) async {
+    await _pumpApp(tester);
+    final bar = find.byKey(const Key('tab-bar'));
+    final closedLeft = tester.getTopLeft(bar).dx;
+
+    await tester.dragFrom(const Offset(40, 800), const Offset(500, 0));
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(bar).dx, greaterThan(closedLeft + 200));
+  });
+
   testWidgets('the side panel opens saved places and community', (
     tester,
   ) async {
