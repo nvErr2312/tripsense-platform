@@ -16,6 +16,8 @@ import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../places/domain/place.dart';
+import '../../places/presentation/widgets/place_card.dart';
 import '../data/reservations_repository_impl.dart';
 import '../domain/reservations.dart';
 import 'reservations_controllers.dart';
@@ -93,33 +95,54 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
                       ),
                       children: [
                         for (final r in items)
-                          ServiceTile(
+                          ReservationCard(
                             key: Key('restaurant-${r.id}'),
+                            padding: EdgeInsets.zero,
                             onTap: () => context.push(Routes.restaurant(r.id)),
-                            child: ServiceRow(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text(
-                                  r.name,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleMedium,
+                                PlaceImage(
+                                  place: Place(
+                                    id: r.id,
+                                    name: r.name,
+                                    categories: const ['restaurant'],
+                                  ),
                                 ),
-                                if (r.address != null)
-                                  Text(
-                                    r.address!,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.bodySmall,
+                                Padding(
+                                  padding: const EdgeInsets.all(AppSpacing.md),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        r.name,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.titleMedium,
+                                      ),
+                                      if (r.address != null)
+                                        Text(
+                                          r.address!,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodySmall,
+                                        ),
+                                      if (r.cuisine.isNotEmpty)
+                                        Text(
+                                          r.cuisine.join(', '),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                color: context
+                                                    .colors
+                                                    .mutedForeground,
+                                              ),
+                                        ),
+                                    ],
                                   ),
-                                if (r.cuisine.isNotEmpty)
-                                  Text(
-                                    r.cuisine.join(', '),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: context.colors.mutedForeground,
-                                    ),
-                                  ),
+                                ),
                               ],
                             ),
                           ),

@@ -157,17 +157,16 @@ a circle.
 
 ## Pictures
 
-Real pictures only: the item's own photo, or a bundled city photo (`destinationAsset`). Without one,
-show a flat `PlaceholderTile` with a meaningful icon, or no picture. Places are the one exception
-below; do not draw scenery anywhere else.
+Browsing places, trips and plans is visual: large cards with a picture on top. The user chose this over
+compact rows; do not shrink them or remove the picture without being asked.
 
-- Explore: every place is a large card. Without a photo it shows `PlaceArt` (drawn sky and hills by
-  category), which the user chose over compact rows; it is never presented as a photo.
-- Trips: the first trip is a cover card, the rest are rows with a date block.
-- Browse lists (restaurants, guides, rentals) are flat rows with hairlines (`ServiceTile`). A leading
-  mark only when it says something: a guide's initial, the kind of rental gear.
-- A screen without photos has no tall header.
-- Never add a banner or cover the user did not set: a profile shows a cover only when one was uploaded.
+- Real pictures first: the item's photo, or a bundled city photo (`destinationAsset`).
+- Without one, places, restaurants and plan suggestions show `PlaceArt` (drawn sky and hills by
+  category). It is never presented as a photo.
+- Large cards: places on Explore and Saved, restaurants, trips, planner suggestions. A place page opens
+  with a tall picture header.
+- Card rows with a 72px tile: guides (people) and rental gear.
+- A profile shows a cover only when one was uploaded.
 
 ## Fields and pickers
 

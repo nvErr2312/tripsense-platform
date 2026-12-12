@@ -184,8 +184,7 @@ void main() {
     SystemUiOverlayStyle? style() => tester
         .widget<SliverAppBar>(find.byType(SliverAppBar))
         .systemOverlayStyle;
-    // No photo, so no tall header: the status icons follow the page.
-    expect(style(), SystemUiOverlayStyle.dark);
+    expect(style(), SystemUiOverlayStyle.light);
 
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
     await tester.pumpAndSettle();

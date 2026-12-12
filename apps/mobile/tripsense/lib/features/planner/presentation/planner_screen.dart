@@ -14,6 +14,8 @@ import '../../../core/ui/destination_cover.dart';
 import '../../../core/ui/page_header.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../places/domain/place.dart';
+import '../../places/presentation/widgets/place_card.dart';
 import '../../trips/presentation/trips_controller.dart';
 import '../data/planning_brief_repository.dart';
 import '../domain/planner.dart';
@@ -335,41 +337,37 @@ class _Welcome extends StatelessWidget {
         const SizedBox(height: AppSpacing.xl),
         for (var i = 0; i < suggestions.length; i++)
           Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
             child: AppCard(
-              child: InkWell(
-                key: Key('planner-suggestion-$i'),
-                onTap: () => onPick(suggestions[i]),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  child: Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                        child: SizedBox.square(
-                          dimension: 48,
-                          child: destinationAsset(suggestions[i]) == null
-                              ? const PlaceholderTile(
-                                  AppIcons.mapTrifold,
-                                  iconSize: 22,
-                                )
-                              : Image.asset(
-                                  destinationAsset(suggestions[i])!,
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 160,
-                                ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Text(
-                          suggestions[i],
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ),
-                    ],
+              key: Key('planner-suggestion-$i'),
+              onTap: () => onPick(suggestions[i]),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: 112,
+                    child: destinationAsset(suggestions[i]) == null
+                        ? PlaceArt(
+                            place: Place(
+                              id: suggestions[i],
+                              name: suggestions[i],
+                              categories: const ['beach'],
+                            ),
+                          )
+                        : Image.asset(
+                            destinationAsset(suggestions[i])!,
+                            fit: BoxFit.cover,
+                            cacheWidth: 900,
+                          ),
                   ),
-                ),
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Text(
+                      suggestions[i],
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

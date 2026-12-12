@@ -32,75 +32,47 @@ class ReservationCard extends StatelessWidget {
   );
 }
 
-/// A row in a browse list: flat, split from the next by a hairline, so long
-/// lists read as lists and cards stay for bookings and details.
-class ServiceTile extends StatelessWidget {
-  const ServiceTile({super.key, required this.child, required this.onTap});
-
-  final Widget child;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: context.colors.border)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: child,
-      ),
-    ),
-  );
-}
-
-/// The facts of a browse row, with [leading] only when it says something the
-/// text does not: who the person is, or what kind of gear it is.
+/// A bookable thing in a list: picture or type tile, then its facts.
 class ServiceRow extends StatelessWidget {
-  const ServiceRow({super.key, required this.children, this.leading});
-
-  final Widget? leading;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      if (leading != null) ...[leading!, const SizedBox(width: AppSpacing.md)],
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: children,
-        ),
-      ),
-    ],
-  );
-}
-
-/// The item's photo, or a flat tile with its kind's icon.
-class ServiceThumb extends StatelessWidget {
-  const ServiceThumb({super.key, required this.icon, this.imageUrl});
+  const ServiceRow({
+    super.key,
+    required this.icon,
+    required this.children,
+    this.imageUrl,
+  });
 
   final IconData icon;
   final String? imageUrl;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     final fallback = PlaceholderTile(icon, iconSize: 24);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.thumb),
-      child: SizedBox.square(
-        dimension: 72,
-        child: imageUrl == null
-            ? fallback
-            : CachedNetworkImage(
-                imageUrl: imageUrl!,
-                fit: BoxFit.cover,
-                memCacheWidth: 256,
-                errorWidget: (_, _, _) => fallback,
-              ),
-      ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: SizedBox.square(
+            dimension: 72,
+            child: imageUrl == null
+                ? fallback
+                : CachedNetworkImage(
+                    imageUrl: imageUrl!,
+                    fit: BoxFit.cover,
+                    memCacheWidth: 256,
+                    errorWidget: (_, _, _) => fallback,
+                  ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: children,
+          ),
+        ),
+      ],
     );
   }
 }
