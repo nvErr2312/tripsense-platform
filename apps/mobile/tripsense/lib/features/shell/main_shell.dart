@@ -16,8 +16,8 @@ import '../community/presentation/widgets/post_card.dart';
 import '../notifications/presentation/notifications_controller.dart';
 import 'push_drawer.dart';
 
-/// The four tabs (Explore, trips, chat, profile) with a create button between
-/// them. Everything else lives in the side panel behind the menu button.
+/// Five tabs: Explore, chat, trips, the planner and saved places. Everything
+/// else lives in the side panel behind the menu button, profile included.
 class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.navigationShell});
 
@@ -27,8 +27,6 @@ class MainShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final unreadChat = ref.watch(chatUnreadProvider).value?.messages ?? 0;
-    final session = ref.watch(sessionControllerProvider);
-    final user = session is SessionAuthenticated ? session.user : null;
 
     void go(int index) {
       HapticFeedback.selectionClick();
@@ -65,10 +63,6 @@ class MainShell extends ConsumerWidget {
             child: _TabBar(
               current: navigationShell.currentIndex,
               onTap: go,
-              onCreate: () => showCreateSheet(context),
-              avatarUrl: user?.avatarUrl,
-              initial: (user?.displayName ?? '?').characters.first
-                  .toUpperCase(),
               items: [
                 _TabItem(
                   'explore',
@@ -77,19 +71,30 @@ class MainShell extends ConsumerWidget {
                   l10n.navExplore,
                 ),
                 _TabItem(
-                  'trips',
-                  AppIcons.suitcaseRolling,
-                  AppIcons.suitcaseRollingFill,
-                  l10n.navTrips,
-                ),
-                _TabItem(
                   'chat',
                   AppIcons.chatCircle,
                   AppIcons.chatCircleFill,
                   l10n.navChat,
                   badge: unreadChat,
                 ),
-                _TabItem('profile', null, null, l10n.navProfile),
+                _TabItem(
+                  'trips',
+                  AppIcons.suitcaseRolling,
+                  AppIcons.suitcaseRollingFill,
+                  l10n.navTrips,
+                ),
+                _TabItem(
+                  'planner',
+                  AppIcons.sparkle,
+                  AppIcons.sparkleFill,
+                  l10n.navAiPlanner,
+                ),
+                _TabItem(
+                  'saved',
+                  AppIcons.heart,
+                  AppIcons.heartFill,
+                  l10n.navSaved,
+                ),
               ],
             ),
           ),
@@ -174,48 +179,28 @@ class _TabItem {
   });
 
   final String id;
-
-  /// Null for the profile tab, which shows the traveler's avatar.
-  final IconData? icon;
-  final IconData? selectedIcon;
+  final IconData icon;
+  final IconData selectedIcon;
   final String label;
   final int badge;
 }
 
-/// Floating pill of icons, create button in the middle. Labels are read to
-/// screen readers and shown on long press.
+/// Floating pill of icons. Labels are read to screen readers and shown on long
+/// press.
 class _TabBar extends StatelessWidget {
   const _TabBar({
     required this.items,
     required this.current,
     required this.onTap,
-    required this.onCreate,
-    required this.avatarUrl,
-    required this.initial,
   });
 
   final List<_TabItem> items;
   final int current;
   final ValueChanged<int> onTap;
-  final VoidCallback onCreate;
-  final String? avatarUrl;
-  final String initial;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final buttons = [
-      for (var i = 0; i < items.length; i++)
-        Expanded(
-          child: _TabButton(
-            item: items[i],
-            selected: current == i,
-            onTap: () => onTap(i),
-            avatarUrl: avatarUrl,
-            initial: initial,
-          ),
-        ),
-    ];
     return ColoredBox(
       color: colors.background,
       child: SafeArea(
@@ -240,43 +225,17 @@ class _TabBar extends StatelessWidget {
               height: 64,
               child: Row(
                 children: [
-                  ...buttons.take(2),
-                  Expanded(child: _CreateButton(onTap: onCreate)),
-                  ...buttons.skip(2),
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(
+                      child: _TabButton(
+                        item: items[i],
+                        selected: current == i,
+                        onTap: () => onTap(i),
+                      ),
+                    ),
                 ],
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CreateButton extends StatelessWidget {
-  const _CreateButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Semantics(
-      button: true,
-      label: AppLocalizations.of(context).commonCreate,
-      child: InkResponse(
-        key: const Key('nav-create'),
-        onTap: onTap,
-        radius: 32,
-        child: Center(
-          child: Container(
-            width: 52,
-            height: 40,
-            decoration: BoxDecoration(
-              color: colors.brandText,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-            ),
-            child: Icon(AppIcons.plus, size: 24, color: colors.background),
           ),
         ),
       ),
@@ -289,20 +248,15 @@ class _TabButton extends StatelessWidget {
     required this.item,
     required this.selected,
     required this.onTap,
-    required this.avatarUrl,
-    required this.initial,
   });
 
   final _TabItem item;
   final bool selected;
   final VoidCallback onTap;
-  final String? avatarUrl;
-  final String initial;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final icon = item.icon;
     return Semantics(
       button: true,
       selected: selected,
@@ -318,41 +272,13 @@ class _TabButton extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                if (icon != null)
-                  Icon(
-                    selected ? item.selectedIcon : icon,
-                    size: 28,
-                    color: selected
-                        ? colors.foreground
-                        : colors.mutedForeground,
-                  )
-                else
-                  Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: selected
-                            ? colors.foreground
-                            : Colors.transparent,
-                        width: 2,
-                      ),
-                    ),
-                    child: CircleAvatar(
-                      radius: 13,
-                      backgroundColor: colors.muted,
-                      foregroundColor: colors.foreground,
-                      foregroundImage: avatarUrl == null
-                          ? null
-                          : NetworkImage(avatarUrl!),
-                      child: ExcludeSemantics(
-                        child: Text(
-                          initial,
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                      ),
-                    ),
-                  ),
+                Icon(
+                  selected ? item.selectedIcon : item.icon,
+                  size: 28,
+                  color: selected
+                      ? colors.foreground
+                      : colors.mutedForeground,
+                ),
                 if (item.badge > 0)
                   Positioned(
                     right: -8,
@@ -465,8 +391,8 @@ class MenuButton extends ConsumerWidget {
   }
 }
 
-/// Side panel: the two saved shelves up front, then everything that is not a
-/// tab, as one list of actions.
+/// Side panel: the account up front, then everything that is not a tab, as one
+/// list of actions.
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
 
@@ -483,38 +409,6 @@ class AppDrawer extends ConsumerWidget {
       PushDrawer.maybeOf(context)?.close();
       GoRouter.of(context).push(route);
     }
-
-    Widget shelf(String id, IconData icon, String label, String route) =>
-        Expanded(
-          child: Semantics(
-            button: true,
-            child: InkWell(
-              key: Key('account-$id'),
-              borderRadius: BorderRadius.circular(AppRadius.card),
-              onTap: () => open(route),
-              child: Container(
-                height: 76,
-                decoration: BoxDecoration(
-                  border: Border.all(color: colors.border),
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: 24, color: colors.brandText),
-                    const SizedBox(height: 4),
-                    Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
 
     Widget row(
       String id,
@@ -582,7 +476,7 @@ class AppDrawer extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(AppRadius.card),
                 onTap: () {
                   PushDrawer.maybeOf(context)?.close();
-                  GoRouter.of(context).go(Routes.profile);
+                  GoRouter.of(context).push(Routes.profile);
                 },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
@@ -616,19 +510,6 @@ class AppDrawer extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
             ],
-            Row(
-              children: [
-                shelf('saved', AppIcons.heart, l10n.navSaved, Routes.saved),
-                const SizedBox(width: AppSpacing.sm),
-                shelf(
-                  'collections',
-                  AppIcons.bookmarkSimple,
-                  l10n.collectionsTitle,
-                  Routes.collections,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
             group([
               row(
                 'notifications',
@@ -638,10 +519,10 @@ class AppDrawer extends ConsumerWidget {
                 badge: unread,
               ),
               row(
-                'planner',
-                AppIcons.path,
-                l10n.navAiPlanner,
-                () => open(Routes.aiPlanner),
+                'collections',
+                AppIcons.bookmarkSimple,
+                l10n.collectionsTitle,
+                () => open(Routes.collections),
               ),
               row(
                 'reservations',
@@ -686,62 +567,4 @@ class AppDrawer extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// What the "+" button offers.
-Future<void> showCreateSheet(BuildContext context) {
-  final l10n = AppLocalizations.of(context);
-  final router = GoRouter.of(context);
-  return showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (sheet) {
-      Widget action(String id, IconData icon, String label, String route) =>
-          ListTile(
-            key: Key('create-$id'),
-            minVerticalPadding: AppSpacing.md,
-            leading: Icon(icon, color: sheet.colors.brandText),
-            title: Text(label, style: Theme.of(sheet).textTheme.titleSmall),
-            onTap: () {
-              Navigator.of(sheet).pop();
-              router.push(route);
-            },
-          );
-      return SafeArea(
-        child: Column(
-          key: const Key('create-sheet'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            action(
-              'plan',
-              AppIcons.path,
-              l10n.plannerNewChat,
-              Routes.aiPlanner,
-            ),
-            action(
-              'trip',
-              AppIcons.suitcaseRolling,
-              l10n.tripCreateTitle,
-              Routes.tripNew,
-            ),
-            action(
-              'post',
-              AppIcons.pencilSimple,
-              l10n.communityNewPost,
-              Routes.communityCompose,
-            ),
-            action(
-              'message',
-              AppIcons.chatCircle,
-              l10n.chatNew,
-              Routes.chatNew,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-        ),
-      );
-    },
-  );
 }

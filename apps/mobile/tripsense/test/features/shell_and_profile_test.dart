@@ -67,14 +67,14 @@ void main() {
     expect(find.text('Sign in'), findsWidgets);
   });
 
-  testWidgets('a restored traveler lands on Explore with four tabs and +', (
+  testWidgets('a restored traveler lands on Explore with five tabs', (
     tester,
   ) async {
     final (_, router) = await _pumpApp(tester);
 
     expect(router.state.uri.path, Routes.explore);
     expect(find.byKey(const Key('tab-bar')), findsOneWidget);
-    for (final id in ['explore', 'trips', 'create', 'chat', 'profile']) {
+    for (final id in ['explore', 'chat', 'trips', 'planner', 'saved']) {
       expect(find.byKey(Key('nav-$id')), findsOneWidget, reason: id);
     }
   });
@@ -85,7 +85,8 @@ void main() {
     for (final (id, path) in [
       ('chat', Routes.chat),
       ('trips', Routes.trips),
-      ('profile', Routes.profile),
+      ('planner', Routes.aiPlanner),
+      ('saved', Routes.saved),
       ('explore', Routes.explore),
     ]) {
       await tester.tap(find.byKey(Key('nav-$id')));
@@ -104,22 +105,15 @@ void main() {
     expect(find.text('TripSense'), findsOneWidget);
     expect(find.byKey(const Key('menu-button')), findsOneWidget);
     expect(find.byKey(const Key('band-search')), findsOneWidget);
-    expect(find.text('A'), findsOneWidget, reason: 'avatar initial');
   });
 
-  testWidgets('the + button offers what can be created', (tester) async {
-    final (_, router) = await _pumpApp(tester);
+  testWidgets('the bar has no profile tab and no create button', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
 
-    await tester.tap(find.byKey(const Key('nav-create')));
-    await tester.pumpAndSettle();
-    for (final id in ['plan', 'trip', 'post', 'message']) {
-      expect(find.byKey(Key('create-$id')), findsOneWidget, reason: id);
-    }
-    await tester.tap(find.byKey(const Key('create-plan')));
-    await tester.pumpAndSettle();
-
-    expect(router.state.uri.path, Routes.aiPlanner);
-    expect(find.byType(BackButton), findsOneWidget);
+    expect(find.byKey(const Key('nav-profile')), findsNothing);
+    expect(find.byKey(const Key('nav-create')), findsNothing);
   });
 
   testWidgets('the menu pushes the page aside and the page closes it again', (
@@ -128,14 +122,17 @@ void main() {
     await _pumpApp(tester);
     final bar = find.byKey(const Key('tab-bar'));
     final closedLeft = tester.getTopLeft(bar).dx;
-    expect(find.byKey(const Key('account-saved')).hitTestable(), findsNothing);
+    expect(
+      find.byKey(const Key('account-profile')).hitTestable(),
+      findsNothing,
+    );
 
     await tester.tap(find.byKey(const Key('menu-button')));
     await tester.pumpAndSettle();
     // The whole page, tab bar included, slides right; the menu shows behind.
     expect(tester.getTopLeft(bar).dx, greaterThan(closedLeft + 200));
     expect(
-      find.byKey(const Key('account-saved')).hitTestable(),
+      find.byKey(const Key('account-profile')).hitTestable(),
       findsOneWidget,
     );
 
@@ -168,16 +165,14 @@ void main() {
     expect(tester.getTopLeft(bar).dx, greaterThan(closedLeft + 200));
   });
 
-  testWidgets('the side panel opens saved places and community', (
-    tester,
-  ) async {
+  testWidgets('the side panel opens collections and community', (tester) async {
     final (_, router) = await _pumpApp(tester);
 
     await tester.tap(find.byKey(const Key('menu-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('account-saved')));
+    await tester.tap(find.byKey(const Key('account-collections')));
     await tester.pumpAndSettle();
-    expect(router.state.uri.path, Routes.saved);
+    expect(router.state.uri.path, Routes.collections);
 
     router.pop();
     await tester.pumpAndSettle();
@@ -190,14 +185,20 @@ void main() {
     expect(find.byKey(const Key('community-compose')), findsOneWidget);
   });
 
-  testWidgets('the profile tab shows who is signed in', (tester) async {
-    await _pumpApp(tester);
+  testWidgets('the profile opens from the side panel with a back button', (
+    tester,
+  ) async {
+    final (_, router) = await _pumpApp(tester);
 
-    await tester.tap(find.byKey(const Key('nav-profile')));
+    await tester.tap(find.byKey(const Key('menu-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account-profile')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Alex Traveler'), findsOneWidget);
+    expect(router.state.uri.path, Routes.profile);
+    expect(find.text('Alex Traveler'), findsWidgets);
     expect(find.text('a@b.com'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
   });
 
   testWidgets('logging out from the user menu returns to login', (

@@ -49,9 +49,8 @@ Orange is the brand and the one accent. It marks where you are and what the app 
 5. Stand-ins for missing photos (`PlaceholderTile`) and the empty-state circle: warm instead of grey.
 6. The planner entry: an orange circle inside the black planner card.
 7. Counts and badges (unread, notifications) in brandText.
-8. The "+" in the tab bar: the one create action of the app, so it is the single orange control in the bar (brandText fill, white icon; dark icon on the light orange of the dark theme).
 
-Orange is never: a large button (main buttons are black; the tab bar "+" is the one stated exception), a page background outside the Explore
+Orange is never: a large button (main buttons are black), a page background outside the Explore
 band, a rainbow or multi-hue gradient, or body text.
 
 ### Text on the band
@@ -106,9 +105,9 @@ within thumb reach. Sheets for choices, full screens for tasks.
 
 Navigation:
 
-- Bottom: a floating pill of icons: Explore, trips, a "+" button, chat, and the traveler's avatar
-  (profile). Labels are for screen readers and long press.
-- "+" opens a sheet: new plan, new trip, new post, new message.
+- Bottom: a floating pill of five icons: Explore, chat, trips, planner, saved. Labels are for screen
+  readers and long press. No profile tab and no create button: the profile is the first row of the
+  side panel, and trips, chat and the planner each create their own things.
 - Top left: the menu button (with the unread notification count) opens a side panel that pushes the
   whole page, tab bar included, aside (page rounded and dimmed, menu behind it, `PushDrawer`). Tap or
   swipe left to close, swipe right to open, back closes it first: saved places and

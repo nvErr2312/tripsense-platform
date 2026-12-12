@@ -308,7 +308,7 @@ class ExplorePlanCard extends StatelessWidget {
       child: InkWell(
         key: const Key('explore-plan'),
         borderRadius: BorderRadius.circular(AppRadius.hero),
-        onTap: () => context.push(Routes.aiPlanner),
+        onTap: () => context.go(Routes.aiPlanner),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Row(

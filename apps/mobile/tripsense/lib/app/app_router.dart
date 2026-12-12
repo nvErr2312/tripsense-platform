@@ -189,29 +189,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: Routes.onboarding,
         builder: (_, _) => const OnboardingScreen(),
       ),
-      // Bottom tabs. The "+" button between them opens a sheet, not a branch.
+      // Bottom tabs.
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => MainShell(navigationShell: shell),
         branches: [
           for (final (path, screen) in const <(String, Widget)>[
             (Routes.explore, ExploreScreen()),
-            (Routes.trips, TripsScreen()),
             (Routes.chat, ConversationsScreen()),
-            (Routes.profile, ProfileScreen()),
+            (Routes.trips, TripsScreen()),
+            (Routes.aiPlanner, PlannerScreen()),
+            (Routes.saved, SavedScreen()),
           ])
             StatefulShellBranch(
               routes: [GoRoute(path: path, builder: (_, _) => screen)],
             ),
         ],
       ),
-      // Full screens of their own, reached from the side panel and "+".
+      // Reached from the side panel.
       GoRoute(
-        path: Routes.aiPlanner,
-        builder: (_, _) => const _Pushed(PlannerScreen()),
-      ),
-      GoRoute(
-        path: Routes.saved,
-        builder: (_, _) => const _Pushed(SavedScreen()),
+        path: Routes.profile,
+        builder: (_, _) => const _Pushed(ProfileScreen()),
       ),
       // Opened from the side panel.
       GoRoute(
