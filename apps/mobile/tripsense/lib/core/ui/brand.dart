@@ -4,7 +4,7 @@ import '../../app/design/app_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'app_icons.dart';
 
-/// The TripSense logo, the same artwork as the web (tool/generate_icons.py).
+/// The TripSense mark: a compass on the sunset gradient (tool/generate_icons.py).
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 40});
 
