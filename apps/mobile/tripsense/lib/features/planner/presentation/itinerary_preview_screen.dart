@@ -279,7 +279,7 @@ class _Stop extends ConsumerWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: colors.mutedForeground,
     );
-    final facts = [?activity.timeSlot, ?activity.estimatedCost].join(' · ');
+    final facts = [?activity.timeSlot, ?activity.estimatedCost].join(', ');
 
     return Opacity(
       opacity: included ? 1 : 0.45,

@@ -106,7 +106,7 @@ class TripDetailScreen extends ConsumerWidget {
       );
       for (final day in days ?? const <ItineraryDay>[]) {
         buffer.write(
-          '\n\n${l10n.tripDayLabel(day.dayNumber)} · ${formatDate(day.date)}',
+          '\n\n${l10n.tripDayLabel(day.dayNumber)}, ${formatDate(day.date)}',
         );
         for (final item in day.items) {
           final time = shortTime(item.startTime);
@@ -264,7 +264,6 @@ class TripDetailScreen extends ConsumerWidget {
                           ShortcutRow([
                             Shortcut(
                               id: 'members',
-                              tone: AppTone.blue,
                               icon: AppIcons.usersThree,
                               label: l10n.tripDetailMembers,
                               onTap: () =>
@@ -272,7 +271,6 @@ class TripDetailScreen extends ConsumerWidget {
                             ),
                             Shortcut(
                               id: 'live',
-                              tone: AppTone.teal,
                               icon: AppIcons.broadcast,
                               label: l10n.liveTitle,
                               onTap: () => context.push(
@@ -283,7 +281,6 @@ class TripDetailScreen extends ConsumerWidget {
                             if (data.canManageMembers) ...[
                               Shortcut(
                                 id: 'budget',
-                                tone: AppTone.amber,
                                 icon: AppIcons.wallet,
                                 label: l10n.tripDetailBudget,
                                 onTap: () => _onAction(
@@ -295,7 +292,6 @@ class TripDetailScreen extends ConsumerWidget {
                               ),
                               Shortcut(
                                 id: 'tools',
-                                tone: AppTone.rose,
                                 icon: AppIcons.listChecks,
                                 label: l10n.tripToolsShort,
                                 onTap: () => _onAction(
@@ -307,7 +303,6 @@ class TripDetailScreen extends ConsumerWidget {
                               ),
                               Shortcut(
                                 id: 'share',
-                                tone: AppTone.orange,
                                 icon: AppIcons.shareNetwork,
                                 label: l10n.tripShareShort,
                                 onTap: () => _onAction(
@@ -735,10 +730,7 @@ class _ItemTile extends ConsumerWidget {
                         .watch(tripProvider(tripId))
                         .value
                         ?.destinationName,
-                    fallback: IconBadge(
-                      itemTypeIcon(item.type),
-                      tone: itemTypeTone(item.type),
-                    ),
+                    fallback: IconBadge(itemTypeIcon(item.type)),
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
@@ -851,7 +843,7 @@ class _TripHero extends StatelessWidget {
             '${formatDate(trip.startDate)} – ${formatDate(trip.endDate)}',
             l10n.tripDaysCount(trip.dayCount),
             l10n.tripStopsCount(itemCount),
-          ].join(' · '),
+          ].join(', '),
           style: theme.textTheme.bodySmall?.copyWith(
             color: colors.mutedForeground,
           ),

@@ -7,6 +7,7 @@ import '../../../core/ui/app_buttons.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/sections.dart';
+import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/auth_form_support.dart';
 import '../../auth/presentation/session_controller.dart';
@@ -271,7 +272,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen>
                       decoration: _field(
                         context,
                         l10n.profileInstagram,
-                        AppIcons.camera,
+                        AppIcons.instagramLogo,
                       ),
                       validator: (v) => _socialValidator(l10n, v),
                     ),
@@ -331,9 +332,7 @@ class _MediaHeader extends StatelessWidget {
                           fit: BoxFit.cover,
                         ),
                 ),
-                child: uploadingCover
-                    ? const Center(child: CircularProgressIndicator())
-                    : null,
+                child: uploadingCover ? const LoadingView() : null,
               ),
             ),
           ),

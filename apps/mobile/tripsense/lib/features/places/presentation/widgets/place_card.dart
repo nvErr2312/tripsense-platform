@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../../app/design/app_tokens.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_icons.dart';
-import '../../../../core/ui/scene_art.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../domain/opening_hours.dart';
 import '../../domain/place.dart';
@@ -43,24 +42,22 @@ String? placeCategoryName(AppLocalizations l10n, Place place) =>
       null => place.categoryLabel,
     };
 
-/// The place's photo, or a drawn scene for its category (most places have no
-/// approved photo yet). [compact] draws the small thumbnail version.
+/// The place's photo, or a flat tile with its category icon when there is no
+/// approved photo.
 class PlaceImage extends StatelessWidget {
   const PlaceImage({
     super.key,
     required this.place,
     this.aspectRatio = 16 / 10,
-    this.compact = false,
   });
 
   final Place place;
   final double aspectRatio;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final url = place.coverUrl;
-    final fallback = PlaceArt(place: place, compact: compact);
+    final fallback = PlaceholderTile(placeIcon(place));
     return AspectRatio(
       aspectRatio: aspectRatio,
       child: url == null
@@ -72,81 +69,6 @@ class PlaceImage extends StatelessWidget {
               placeholder: (_, _) => fallback,
               errorWidget: (_, _, _) => fallback,
             ),
-    );
-  }
-}
-
-/// Sky, sun and two hills, coloured by category: orange for sights, deep
-/// orange for food, coffee brown for cafes, sunset for stays. The category icon
-/// sits in a white disc so the card still says what the place is.
-class PlaceArt extends StatelessWidget {
-  const PlaceArt({super.key, required this.place, this.compact = false});
-
-  final Place place;
-  final bool compact;
-
-  /// Whether the top of the scene is dark enough to need light status icons.
-  static bool darkTop(Place place) =>
-      placeCategoryOf(place) == PlaceCategory.stay;
-
-  static SceneColors _scene(PlaceCategory? category) => switch (category) {
-    PlaceCategory.food => const SceneColors(
-      Color(0xFFFFD6B8),
-      Color(0xFFFFF1E7),
-      Color(0xFFEA580C),
-      Color(0xFF9A3412),
-    ),
-    PlaceCategory.cafe => const SceneColors(
-      Color(0xFFEBD9C6),
-      Color(0xFFF8F0E6),
-      Color(0xFFB45309),
-      Color(0xFF5B2A0C),
-    ),
-    PlaceCategory.stay => const SceneColors(
-      Color(0xFF7C2D12),
-      Color(0xFFFDBA74),
-      Color(0xFF5B2A0C),
-      Color(0xFF262626),
-    ),
-    _ => const SceneColors(
-      Color(0xFFFDBA74),
-      Color(0xFFFFF1E7),
-      Color(0xFFF97316),
-      Color(0xFFC2410C),
-    ),
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final scene = _scene(placeCategoryOf(place));
-    final disc = compact ? 40.0 : 52.0;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        CustomPaint(painter: ScenePainter(scene, place.id.hashCode)),
-        Positioned(
-          left: compact ? 0 : AppSpacing.md,
-          right: compact ? 0 : null,
-          bottom: compact ? null : AppSpacing.md,
-          top: compact ? 0 : null,
-          child: Align(
-            alignment: compact ? Alignment.center : Alignment.bottomLeft,
-            child: Container(
-              width: disc,
-              height: disc,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                placeIcon(place),
-                size: disc * 0.5,
-                color: const Color(0xFFC2410C),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -200,6 +122,10 @@ class PlaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A big picture only when there is one; otherwise the facts are the card.
+    if (place.coverUrl == null) {
+      return PlaceRowCard(place: place, onTap: onTap, trailing: trailing);
+    }
     return AppCard(
       onTap: onTap,
       child: Column(
@@ -249,7 +175,7 @@ class PlaceRowCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.thumb),
           child: SizedBox.square(
             dimension: 88,
-            child: PlaceImage(place: place, aspectRatio: 1, compact: true),
+            child: PlaceImage(place: place, aspectRatio: 1),
           ),
         ),
         const SizedBox(width: AppSpacing.md),

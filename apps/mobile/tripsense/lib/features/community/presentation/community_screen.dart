@@ -148,7 +148,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
               if (state.hasMore)
                 const Padding(
                   padding: EdgeInsets.all(AppSpacing.lg),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: LoadingView(),
                 ),
             ],
           ),

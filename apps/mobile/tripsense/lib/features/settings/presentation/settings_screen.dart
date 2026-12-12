@@ -100,7 +100,7 @@ class SettingsScreen extends ConsumerWidget {
                 ('en', l10n.settingsLanguageEn),
               ])
                 SettingRow(
-                  icon: AppIcons.globeHemisphereEast,
+                  icon: AppIcons.translate,
                   title: option.$2,
                   trailing: Icon(
                     current == option.$1

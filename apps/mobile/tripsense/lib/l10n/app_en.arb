@@ -352,7 +352,7 @@
       }
     }
   },
-  "tripInvitationFrom": "{trip} · as {role}",
+  "tripInvitationFrom": "{trip}, as {role}",
   "@tripInvitationFrom": {
     "placeholders": {
       "trip": {
@@ -608,7 +608,7 @@
   "plannerReplyFailed": "The reply was interrupted.",
   "plannerRetry": "Try again",
   "plannerLoadFailed": "Could not load this conversation.",
-  "plannerProposalMeta": "{days} days · {stops} stops",
+  "plannerProposalMeta": "{days} days, {stops} stops",
   "@plannerProposalMeta": {
     "placeholders": {
       "days": {
@@ -952,7 +952,7 @@
   "reportOther": "Other",
   "postDetailTitle": "Post",
   "postSharedTrip": "Shared trip",
-  "postSharedTripMeta": "{days} days · {items} places",
+  "postSharedTripMeta": "{days} days, {items} places",
   "@postSharedTripMeta": {
     "placeholders": {
       "days": {
@@ -1413,7 +1413,7 @@
   "liveYou": "You",
   "liveShare": "Share my location",
   "liveStop": "Stop sharing",
-  "liveSharingBar": "You are sharing your location · {minutes} min left",
+  "liveSharingBar": "You are sharing your location, {minutes} min left",
   "@liveSharingBar": {
     "placeholders": {
       "minutes": {

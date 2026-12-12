@@ -790,7 +790,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String tripInvitationFrom(String trip, String role) {
-    return '$trip · vai trò $role';
+    return '$trip, vai trò $role';
   }
 
   @override
@@ -1327,7 +1327,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String plannerProposalMeta(int days, int stops) {
-    return '$days ngày · $stops điểm';
+    return '$days ngày, $stops điểm';
   }
 
   @override
@@ -1991,7 +1991,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String postSharedTripMeta(String days, String items) {
-    return '$days ngày · $items địa điểm';
+    return '$days ngày, $items địa điểm';
   }
 
   @override
@@ -2938,7 +2938,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String liveSharingBar(int minutes) {
-    return 'Bạn đang chia sẻ vị trí · còn $minutes phút';
+    return 'Bạn đang chia sẻ vị trí, còn $minutes phút';
   }
 
   @override

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/ui/brand.dart';
+import '../../../core/ui/route_loader.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../auth/presentation/session_controller.dart';
 
@@ -21,16 +23,12 @@ class SplashScreen extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                l10n.appName,
-                style: theme.textTheme.displaySmall?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 24),
+              const BrandMark(size: 96),
+              const SizedBox(height: 16),
+              Text(l10n.appName, style: theme.textTheme.headlineMedium),
+              const SizedBox(height: 32),
               if (!offline)
-                const CircularProgressIndicator()
+                const RouteLoader()
               else ...[
                 Text(l10n.errNetwork, textAlign: TextAlign.center),
                 const SizedBox(height: 16),

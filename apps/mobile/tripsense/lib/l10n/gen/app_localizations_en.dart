@@ -806,7 +806,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tripInvitationFrom(String trip, String role) {
-    return '$trip · as $role';
+    return '$trip, as $role';
   }
 
   @override
@@ -1357,7 +1357,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String plannerProposalMeta(int days, int stops) {
-    return '$days days · $stops stops';
+    return '$days days, $stops stops';
   }
 
   @override
@@ -2017,7 +2017,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String postSharedTripMeta(String days, String items) {
-    return '$days days · $items places';
+    return '$days days, $items places';
   }
 
   @override
@@ -2971,7 +2971,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String liveSharingBar(int minutes) {
-    return 'You are sharing your location · $minutes min left';
+    return 'You are sharing your location, $minutes min left';
   }
 
   @override

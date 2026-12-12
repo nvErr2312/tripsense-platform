@@ -370,35 +370,30 @@ class ExploreServices extends StatelessWidget {
     return ShortcutRow([
       Shortcut(
         id: 'hotels',
-        tone: AppTone.blue,
         icon: AppIcons.bed,
         label: l10n.reservationsTabHotels,
         onTap: () => context.push(Routes.hotels),
       ),
       Shortcut(
         id: 'restaurants',
-        tone: AppTone.rose,
         icon: AppIcons.forkKnife,
         label: l10n.reservationsTabRestaurants,
         onTap: () => context.push(Routes.restaurants),
       ),
       Shortcut(
         id: 'guides',
-        tone: AppTone.teal,
         icon: AppIcons.personSimpleHike,
         label: l10n.reservationsTabGuides,
         onTap: () => context.push(Routes.guides),
       ),
       Shortcut(
         id: 'rentals',
-        tone: AppTone.amber,
         icon: AppIcons.motorcycle,
         label: l10n.reservationsTabRentals,
         onTap: () => context.push(Routes.rentals),
       ),
       Shortcut(
         id: 'community',
-        tone: AppTone.orange,
         icon: AppIcons.chatsCircle,
         label: l10n.navCommunity,
         onTap: () => context.push(Routes.community),
@@ -428,14 +423,6 @@ class ExploreCategories extends StatelessWidget {
     ExploreTab.attractions => AppIcons.umbrellaFill,
   };
 
-  static AppTone _tone(ExploreTab tab) => switch (tab) {
-    ExploreTab.forYou => AppTone.orange,
-    ExploreTab.food => AppTone.rose,
-    ExploreTab.cafes => AppTone.amber,
-    ExploreTab.stays => AppTone.blue,
-    ExploreTab.attractions => AppTone.teal,
-  };
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -454,7 +441,7 @@ class ExploreCategories extends StatelessWidget {
                   size: 16,
                   color: tab == selected
                       ? colors.primaryForeground
-                      : _tone(tab).strong(context),
+                      : colors.foreground,
                 ),
                 label: Text(label(tab)),
                 selected: tab == selected,

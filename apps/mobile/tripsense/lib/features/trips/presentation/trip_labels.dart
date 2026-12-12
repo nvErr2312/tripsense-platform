@@ -34,14 +34,6 @@ String itemTypeLabel(AppLocalizations l10n, ItineraryItemType type) =>
       ItineraryItemType.note => l10n.tripItemTypeNote,
     };
 
-AppTone itemTypeTone(ItineraryItemType type) => switch (type) {
-  ItineraryItemType.meal => AppTone.rose,
-  ItineraryItemType.hotel => AppTone.blue,
-  ItineraryItemType.flight || ItineraryItemType.transfer => AppTone.amber,
-  ItineraryItemType.place || ItineraryItemType.activity => AppTone.teal,
-  ItineraryItemType.note => AppTone.orange,
-};
-
 IconData itemTypeIcon(ItineraryItemType type) => switch (type) {
   ItineraryItemType.place => AppIcons.mapPin,
   ItineraryItemType.meal => AppIcons.forkKnife,

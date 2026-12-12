@@ -142,7 +142,7 @@ void main() {
 
   testWidgets('says nobody is sharing and offers to share', (tester) async {
     await pump(tester);
-    expect(find.text('Group location · Da Nang'), findsOneWidget);
+    expect(find.text('Group location, Da Nang'), findsOneWidget);
     expect(find.byKey(const Key('live-empty')), findsOneWidget);
     expect(find.byKey(const Key('live-share')), findsOneWidget);
     expect(find.byKey(const Key('live-sharing-bar')), findsNothing);

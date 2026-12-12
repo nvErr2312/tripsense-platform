@@ -750,7 +750,7 @@ class _DayBlock extends StatelessWidget {
                           ),
                           if (a.timeSlot != null || a.estimatedCost != null)
                             Text(
-                              [?a.timeSlot, ?a.estimatedCost].join(' · '),
+                              [?a.timeSlot, ?a.estimatedCost].join(', '),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colors.mutedForeground,
                               ),

@@ -8,9 +8,9 @@ import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/ui/action_menu.dart';
-import '../../../core/ui/app_buttons.dart';
 import '../../../core/ui/app_dialog.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/composer.dart';
 import '../../../core/ui/failure_message.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/state_views.dart';
@@ -455,7 +455,7 @@ class _MessageBubble extends StatelessWidget {
             Text(
               trip == null || !trip.available
                   ? l10n.chatTripUnavailable
-                  : [trip.title, trip.location].whereType<String>().join(' · '),
+                  : [trip.title, trip.location].whereType<String>().join(', '),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: fg,
                 fontWeight: FontWeight.w700,
@@ -611,18 +611,15 @@ class _Composer extends StatelessWidget {
                 maxLines: 5,
                 maxLength: 2000,
                 textInputAction: TextInputAction.newline,
-                decoration: InputDecoration(
-                  hintText: l10n.chatComposerHint,
-                  counterText: '',
-                ),
+                decoration: composerDecoration(context, l10n.chatComposerHint),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            RoundIconButton(
+            SendButton(
               key: const Key('composer-send'),
+              controller: controller,
               tooltip: l10n.chatSend,
-              onPressed: onSend,
-              icon: const Icon(AppIcons.arrowUp),
+              onSend: onSend,
             ),
           ],
         ),

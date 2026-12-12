@@ -85,8 +85,8 @@ class MainShell extends ConsumerWidget {
                 ),
                 _TabItem(
                   'planner',
-                  AppIcons.sparkle,
-                  AppIcons.sparkleFill,
+                  AppIcons.path,
+                  AppIcons.pathBold,
                   l10n.navAiPlanner,
                 ),
                 _TabItem(
@@ -414,7 +414,6 @@ class AppDrawer extends ConsumerWidget {
       String label,
       VoidCallback onTap, {
       Color? color,
-      AppTone? tone,
       int badge = 0,
     }) => InkWell(
       key: Key('account-$id'),
@@ -425,27 +424,17 @@ class AppDrawer extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: tone?.soft(context) ?? colors.muted,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: tone?.strong(context) ?? color ?? colors.foreground,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   label,
                   style: theme.textTheme.titleSmall?.copyWith(color: color),
                 ),
               ),
-              if (badge > 0) CountBadge(badge),
+              if (badge > 0) ...[
+                CountBadge(badge),
+                const SizedBox(width: AppSpacing.sm),
+              ],
+              Icon(icon, size: 22, color: color),
             ],
           ),
         ),
@@ -462,7 +451,8 @@ class AppDrawer extends ConsumerWidget {
       child: Column(
         children: [
           for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) Divider(height: 1, indent: 64, color: colors.border),
+            if (i > 0)
+              Divider(height: 1, indent: AppSpacing.lg, color: colors.border),
             rows[i],
           ],
         ],
@@ -524,7 +514,6 @@ class AppDrawer extends ConsumerWidget {
                 AppIcons.bell,
                 l10n.notifBell,
                 () => open(Routes.notifications),
-                tone: AppTone.orange,
                 badge: unread,
               ),
               row(
@@ -532,28 +521,24 @@ class AppDrawer extends ConsumerWidget {
                 AppIcons.bookmarkSimple,
                 l10n.collectionsTitle,
                 () => open(Routes.collections),
-                tone: AppTone.rose,
               ),
               row(
                 'reservations',
                 AppIcons.receipt,
                 l10n.reservationsTitle,
                 () => open(Routes.reservations),
-                tone: AppTone.blue,
               ),
               row(
                 'community',
                 AppIcons.chatsCircle,
                 l10n.navCommunity,
                 () => open(Routes.community),
-                tone: AppTone.teal,
               ),
               row(
                 'calendar',
                 AppIcons.calendarDots,
                 l10n.calendarTitle,
                 () => open(Routes.calendar),
-                tone: AppTone.amber,
               ),
             ]),
             const SizedBox(height: AppSpacing.md),

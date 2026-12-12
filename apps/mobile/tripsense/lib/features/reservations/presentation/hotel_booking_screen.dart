@@ -97,11 +97,11 @@ class _HotelBookingScreenState extends ConsumerState<HotelBookingScreen> {
                       Text(b.roomName),
                       const SizedBox(height: AppSpacing.sm),
                       Text(
-                        '${formatDateRange(context, b.checkIn, b.checkOut)} · '
+                        '${formatDateRange(context, b.checkIn, b.checkOut)}, '
                         '${l10n.hotelsNights(b.checkOut.difference(b.checkIn).inDays)}',
                       ),
                       Text(
-                        '${l10n.hotelsGuests}: ${b.guests} · ${l10n.hotelsRooms}: ${b.quantity}',
+                        '${l10n.hotelsGuests}: ${b.guests}, ${l10n.hotelsRooms}: ${b.quantity}',
                       ),
                       const SizedBox(height: AppSpacing.md),
                       Text(
@@ -225,7 +225,7 @@ class _VoucherTile extends ConsumerWidget {
                 AppListTile(
                   key: Key('voucher-${v.code}'),
                   leading: const Icon(AppIcons.tag),
-                  title: Text('${v.code} · ${v.title}'),
+                  title: Text('${v.code}: ${v.title}'),
                   subtitle: v.description == null ? null : Text(v.description!),
                   onTap: () => Navigator.pop(sheetContext, v.code),
                 ),
@@ -267,7 +267,7 @@ class _VoucherTile extends ConsumerWidget {
         icon: Icon(applied ? AppIcons.x : AppIcons.tag),
         label: Text(
           applied
-              ? '${booking.voucherCode} · ${l10n.voucherRemove}'
+              ? '${booking.voucherCode}, ${l10n.voucherRemove}'
               : l10n.voucherAdd,
         ),
       ),

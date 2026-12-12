@@ -82,7 +82,7 @@ void main() {
       expect(find.text('Da Nang escape'), findsOneWidget);
       expect(find.text('Upcoming'), findsOneWidget);
       expect(find.textContaining('24/12/2026'), findsOneWidget);
-      expect(find.text('Da Nang · 3 days'), findsOneWidget);
+      expect(find.text('Da Nang, 3 days'), findsOneWidget);
     });
 
     testWidgets('shows an empty state with a create button', (tester) async {

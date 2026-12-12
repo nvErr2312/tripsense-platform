@@ -253,7 +253,7 @@ class _RestaurantsTab extends StatelessWidget {
         children: [
           InfoLine(
             AppIcons.calendarDots,
-            '${formatDate(context, r.startAt.toLocal())} · '
+            '${formatDate(context, r.startAt.toLocal())}, '
             '${TimeOfDay.fromDateTime(r.startAt.toLocal()).format(context)}',
           ),
           if (r.decisionReason != null)

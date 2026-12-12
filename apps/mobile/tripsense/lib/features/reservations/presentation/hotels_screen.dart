@@ -158,7 +158,7 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
             icon: const Icon(AppIcons.calendarCheck),
             label: Text(
               '${formatDateRange(context, _range.start, _range.end)}'
-              ' · ${l10n.hotelsNights(_range.duration.inDays)}',
+              ', ${l10n.hotelsNights(_range.duration.inDays)}',
             ),
           ),
           _stepper(
@@ -178,7 +178,7 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
             null => const SizedBox.shrink(),
             AsyncLoading() => const Padding(
               padding: EdgeInsets.all(AppSpacing.xl),
-              child: Center(child: CircularProgressIndicator()),
+              child: LoadingView(),
             ),
             AsyncError(:final error) => ErrorView(error: error, onRetry: _find),
             AsyncData(:final value) when value.isEmpty => EmptyView(

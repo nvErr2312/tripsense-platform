@@ -246,7 +246,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
         title: Text(
           widget.tripName == null || widget.tripName!.isEmpty
               ? l10n.liveTitle
-              : '${l10n.liveTitle} · ${widget.tripName}',
+              : '${l10n.liveTitle}, ${widget.tripName}',
         ),
       ),
       body: SafeArea(
@@ -776,7 +776,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${l10n.liveFlagBy(nameOf(meetup.setByUserId))} · ${_modeLabel(l10n, meetup.travelMode)}',
+                    '${l10n.liveFlagBy(nameOf(meetup.setByUserId))}, ${_modeLabel(l10n, meetup.travelMode)}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.mutedForeground,
                     ),
@@ -1199,7 +1199,7 @@ class _MemberRow extends StatelessWidget {
         ? l10n.liveMoving(((view.speedMps ?? 0) * 3.6).round())
         : l10n.liveStill;
     final age = !view.stale && view.ageSeconds < 120
-        ? ' · ${l10n.liveAgoSeconds(view.ageSeconds)}'
+        ? ', ${l10n.liveAgoSeconds(view.ageSeconds)}'
         : '';
     final reply = switch (view.answer) {
       null => null,
@@ -1445,7 +1445,7 @@ class _DayPicker extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               subtitle: Text(
-                [l10n.tripDayLabel(pin.dayNumber), ?pin.time].join(' · '),
+                [l10n.tripDayLabel(pin.dayNumber), ?pin.time].join(', '),
               ),
               trailing: IconButton(
                 icon: const Icon(AppIcons.x, size: 18),

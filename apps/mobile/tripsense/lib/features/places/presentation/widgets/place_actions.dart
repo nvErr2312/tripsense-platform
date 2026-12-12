@@ -7,6 +7,7 @@ import '../../../../app/design/app_tokens.dart';
 import '../../../../app/routes.dart';
 import '../../../../core/ui/app_icons.dart';
 import '../../../../core/ui/app_tiles.dart';
+import '../../../../core/ui/state_views.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../trips/data/trips_repository_impl.dart';
 import '../../../trips/domain/trips.dart';
@@ -349,7 +350,7 @@ class _AddToTripSheetState extends ConsumerState<_AddToTripSheet> {
               child: trips.when(
                 loading: () => const Padding(
                   padding: EdgeInsets.all(AppSpacing.xl),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: LoadingView(),
                 ),
                 error: (e, _) => Padding(
                   padding: const EdgeInsets.all(AppSpacing.xl),

@@ -8,8 +8,8 @@ import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/network/uuid.dart';
-import '../../../core/ui/app_buttons.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/composer.dart';
 import '../../../core/ui/picker_field.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
@@ -130,7 +130,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                         FilledButton.icon(
                           key: const Key('post-import'),
                           onPressed: () => _import(post),
-                          icon: const Icon(AppIcons.downloadSimple),
+                          icon: const Icon(AppIcons.suitcaseRolling),
                           label: Text(l10n.postImportTrip),
                         ),
                       ],
@@ -144,7 +144,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                       comments.when(
                         loading: () => const Padding(
                           padding: EdgeInsets.all(AppSpacing.lg),
-                          child: Center(child: CircularProgressIndicator()),
+                          child: LoadingView(),
                         ),
                         error: (e, _) => ErrorView(
                           error: e,
@@ -265,15 +265,15 @@ class _CommentComposer extends StatelessWidget {
                           required isFocused,
                           maxLength,
                         }) => null,
-                    decoration: InputDecoration(hintText: l10n.commentsHint),
+                    decoration: composerDecoration(context, l10n.commentsHint),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                RoundIconButton(
+                SendButton(
                   key: const Key('comment-send'),
+                  controller: controller,
                   tooltip: l10n.commentsSend,
-                  onPressed: sending ? null : onSend,
-                  icon: const Icon(AppIcons.arrowUp),
+                  onSend: sending ? null : onSend,
                 ),
               ],
             ),

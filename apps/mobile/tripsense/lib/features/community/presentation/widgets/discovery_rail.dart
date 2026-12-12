@@ -49,12 +49,15 @@ class DiscoveryRail extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  Icon(AppIcons.sun, color: context.colors.foreground),
+                  Icon(
+                    _weatherIcon(weather.condition),
+                    color: context.colors.foreground,
+                  ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text(
-                      '${weather.cityName} · ${weather.temperature.round()}°C'
-                      ' · ${weather.condition}',
+                      '${weather.cityName}, ${weather.temperature.round()}°C'
+                      ', ${weather.condition}',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: context.colors.foreground,
@@ -208,4 +211,20 @@ class _CreatorTileState extends ConsumerState<_CreatorTile> {
       ),
     );
   }
+}
+
+/// The icon for what the sky is doing; the service words it in Vietnamese or
+/// English.
+IconData _weatherIcon(String condition) {
+  final sky = condition.toLowerCase();
+  bool has(List<String> words) => words.any(sky.contains);
+  if (has(['giông', 'dông', 'sấm', 'thunder', 'storm'])) {
+    return AppIcons.cloudLightning;
+  }
+  if (has(['mưa', 'rain', 'drizzle', 'shower'])) return AppIcons.cloudRain;
+  if (has(['sương', 'fog', 'mist', 'haze'])) return AppIcons.cloudFog;
+  if (has(['quang', 'nắng', 'clear', 'sunny'])) return AppIcons.sun;
+  if (has(['ít mây', 'partly', 'few clouds'])) return AppIcons.cloudSun;
+  if (has(['mây', 'cloud', 'overcast', 'u ám'])) return AppIcons.cloud;
+  return AppIcons.cloudSun;
 }

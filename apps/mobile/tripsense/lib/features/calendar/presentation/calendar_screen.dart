@@ -312,7 +312,7 @@ class _DayAgenda extends ConsumerWidget {
           entries.when(
             loading: () => const Padding(
               padding: EdgeInsets.all(AppSpacing.lg),
-              child: Center(child: CircularProgressIndicator()),
+              child: LoadingView(),
             ),
             error: (e, _) => ErrorView(
               error: e,

@@ -7,6 +7,7 @@ import '../../../../app/routes.dart';
 import '../../../../core/network/gateway_client.dart';
 import '../../../../core/ui/app_icons.dart';
 import '../../../../core/ui/app_tiles.dart';
+import '../../../../core/ui/state_views.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../data/place_json.dart';
 import '../../domain/place.dart';
@@ -46,10 +47,7 @@ class NearbyPlaces extends ConsumerWidget {
     return ref
         .watch(nearbyPlacesProvider(place))
         .when(
-          loading: () => const SizedBox(
-            height: 80,
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          loading: () => const SizedBox(height: 80, child: LoadingView()),
           error: (_, _) => Text(l10n.placePickerEmpty),
           data: (items) => items.isEmpty
               ? Text(l10n.placePickerEmpty)

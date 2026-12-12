@@ -7,7 +7,6 @@ import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_chip.dart';
 import '../../../../core/ui/app_icons.dart';
 import '../../../../core/ui/color_tiles.dart';
-import '../../../../core/ui/scene_art.dart';
 import '../../../../core/ui/snack.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../data/reservations_repository_impl.dart';
@@ -33,50 +32,75 @@ class ReservationCard extends StatelessWidget {
   );
 }
 
-/// A bookable thing in a list: picture or type tile, then its facts.
-class ServiceRow extends StatelessWidget {
-  const ServiceRow({
-    super.key,
-    required this.seed,
-    required this.icon,
-    required this.children,
-    this.imageUrl,
-  });
+/// A row in a browse list: flat, split from the next by a hairline, so long
+/// lists read as lists and cards stay for bookings and details.
+class ServiceTile extends StatelessWidget {
+  const ServiceTile({super.key, required this.child, required this.onTap});
 
-  /// Name or id that picks the drawing's colour and shape.
-  final String seed;
-  final IconData icon;
-  final String? imageUrl;
+  final Widget child;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.colors.border)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// The facts of a browse row, with [leading] only when it says something the
+/// text does not: who the person is, or what kind of gear it is.
+class ServiceRow extends StatelessWidget {
+  const ServiceRow({super.key, required this.children, this.leading});
+
+  final Widget? leading;
   final List<Widget> children;
 
   @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (leading != null) ...[leading!, const SizedBox(width: AppSpacing.md)],
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        ),
+      ),
+    ],
+  );
+}
+
+/// The item's photo, or a flat tile with its kind's icon.
+class ServiceThumb extends StatelessWidget {
+  const ServiceThumb({super.key, required this.icon, this.imageUrl});
+
+  final IconData icon;
+  final String? imageUrl;
+
+  @override
   Widget build(BuildContext context) {
-    final fallback = SceneArt(seed: seed, icon: icon);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.thumb),
-          child: SizedBox.square(
-            dimension: 88,
-            child: imageUrl == null
-                ? fallback
-                : CachedNetworkImage(
-                    imageUrl: imageUrl!,
-                    fit: BoxFit.cover,
-                    memCacheWidth: 256,
-                    errorWidget: (_, _, _) => fallback,
-                  ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: children,
-          ),
-        ),
-      ],
+    final fallback = PlaceholderTile(icon, iconSize: 24);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.thumb),
+      child: SizedBox.square(
+        dimension: 72,
+        child: imageUrl == null
+            ? fallback
+            : CachedNetworkImage(
+                imageUrl: imageUrl!,
+                fit: BoxFit.cover,
+                memCacheWidth: 256,
+                errorWidget: (_, _, _) => fallback,
+              ),
+      ),
     );
   }
 }

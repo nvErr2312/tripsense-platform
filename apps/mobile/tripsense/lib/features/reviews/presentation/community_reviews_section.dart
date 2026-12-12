@@ -6,6 +6,7 @@ import '../../../core/format/formatters.dart';
 import '../../../core/ui/action_menu.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/snack.dart';
+import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/reviews_repository_impl.dart';
 import '../domain/community_review.dart';
@@ -78,7 +79,7 @@ class CommunityReviewsSection extends ConsumerWidget {
     return async.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(AppSpacing.lg),
-        child: Center(child: CircularProgressIndicator()),
+        child: LoadingView(),
       ),
       error: (_, _) => Row(
         children: [
@@ -99,7 +100,7 @@ class CommunityReviewsSection extends ConsumerWidget {
               Text(
                 page.reviewCount == 0
                     ? l10n.reviewNone
-                    : '${page.averageRating.toStringAsFixed(1)} · '
+                    : '${page.averageRating.toStringAsFixed(1)}, '
                           '${l10n.reviewCount(page.reviewCount)}',
                 style: theme.textTheme.titleSmall,
               ),

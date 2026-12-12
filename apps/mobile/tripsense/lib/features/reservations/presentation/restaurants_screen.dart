@@ -93,12 +93,10 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
                       ),
                       children: [
                         for (final r in items)
-                          ReservationCard(
+                          ServiceTile(
                             key: Key('restaurant-${r.id}'),
                             onTap: () => context.push(Routes.restaurant(r.id)),
                             child: ServiceRow(
-                              seed: r.name,
-                              icon: AppIcons.forkKnife,
                               children: [
                                 Text(
                                   r.name,
@@ -115,7 +113,7 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
                                   ),
                                 if (r.cuisine.isNotEmpty)
                                   Text(
-                                    r.cuisine.join(' · '),
+                                    r.cuisine.join(', '),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.bodySmall?.copyWith(
@@ -304,7 +302,7 @@ class _RestaurantDetailScreenState
                     '${l10n.restaurantHours}: ${r.openingHours}',
                   ),
                 if (r.cuisine.isNotEmpty)
-                  InfoLine(AppIcons.forkKnife, r.cuisine.join(' · ')),
+                  InfoLine(AppIcons.forkKnife, r.cuisine.join(', ')),
               ],
             ),
             const SizedBox(height: AppSpacing.xl),
@@ -332,7 +330,7 @@ class _RestaurantDetailScreenState
             switch (slots) {
               null || AsyncLoading() => const Padding(
                 padding: EdgeInsets.all(AppSpacing.md),
-                child: Center(child: CircularProgressIndicator()),
+                child: LoadingView(),
               ),
               AsyncError(:final error) => ErrorView(
                 error: error,

@@ -43,7 +43,7 @@ Orange is the brand and the one accent. It marks where you are and what the app 
    and not as a neutral template. A vertical gradient of one hue (`#EA580C` to brandDeep, in both
    themes) gives the white sheet an edge to sit on; it is not decoration.
 2. The current tab: a brandSoft capsule behind a brandText icon.
-3. Service and tool shortcuts (`ShortcutRow`): an icon in a soft circle of its category tone (below), so the things
+3. Service and tool shortcuts (`ShortcutRow`): brandText icon in a brandSoft circle, so the things
    you can book or do read as actions, not as text.
 4. The day number of an itinerary ("Ngày 1"): a brandDeep pill, so long schedules have landmarks.
 5. Stand-ins for missing photos (`PlaceholderTile`) and the empty-state circle: warm instead of grey.
@@ -58,14 +58,6 @@ band, a rainbow or multi-hue gradient, or body text.
 White on brand (`#EA580C`) is only 3.6:1, so the band holds large text only (the app name and the
 city, both bold 26px and up). Small labels on the band sit in pills: white pill with black text, or
 a 20% black pill with white text (above 5:1 on both ends of the gradient).
-
-### Category tones
-
-The app stays black and white with one orange brand, but neighbouring things of different kinds get
-their own soft fill and strong mark (`AppTone`: orange, rose, teal, blue, amber). Use them for
-service and trip-tool shortcuts, category chip icons, side panel rows, avatars, itinerary stop icons
-and the drawn art of list items. Never for buttons, selected states or text blocks. Strong on soft is
-at least 3:1 in both themes.
 
 ## Type
 
@@ -97,10 +89,7 @@ content: the tab bar, the map card, sheets.
 band. One primary action per screen. Explore places are large cards (16:10 image above the facts);
 secondary lists are rows with a thumbnail, never text blocks.
 
-A missing photo shows `PlaceArt`: sky, sun and two hills coloured by category (sights orange, food
-deep orange, cafes coffee brown, stays sunset) with the category icon in a white disc. The shapes
-follow the place id so neighbouring cards differ. It is a stand-in drawing, never presented as a
-photo of the place, and the name is never repeated inside it.
+A missing photo never gets drawn scenery (see Pictures).
 
 Explore, top to bottom: band (menu, app name, search, city, map and other-city pills, city photo), white
 sheet with search, service shortcuts, planner card, "Địa điểm ở {city}", category chips, places.
@@ -147,7 +136,7 @@ Screens use the app's own widgets in `lib/core/ui`, not raw Material ones:
 | Tabs inside a screen | `AppTabBar` with `DefaultTabController` |
 | Two-way choice | `AppSegmented` |
 | Row | `AppListTile`, `AppCheckTile`, `AppSwitchTile` |
-| Shortcuts | `ShortcutRow` (one tone each) |
+| Shortcuts | `ShortcutRow` (orange circles) |
 | Icon on a tile | `IconBadge` (circle from 56px, `accent` for orange) |
 | "More" actions | `ActionMenuButton` (bottom sheet; delete and cancel in red) |
 | Confirmation | `AppDialog` (last action is the main one) |
@@ -168,15 +157,15 @@ a circle.
 
 ## Pictures
 
-A screen about places leads with a picture. Order of preference: the item's own photo, a bundled city
-photo (`destinationAsset`), then `SceneArt` (seeded sky and hills, optional category icon; never
-presented as a photo).
+Real pictures only: the item's own photo, or a bundled city photo (`destinationAsset`). Without one,
+show a flat `PlaceholderTile` with a meaningful icon, or no picture. Never draw scenery to fill space.
 
-- Every trip is a cover card. A city's photo is used once per list; later trips there get a drawing.
-- Restaurant, guide and rental rows: an 88px picture.
-- Planner suggestions: a picture card each.
-- Never add a banner or cover the user did not set and the screen does not need: a profile shows a
-  cover only when one was uploaded.
+- Explore: a large card only for a place with a photo; otherwise a row with its category tile.
+- Trips: the first trip is a cover card, the rest are rows with a date block.
+- Browse lists (restaurants, guides, rentals) are flat rows with hairlines (`ServiceTile`). A leading
+  mark only when it says something: a guide's initial, the kind of rental gear.
+- A screen without photos has no tall header.
+- Never add a banner or cover the user did not set: a profile shows a cover only when one was uploaded.
 
 ## Fields and pickers
 
@@ -196,15 +185,23 @@ presented as a photo).
 - Rows that can grow with the system font (creator tiles, date tiles, list subtitles) size from their
   content or the text scale; nothing is a fixed height that text can overflow. Check at 1.3.
 - Tab headers share one row (56dp content, 16dp gutters) so the title never jumps between tabs.
-- Send controls are an arrow up in a round button everywhere (chat, comments, planner).
+- Message boxes (chat, comments, planner) share `composerDecoration` and `SendButton`: a pill field
+  and a 48dp round paper plane, dimmed until there is text.
+- Loading is `RouteLoader` (a dot travelling to a pin) through `LoadingView`; the splash is the logo,
+  the name and that loader. Only small spinners inside a button stay circular. It holds still when the
+  system turns animations off.
+- An icon says what the thing is: weather follows the sky, a social link uses that network's mark,
+  a date uses a calendar (not a plane).
 - Group map: pins carry the day number; colour only alternates ink and grey, because orange is the flag
   and a rainbow would add accents the app does not have.
 
 ## Do not
 
-- Use a category tone as an accent (buttons, links, selection), or use orange for main buttons.
+- Add a second accent colour, or use orange for main buttons.
 - Put small white text on brand orange.
-- Use em dashes, emoji or sparkle icons in UI copy.
+- Use em dashes, emoji or sparkle icons in UI copy or navigation.
+- Join facts with middle dots; use a comma or a new line.
+- Put a label or pill above a title, or an arrow on a row that is already tappable.
 - Invent photos, ratings, counts or reviews; show the real value or nothing.
 - Add entrance animations or looping motion.
 

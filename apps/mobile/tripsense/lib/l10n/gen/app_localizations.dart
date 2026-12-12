@@ -1535,7 +1535,7 @@ abstract class AppLocalizations {
   /// No description provided for @tripInvitationFrom.
   ///
   /// In en, this message translates to:
-  /// **'{trip} · as {role}'**
+  /// **'{trip}, as {role}'**
   String tripInvitationFrom(String trip, String role);
 
   /// No description provided for @tripInvitationAccept.
@@ -2537,7 +2537,7 @@ abstract class AppLocalizations {
   /// No description provided for @plannerProposalMeta.
   ///
   /// In en, this message translates to:
-  /// **'{days} days · {stops} stops'**
+  /// **'{days} days, {stops} stops'**
   String plannerProposalMeta(int days, int stops);
 
   /// No description provided for @plannerDayTitle.
@@ -3779,7 +3779,7 @@ abstract class AppLocalizations {
   /// No description provided for @postSharedTripMeta.
   ///
   /// In en, this message translates to:
-  /// **'{days} days · {items} places'**
+  /// **'{days} days, {items} places'**
   String postSharedTripMeta(String days, String items);
 
   /// No description provided for @postImportTrip.
@@ -5567,7 +5567,7 @@ abstract class AppLocalizations {
   /// No description provided for @liveSharingBar.
   ///
   /// In en, this message translates to:
-  /// **'You are sharing your location · {minutes} min left'**
+  /// **'You are sharing your location, {minutes} min left'**
   String liveSharingBar(int minutes);
 
   /// No description provided for @liveConsentTitle.

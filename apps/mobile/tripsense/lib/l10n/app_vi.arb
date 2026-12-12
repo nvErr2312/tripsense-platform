@@ -289,7 +289,7 @@
       }
     }
   },
-  "tripInvitationFrom": "{trip} · vai trò {role}",
+  "tripInvitationFrom": "{trip}, vai trò {role}",
   "@tripInvitationFrom": {
     "placeholders": {
       "trip": {
@@ -487,7 +487,7 @@
   "plannerReplyFailed": "Phản hồi bị gián đoạn.",
   "plannerRetry": "Thử lại",
   "plannerLoadFailed": "Không tải được cuộc trò chuyện này.",
-  "plannerProposalMeta": "{days} ngày · {stops} điểm",
+  "plannerProposalMeta": "{days} ngày, {stops} điểm",
   "plannerDayTitle": "Ngày {day}: {theme}",
   "plannerProposalCreate": "Tạo chuyến đi",
   "plannerProposalAdd": "Thêm vào chuyến đi",
@@ -811,7 +811,7 @@
   "reportOther": "Khác",
   "postDetailTitle": "Bài viết",
   "postSharedTrip": "Chuyến đi được chia sẻ",
-  "postSharedTripMeta": "{days} ngày · {items} địa điểm",
+  "postSharedTripMeta": "{days} ngày, {items} địa điểm",
   "@postSharedTripMeta": {
     "placeholders": {
       "days": {
@@ -1272,7 +1272,7 @@
   "liveYou": "Bạn",
   "liveShare": "Chia sẻ vị trí của tôi",
   "liveStop": "Dừng chia sẻ",
-  "liveSharingBar": "Bạn đang chia sẻ vị trí · còn {minutes} phút",
+  "liveSharingBar": "Bạn đang chia sẻ vị trí, còn {minutes} phút",
   "@liveSharingBar": {
     "placeholders": {
       "minutes": {

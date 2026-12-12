@@ -87,17 +87,15 @@ class ProfileScreen extends ConsumerWidget {
                 child: Center(
                   child: CircleAvatar(
                     radius: 40,
-                    backgroundColor: AppTone.of(name ?? '').soft(context),
-                    foregroundColor: AppTone.of(name ?? '').strong(context),
+                    backgroundColor: colors.muted,
+                    foregroundColor: colors.foreground,
                     backgroundImage: avatarUrl == null
                         ? null
                         : NetworkImage(avatarUrl),
                     child: avatarUrl == null
                         ? Text(
                             (name ?? '?').characters.first.toUpperCase(),
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              color: AppTone.of(name ?? '').strong(context),
-                            ),
+                            style: theme.textTheme.headlineMedium,
                           )
                         : null,
                   ),
@@ -185,7 +183,7 @@ class ProfileScreen extends ConsumerWidget {
                                 entry.key == 'facebook'
                                     ? AppIcons.facebookLogoFill
                                     : (entry.key == 'instagram'
-                                          ? AppIcons.camera
+                                          ? AppIcons.instagramLogo
                                           : AppIcons.linkSimple),
                               ),
                               onPressed: () async {

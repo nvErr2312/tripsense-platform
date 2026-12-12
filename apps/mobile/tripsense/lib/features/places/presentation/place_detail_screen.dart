@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/app_card.dart';
 import '../../../core/ui/app_icons.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -41,8 +42,9 @@ class PlaceDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = ref.watch(placeDetailsProvider(place)).value ?? place;
+    final hasPhotos = shown.photoUrls.isNotEmpty;
     return _HeroStatusIcons(
-      lightOverHero: shown.photoUrls.isNotEmpty || PlaceArt.darkTop(shown),
+      lightOverHero: hasPhotos,
       builder: (overlay) => Scaffold(
         bottomNavigationBar: _ActionBar(place: shown),
         body: CustomScrollView(
@@ -50,7 +52,7 @@ class PlaceDetailScreen extends ConsumerWidget {
             SliverAppBar(
               pinned: true,
               systemOverlayStyle: overlay,
-              expandedHeight: 280,
+              expandedHeight: hasPhotos ? 280 : null,
               leading: Padding(
                 padding: const EdgeInsets.all(6),
                 child: CircleAvatar(
@@ -72,33 +74,35 @@ class PlaceDetailScreen extends ConsumerWidget {
                   child: SaveButton(place: shown),
                 ),
               ],
-              flexibleSpace: FlexibleSpaceBar(
-                background: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (shown.photoUrls.isEmpty)
-                      PlaceArt(place: shown)
-                    else
-                      PlaceGallery(
-                        photos: shown.photoUrls,
-                        fallback: PlaceArt(place: shown),
-                      ),
-                    // Top scrim keeps the status bar and round buttons legible
-                    // on any photo.
-                    const IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.center,
-                            colors: [Color(0x66000000), Color(0x00000000)],
+              flexibleSpace: !hasPhotos
+                  ? null
+                  : FlexibleSpaceBar(
+                      background: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          PlaceGallery(
+                            photos: shown.photoUrls,
+                            fallback: PlaceholderTile(placeIcon(shown)),
                           ),
-                        ),
+                          // Top scrim keeps the status bar and round buttons
+                          // legible on any photo.
+                          const IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.center,
+                                  colors: [
+                                    Color(0x66000000),
+                                    Color(0x00000000),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
             ),
             SliverToBoxAdapter(child: _Body(place: shown)),
           ],
@@ -214,38 +218,23 @@ class _Body extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (placeCategoryName(l10n, place) case final category?) ...[
-            DecoratedBox(
-              key: const Key('place-category'),
-              decoration: BoxDecoration(
-                color: colors.brandSoft,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(placeIcon(place), size: 16, color: colors.brandText),
-                    const SizedBox(width: 6),
-                    Text(
-                      category,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: colors.brandText,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
           Text(place.name, style: theme.textTheme.headlineMedium),
           const SizedBox(height: AppSpacing.sm),
-          RatingRow(place: place),
+          Wrap(
+            spacing: AppSpacing.md,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              RatingRow(place: place),
+              if (placeCategoryName(l10n, place) case final category?)
+                Text(
+                  category,
+                  key: const Key('place-category'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.mutedForeground,
+                  ),
+                ),
+            ],
+          ),
           if (place.address != null) ...[
             const SizedBox(height: AppSpacing.sm),
             _InfoLine(icon: AppIcons.mapPin, text: place.address!),

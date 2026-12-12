@@ -145,7 +145,7 @@ class _ComposePostScreenState extends ConsumerState<ComposePostScreen> {
             switch (preview) {
               null || AsyncLoading() => const Padding(
                 padding: EdgeInsets.all(AppSpacing.lg),
-                child: Center(child: CircularProgressIndicator()),
+                child: LoadingView(),
               ),
               AsyncError(:final error) => ErrorView(
                 error: error,

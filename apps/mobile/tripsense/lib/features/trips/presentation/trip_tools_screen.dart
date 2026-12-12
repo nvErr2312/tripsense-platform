@@ -13,6 +13,7 @@ import '../../../core/ui/app_tabs.dart';
 import '../../../core/ui/app_tiles.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
+import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/trips.dart';
 import 'trips_controller.dart';
@@ -194,7 +195,7 @@ class _ChecklistTabState extends ConsumerState<_ChecklistTab> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final items = _items;
-    if (items == null) return const Center(child: CircularProgressIndicator());
+    if (items == null) return const LoadingView();
     final done = items.where((i) => i.done).length;
 
     return ListView(
@@ -415,7 +416,7 @@ class _IdeasTabState extends ConsumerState<_IdeasTab> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final ideas = _ideas;
-    if (ideas == null) return const Center(child: CircularProgressIndicator());
+    if (ideas == null) return const LoadingView();
     final colors = context.colors;
 
     return ListView(

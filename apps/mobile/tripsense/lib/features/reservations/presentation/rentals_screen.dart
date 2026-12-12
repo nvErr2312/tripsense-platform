@@ -87,7 +87,7 @@ class _RentalsScreenState extends ConsumerState<RentalsScreen> {
                       ),
                       children: [
                         for (final item in items)
-                          ReservationCard(
+                          ServiceTile(
                             key: Key('rental-item-${item.id}'),
                             onTap: () => showModalBottomSheet<void>(
                               context: context,
@@ -97,9 +97,10 @@ class _RentalsScreenState extends ConsumerState<RentalsScreen> {
                               builder: (_) => RentalSheet(item: item),
                             ),
                             child: ServiceRow(
-                              seed: item.name,
-                              icon: rentalIcon(item.category, item.name),
-                              imageUrl: item.thumbnailUrl,
+                              leading: ServiceThumb(
+                                icon: rentalIcon(item.category, item.name),
+                                imageUrl: item.thumbnailUrl,
+                              ),
                               children: [
                                 Text(
                                   item.name,

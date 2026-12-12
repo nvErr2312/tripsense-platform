@@ -5,20 +5,11 @@ import '../../app/design/app_tokens.dart';
 /// Icon on a tile: a rounded square, or a circle from 56px up (empty states).
 /// Neutral unless it marks the accent.
 class IconBadge extends StatelessWidget {
-  const IconBadge(
-    this.icon, {
-    super.key,
-    this.size = 44,
-    this.accent = false,
-    this.tone,
-  });
+  const IconBadge(this.icon, {super.key, this.size = 44, this.accent = false});
 
   final IconData icon;
   final double size;
   final bool accent;
-
-  /// Colours the badge to tell kinds apart in a list.
-  final AppTone? tone;
 
   @override
   Widget build(BuildContext context) {
@@ -27,16 +18,13 @@ class IconBadge extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color:
-            tone?.soft(context) ?? (accent ? colors.brandSoft : colors.muted),
+        color: accent ? colors.brandSoft : colors.muted,
         shape: size >= 56 ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: size >= 56 ? null : BorderRadius.circular(AppRadius.md),
       ),
       child: Icon(
         icon,
-        color:
-            tone?.strong(context) ??
-            (accent ? colors.brand : colors.foreground),
+        color: accent ? colors.brand : colors.foreground,
         size: size * 0.5,
       ),
     );
@@ -49,17 +37,15 @@ class Shortcut {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.tone = AppTone.orange,
   });
 
   final String id;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final AppTone tone;
 }
 
-/// A row of equal shortcuts: icon in a soft circle of its tone, label under.
+/// A row of equal shortcuts: orange icon in a soft orange circle, label under.
 class ShortcutRow extends StatelessWidget {
   const ShortcutRow(this.items, {super.key});
 
@@ -86,14 +72,10 @@ class ShortcutRow extends StatelessWidget {
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: item.tone.soft(context),
+                        color: colors.brandSoft,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
-                        item.icon,
-                        size: 24,
-                        color: item.tone.strong(context),
-                      ),
+                      child: Icon(item.icon, size: 24, color: colors.brandText),
                     ),
                     const SizedBox(height: 6),
                     Text(

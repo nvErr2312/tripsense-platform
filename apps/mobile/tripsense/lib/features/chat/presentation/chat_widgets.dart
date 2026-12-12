@@ -28,14 +28,14 @@ class ChatAvatar extends StatelessWidget {
         : name.trim().characters.first.toUpperCase();
     final avatar = CircleAvatar(
       radius: size / 2,
-      backgroundColor: AppTone.of(name).soft(context),
+      backgroundColor: colors.accent,
       foregroundImage: (url != null && url!.startsWith('https://'))
           ? NetworkImage(url!)
           : null,
       child: Text(
         initial,
         style: theme.textTheme.titleMedium?.copyWith(
-          color: AppTone.of(name).strong(context),
+          color: colors.primary,
           fontWeight: FontWeight.w700,
         ),
       ),

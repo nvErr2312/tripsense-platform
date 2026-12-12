@@ -152,13 +152,17 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
                         padding: const EdgeInsets.all(AppSpacing.page),
                         children: [
                           for (final g in items)
-                            ReservationCard(
+                            ServiceTile(
                               key: Key('guide-${g.businessId}'),
                               onTap: () =>
                                   context.push(Routes.guide(g.businessId)),
                               child: ServiceRow(
-                                seed: g.name,
-                                icon: AppIcons.personSimpleHike,
+                                leading: CircleAvatar(
+                                  radius: 24,
+                                  backgroundColor: context.colors.muted,
+                                  foregroundColor: context.colors.foreground,
+                                  child: Text(g.name.characters.first),
+                                ),
                                 children: [
                                   Text(
                                     g.name,
