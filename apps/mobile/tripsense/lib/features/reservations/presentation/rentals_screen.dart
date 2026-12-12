@@ -97,6 +97,7 @@ class _RentalsScreenState extends ConsumerState<RentalsScreen> {
                               builder: (_) => RentalSheet(item: item),
                             ),
                             child: ServiceRow(
+                              seed: item.name,
                               icon: rentalIcon(item.category, item.name),
                               imageUrl: item.thumbnailUrl,
                               children: [

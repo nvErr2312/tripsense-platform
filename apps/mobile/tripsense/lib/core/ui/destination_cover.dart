@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/design/app_tokens.dart';
+import 'scene_art.dart';
 
 /// Bundled photo for a destination the app has one for.
 String? destinationAsset(String destination) {
@@ -27,6 +28,8 @@ class DestinationCover extends StatelessWidget {
     required this.height,
     required this.child,
     this.imageUrl,
+    this.seed,
+    this.photo = true,
   });
 
   final String destination;
@@ -34,10 +37,18 @@ class DestinationCover extends StatelessWidget {
   final double height;
   final Widget child;
 
+  /// Varies the drawn scene; the destination is used when not given.
+  final String? seed;
+
+  /// False draws the scene even when a destination photo exists, so a list of
+  /// trips to one city does not repeat the same picture.
+  final bool photo;
+
   @override
   Widget build(BuildContext context) {
-    const fallback = ColoredBox(color: Color(0xFF3F3F46));
-    final asset = destinationAsset(destination);
+    final fallback = SceneArt(seed: seed ?? destination);
+    final asset = photo ? destinationAsset(destination) : null;
+    final shaded = imageUrl != null || asset != null;
     final Widget local = asset == null
         ? fallback
         : Image.asset(
@@ -59,15 +70,17 @@ class DestinationCover extends StatelessWidget {
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => local,
             ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x14000000), Color(0xB3000000)],
+          // Shade photos for the text on them; drawings stay bright.
+          if (shaded)
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x14000000), Color(0xB3000000)],
+                ),
               ),
             ),
-          ),
           child,
         ],
       ),

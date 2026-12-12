@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/design/app_tokens.dart';
 import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_icons.dart';
+import '../../../../core/ui/scene_art.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../domain/opening_hours.dart';
 import '../../domain/place.dart';
@@ -88,26 +89,26 @@ class PlaceArt extends StatelessWidget {
   static bool darkTop(Place place) =>
       placeCategoryOf(place) == PlaceCategory.stay;
 
-  static _Scene _scene(PlaceCategory? category) => switch (category) {
-    PlaceCategory.food => const _Scene(
+  static SceneColors _scene(PlaceCategory? category) => switch (category) {
+    PlaceCategory.food => const SceneColors(
       Color(0xFFFFD6B8),
       Color(0xFFFFF1E7),
       Color(0xFFEA580C),
       Color(0xFF9A3412),
     ),
-    PlaceCategory.cafe => const _Scene(
+    PlaceCategory.cafe => const SceneColors(
       Color(0xFFEBD9C6),
       Color(0xFFF8F0E6),
       Color(0xFFB45309),
       Color(0xFF5B2A0C),
     ),
-    PlaceCategory.stay => const _Scene(
+    PlaceCategory.stay => const SceneColors(
       Color(0xFF7C2D12),
       Color(0xFFFDBA74),
       Color(0xFF5B2A0C),
       Color(0xFF262626),
     ),
-    _ => const _Scene(
+    _ => const SceneColors(
       Color(0xFFFDBA74),
       Color(0xFFFFF1E7),
       Color(0xFFF97316),
@@ -122,7 +123,7 @@ class PlaceArt extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        CustomPaint(painter: _ScenePainter(scene, place.id.hashCode)),
+        CustomPaint(painter: ScenePainter(scene, place.id.hashCode)),
         Positioned(
           left: compact ? 0 : AppSpacing.md,
           right: compact ? 0 : null,
@@ -148,79 +149,6 @@ class PlaceArt extends StatelessWidget {
       ],
     );
   }
-}
-
-class _Scene {
-  const _Scene(this.skyTop, this.skyBottom, this.hillBack, this.hillFront);
-
-  final Color skyTop;
-  final Color skyBottom;
-  final Color hillBack;
-  final Color hillFront;
-}
-
-class _ScenePainter extends CustomPainter {
-  const _ScenePainter(this.scene, this.seed);
-
-  final _Scene scene;
-
-  /// Moves the sun and reshapes the hills so neighbouring cards differ.
-  final int seed;
-
-  double _pick(int shift, double min, double max) =>
-      min + ((seed >> shift) & 0xFF) / 255 * (max - min);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [scene.skyTop, scene.skyBottom],
-        ).createShader(Offset.zero & size),
-    );
-    final sunX = _pick(0, 0.42, 0.84);
-    final sunY = _pick(8, 0.24, 0.42);
-    canvas.drawCircle(
-      Offset(w * sunX, h * sunY),
-      h * _pick(4, 0.11, 0.17),
-      Paint()..color = Colors.white.withValues(alpha: 0.85),
-    );
-    final peak = _pick(12, 0.18, 0.5);
-    final back = Path()
-      ..moveTo(0, h * _pick(16, 0.6, 0.76))
-      ..quadraticBezierTo(
-        w * peak,
-        h * _pick(20, 0.36, 0.5),
-        w * (peak + 0.3),
-        h * 0.66,
-      )
-      ..quadraticBezierTo(w * 0.86, h * _pick(24, 0.46, 0.58), w, h * 0.62)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(back, Paint()..color = scene.hillBack);
-    final front = Path()
-      ..moveTo(0, h * _pick(2, 0.8, 0.9))
-      ..quadraticBezierTo(
-        w * _pick(10, 0.3, 0.7),
-        h * _pick(18, 0.62, 0.74),
-        w,
-        h * _pick(6, 0.8, 0.9),
-      )
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(front, Paint()..color = scene.hillFront);
-  }
-
-  @override
-  bool shouldRepaint(_ScenePainter old) =>
-      old.scene != scene || old.seed != seed;
 }
 
 class RatingRow extends StatelessWidget {

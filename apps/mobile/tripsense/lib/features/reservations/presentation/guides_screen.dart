@@ -157,6 +157,7 @@ class _GuidesScreenState extends ConsumerState<GuidesScreen> {
                               onTap: () =>
                                   context.push(Routes.guide(g.businessId)),
                               child: ServiceRow(
+                                seed: g.name,
                                 icon: AppIcons.personSimpleHike,
                                 children: [
                                   Text(

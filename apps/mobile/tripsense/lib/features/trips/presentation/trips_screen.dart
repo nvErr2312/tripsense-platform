@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
@@ -110,12 +109,17 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
                 itemBuilder: (context, i) {
                   if (i == 0) return header;
                   final trip = page.items[i - 1];
-                  void open() =>
-                      context.push(Routes.trip(trip.id), extra: trip);
-                  // The first trip gets the cover; the rest stay scannable.
-                  return i == 1
-                      ? TripCard(trip: trip, onTap: open)
-                      : TripRow(trip: trip, onTap: open);
+                  // One photo per city: later trips there get a drawing.
+                  final asset = destinationAsset(trip.destinationName);
+                  final repeated = page.items
+                      .take(i - 1)
+                      .any((t) => destinationAsset(t.destinationName) == asset);
+                  return TripCard(
+                    trip: trip,
+                    photo: !repeated,
+                    onTap: () =>
+                        context.push(Routes.trip(trip.id), extra: trip),
+                  );
                 },
               ),
             ),
@@ -215,12 +219,18 @@ class _InvitationRow extends ConsumerWidget {
 String _tripDates(Trip trip) =>
     '${formatDate(trip.startDate)} – ${formatDate(trip.endDate)}';
 
-/// The featured trip: cover picture, then its facts on white.
+/// A trip: cover picture, then its facts on white.
 class TripCard extends StatelessWidget {
-  const TripCard({super.key, required this.trip, required this.onTap});
+  const TripCard({
+    super.key,
+    required this.trip,
+    required this.onTap,
+    this.photo = true,
+  });
 
   final Trip trip;
   final VoidCallback onTap;
+  final bool photo;
 
   @override
   Widget build(BuildContext context) => AppCard(
@@ -231,7 +241,9 @@ class TripCard extends StatelessWidget {
         DestinationCover(
           destination: trip.destinationName,
           imageUrl: trip.coverImageUrl,
-          height: 156,
+          seed: trip.id,
+          photo: photo,
+          height: 136,
           child: Align(
             alignment: Alignment.topLeft,
             child: Padding(
@@ -247,76 +259,6 @@ class TripCard extends StatelessWidget {
       ],
     ),
   );
-}
-
-class TripRow extends StatelessWidget {
-  const TripRow({super.key, required this.trip, required this.onTap});
-
-  final Trip trip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => AppCard(
-    onTap: onTap,
-    padding: const EdgeInsets.all(AppSpacing.sm),
-    child: Row(
-      children: [
-        _DateBlock(date: trip.startDate),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(child: _TripFacts(trip: trip)),
-      ],
-    ),
-  );
-}
-
-/// Day and month the trip starts.
-class _DateBlock extends StatelessWidget {
-  const _DateBlock({required this.date});
-
-  /// ISO date, as the API sends it.
-  final String date;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = context.colors;
-    final day = DateTime.tryParse(date);
-    final month = day == null
-        ? ''
-        : DateFormat.MMM(
-            Localizations.localeOf(context).toString(),
-          ).format(day);
-    return Container(
-      // Grows past 64 when a larger system font needs it.
-      constraints: const BoxConstraints(minWidth: 64),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: colors.brandSoft,
-        borderRadius: BorderRadius.circular(AppRadius.thumb),
-      ),
-      child: Column(
-        children: [
-          Text(
-            '${day?.day ?? ''}',
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: colors.brandText,
-            ),
-          ),
-          Text(
-            month,
-            maxLines: 1,
-            softWrap: false,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: colors.brandText,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// How soon the trip starts, from its real dates; nothing once it is over.

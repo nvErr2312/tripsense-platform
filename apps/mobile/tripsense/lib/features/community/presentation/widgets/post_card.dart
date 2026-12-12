@@ -28,9 +28,9 @@ class UserAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CircleAvatar(
     radius: radius,
-    backgroundColor: context.colors.secondary,
+    backgroundColor: AppTone.of(author.name).soft(context),
     // The theme default for avatar text is white: unreadable on this fill.
-    foregroundColor: context.colors.foreground,
+    foregroundColor: AppTone.of(author.name).strong(context),
     foregroundImage: author.avatarUrl == null
         ? null
         : CachedNetworkImageProvider(author.avatarUrl!),

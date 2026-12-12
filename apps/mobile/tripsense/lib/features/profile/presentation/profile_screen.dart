@@ -87,15 +87,17 @@ class ProfileScreen extends ConsumerWidget {
                 child: Center(
                   child: CircleAvatar(
                     radius: 40,
-                    backgroundColor: colors.muted,
-                    foregroundColor: colors.foreground,
+                    backgroundColor: AppTone.of(name ?? '').soft(context),
+                    foregroundColor: AppTone.of(name ?? '').strong(context),
                     backgroundImage: avatarUrl == null
                         ? null
                         : NetworkImage(avatarUrl),
                     child: avatarUrl == null
                         ? Text(
                             (name ?? '?').characters.first.toUpperCase(),
-                            style: theme.textTheme.headlineMedium,
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              color: AppTone.of(name ?? '').strong(context),
+                            ),
                           )
                         : null,
                   ),

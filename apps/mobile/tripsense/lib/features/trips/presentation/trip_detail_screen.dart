@@ -264,6 +264,7 @@ class TripDetailScreen extends ConsumerWidget {
                           ShortcutRow([
                             Shortcut(
                               id: 'members',
+                              tone: AppTone.blue,
                               icon: AppIcons.usersThree,
                               label: l10n.tripDetailMembers,
                               onTap: () =>
@@ -271,6 +272,7 @@ class TripDetailScreen extends ConsumerWidget {
                             ),
                             Shortcut(
                               id: 'live',
+                              tone: AppTone.teal,
                               icon: AppIcons.broadcast,
                               label: l10n.liveTitle,
                               onTap: () => context.push(
@@ -281,6 +283,7 @@ class TripDetailScreen extends ConsumerWidget {
                             if (data.canManageMembers) ...[
                               Shortcut(
                                 id: 'budget',
+                                tone: AppTone.amber,
                                 icon: AppIcons.wallet,
                                 label: l10n.tripDetailBudget,
                                 onTap: () => _onAction(
@@ -292,6 +295,7 @@ class TripDetailScreen extends ConsumerWidget {
                               ),
                               Shortcut(
                                 id: 'tools',
+                                tone: AppTone.rose,
                                 icon: AppIcons.listChecks,
                                 label: l10n.tripToolsShort,
                                 onTap: () => _onAction(
@@ -303,6 +307,7 @@ class TripDetailScreen extends ConsumerWidget {
                               ),
                               Shortcut(
                                 id: 'share',
+                                tone: AppTone.orange,
                                 icon: AppIcons.shareNetwork,
                                 label: l10n.tripShareShort,
                                 onTap: () => _onAction(
@@ -662,7 +667,9 @@ class _ItemTile extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 44,
+            // Widens with the system font so "08:00" never breaks. Measured at the
+            // label's own size: Android scales large sizes less than small ones.
+            width: MediaQuery.textScalerOf(context).scale(14) / 14 * 48,
             child: Padding(
               padding: const EdgeInsets.only(top: AppSpacing.md),
               child: Column(
@@ -670,6 +677,8 @@ class _ItemTile extends ConsumerWidget {
                 children: [
                   Text(
                     start,
+                    maxLines: 1,
+                    softWrap: false,
                     style: theme.textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -726,7 +735,10 @@ class _ItemTile extends ConsumerWidget {
                         .watch(tripProvider(tripId))
                         .value
                         ?.destinationName,
-                    fallback: IconBadge(itemTypeIcon(item.type)),
+                    fallback: IconBadge(
+                      itemTypeIcon(item.type),
+                      tone: itemTypeTone(item.type),
+                    ),
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(

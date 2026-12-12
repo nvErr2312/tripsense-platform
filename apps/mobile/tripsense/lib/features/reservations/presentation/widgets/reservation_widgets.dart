@@ -7,6 +7,7 @@ import '../../../../core/ui/app_card.dart';
 import '../../../../core/ui/app_chip.dart';
 import '../../../../core/ui/app_icons.dart';
 import '../../../../core/ui/color_tiles.dart';
+import '../../../../core/ui/scene_art.dart';
 import '../../../../core/ui/snack.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../data/reservations_repository_impl.dart';
@@ -36,25 +37,28 @@ class ReservationCard extends StatelessWidget {
 class ServiceRow extends StatelessWidget {
   const ServiceRow({
     super.key,
+    required this.seed,
     required this.icon,
     required this.children,
     this.imageUrl,
   });
 
+  /// Name or id that picks the drawing's colour and shape.
+  final String seed;
   final IconData icon;
   final String? imageUrl;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    final fallback = PlaceholderTile(icon, iconSize: 24);
+    final fallback = SceneArt(seed: seed, icon: icon);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.thumb),
           child: SizedBox.square(
-            dimension: 72,
+            dimension: 88,
             child: imageUrl == null
                 ? fallback
                 : CachedNetworkImage(

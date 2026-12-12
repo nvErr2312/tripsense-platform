@@ -170,3 +170,33 @@ abstract final class AppShadows {
     ),
   ];
 }
+
+/// Soft fill and strong mark pairs that tell neighbouring things apart:
+/// service shortcuts, menu rows, people and list art. Never for buttons or
+/// text blocks; black stays the action colour, orange the brand.
+enum AppTone {
+  orange(0xFFFFF1E7, 0xFFC2410C, 0xFF2A1A10, 0xFFFDBA74),
+  rose(0xFFFDECEF, 0xFFBE123C, 0xFF2E1219, 0xFFFDA4AF),
+  teal(0xFFE3F5F2, 0xFF0F766E, 0xFF0C2623, 0xFF5EEAD4),
+  blue(0xFFE9F1FE, 0xFF1D4ED8, 0xFF111D36, 0xFF93C5FD),
+  amber(0xFFFEF3C7, 0xFF92400E, 0xFF2A2008, 0xFFFCD34D);
+
+  const AppTone(this._soft, this._strong, this._softDark, this._strongDark);
+
+  final int _soft;
+  final int _strong;
+  final int _softDark;
+  final int _strongDark;
+
+  /// The same name or id always gets the same tone.
+  static AppTone of(String seed) =>
+      values[seed.codeUnits.fold(0, (a, b) => a + b) % values.length];
+
+  Color soft(BuildContext context) => Color(
+    Theme.of(context).brightness == Brightness.dark ? _softDark : _soft,
+  );
+
+  Color strong(BuildContext context) => Color(
+    Theme.of(context).brightness == Brightness.dark ? _strongDark : _strong,
+  );
+}

@@ -97,6 +97,7 @@ class _RestaurantsScreenState extends ConsumerState<RestaurantsScreen> {
                             key: Key('restaurant-${r.id}'),
                             onTap: () => context.push(Routes.restaurant(r.id)),
                             child: ServiceRow(
+                              seed: r.name,
                               icon: AppIcons.forkKnife,
                               children: [
                                 Text(

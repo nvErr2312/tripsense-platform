@@ -67,3 +67,23 @@ No new endpoints. Route 1 reuses the existing owner-filtered controller. No secr
 
 - Projection aliases must match getter names, or Spring Data returns nulls. The service test covers this.
 - Option A changes counts users already see. Archived seed data is the only known case locally.
+
+## Additional findings (2026-12-12 feature check)
+
+Found by calling the local gateway the way the app does. Not yet planned in detail; each needs the
+same human approval before any change.
+
+| Feature | Response | Cause | Proposed fix |
+| --- | --- | --- | --- |
+| Guide inquiry (app and web) | 400 `expectedSourceRevisionId: must not be null` | `GuidePromotionSummaryDto` has no `approvedRevisionId`, but `GuideInquiryService` requires it | Return the approved revision id in the public promotion summary |
+| Text-only community post | 503 `UPLOAD_UNAVAILABLE` when Cloudinary is unset | `validateMedia` checks the Cloudinary name even for an empty media list | Return early when there is no media |
+| Saved trip shares | 500 | Untyped null parameter in the saved-posts query | Cast the parameter or split the query |
+| Chat user search without `query` | 500 | Missing parameter is not mapped to 400 | Handle the exception (low priority, the app always sends it) |
+
+Local configuration, not code (set in the environment):
+
+- Cloudinary keys: image upload for avatar, cover and posts.
+- A Gemini API key: the AI planner answers with "AI model invocation failed" without it.
+- MapVina key: returns 401, so address search is down and maps fall back to OpenStreetMap.
+- Resend mail key: trip invitations by email return 500.
+- `COMMUNITY_REVIEWS_WRITE_ENABLED=true`: writing place reviews is switched off by default.

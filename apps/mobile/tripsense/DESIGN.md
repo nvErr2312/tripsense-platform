@@ -43,7 +43,7 @@ Orange is the brand and the one accent. It marks where you are and what the app 
    and not as a neutral template. A vertical gradient of one hue (`#EA580C` to brandDeep, in both
    themes) gives the white sheet an edge to sit on; it is not decoration.
 2. The current tab: a brandSoft capsule behind a brandText icon.
-3. Service and tool shortcuts (`ShortcutRow`): brandText icon in a brandSoft circle, so the things
+3. Service and tool shortcuts (`ShortcutRow`): an icon in a soft circle of its category tone (below), so the things
    you can book or do read as actions, not as text.
 4. The day number of an itinerary ("Ngày 1"): a brandDeep pill, so long schedules have landmarks.
 5. Stand-ins for missing photos (`PlaceholderTile`) and the empty-state circle: warm instead of grey.
@@ -58,6 +58,14 @@ band, a rainbow or multi-hue gradient, or body text.
 White on brand (`#EA580C`) is only 3.6:1, so the band holds large text only (the app name and the
 city, both bold 26px and up). Small labels on the band sit in pills: white pill with black text, or
 a 20% black pill with white text (above 5:1 on both ends of the gradient).
+
+### Category tones
+
+The app stays black and white with one orange brand, but neighbouring things of different kinds get
+their own soft fill and strong mark (`AppTone`: orange, rose, teal, blue, amber). Use them for
+service and trip-tool shortcuts, category chip icons, side panel rows, avatars, itinerary stop icons
+and the drawn art of list items. Never for buttons, selected states or text blocks. Strong on soft is
+at least 3:1 in both themes.
 
 ## Type
 
@@ -139,7 +147,7 @@ Screens use the app's own widgets in `lib/core/ui`, not raw Material ones:
 | Tabs inside a screen | `AppTabBar` with `DefaultTabController` |
 | Two-way choice | `AppSegmented` |
 | Row | `AppListTile`, `AppCheckTile`, `AppSwitchTile` |
-| Shortcuts | `ShortcutRow` (orange circles) |
+| Shortcuts | `ShortcutRow` (one tone each) |
 | Icon on a tile | `IconBadge` (circle from 56px, `accent` for orange) |
 | "More" actions | `ActionMenuButton` (bottom sheet; delete and cancel in red) |
 | Confirmation | `AppDialog` (last action is the main one) |
@@ -157,6 +165,18 @@ Screens use the app's own widgets in `lib/core/ui`, not raw Material ones:
 Empty screens use one drawing family: ink outline, orange fill, on a soft orange blob, one subject
 per kind (saved, chat, notifications, search, trips, ticket, route, signpost). Never a bare icon in
 a circle.
+
+## Pictures
+
+A screen about places leads with a picture. Order of preference: the item's own photo, a bundled city
+photo (`destinationAsset`), then `SceneArt` (seeded sky and hills, optional category icon; never
+presented as a photo).
+
+- Every trip is a cover card. A city's photo is used once per list; later trips there get a drawing.
+- Restaurant, guide and rental rows: an 88px picture.
+- Planner suggestions: a picture card each.
+- Never add a banner or cover the user did not set and the screen does not need: a profile shows a
+  cover only when one was uploaded.
 
 ## Fields and pickers
 
@@ -182,7 +202,7 @@ a circle.
 
 ## Do not
 
-- Add a second accent colour, or use orange for main buttons.
+- Use a category tone as an accent (buttons, links, selection), or use orange for main buttons.
 - Put small white text on brand orange.
 - Use em dashes, emoji or sparkle icons in UI copy.
 - Invent photos, ratings, counts or reviews; show the real value or nothing.
