@@ -8,7 +8,7 @@ ButtonStyle pickerFieldStyle(BuildContext context) => OutlinedButton.styleFrom(
   alignment: Alignment.centerLeft,
   minimumSize: const Size.fromHeight(56),
   backgroundColor: context.colors.muted,
-  side: BorderSide.none,
+  side: BorderSide(color: context.colors.input),
   textStyle: Theme.of(context).textTheme.bodyLarge,
   foregroundColor: Theme.of(context).colorScheme.onSurface,
   padding: const EdgeInsets.symmetric(horizontal: 14),

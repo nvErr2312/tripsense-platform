@@ -99,13 +99,14 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
       fillColor: c.muted,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       border: inputBorder(Colors.transparent),
-      enabledBorder: inputBorder(Colors.transparent),
+      enabledBorder: inputBorder(c.input),
       disabledBorder: inputBorder(Colors.transparent),
       focusedBorder: inputBorder(c.primary, 1.5),
       errorBorder: inputBorder(c.destructive),
       focusedErrorBorder: inputBorder(c.destructive, 1.5),
       labelStyle: textTheme.bodyMedium?.copyWith(color: c.mutedForeground),
-      floatingLabelStyle: textTheme.bodySmall?.copyWith(
+      // Flutter draws a floating label at 75% of this size: 16 gives 12.
+      floatingLabelStyle: textTheme.bodyLarge?.copyWith(
         color: c.mutedForeground,
       ),
       hintStyle: textTheme.bodyMedium?.copyWith(color: c.mutedForeground),
@@ -201,6 +202,49 @@ ThemeData buildTripSenseTheme({Brightness brightness = Brightness.light}) {
         color: c.primaryForeground,
       ),
       shape: control,
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: c.background,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
+      ),
+      headerBackgroundColor: c.background,
+      headerForegroundColor: c.foreground,
+      headerHeadlineStyle: textTheme.titleLarge,
+      headerHelpStyle: textTheme.bodySmall?.copyWith(color: c.mutedForeground),
+      dayStyle: textTheme.bodyMedium,
+      weekdayStyle: textTheme.bodySmall?.copyWith(color: c.mutedForeground),
+      yearStyle: textTheme.bodyMedium,
+      dayForegroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? c.primaryForeground
+            : c.foreground,
+      ),
+      dayBackgroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected) ? c.primary : null,
+      ),
+      todayForegroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? c.primaryForeground
+            : c.brandText,
+      ),
+      todayBorder: BorderSide(color: c.brandText),
+      rangeSelectionBackgroundColor: c.brandSoft,
+      confirmButtonStyle: TextButton.styleFrom(foregroundColor: c.foreground),
+      cancelButtonStyle: TextButton.styleFrom(
+        foregroundColor: c.mutedForeground,
+      ),
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: c.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
+      ),
+      dialHandColor: c.primary,
+      hourMinuteShape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.control),
+      ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: c.background,

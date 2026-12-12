@@ -35,8 +35,13 @@ class ProfileScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         // The menu button as a tab; a back arrow when opened any other way.
-        leading: ShellScope.leadingOf(context) ?? linkBack(context),
-        leadingWidth: 60,
+        // Same row as the other tab headers: 72dp tall, 16dp gutters.
+        toolbarHeight: 72,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.page),
+          child: ShellScope.leadingOf(context) ?? linkBack(context),
+        ),
+        leadingWidth: 76,
         centerTitle: true,
         title: Text(l10n.navProfile),
         // Everything else about the account lives in the side panel.
@@ -47,6 +52,7 @@ class ProfileScreen extends ConsumerWidget {
             icon: const Icon(AppIcons.gearSix),
             onPressed: () => context.push(Routes.settings),
           ),
+          const SizedBox(width: AppSpacing.page),
         ],
       ),
       body: AnnotatedRegion<SystemUiOverlayStyle>(

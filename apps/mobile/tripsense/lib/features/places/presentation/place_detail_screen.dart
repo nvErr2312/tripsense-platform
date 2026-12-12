@@ -331,11 +331,6 @@ class _Body extends ConsumerWidget {
             title: l10n.placeCommunityReviews,
             child: CommunityReviewsSection(placeRef: place.id),
           ),
-          if (place.location != null)
-            _Section(
-              title: l10n.placeNearby,
-              child: NearbyPlaces(place: place),
-            ),
           if (place.reviews.isNotEmpty)
             _Section(
               title: l10n.placeReviews,
@@ -344,6 +339,11 @@ class _Body extends ConsumerWidget {
                   for (final review in place.reviews) _ReviewTile(review),
                 ],
               ),
+            ),
+          if (place.location != null)
+            _Section(
+              title: l10n.placeNearby,
+              child: NearbyPlaces(place: place),
             ),
         ],
       ),

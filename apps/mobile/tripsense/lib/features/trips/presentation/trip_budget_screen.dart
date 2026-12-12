@@ -8,6 +8,7 @@ import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/trips.dart';
+import 'create_trip_screen.dart';
 import 'trips_controller.dart';
 
 /// Budget breakdown derived from the trip: total, per day and per person.
@@ -37,13 +38,13 @@ class TripBudgetScreen extends ConsumerWidget {
   }
 }
 
-class _Breakdown extends StatelessWidget {
+class _Breakdown extends ConsumerWidget {
   const _Breakdown({required this.trip});
 
   final Trip trip;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = context.colors;
@@ -90,6 +91,26 @@ class _Breakdown extends StatelessWidget {
         tile(l10n.budgetPerDay, budget / days),
         if (travelers != null && travelers > 0)
           tile(l10n.budgetPerPerson, budget / travelers),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          child: Text(
+            l10n.budgetNote,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.mutedForeground,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        OutlinedButton(
+          key: const Key('budget-edit'),
+          onPressed: () async {
+            final changed = await Navigator.of(context).push<bool>(
+              MaterialPageRoute(builder: (_) => CreateTripScreen(trip: trip)),
+            );
+            if (changed == true) ref.invalidate(tripProvider(trip.id));
+          },
+          child: Text(l10n.budgetChange),
+        ),
       ],
     );
   }

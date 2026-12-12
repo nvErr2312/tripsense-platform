@@ -69,7 +69,7 @@ class DiscoveryRail extends ConsumerWidget {
           if (trending.isNotEmpty) ...[
             title(l10n.communityTrending),
             SizedBox(
-              height: 36,
+              height: 44,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 children: [
@@ -89,7 +89,15 @@ class DiscoveryRail extends ConsumerWidget {
           if (creators.isNotEmpty) ...[
             title(l10n.communityCreators),
             SizedBox(
-              height: 136,
+              // Grows with the system text size so the follow pill is never
+              // clipped.
+              height:
+                  140 +
+                  40 *
+                      (MediaQuery.textScalerOf(
+                            context,
+                          ).scale(1).clamp(1.0, 1.6) -
+                          1),
               child: ListView.separated(
                 clipBehavior: Clip.none,
                 scrollDirection: Axis.horizontal,
@@ -154,7 +162,7 @@ class _CreatorTileState extends ConsumerState<_CreatorTile> {
         child: Column(
           children: [
             UserAvatar(author: author, radius: 22),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Text(
               c.name,
               maxLines: 1,
@@ -163,17 +171,23 @@ class _CreatorTileState extends ConsumerState<_CreatorTile> {
             ),
             const SizedBox(height: AppSpacing.sm),
             // Black pill to follow, grey once following.
-            Material(
-              color: _following ? colors.muted : colors.primary,
-              shape: const StadiumBorder(),
-              child: InkWell(
-                key: Key('creator-follow-${c.id}'),
-                customBorder: const StadiumBorder(),
-                onTap: _toggle,
-                child: SizedBox(
-                  height: 32,
-                  width: double.infinity,
-                  child: Center(
+            InkWell(
+              key: Key('creator-follow-${c.id}'),
+              customBorder: const StadiumBorder(),
+              onTap: _toggle,
+              // 44dp hit area around a 36dp pill.
+              child: SizedBox(
+                height: 44,
+                width: double.infinity,
+                child: Center(
+                  child: Container(
+                    height: 36,
+                    width: double.infinity,
+                    alignment: Alignment.center,
+                    decoration: ShapeDecoration(
+                      color: _following ? colors.muted : colors.primary,
+                      shape: const StadiumBorder(),
+                    ),
                     child: Text(
                       _following
                           ? l10n.communityFollowing

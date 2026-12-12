@@ -37,7 +37,9 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
     return AuthFormPage(
       showBack: true,
       title: l10n.authVerifyTitle,
-      subtitle: l10n.authVerifySubtitle(widget.email),
+      subtitle: widget.email.trim().isEmpty
+          ? l10n.authVerifySubtitleNoEmail
+          : l10n.authVerifySubtitle(widget.email),
       children: [
         Form(
           key: formKey,

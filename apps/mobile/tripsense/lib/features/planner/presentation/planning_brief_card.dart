@@ -210,6 +210,7 @@ class _BriefSheetState extends State<_BriefSheet> {
     final now = dateOnly(DateTime.now());
     final picked = await showDateRangePicker(
       context: context,
+      cancelText: AppLocalizations.of(context).commonCancel,
       firstDate: now,
       lastDate: now.add(const Duration(days: 730)),
       initialDateRange: _range,

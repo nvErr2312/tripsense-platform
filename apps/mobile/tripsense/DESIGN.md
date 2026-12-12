@@ -25,7 +25,8 @@ by the orange "Ngày N" pill on each itinerary day and the soft orange capsule o
 | foreground | `#0A0A0A` | `#FAFAFA` | text | 19.8:1 on white |
 | mutedForeground | `#6B6B6B` | `#A1A1A1` | secondary text | 5.3:1 on white |
 | muted | `#F5F5F5` | `#262626` | fields, neutral tiles | |
-| border | `#E5E5E5` | `#282828` | card and divider hairlines | |
+| border | `#E5E5E5` | `#282828` | card and divider hairlines (decorative; content never depends on them) | |
+| input | `#8A8A8A` | `#6B6B6B` | 1px edge of text fields and picker fields | 3.45:1 on white, 3.6:1 on the dark page |
 | primary | `#171717` | `#E5E5E5` | main buttons, selected chips, the planner card | white text 17.9:1 |
 | brand | `#EA580C` | `#FB923C` | orange marks: band top, icons, placeholder icons | 3.2:1 on brandSoft (icons only) |
 | brandDeep | `#C2410C` | `#9A3412` | orange surfaces that carry white text: band bottom, "Ngày N" pill | white text 5.2:1 |
@@ -48,8 +49,9 @@ Orange is the brand and the one accent. It marks where you are and what the app 
 5. Stand-ins for missing photos (`PlaceholderTile`) and the empty-state circle: warm instead of grey.
 6. The planner entry: an orange circle inside the black planner card.
 7. Counts and badges (unread, notifications) in brandText.
+8. The "+" in the tab bar: the one create action of the app, so it is the single orange control in the bar (brandText fill, white icon; dark icon on the light orange of the dark theme).
 
-Orange is never: a large button (main buttons are black), a page background outside the Explore
+Orange is never: a large button (main buttons are black; the tab bar "+" is the one stated exception), a page background outside the Explore
 band, a rainbow or multi-hue gradient, or body text.
 
 ### Text on the band
@@ -150,10 +152,34 @@ Screens use the app's own widgets in `lib/core/ui`, not raw Material ones:
 | Date or time picker inside a form | `OutlinedButton` with `pickerFieldStyle` (looks like a field) |
 | Back on pushed screens | `AppBar(leading: linkBack(context))`: goes to Explore when opened from a link |
 | Explore top | `ExploreBand`, `ExplorePlanCard` |
+| Top of a restaurant or guide page | `DetailHeader` (full name, soft orange tile instead of a photo, key facts) |
+| Error with a way out | `ErrorView` with `secondaryLabel` |
 
 Empty screens use one drawing family: ink outline, orange fill, on a soft orange blob, one subject
 per kind (saved, chat, notifications, search, trips, ticket, route, signpost). Never a bare icon in
 a circle.
+
+## Fields and pickers
+
+- Every text field and picker field has a 1px `input` edge (3:1 against the page) on its muted fill; a
+  field is never told apart by a fill alone. Search boxes shaped as pills (Explore) are the exception: the
+  magnifier icon and placeholder carry them.
+- Labels sit inside the field and float up when it is focused or filled (16px style, drawn at 12px).
+  Auth forms use the same labels, not placeholders.
+- Errors say which field and what to do ("Nhập tên chuyến đi"), in 12px under the field with the same
+  16px inset.
+- Date and time pickers use the app theme (`datePickerTheme`, `timePickerTheme`: Nunito, 28px corners, black
+  selection) and the app's own "Hủy".
+
+## Touch and text size
+
+- Hit areas are 44dp or more even when the drawing is smaller (a 36dp pill sits in a 44dp area).
+- Rows that can grow with the system font (creator tiles, date tiles, list subtitles) size from their
+  content or the text scale; nothing is a fixed height that text can overflow. Check at 1.3.
+- Tab headers share one row (56dp content, 16dp gutters) so the title never jumps between tabs.
+- Send controls are an arrow up in a round button everywhere (chat, comments, planner).
+- Group map: pins carry the day number; colour only alternates ink and grey, because orange is the flag
+  and a rainbow would add accents the app does not have.
 
 ## Do not
 

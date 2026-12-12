@@ -593,7 +593,7 @@ class _Composer extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.page,
           AppSpacing.sm,
-          AppSpacing.sm,
+          AppSpacing.page,
           AppSpacing.sm,
         ),
         decoration: BoxDecoration(
@@ -622,7 +622,7 @@ class _Composer extends StatelessWidget {
               key: const Key('composer-send'),
               tooltip: l10n.chatSend,
               onPressed: onSend,
-              icon: const Icon(AppIcons.paperPlaneTiltFill),
+              icon: const Icon(AppIcons.arrowUp),
             ),
           ],
         ),

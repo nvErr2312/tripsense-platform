@@ -230,7 +230,7 @@
   "placeAbout": "About",
   "placeHours": "Opening hours",
   "placeContact": "Contact",
-  "placeReviews": "Reviews",
+  "placeReviews": "Reviews from other sources",
   "placeAddress": "Address",
   "placeNoPhoto": "No photo yet",
   "placeBack": "Back",
@@ -1600,5 +1600,16 @@
       }
     }
   },
-  "tripUnderway": "Happening now"
+  "tripUnderway": "Happening now",
+  "tripNameRequired": "Enter a trip name",
+  "tripDestinationRequired": "Enter a destination",
+  "tripDatesRequired": "Pick a start and an end date",
+  "exploreSearchEmpty": "Type a place, dish or cafe name.",
+  "guideInquiriesEmpty": "You haven't sent any requests yet.",
+  "guideInquiriesBrowse": "Browse guides",
+  "authVerifySubtitleNoEmail": "Enter the 6-digit code from your email.",
+  "restaurantNeedTime": "Pick a time to send your request.",
+  "budgetNote": "Split from the total by the trip's days and travelers.",
+  "budgetChange": "Edit budget",
+  "communityBack": "Back to Community"
 }

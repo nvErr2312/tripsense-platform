@@ -38,7 +38,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
     return AuthFormPage(
       showBack: true,
       title: l10n.authResetTitle,
-      subtitle: l10n.authVerifySubtitle(widget.email),
+      subtitle: widget.email.trim().isEmpty
+          ? l10n.authVerifySubtitleNoEmail
+          : l10n.authVerifySubtitle(widget.email),
       children: [
         Form(
           key: formKey,

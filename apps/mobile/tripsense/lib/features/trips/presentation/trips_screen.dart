@@ -287,8 +287,12 @@ class _DateBlock extends StatelessWidget {
             Localizations.localeOf(context).toString(),
           ).format(day);
     return Container(
-      width: 64,
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      // Grows past 64 when a larger system font needs it.
+      constraints: const BoxConstraints(minWidth: 64),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.md,
+      ),
       decoration: BoxDecoration(
         color: colors.brandSoft,
         borderRadius: BorderRadius.circular(AppRadius.thumb),
@@ -304,6 +308,7 @@ class _DateBlock extends StatelessWidget {
           Text(
             month,
             maxLines: 1,
+            softWrap: false,
             style: theme.textTheme.labelSmall?.copyWith(
               color: colors.brandText,
             ),

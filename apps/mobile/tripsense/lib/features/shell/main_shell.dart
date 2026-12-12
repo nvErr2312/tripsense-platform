@@ -6,10 +6,13 @@ import 'package:go_router/go_router.dart';
 import '../../app/design/app_tokens.dart';
 import '../../app/routes.dart';
 import '../../core/ui/app_icons.dart';
+import '../../core/ui/brand.dart';
 import '../../core/ui/page_header.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/presentation/session_controller.dart';
 import '../chat/presentation/chat_controller.dart';
+import '../community/domain/community.dart';
+import '../community/presentation/widgets/post_card.dart';
 import '../notifications/presentation/notifications_controller.dart';
 import 'push_drawer.dart';
 
@@ -473,6 +476,8 @@ class AppDrawer extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = context.colors;
     final unread = ref.watch(notificationBadgeProvider);
+    final session = ref.watch(sessionControllerProvider);
+    final me = session is SessionAuthenticated ? session.user : null;
 
     void open(String route) {
       PushDrawer.maybeOf(context)?.close();
@@ -569,8 +574,48 @@ class AppDrawer extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.page),
           children: [
-            Text(l10n.appName, style: theme.textTheme.headlineMedium),
+            const BrandHeader(size: 36),
             const SizedBox(height: AppSpacing.lg),
+            if (me != null) ...[
+              InkWell(
+                key: const Key('account-profile'),
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                onTap: () {
+                  PushDrawer.maybeOf(context)?.close();
+                  GoRouter.of(context).go(Routes.profile);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  child: Row(
+                    children: [
+                      UserAvatar(
+                        author: PostAuthor(
+                          id: me.id,
+                          name: me.displayName,
+                          avatarUrl: me.avatarUrl,
+                        ),
+                        radius: 22,
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Text(
+                          me.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ),
+                      Icon(
+                        AppIcons.caretRight,
+                        size: 18,
+                        color: colors.mutedForeground,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+            ],
             Row(
               children: [
                 shelf('saved', AppIcons.heart, l10n.navSaved, Routes.saved),

@@ -81,6 +81,7 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
   Future<void> _pickTime({required bool start}) async {
     final picked = await showTimePicker(
       context: context,
+      cancelText: AppLocalizations.of(context).commonCancel,
       initialTime:
           (start ? _start : _end) ?? const TimeOfDay(hour: 9, minute: 0),
     );

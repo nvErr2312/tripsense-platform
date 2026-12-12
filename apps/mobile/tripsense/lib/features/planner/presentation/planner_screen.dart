@@ -170,7 +170,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.page,
               AppSpacing.sm,
-              AppSpacing.sm,
+              AppSpacing.page,
               AppSpacing.sm,
             ),
             child: Row(

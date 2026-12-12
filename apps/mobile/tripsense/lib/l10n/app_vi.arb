@@ -167,7 +167,7 @@
   "placeAbout": "Giới thiệu",
   "placeHours": "Giờ mở cửa",
   "placeContact": "Liên hệ",
-  "placeReviews": "Đánh giá",
+  "placeReviews": "Đánh giá từ nguồn khác",
   "placeAddress": "Địa chỉ",
   "placeNoPhoto": "Chưa có ảnh",
   "placeBack": "Quay lại",
@@ -1438,5 +1438,16 @@
   "accountViewProfile": "Xem hồ sơ của bạn",
   "exploreExploring": "Bạn đang khám phá",
   "tripStartsIn": "{days, plural, =0{Bắt đầu hôm nay} =1{Bắt đầu ngày mai} other{Còn {days} ngày}}",
-  "tripUnderway": "Đang diễn ra"
+  "tripUnderway": "Đang diễn ra",
+  "tripNameRequired": "Nhập tên chuyến đi",
+  "tripDestinationRequired": "Nhập điểm đến",
+  "tripDatesRequired": "Chọn ngày bắt đầu và ngày kết thúc",
+  "exploreSearchEmpty": "Gõ tên địa điểm, món ăn hoặc quán cà phê.",
+  "guideInquiriesEmpty": "Bạn chưa gửi yêu cầu nào.",
+  "guideInquiriesBrowse": "Xem hướng dẫn viên",
+  "authVerifySubtitleNoEmail": "Nhập mã 6 chữ số trong email của bạn.",
+  "restaurantNeedTime": "Chọn giờ để gửi yêu cầu.",
+  "budgetNote": "Chia từ tổng ngân sách theo số ngày và số người của chuyến đi.",
+  "budgetChange": "Sửa ngân sách",
+  "communityBack": "Về Cộng đồng"
 }

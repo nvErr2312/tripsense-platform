@@ -443,3 +443,50 @@ class _SupportCaseSheetState extends ConsumerState<_SupportCaseSheet> {
     );
   }
 }
+
+/// Top of a restaurant or guide page: the full name (the app bar only carries
+/// the kind of page, so long names are never cut), a soft orange tile in
+/// place of the photo these listings do not have, and the key facts.
+class DetailHeader extends StatelessWidget {
+  const DetailHeader({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.children = const [],
+  });
+
+  final IconData icon;
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: colors.brandSoft,
+        borderRadius: BorderRadius.circular(AppRadius.hero),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: colors.background,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: colors.brand, size: 28),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(title, style: Theme.of(context).textTheme.headlineSmall),
+          if (children.isNotEmpty) const SizedBox(height: AppSpacing.sm),
+          ...children,
+        ],
+      ),
+    );
+  }
+}

@@ -63,6 +63,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     final initial = (start ? _start : _end) ?? _start ?? now;
     final picked = await showDatePicker(
       context: context,
+      cancelText: AppLocalizations.of(context).commonCancel,
       initialDate: initial,
       firstDate: initial.year < now.year - 1
           ? DateTime(initial.year)
@@ -81,9 +82,8 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     });
   }
 
-  String? _required(String? value) => (value == null || value.trim().isEmpty)
-      ? AppLocalizations.of(context).validationRequired
-      : null;
+  String? Function(String?) _required(String message) =>
+      (value) => (value == null || value.trim().isEmpty) ? message : null;
 
   String? _optionalNumber(String? value) {
     if (value == null || value.trim().isEmpty) return null;
@@ -179,7 +179,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                 key: const Key('trip-name'),
                 controller: _name,
                 textInputAction: TextInputAction.next,
-                validator: _required,
+                validator: _required(l10n.tripNameRequired),
                 decoration: InputDecoration(labelText: l10n.tripFieldName),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -187,7 +187,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                 key: const Key('trip-destination'),
                 controller: _destination,
                 textInputAction: TextInputAction.next,
-                validator: _required,
+                validator: _required(l10n.tripDestinationRequired),
                 decoration: InputDecoration(
                   labelText: l10n.tripFieldDestination,
                 ),
@@ -202,13 +202,19 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
               ),
               if (_datesInvalid)
                 Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  // Same inset as the error line under a text field.
+                  padding: const EdgeInsets.only(
+                    top: AppSpacing.sm,
+                    left: AppSpacing.lg,
+                  ),
                   child: Text(
                     _start == null || _end == null
-                        ? l10n.validationRequired
+                        ? l10n.tripDatesRequired
                         : l10n.tripDatesInvalid,
                     key: const Key('trip-dates-error'),
-                    style: TextStyle(color: context.colors.destructive),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: context.colors.destructive,
+                    ),
                   ),
                 ),
               const SizedBox(height: AppSpacing.md),

@@ -492,7 +492,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placeContact => 'Contact';
 
   @override
-  String get placeReviews => 'Reviews';
+  String get placeReviews => 'Reviews from other sources';
 
   @override
   String get placeAddress => 'Address';
@@ -3270,4 +3270,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tripUnderway => 'Happening now';
+
+  @override
+  String get tripNameRequired => 'Enter a trip name';
+
+  @override
+  String get tripDestinationRequired => 'Enter a destination';
+
+  @override
+  String get tripDatesRequired => 'Pick a start and an end date';
+
+  @override
+  String get exploreSearchEmpty => 'Type a place, dish or cafe name.';
+
+  @override
+  String get guideInquiriesEmpty => 'You haven\'t sent any requests yet.';
+
+  @override
+  String get guideInquiriesBrowse => 'Browse guides';
+
+  @override
+  String get authVerifySubtitleNoEmail =>
+      'Enter the 6-digit code from your email.';
+
+  @override
+  String get restaurantNeedTime => 'Pick a time to send your request.';
+
+  @override
+  String get budgetNote =>
+      'Split from the total by the trip\'s days and travelers.';
+
+  @override
+  String get budgetChange => 'Edit budget';
+
+  @override
+  String get communityBack => 'Back to Community';
 }

@@ -167,6 +167,7 @@ class _RentalSheetState extends ConsumerState<RentalSheet> {
   Future<DateTime?> _pickDateTime(DateTime initial) async {
     final date = await showDatePicker(
       context: context,
+      cancelText: AppLocalizations.of(context).commonCancel,
       initialDate: initial,
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
@@ -174,6 +175,7 @@ class _RentalSheetState extends ConsumerState<RentalSheet> {
     if (date == null || !mounted) return null;
     final time = await showTimePicker(
       context: context,
+      cancelText: AppLocalizations.of(context).commonCancel,
       initialTime: TimeOfDay.fromDateTime(initial),
     );
     if (time == null) return null;

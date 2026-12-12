@@ -971,7 +971,7 @@ abstract class AppLocalizations {
   /// No description provided for @placeReviews.
   ///
   /// In en, this message translates to:
-  /// **'Reviews'**
+  /// **'Reviews from other sources'**
   String get placeReviews;
 
   /// No description provided for @placeAddress.
@@ -6067,6 +6067,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Happening now'**
   String get tripUnderway;
+
+  /// No description provided for @tripNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a trip name'**
+  String get tripNameRequired;
+
+  /// No description provided for @tripDestinationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a destination'**
+  String get tripDestinationRequired;
+
+  /// No description provided for @tripDatesRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a start and an end date'**
+  String get tripDatesRequired;
+
+  /// No description provided for @exploreSearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a place, dish or cafe name.'**
+  String get exploreSearchEmpty;
+
+  /// No description provided for @guideInquiriesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t sent any requests yet.'**
+  String get guideInquiriesEmpty;
+
+  /// No description provided for @guideInquiriesBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse guides'**
+  String get guideInquiriesBrowse;
+
+  /// No description provided for @authVerifySubtitleNoEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code from your email.'**
+  String get authVerifySubtitleNoEmail;
+
+  /// No description provided for @restaurantNeedTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time to send your request.'**
+  String get restaurantNeedTime;
+
+  /// No description provided for @budgetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Split from the total by the trip\'s days and travelers.'**
+  String get budgetNote;
+
+  /// No description provided for @budgetChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit budget'**
+  String get budgetChange;
+
+  /// No description provided for @communityBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Community'**
+  String get communityBack;
 }
 
 class _AppLocalizationsDelegate

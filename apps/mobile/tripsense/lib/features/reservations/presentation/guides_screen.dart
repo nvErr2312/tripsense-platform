@@ -207,10 +207,7 @@ class GuideDetailScreen extends ConsumerWidget {
     final async = ref.watch(guideProvider(guideId));
 
     return Scaffold(
-      appBar: AppBar(
-        leading: linkBack(context),
-        title: Text(async.value?.name ?? ''),
-      ),
+      appBar: AppBar(leading: linkBack(context), title: Text(l10n.guidesTitle)),
       body: async.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(
@@ -220,29 +217,19 @@ class GuideDetailScreen extends ConsumerWidget {
         data: (g) => ListView(
           padding: const EdgeInsets.all(AppSpacing.page),
           children: [
-            Row(
+            DetailHeader(
+              icon: AppIcons.personSimpleHike,
+              title: g.name,
               children: [
-                CircleAvatar(
-                  radius: 32,
-                  backgroundColor: context.colors.muted,
-                  foregroundColor: context.colors.foreground,
-                  child: Text(
-                    g.name.characters.first.toUpperCase(),
-                    style: theme.textTheme.titleLarge,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      if (g.yearsExperience != null)
-                        Tag(l10n.guidesExperience(g.yearsExperience!)),
-                      for (final language in g.languages)
-                        Tag(language.toUpperCase()),
-                    ],
-                  ),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    if (g.yearsExperience != null)
+                      Tag(l10n.guidesExperience(g.yearsExperience!)),
+                    for (final language in g.languages)
+                      Tag(language.toUpperCase()),
+                  ],
                 ),
               ],
             ),
@@ -349,6 +336,7 @@ class _InquiryFormSheetState extends ConsumerState<InquiryFormSheet> {
     final now = dateOnly(DateTime.now());
     final picked = await showDateRangePicker(
       context: context,
+      cancelText: AppLocalizations.of(context).commonCancel,
       firstDate: now,
       lastDate: now.add(const Duration(days: 365)),
       initialDateRange: _range,
@@ -534,8 +522,10 @@ class GuideInquiriesScreen extends ConsumerWidget {
         ),
         data: (items) => items.isEmpty
             ? EmptyView(
-                message: l10n.reservationsEmpty,
+                message: l10n.guideInquiriesEmpty,
                 icon: AppIcons.clipboardText,
+                actionLabel: l10n.guideInquiriesBrowse,
+                onAction: () => context.go(Routes.guides),
               )
             : ListView(
                 padding: const EdgeInsets.all(AppSpacing.page),

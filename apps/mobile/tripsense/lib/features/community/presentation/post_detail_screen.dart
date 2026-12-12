@@ -471,6 +471,7 @@ class _ImportSheetState extends State<_ImportSheet> {
     final days = widget.post.trip?.dayCount ?? 1;
     final picked = await showDateRangePicker(
       context: context,
+      cancelText: AppLocalizations.of(context).commonCancel,
       firstDate: now,
       lastDate: DateTime(now.year + 3),
       initialDateRange: DateTimeRange(

@@ -51,7 +51,7 @@ class SavedPlacesList extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
                       AppSpacing.page,
-                      AppSpacing.page,
+                      AppSpacing.sm,
                       AppSpacing.page,
                       0,
                     ),
@@ -77,7 +77,12 @@ class SavedPlacesList extends ConsumerWidget {
             },
             child: ListView.separated(
               key: const Key('saved-list'),
-              padding: const EdgeInsets.all(AppSpacing.page),
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                header == null ? AppSpacing.page : AppSpacing.sm,
+                AppSpacing.page,
+                AppSpacing.page,
+              ),
               itemCount: items.length + (header == null ? 0 : 1),
               separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.lg),
               itemBuilder: (context, i) {

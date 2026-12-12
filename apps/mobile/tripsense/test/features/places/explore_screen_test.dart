@@ -177,6 +177,24 @@ void main() {
     expect(offset(), scrolled, reason: 'closing returns to the same spot');
   });
 
+  testWidgets('the search layer focuses its box and explains the empty state', (
+    tester,
+  ) async {
+    await _pump(tester, FakePlacesRepository());
+
+    await tester.tap(find.byKey(const Key('explore-search')));
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('explore-search-input')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(field.focusNode.hasFocus, isTrue);
+    expect(find.text('Type a place, dish or cafe name.'), findsOneWidget);
+  });
+
   testWidgets('back closes the search layer before leaving the page', (
     tester,
   ) async {

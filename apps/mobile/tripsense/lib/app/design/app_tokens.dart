@@ -99,7 +99,7 @@ class AppColors extends ThemeExtension<AppColors> {
     mutedForeground: Color(0xFF6B6B6B),
     accent: Color(0xFFF5F5F5),
     border: Color(0xFFE5E5E5),
-    input: Color(0xFFE5E5E5),
+    input: Color(0xFF8A8A8A), // field edge, 3.45:1 on white
     ring: Color(0xFFA1A1A1),
     destructive: Color(0xFFC8000A),
     brand: Color(0xFFEA580C),
@@ -125,7 +125,7 @@ class AppColors extends ThemeExtension<AppColors> {
     mutedForeground: Color(0xFFA1A1A1),
     accent: Color(0xFF404040),
     border: Color(0xFF282828),
-    input: Color(0xFF343434),
+    input: Color(0xFF6B6B6B), // field edge, 3.6:1 on the dark page
     ring: Color(0xFF737373),
     destructive: Color(0xFFFF6467),
     brand: Color(0xFFFB923C),

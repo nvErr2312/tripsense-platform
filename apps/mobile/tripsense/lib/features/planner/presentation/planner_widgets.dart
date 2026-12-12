@@ -406,6 +406,7 @@ Future<bool> applyProposal(
     final now = DateTime.now();
     start = await showDatePicker(
       context: context,
+      cancelText: AppLocalizations.of(context).commonCancel,
       helpText: l10n.plannerPickStart,
       initialDate: now.add(const Duration(days: 1)),
       firstDate: now,

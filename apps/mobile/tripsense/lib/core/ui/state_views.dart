@@ -64,11 +64,22 @@ class EmptyView extends StatelessWidget {
 }
 
 class ErrorView extends StatelessWidget {
-  const ErrorView({super.key, required this.error, this.onRetry});
+  const ErrorView({
+    super.key,
+    required this.error,
+    this.onRetry,
+    this.secondaryLabel,
+    this.onSecondary,
+  });
 
   /// Any thrown object; non-[AppFailure] values render the generic message.
   final Object error;
   final VoidCallback? onRetry;
+
+  /// A way out when retrying will not help (a screen that depends on a
+  /// service that is down).
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +108,12 @@ class ErrorView extends StatelessWidget {
                 child: Text(l10n.commonRetry),
               ),
             ],
+            if (secondaryLabel != null && onSecondary != null)
+              TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: onSecondary,
+                child: Text(secondaryLabel!),
+              ),
           ],
         ),
       ),

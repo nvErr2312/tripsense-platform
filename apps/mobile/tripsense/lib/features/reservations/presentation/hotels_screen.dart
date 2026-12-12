@@ -52,6 +52,7 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
     final now = dateOnly(DateTime.now());
     final picked = await showDateRangePicker(
       context: context,
+      cancelText: AppLocalizations.of(context).commonCancel,
       firstDate: now,
       lastDate: now.add(const Duration(days: 365)),
       initialDateRange: _range,

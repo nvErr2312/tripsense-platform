@@ -235,37 +235,42 @@ class PostCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              GestureDetector(
-                key: Key('post-author-${post.id}'),
-                onTap: () => context.push(
-                  Routes.communityUser(post.author.id),
-                  extra: post.author,
-                ),
-                child: Row(
-                  children: [
-                    UserAvatar(author: post.author),
-                    const SizedBox(width: AppSpacing.md),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          post.author.name,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+              Expanded(
+                child: GestureDetector(
+                  key: Key('post-author-${post.id}'),
+                  onTap: () => context.push(
+                    Routes.communityUser(post.author.id),
+                    extra: post.author,
+                  ),
+                  child: Row(
+                    children: [
+                      UserAvatar(author: post.author),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              post.author.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              formatRelative(context, post.createdAt),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.mutedForeground,
+                              ),
+                            ),
+                          ],
                         ),
-                        Text(
-                          formatRelative(context, post.createdAt),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.mutedForeground,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const Spacer(),
               ActionMenuButton<String>(
                 key: Key('post-menu-${post.id}'),
                 onSelected: (action) => switch (action) {
@@ -371,7 +376,8 @@ class _Action extends StatelessWidget {
   Widget build(BuildContext context) => TextButton.icon(
     onPressed: onTap,
     style: TextButton.styleFrom(
-      minimumSize: const Size(0, 40),
+      minimumSize: const Size(48, 44),
+      tapTargetSize: MaterialTapTargetSize.padded,
       foregroundColor: color ?? context.colors.foreground,
     ),
     icon: Icon(icon, size: 22, semanticLabel: tooltip),

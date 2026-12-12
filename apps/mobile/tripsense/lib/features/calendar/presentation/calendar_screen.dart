@@ -391,11 +391,20 @@ class _TripRow extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
+                    // Two short lines so the dates survive a larger system font.
                     Text(
-                      '${trip.destinationName} · '
+                      trip.destinationName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.mutedForeground,
+                      ),
+                    ),
+                    Text(
                       '${formatDate(trip.startDate)} – '
                       '${formatDate(trip.endDate)}',
                       maxLines: 1,
+                      softWrap: false,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colors.mutedForeground,

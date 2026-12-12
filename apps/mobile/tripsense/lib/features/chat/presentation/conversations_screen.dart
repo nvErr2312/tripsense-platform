@@ -55,7 +55,12 @@ class ConversationsScreen extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: notifier.refresh,
             child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.page),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.sm,
+                AppSpacing.page,
+                AppSpacing.page,
+              ),
               children: [
                 header,
                 const SizedBox(height: AppSpacing.xxl),
@@ -76,7 +81,12 @@ class ConversationsScreen extends ConsumerWidget {
             },
             child: ListView(
               key: const Key('conversations-list'),
-              padding: const EdgeInsets.all(AppSpacing.page),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.sm,
+                AppSpacing.page,
+                AppSpacing.page,
+              ),
               children: [
                 header,
                 if (requests.isNotEmpty) ...[

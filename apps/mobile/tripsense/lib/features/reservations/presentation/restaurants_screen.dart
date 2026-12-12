@@ -184,6 +184,7 @@ class _RestaurantDetailScreenState
     final now = dateOnly(DateTime.now());
     final picked = await showDatePicker(
       context: context,
+      cancelText: AppLocalizations.of(context).commonCancel,
       initialDate: _date,
       firstDate: now,
       lastDate: now.add(const Duration(days: 90)),
@@ -254,14 +255,30 @@ class _RestaurantDetailScreenState
     return Scaffold(
       appBar: AppBar(
         leading: linkBack(context),
-        title: Text(async.value?.name ?? ''),
+        title: Text(l10n.restaurantsTitle),
       ),
       bottomNavigationBar: async.hasValue
           ? BottomAction(
-              child: FilledButton(
-                key: const Key('restaurant-send'),
-                onPressed: _slot == null || _sending ? null : _send,
-                child: Text(l10n.restaurantSend),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_slot == null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: Text(
+                        l10n.restaurantNeedTime,
+                        key: const Key('restaurant-need-time'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.mutedForeground,
+                        ),
+                      ),
+                    ),
+                  FilledButton(
+                    key: const Key('restaurant-send'),
+                    onPressed: _slot == null || _sending ? null : _send,
+                    child: Text(l10n.restaurantSend),
+                  ),
+                ],
               ),
             )
           : null,
@@ -275,15 +292,21 @@ class _RestaurantDetailScreenState
         data: (r) => ListView(
           padding: const EdgeInsets.all(AppSpacing.page),
           children: [
-            if (r.address != null) InfoLine(AppIcons.mapPin, r.address!),
-            if (r.openingHours != null)
-              InfoLine(
-                AppIcons.clock,
-                '${l10n.restaurantHours}: ${r.openingHours}',
-              ),
-            if (r.cuisine.isNotEmpty)
-              InfoLine(AppIcons.forkKnife, r.cuisine.join(' · ')),
-            const SizedBox(height: AppSpacing.lg),
+            DetailHeader(
+              icon: AppIcons.forkKnife,
+              title: r.name,
+              children: [
+                if (r.address != null) InfoLine(AppIcons.mapPin, r.address!),
+                if (r.openingHours != null)
+                  InfoLine(
+                    AppIcons.clock,
+                    '${l10n.restaurantHours}: ${r.openingHours}',
+                  ),
+                if (r.cuisine.isNotEmpty)
+                  InfoLine(AppIcons.forkKnife, r.cuisine.join(' · ')),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xl),
             Text(l10n.restaurantReserve, style: theme.textTheme.titleLarge),
             const SizedBox(height: AppSpacing.sm),
             OutlinedButton.icon(

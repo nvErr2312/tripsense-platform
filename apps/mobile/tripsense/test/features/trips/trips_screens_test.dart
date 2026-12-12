@@ -139,7 +139,9 @@ void main() {
       await _pump(tester, repo, initial: Routes.tripNew);
       await tester.tap(find.byKey(const Key('trip-submit')));
       await tester.pumpAndSettle();
-      expect(find.text('This field is required'), findsWidgets);
+      expect(find.text('Enter a trip name'), findsOneWidget);
+      expect(find.text('Enter a destination'), findsOneWidget);
+      expect(find.text('Pick a start and an end date'), findsOneWidget);
       expect(repo.created, isEmpty);
     });
 

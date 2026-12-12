@@ -42,6 +42,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   bool _searchOpen = false;
   final _headerKey = GlobalKey();
   final _bandKey = GlobalKey();
+  final _catsKey = GlobalKey();
   final _scroll = ScrollController();
 
   @override
@@ -54,6 +55,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   void _openSearch() {
     setState(() => _searchOpen = true);
+    // `autofocus` is ignored while the tapped search box on the page still
+    // holds focus, so ask for it once the layer is built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _searchOpen) _focus.requestFocus();
+    });
   }
 
   /// Leaves the search layer. Whatever was typed but not submitted is dropped;
@@ -148,13 +154,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         ),
       ),
     );
-    final categories = ExploreCategories(
-      selected: state.tab,
-      label: (tab) => _tabLabel(l10n, tab),
-      onSelected: (tab) {
-        _controller.clear();
-        controller.selectTab(tab);
-      },
+    final categories = KeyedSubtree(
+      key: _catsKey,
+      child: ExploreCategories(
+        selected: state.tab,
+        label: (tab) => _tabLabel(l10n, tab),
+        onSelected: (tab) {
+          _controller.clear();
+          controller.selectTab(tab);
+        },
+      ),
     );
 
     // The map needs the room: the orange band steps aside.
@@ -258,8 +267,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   ),
                 ] else
                   const SizedBox(height: AppSpacing.md),
-                categories,
-                const SizedBox(height: AppSpacing.md),
+                // Search results are not a category: no chip stays selected.
+                if (!state.isSearching) ...[
+                  categories,
+                  const SizedBox(height: AppSpacing.md),
+                ],
               ],
             ),
     );
@@ -274,7 +286,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           )
         : _CollapsingBar(
             bandKey: _bandKey,
-            bar: _CompactBar(
+            chipsKey: _catsKey,
+            bar: (showChips) => _CompactBar(
+              showChips: showChips,
               city: state.destination.name,
               onPick: _pickDestination,
               // Opens the search layer where the page is: no scrolling to the
@@ -419,7 +433,14 @@ class _SearchLayer extends StatelessWidget {
                 ),
                 Expanded(
                   child: suggestions.isEmpty
-                      ? const SizedBox.shrink()
+                      ? (controller.text.trim().isEmpty
+                            ? SingleChildScrollView(
+                                child: EmptyView(
+                                  icon: AppIcons.magnifyingGlass,
+                                  message: l10n.exploreSearchEmpty,
+                                ),
+                              )
+                            : const SizedBox.shrink())
                       : _Suggestions(
                           suggestions: suggestions,
                           onPick: (s) {
@@ -443,12 +464,17 @@ class _SearchLayer extends StatelessWidget {
 class _CollapsingBar extends StatefulWidget {
   const _CollapsingBar({
     required this.bandKey,
+    required this.chipsKey,
     required this.bar,
     required this.child,
   });
 
   final GlobalKey bandKey;
-  final Widget bar;
+
+  /// The category chips in the page: the bar repeats them only once they have
+  /// scrolled out of sight, so they never show twice.
+  final GlobalKey chipsKey;
+  final Widget Function(bool showChips) bar;
   final Widget child;
 
   @override
@@ -457,6 +483,7 @@ class _CollapsingBar extends StatefulWidget {
 
 class _CollapsingBarState extends State<_CollapsingBar> {
   bool _shown = false;
+  bool _chips = false;
 
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
@@ -465,7 +492,19 @@ class _CollapsingBarState extends State<_CollapsingBar> {
     // (28 is the band's white cap), so light icons never sit on white.
     final top = MediaQuery.paddingOf(context).top;
     final shown = n.metrics.pixels > band - top - 28;
-    if (shown != _shown) setState(() => _shown = shown);
+    final box = widget.chipsKey.currentContext?.findRenderObject();
+    var chips = shown;
+    if (box is RenderBox && box.attached) {
+      final y = box.localToGlobal(Offset.zero).dy;
+      // The bar is the status inset + 56 tall; chips under it are covered.
+      chips = shown && y < top + 56 + AppSpacing.sm;
+    }
+    if (shown != _shown || chips != _chips) {
+      setState(() {
+        _shown = shown;
+        _chips = chips;
+      });
+    }
     return false;
   }
 
@@ -494,7 +533,7 @@ class _CollapsingBarState extends State<_CollapsingBar> {
                 ).animate(animation),
                 child: child,
               ),
-              child: _shown ? widget.bar : const SizedBox.shrink(),
+              child: _shown ? widget.bar(_chips) : const SizedBox.shrink(),
             ),
           ),
         ],
@@ -510,8 +549,10 @@ class _CompactBar extends StatelessWidget {
     required this.onSearch,
     required this.onMap,
     required this.categories,
+    required this.showChips,
   });
 
+  final bool showChips;
   final String city;
   final VoidCallback onPick;
   final VoidCallback onSearch;
@@ -540,33 +581,35 @@ class _CompactBar extends StatelessWidget {
                 child: Row(
                   children: [
                     const MenuButton(onBand: true),
-                    Flexible(
-                      child: TextButton(
-                        onPressed: onPick,
-                        style: TextButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                city,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  color: Colors.white,
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: onPick,
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  city,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(AppIcons.caretDown, size: 18),
-                          ],
+                              const SizedBox(width: 4),
+                              const Icon(AppIcons.caretDown, size: 18),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                    const Spacer(),
                     IconButton(
                       tooltip: l10n.exploreSearchHint,
                       color: Colors.white,
@@ -585,10 +628,11 @@ class _CompactBar extends StatelessWidget {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-            child: categories,
-          ),
+          if (showChips)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: categories,
+            ),
         ],
       ),
     );

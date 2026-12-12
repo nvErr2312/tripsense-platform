@@ -491,7 +491,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get placeContact => 'Liên hệ';
 
   @override
-  String get placeReviews => 'Đánh giá';
+  String get placeReviews => 'Đánh giá từ nguồn khác';
 
   @override
   String get placeAddress => 'Địa chỉ';
@@ -3230,4 +3230,39 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get tripUnderway => 'Đang diễn ra';
+
+  @override
+  String get tripNameRequired => 'Nhập tên chuyến đi';
+
+  @override
+  String get tripDestinationRequired => 'Nhập điểm đến';
+
+  @override
+  String get tripDatesRequired => 'Chọn ngày bắt đầu và ngày kết thúc';
+
+  @override
+  String get exploreSearchEmpty => 'Gõ tên địa điểm, món ăn hoặc quán cà phê.';
+
+  @override
+  String get guideInquiriesEmpty => 'Bạn chưa gửi yêu cầu nào.';
+
+  @override
+  String get guideInquiriesBrowse => 'Xem hướng dẫn viên';
+
+  @override
+  String get authVerifySubtitleNoEmail =>
+      'Nhập mã 6 chữ số trong email của bạn.';
+
+  @override
+  String get restaurantNeedTime => 'Chọn giờ để gửi yêu cầu.';
+
+  @override
+  String get budgetNote =>
+      'Chia từ tổng ngân sách theo số ngày và số người của chuyến đi.';
+
+  @override
+  String get budgetChange => 'Sửa ngân sách';
+
+  @override
+  String get communityBack => 'Về Cộng đồng';
 }
