@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:trip/app/app_theme.dart';
 import 'package:trip/app/routes.dart';
+import 'package:trip/core/ui/app_icons.dart';
 import 'package:trip/features/collections/data/collections_repository_impl.dart';
 import 'package:trip/features/collections/presentation/collections_controller.dart';
 import 'package:trip/features/places/data/places_repository_impl.dart';
@@ -124,7 +125,12 @@ void main() {
       ..searchResult = [samplePlace('b', name: 'Bun Cha')];
     await _pump(tester, repo);
 
-    await tester.enterText(find.byKey(const Key('explore-search')), 'bun cha');
+    await tester.tap(find.byKey(const Key('explore-search')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('explore-search-input')),
+      'bun cha',
+    );
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
 
@@ -134,6 +140,55 @@ void main() {
     await tester.tap(find.byKey(const Key('explore-clear')));
     await tester.pumpAndSettle();
     expect(find.text('Results for "bun cha"'), findsNothing);
+  });
+
+  testWidgets('searching from a scrolled feed does not jump to the top', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 700);
+    tester.view.devicePixelRatio = 1;
+    // Back to the tall screen the other tests in this file expect.
+    addTearDown(() => tester.view.physicalSize = const Size(800, 2600));
+    final repo = FakePlacesRepository()
+      ..feedResult = [
+        for (var i = 0; i < 10; i++) samplePlace('p$i', name: 'Place $i'),
+      ];
+    await _pump(tester, repo);
+    final list = find.byKey(const Key('explore-list'));
+    await tester.drag(list, const Offset(0, -900));
+    await tester.pumpAndSettle();
+    double offset() => tester
+        .state<ScrollableState>(
+          find.descendant(of: list, matching: find.byType(Scrollable)).first,
+        )
+        .position
+        .pixels;
+    final scrolled = offset();
+    expect(scrolled, greaterThan(300));
+
+    await tester.tap(find.byIcon(AppIcons.magnifyingGlass).first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('search-layer')), findsOneWidget);
+    expect(offset(), scrolled, reason: 'opening search must not scroll');
+
+    await tester.tap(find.byKey(const Key('search-back')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('search-layer')), findsNothing);
+    expect(offset(), scrolled, reason: 'closing returns to the same spot');
+  });
+
+  testWidgets('back closes the search layer before leaving the page', (
+    tester,
+  ) async {
+    await _pump(tester, FakePlacesRepository());
+
+    await tester.tap(find.byKey(const Key('explore-search')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('search-layer')), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('search-layer')), findsNothing);
   });
 
   testWidgets('the destination pill opens a sheet and switches city', (

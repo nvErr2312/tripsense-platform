@@ -39,6 +39,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
   bool _mapMode = false;
+  bool _searchOpen = false;
   final _headerKey = GlobalKey();
   final _bandKey = GlobalKey();
   final _scroll = ScrollController();
@@ -51,10 +52,27 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     super.dispose();
   }
 
+  void _openSearch() {
+    setState(() => _searchOpen = true);
+  }
+
+  /// Leaves the search layer. Whatever was typed but not submitted is dropped;
+  /// the box goes back to the query that is actually showing.
+  void _closeSearch() {
+    _focus.unfocus();
+    ref.read(autocompleteControllerProvider.notifier).clear();
+    final state = ref.read(exploreControllerProvider);
+    _controller.text = state.isSearching ? state.query : '';
+    setState(() => _searchOpen = false);
+  }
+
   void _submit(String text) {
     _focus.unfocus();
     ref.read(autocompleteControllerProvider.notifier).clear();
     ref.read(exploreControllerProvider.notifier).search(text);
+    setState(() => _searchOpen = false);
+    // The results replace the feed, so they start from the top.
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   void _clear() {
@@ -103,28 +121,22 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(exploreControllerProvider);
     final suggestions = ref.watch(autocompleteControllerProvider).value ?? [];
-    final showSuggestions = _focus.hasFocus && suggestions.isNotEmpty;
     final controller = ref.read(exploreControllerProvider.notifier);
+    // The box in the page only opens the search layer; typing happens there.
     final search = Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
       child: TextField(
         key: const Key('explore-search'),
         controller: _controller,
-        focusNode: _focus,
-        textInputAction: TextInputAction.search,
-        onChanged: (value) {
-          setState(() {});
-          ref
-              .read(autocompleteControllerProvider.notifier)
-              .onQueryChanged(value, state.destination);
-        },
-        onSubmitted: _submit,
+        readOnly: true,
+        showCursor: false,
+        onTap: _openSearch,
         decoration: InputDecoration(
           hintText: l10n.exploreSearchHint,
           prefixIcon: const Icon(AppIcons.magnifyingGlass),
           border: _pillBorder(Colors.transparent),
           enabledBorder: _pillBorder(Colors.transparent),
-          focusedBorder: _pillBorder(context.colors.primary, 1.5),
+          focusedBorder: _pillBorder(Colors.transparent),
           suffixIcon: _controller.text.isEmpty
               ? null
               : IconButton(
@@ -145,8 +157,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       },
     );
 
-    // Map and suggestions need the room: the orange band steps aside.
-    final compact = _mapMode || showSuggestions;
+    // The map needs the room: the orange band steps aside.
+    final compact = _mapMode;
     final header = KeyedSubtree(
       key: _headerKey,
       child: compact
@@ -210,7 +222,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   onPick: _pickDestination,
                   onSwitch: controller.selectDestination,
                   onMap: () => setState(() => _mapMode = true),
-                  onSearch: _focus.requestFocus,
+                  onSearch: _openSearch,
                 ),
                 search,
                 if (!state.isSearching) ...[
@@ -252,64 +264,175 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             ),
     );
 
-    // Map and suggestions need a fixed header; the feed scrolls it away so the
-    // photos get the whole screen.
-    if (showSuggestions || _mapMode) {
-      // Back closes the map (or the suggestions) before it leaves the app.
-      return PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (didPop) return;
-          if (_mapMode) {
-            setState(() => _mapMode = false);
-          } else {
-            _focus.unfocus();
-            setState(() {});
-          }
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            header,
-            Expanded(
-              child: showSuggestions
-                  ? _Suggestions(
-                      suggestions: suggestions,
-                      onPick: (s) {
-                        _controller.text = s.title;
-                        _submit(s.title);
-                      },
-                    )
-                  : _MapResults(state: state),
+    final Widget page = _mapMode
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              Expanded(child: _MapResults(state: state)),
+            ],
+          )
+        : _CollapsingBar(
+            bandKey: _bandKey,
+            bar: _CompactBar(
+              city: state.destination.name,
+              onPick: _pickDestination,
+              // Opens the search layer where the page is: no scrolling to the
+              // top first, and closing returns to the same spot.
+              onSearch: _openSearch,
+              onMap: () => setState(() => _mapMode = true),
+              categories: ExploreCategories(
+                selected: state.tab,
+                label: (tab) => _tabLabel(l10n, tab),
+                onSelected: (tab) {
+                  _controller.clear();
+                  controller.selectTab(tab);
+                },
+              ),
             ),
-          ],
-        ),
-      );
-    }
-    return _CollapsingBar(
-      bandKey: _bandKey,
-      bar: _CompactBar(
-        city: state.destination.name,
-        onPick: _pickDestination,
-        onSearch: () async {
-          await _scroll.animateTo(
-            0,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOutCubic,
+            child: _Results(state: state, header: header, scroll: _scroll),
           );
-          _focus.requestFocus();
-        },
-        onMap: () => setState(() => _mapMode = true),
-        categories: ExploreCategories(
-          selected: state.tab,
-          label: (tab) => _tabLabel(l10n, tab),
-          onSelected: (tab) {
-            _controller.clear();
-            controller.selectTab(tab);
-          },
+
+    // Back closes the search layer, then the map, before it leaves the app.
+    return PopScope(
+      canPop: !_searchOpen && !_mapMode,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_searchOpen) {
+          _closeSearch();
+        } else {
+          setState(() => _mapMode = false);
+        }
+      },
+      child: Stack(
+        children: [
+          Positioned.fill(child: page),
+          if (_searchOpen)
+            Positioned.fill(
+              child: _SearchLayer(
+                controller: _controller,
+                focus: _focus,
+                suggestions: suggestions,
+                onChanged: (value) {
+                  setState(() {});
+                  ref
+                      .read(autocompleteControllerProvider.notifier)
+                      .onQueryChanged(value, state.destination);
+                },
+                onSubmit: _submit,
+                onClose: _closeSearch,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Full-page search over Explore: back, a box that is already focused, and
+/// suggestions below it. The page underneath keeps its scroll position.
+class _SearchLayer extends StatelessWidget {
+  const _SearchLayer({
+    required this.controller,
+    required this.focus,
+    required this.suggestions,
+    required this.onChanged,
+    required this.onSubmit,
+    required this.onClose,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focus;
+  final List<PlaceSuggestion> suggestions;
+  final ValueChanged<String> onChanged;
+  final ValueChanged<String> onSubmit;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.colors;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      builder: (context, t, child) => Opacity(opacity: t, child: child),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: Theme.of(context).brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        child: Material(
+          key: const Key('search-layer'),
+          color: colors.background,
+          child: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xs,
+                    AppSpacing.sm,
+                    AppSpacing.page,
+                    AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        key: const Key('search-back'),
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).backButtonTooltip,
+                        icon: const Icon(AppIcons.arrowLeft),
+                        onPressed: onClose,
+                      ),
+                      Expanded(
+                        child: TextField(
+                          key: const Key('explore-search-input'),
+                          controller: controller,
+                          focusNode: focus,
+                          autofocus: true,
+                          textInputAction: TextInputAction.search,
+                          onChanged: onChanged,
+                          onSubmitted: onSubmit,
+                          decoration: InputDecoration(
+                            hintText: l10n.exploreSearchHint,
+                            prefixIcon: const Icon(AppIcons.magnifyingGlass),
+                            border: _pillBorder(Colors.transparent),
+                            enabledBorder: _pillBorder(Colors.transparent),
+                            focusedBorder: _pillBorder(colors.primary, 1.5),
+                            suffixIcon: controller.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    key: const Key('search-clear-text'),
+                                    tooltip: l10n.exploreClearSearch,
+                                    icon: const Icon(AppIcons.x),
+                                    onPressed: () {
+                                      controller.clear();
+                                      onChanged('');
+                                    },
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: suggestions.isEmpty
+                      ? const SizedBox.shrink()
+                      : _Suggestions(
+                          suggestions: suggestions,
+                          onPick: (s) {
+                            controller.text = s.title;
+                            onSubmit(s.title);
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-      child: _Results(state: state, header: header, scroll: _scroll),
     );
   }
 }
@@ -511,11 +634,13 @@ class _Results extends ConsumerWidget {
   final Widget header;
   final ScrollController scroll;
 
-  Widget _fixed(Widget body) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      header,
-      Expanded(child: body),
+  /// Header plus a state (loading, empty, error) under it. Scrolls, so a short
+  /// screen never overflows while the header is this tall.
+  Widget _fixed(Widget body) => CustomScrollView(
+    controller: scroll,
+    slivers: [
+      SliverToBoxAdapter(child: header),
+      SliverFillRemaining(hasScrollBody: false, child: body),
     ],
   );
 
@@ -653,18 +778,22 @@ class _Skeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return ListView.separated(
+    return Padding(
       key: const Key('explore-skeleton'),
-      physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.page),
-      itemCount: 3,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-      itemBuilder: (_, _) => Container(
-        height: 280,
-        decoration: BoxDecoration(
-          color: colors.muted,
-          borderRadius: BorderRadius.circular(AppRadius.card),
-        ),
+      child: Column(
+        children: [
+          for (var i = 0; i < 2; i++) ...[
+            Container(
+              height: 240,
+              decoration: BoxDecoration(
+                color: colors.muted,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+        ],
       ),
     );
   }

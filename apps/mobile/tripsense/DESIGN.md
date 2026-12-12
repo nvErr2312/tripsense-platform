@@ -120,6 +120,9 @@ Scrolling:
 - Scrolling down a tab folds the tab bar away; scrolling up or switching tab brings it back.
 - Explore: when the band has scrolled past, a compact orange bar slides in with city, search, map
   and the category chips.
+- Search on Explore opens a full-page search layer (back, focused box, suggestions) over the page, from
+  the box, the band icon or the compact bar. The feed underneath never scrolls or swaps layout, and
+  closing returns to the same spot; a submitted search shows its results from the top.
 - Place detail: status icons are light over a photo or dark scene and follow the page once the
   header has collapsed.
 - Trip detail: each day's header stays pinned while its stops scroll under it.

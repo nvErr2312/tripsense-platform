@@ -295,6 +295,15 @@ quay lại. `flutter test` 492 qua.
 
 ![Menu đẩy trang sang bên](redesign-mobile-app-audit/after-19-push-drawer.jpg)
 
+## Vòng 11 (tìm kiếm khi đã cuộn)
+
+Lỗi: bấm biểu tượng tìm kiếm ở thanh gọn thì trang tự cuộn lên đầu rồi mới focus, và khi hiện gợi ý thì
+bố cục bị thay bằng header cố định (mất vị trí đang đọc). Sửa: tìm kiếm mở thành một lớp riêng phủ lên
+trang (quay lại, ô gõ đã focus, gợi ý bên dưới) từ cả ô tìm kiếm, biểu tượng ở dải cam và thanh gọn.
+Trang phía dưới giữ nguyên vị trí; đóng lớp thì về đúng chỗ cũ; tìm xong thì kết quả hiện từ đầu.
+Sửa kèm: ở trạng thái đang tải, header của Khám phá tràn màn hình thấp (4px); vùng đó giờ cuộn được.
+Có test cho cả hai. `flutter test` 494 qua.
+
 ## Lỗi backend thấy khi audit (chưa sửa, ngoài phạm vi UI)
 
 Đã đọc code và log để tìm nguyên nhân; chưa sửa vì sửa service cần kế hoạch được duyệt (`AGENTS.md`).
