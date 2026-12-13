@@ -8,6 +8,7 @@ import fu.tripsense.tripservice.client.UserPublicProfileClient;
 import fu.tripsense.tripservice.entity.*;
 import fu.tripsense.tripservice.enums.*;
 import fu.tripsense.tripservice.exception.TripServiceException;
+import fu.tripsense.tripservice.expense.domain.SplitCalculator;
 import fu.tripsense.tripservice.expense.domain.SplitCalculator.SplitMethod;
 import fu.tripsense.tripservice.expense.dto.ExpenseCollaborationDtos.*;
 import fu.tripsense.tripservice.expense.dto.ExpenseLedgerDtos.*;
@@ -19,6 +20,8 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.*;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -36,6 +39,7 @@ class ExpenseFinalizationIntegrationTest extends RealInfrastructureTest {
   @Autowired TripMemberRepository members;
   @Autowired TransactionTemplate transaction;
   @Autowired JdbcTemplate jdbc;
+  @Autowired fu.tripsense.tripservice.service.TripCollaborationService collaboration;
   @MockitoBean UserPublicProfileClient profiles;
 
   UUID owner, member, tripId, payer, other;
@@ -140,6 +144,63 @@ class ExpenseFinalizationIntegrationTest extends RealInfrastructureTest {
     assertThatThrownBy(()->jdbc.update("INSERT INTO trip_expense_comments(id,trip_id,author_user_id,client_request_id,request_hash,content) VALUES (?,?,?,?,?,?)",
         id,tripId,owner,UUID.randomUUID(),"hash",null)).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     assertCode("EXPENSE_NOT_FOUND",()->comments.create(owner,tripId,UUID.randomUUID(),new CreateCommentRequest(UUID.randomUUID(),"Unknown parent")));
+  }
+
+  @ParameterizedTest
+  @EnumSource(SplitMethod.class)
+  void editingAnExpensePreservesPersistedSharesAndCanReplaceParticipants(SplitMethod method) {
+    var saved=ledger.createExpense(owner,tripId,editableExpense(method,UUID.randomUUID(),null,110_000,true,"Original"));
+    var originalShares=saved.shares().stream().map(ExpenseShareDto::shareMinor).toList();
+    var noted=ledger.updateExpense(owner,tripId,saved.id(),editableExpense(method,null,saved.version(),110_000,true,"Only a note changed"));
+    assertThat(noted.shares()).hasSize(2);
+    assertThat(noted.shares().stream().map(ExpenseShareDto::shareMinor).toList()).isEqualTo(originalShares);
+    assertThat(ledger.getExpense(owner,tripId,saved.id()).shares()).hasSize(2);
+    var updated=ledger.updateExpense(owner,tripId,saved.id(),editableExpense(method,null,noted.version(),120_000,true,"Amount changed"));
+    assertThat(updated.shares().stream().mapToLong(ExpenseShareDto::shareMinor).sum()).isEqualTo(120_000);
+    assertThat(ledger.getLedgerOverview(owner,tripId).totalGroupSpentMinor()).isEqualTo(120_000);
+    var replaced=ledger.updateExpense(owner,tripId,saved.id(),editableExpense(method,null,updated.version(),120_000,false,"Removed a participant"));
+    assertThat(replaced.shares()).hasSize(1);
+    assertThat(replaced.shares().getFirst().participantId()).isEqualTo(payer);
+    assertThat(replaced.shares().getFirst().shareMinor()).isEqualTo(120_000);
+    assertThat(ledger.getExpense(owner,tripId,saved.id()).shares()).hasSize(1);
+    assertThat(ledger.getLedgerOverview(owner,tripId).totalGroupSpentMinor()).isEqualTo(120_000);
+  }
+
+  @Test void memberCanLeaveAfterPayingRoundedSettlementDespiteExactResidual() {
+    ledger.createExpense(owner,tripId,expense(UUID.randomUUID(),100_003,ExpenseVisibility.GROUP,null));
+    var before=ledger.getLedgerOverview(owner,tripId);
+    finalization.finalizeLedger(owner,tripId,new FinalizeRequest(UUID.randomUUID(),before.revision()));
+    for(var transfer:before.plan().transfers()) ledger.createSettlement(owner,tripId,
+        new CreateSettlementRequest(UUID.randomUUID(),transfer.fromParticipantId(),transfer.toParticipantId(),transfer.amountMinor(),null));
+    var settled=ledger.getLedgerOverview(owner,tripId);
+    assertThat(settled.ledgerState()).isEqualTo("SETTLED");
+    assertThat(settled.households().stream().anyMatch(h->h.netExactMinor()!=0)).isTrue();
+    collaboration.leaveTrip(member,tripId);
+    assertThat(members.findByTripIdAndUserId(tripId,member)).isEmpty();
+    assertThat(ledger.getLedgerOverview(owner,tripId).ledgerState()).isEqualTo("SETTLED");
+  }
+
+  @Test void groupedMemberCanLeaveWhenTheirHouseholdIsBalanced() {
+    ledger.updateParticipant(member,tripId,other,new UpdateParticipantRequest(null,null,null,payer,false));
+    ledger.createExpense(owner,tripId,expense(UUID.randomUUID(),110_000,ExpenseVisibility.GROUP,null));
+    assertThat(ledger.getLedgerOverview(owner,tripId).households().getFirst().netRoundedMinor()).isZero();
+    collaboration.leaveTrip(member,tripId);
+    assertThat(members.findByTripIdAndUserId(tripId,member)).isEmpty();
+    assertThat(ledger.getLedgerOverview(owner,tripId).households().getFirst().netRoundedMinor()).isZero();
+  }
+
+  @Test void pendingPaymentStillBlocksLeavingEvenWhenRoundedBalanceIsZero() {
+    ledger.createSettlement(member,tripId,new CreateSettlementRequest(UUID.randomUUID(),other,payer,1L,null));
+    assertThat(ledger.getLedgerOverview(owner,tripId).households().stream().allMatch(h->h.netRoundedMinor()==0)).isTrue();
+    assertCode("MEMBER_HAS_UNSETTLED_BALANCE",()->collaboration.leaveTrip(member,tripId));
+    assertThat(members.findByTripIdAndUserId(tripId,member)).isPresent();
+  }
+
+  private UpsertExpenseRequest editableExpense(SplitMethod method,UUID requestId,Long version,long amount,boolean includeOther,String note) {
+    var shares=includeOther ? List.of(new ShareInputDto(payer,BigDecimal.ONE,amount/2),new ShareInputDto(other,BigDecimal.ONE,amount-amount/2))
+        : List.of(new ShareInputDto(payer,BigDecimal.ONE,amount));
+    var items=method==SplitMethod.ITEMIZED ? List.of(new ItemInputDto(SplitCalculator.ItemKind.ITEM,"Meal",amount,shares)) : null;
+    return new UpsertExpenseRequest(requestId,version,"Breakfast",ExpenseCategory.FOOD,amount,null,ExpenseVisibility.GROUP,payer,method,shares,items,note);
   }
 
   private UpsertExpenseRequest expense(UUID requestId,long amount,ExpenseVisibility visibility,Long version) {

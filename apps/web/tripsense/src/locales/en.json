@@ -4555,8 +4555,6 @@
         "weightLabel": "Shares"
       },
       "companionsButton": "Companions",
-      "copiedZaloToast": "Summary copied — ready to paste into Zalo or Messenger!",
-      "copyZaloButton": "Copy summary",
       "deleteDialog": {
         "deletedToast": "Expense deleted.",
         "description": "Are you sure you want to delete \"{{title}}\"? Group balances will update automatically.",
@@ -4650,6 +4648,7 @@
         "temporaryBalance": "Provisionally balanced",
         "version": "Choose finalization report"
       },
+      "loadMore": "Load older expenses",
       "memberFallback": "Member",
       "methods": {
         "EXACT": "Exact amounts",

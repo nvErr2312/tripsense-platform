@@ -1,8 +1,9 @@
 # Chia hóa đơn & sổ chi tiêu nhóm (Trip Expense Splitting) — Specification & Implementation Plan
 
-`STATUS: IMPLEMENTING` · MVP (Phase 1–3) code & unit/component tests hoàn tất (2026-12-13); chờ chạy nghiệm thu trên PostgreSQL/Testcontainers thực tế (Docker chưa bật trên máy hiện tại) & các pha mở rộng (Phase 4–6)
+`STATUS: IMPLEMENTING` · MVP (Phase 1–3) đã qua PostgreSQL/Redis Testcontainers, Flyway, kiểm thử web và Docker local (2026-12-13). Các pha mở rộng còn theo phạm vi riêng; ngân sách/bình luận/chốt sổ xem [đặc tả mở rộng](./trip-expense-budget-comments-and-finalization.md).
 
 - **Owner Service**: `services/trip-service` (package mới `fu.tripsense.tripservice.expense`)
+- **Scope amendment approved after PR #156 review**: Người dùng yêu cầu bỏ hoàn toàn bản sao chép Zalo/Messenger khỏi sổ chi tiêu. Các mô tả sao chép bên dưới là lịch sử kế hoạch, đã được thay thế bởi quyết định này; web không còn nút, helper, export hay locale tương ứng. Đồng thời sửa PATCH bảo toàn share, phân trang web và quy tắc rời trip theo hộ/số dư sau làm tròn, tiếp tục chặn khi có pending.
 - **Affected Components**: `services/trip-service`, `apps/web/tripsense` (`features/trip-expenses` tích hợp vào `TripDetailScreen` `/trips/[tripId]` và `TripDetailPanel` `/ai-planner`); `apps/mobile/tripsense` (Phase 5). `services/api-gateway` **không đổi** — route `/api/trips/**` đã có (`GatewayRoutesConfig.TRIP_SERVICE_PATH`).
 - **Roadmap**: hiện thực mục `D10 — Chi tiêu thực tế và chia tiền trip` trong [feature-priority-roadmap.md](../feature-priority-roadmap.md).
 - **PR Boundaries**: Phase 1 Engine thuần → Phase 2 DB + API + SSE → Phase 3 Web (chế độ thường + chế độ dễ dùng) → Phase 4 Bổ sung v1.1 → Phase 5 Mobile → Phase 6 Tùy chọn (AI quét hóa đơn, VietQR).

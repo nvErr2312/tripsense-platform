@@ -6,7 +6,6 @@ export {
   formatMoneyMinor,
   formatCompactBadgeMinor,
   suggestVndQuickAmounts,
-  buildZaloShareSummary,
 } from "./utils/vnd-words";
 export { resolveExpenseErrorMessage } from "./utils/error-mapper";
 export type * from "./types";

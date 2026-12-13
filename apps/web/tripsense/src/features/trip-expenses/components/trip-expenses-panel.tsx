@@ -4,7 +4,6 @@ import * as React from "react";
 import {
   ArrowRight,
   Check,
-  Copy,
   Edit3,
   Eye,
   HandCoins,
@@ -41,7 +40,6 @@ import type {
 } from "../types";
 import { resolveExpenseErrorMessage } from "../utils/error-mapper";
 import {
-  buildZaloShareSummary,
   formatMinorForInput,
   formatMoneyMinor,
   parseMajorInputToMinor,
@@ -86,7 +84,6 @@ export interface TripExpensesPanelProps {
 
 export function TripExpensesPanel({
   tripId,
-  tripTitle,
   archived = false,
   members = [],
   className,
@@ -98,6 +95,10 @@ export function TripExpensesPanel({
   const {
     overview,
     expenses,
+    hasMoreExpenses,
+    loadMoreExpenses,
+    isLoadingMoreExpenses,
+    loadMoreExpensesError,
     isLoading,
     error,
     refetch,
@@ -182,22 +183,6 @@ export function TripExpensesPanel({
     () => new Map((overview?.participants ?? []).map((p) => [p.id, p])),
     [overview?.participants],
   );
-
-  const handleCopyZaloSummary = React.useCallback(async () => {
-    if (!overview) return;
-    const summaryText = buildZaloShareSummary({
-      tripTitle: tripTitle || t("trip.expenses.title"),
-      overview,
-      resolveName: resolveParticipantName,
-      locale,
-    });
-    try {
-      await navigator.clipboard.writeText(summaryText);
-      toast.success(t("trip.expenses.copiedZaloToast"));
-    } catch {
-      toast.error(t("trip.expenses.errors.generic"));
-    }
-  }, [overview, tripTitle, t, resolveParticipantName, locale]);
 
   if (isLoading) {
     return (
@@ -322,7 +307,6 @@ export function TripExpensesPanel({
           onCreateExpense={(payload) => createExpense(payload)}
           onUndoExpense={deleteExpense}
           onCreateSettlement={createSettlement}
-          onCopyZaloSummary={() => void handleCopyZaloSummary()}
         />
       ) : (
         <>
@@ -406,16 +390,6 @@ export function TripExpensesPanel({
             </div>
 
             <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void handleCopyZaloSummary()}
-                className="rounded-full text-xs font-semibold"
-              >
-                <Copy className="h-3.5 w-3.5 mr-1.5" />
-                {t("trip.expenses.copyZaloButton")}
-              </Button>
               {editable && (
                 <Button
                   type="button"
@@ -951,6 +925,12 @@ export function TripExpensesPanel({
       )}
 
       {/* Dialogs */}
+      {!easyMode && activeTab === "expenses" && hasMoreExpenses && <div className="space-y-2 text-center">
+        {loadMoreExpensesError && <p role="alert" className="text-sm text-destructive">{resolveExpenseErrorMessage(loadMoreExpensesError, t, {locale})}</p>}
+        <Button type="button" variant="outline" loading={isLoadingMoreExpenses} loadingText={t("common.loading")} onClick={() => void loadMoreExpenses()}>
+          {t(loadMoreExpensesError ? "common.retry" : "trip.expenses.loadMore")}
+        </Button>
+      </div>}
       {editorOpen && (
         <ExpenseEditorDialog
           key={editingExpense?.id ?? "new"}

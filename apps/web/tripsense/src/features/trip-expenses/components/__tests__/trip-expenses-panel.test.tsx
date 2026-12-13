@@ -241,6 +241,7 @@ describe("TripExpensesPanel & Senior Mode", () => {
     expect(container.textContent).toContain("1.700.000 đ");
     expect(container.textContent).toContain("Hải sản");
     expect(container.textContent).toContain("850.000 đ");
+    expect(container.textContent).not.toContain("Sao chép gửi Zalo");
 
     // Toggle Easy Mode ON
     const switchBtn = container.querySelector(
@@ -261,6 +262,7 @@ describe("TripExpensesPanel & Senior Mode", () => {
       seniorHome?.querySelectorAll('button[aria-label="Xóa"]').length ?? 0,
     ).toBe(0);
     expect(container.textContent).toContain("Ghi khoản tiền mới");
+    expect(container.textContent).not.toContain("Sao chép gửi Zalo");
 
     // Start 4-step wizard
     const addBigBtn = Array.from(container.querySelectorAll("button")).find(
@@ -337,5 +339,23 @@ describe("TripExpensesPanel & Senior Mode", () => {
     await act(async () => {
       root.unmount();
     });
+  });
+
+  it("loads older expenses without losing the first page", async () => {
+    const firstPage=Array.from({length:100},(_,index)=>({...sampleExpense,id:`page-one-${index}`,title:`Khoản ${index}`}));
+    mockListExpenses.mockImplementation((_tripId,params)=>Promise.resolve(params.cursor
+      ? {items:[{...sampleExpense,id:"old-expense",title:"Khoản chi cũ số 101"}],nextCursor:null}
+      : {items:firstPage,nextCursor:"100"}));
+    const root=await renderPanel();
+    try {
+      const loadMore=[...container.querySelectorAll("button")].find(b=>b.textContent?.includes("Xem thêm khoản chi cũ"))!;
+      expect(loadMore).toBeTruthy();
+      await act(async()=>loadMore.click());
+      await act(async()=>{await new Promise(r=>setTimeout(r,20));});
+      expect(container.textContent).toContain("Khoản chi cũ số 101");
+      expect(container.textContent).toContain("Khoản 0");
+      expect([...container.querySelectorAll("button")].some(b=>b.textContent?.includes("Xem thêm khoản chi cũ"))).toBe(false);
+      expect(mockListExpenses).toHaveBeenLastCalledWith("trip-1",{limit:100,cursor:"100"});
+    } finally {await act(async()=>root.unmount());}
   });
 });

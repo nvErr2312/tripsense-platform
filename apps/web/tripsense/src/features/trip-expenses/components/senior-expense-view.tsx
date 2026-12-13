@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Copy,
   HandCoins,
   Plus,
   RotateCcw,
@@ -54,7 +53,6 @@ export interface SeniorExpenseViewProps {
   onCreateExpense: (payload: UpsertExpensePayload) => Promise<ExpenseDto>;
   onUndoExpense: (params: { expenseId: string; version: number }) => Promise<void>;
   onCreateSettlement: (payload: CreateSettlementPayload) => Promise<unknown>;
-  onCopyZaloSummary: () => void;
 }
 
 export function SeniorExpenseView({
@@ -65,7 +63,6 @@ export function SeniorExpenseView({
   onCreateExpense,
   onUndoExpense,
   onCreateSettlement,
-  onCopyZaloSummary,
 }: SeniorExpenseViewProps) {
   const { t, locale } = useTranslation();
   const { currency, currencyScale, editable } = overview;
@@ -683,15 +680,6 @@ export function SeniorExpenseView({
           </Button>
         )}
 
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCopyZaloSummary}
-          className="min-h-12 rounded-2xl text-base font-semibold"
-        >
-          <Copy className="h-5 w-5 mr-2" />
-          {t("trip.expenses.copyZaloButton")}
-        </Button>
       </div>
 
       {/* Optional Quick Cash Advance Form */}

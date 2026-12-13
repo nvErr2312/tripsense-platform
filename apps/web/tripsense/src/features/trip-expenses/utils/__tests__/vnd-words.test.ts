@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildZaloShareSummary,
   formatCompactBadgeMinor,
   formatMinorForInput,
   formatMoneyMinor,
@@ -8,7 +7,6 @@ import {
   parseMajorInputToMinor,
   suggestVndQuickAmounts,
 } from "../vnd-words";
-import type { ExpenseLedgerOverviewDto } from "../../types";
 
 describe("vnd-words & money formatting utilities", () => {
   it("converts VND amounts into natural Vietnamese words accurately", () => {
@@ -55,109 +53,5 @@ describe("vnd-words & money formatting utilities", () => {
     expect(parseMajorInputToMinor("12.50", 2)).toBe(1250);
     expect(formatMinorForInput(1_700_000, 0, "vi")).toBe("1.700.000");
     expect(formatMinorForInput(1250, 2, "en")).toBe("12.50");
-  });
-
-  it("builds plain-text Zalo summary grouped by household", () => {
-    const overview: ExpenseLedgerOverviewDto = {
-      revision: 3,
-      currency: "VND",
-      currencyScale: 0,
-      transferRoundingMinor: 1000,
-      editable: true,
-      totalGroupSpentMinor: 5_700_000,
-      participants: [
-        {
-          id: "p-an",
-          kind: "MEMBER",
-          userId: "u-an",
-          displayName: "An",
-          ageGroup: "ADULT",
-          defaultWeight: "1",
-          settleViaParticipantId: null,
-          managedByUserId: null,
-          status: "ACTIVE",
-          sortOrder: 1,
-        },
-        {
-          id: "p-chi",
-          kind: "MEMBER",
-          userId: "u-chi",
-          displayName: "Chi",
-          ageGroup: "ADULT",
-          defaultWeight: "1",
-          settleViaParticipantId: null,
-          managedByUserId: null,
-          status: "ACTIVE",
-          sortOrder: 2,
-        },
-        {
-          id: "p-nam",
-          kind: "GUEST",
-          userId: null,
-          displayName: "Bà Năm",
-          ageGroup: "SENIOR",
-          defaultWeight: "0.5",
-          settleViaParticipantId: "p-chi",
-          managedByUserId: "u-chi",
-          status: "ACTIVE",
-          sortOrder: 3,
-        },
-      ],
-      households: [
-        {
-          representativeParticipantId: "p-an",
-          memberParticipantIds: ["p-an"],
-          paidMinor: 3_000_000,
-          owedMinor: 1_600_000,
-          sentConfirmedMinor: 0,
-          receivedConfirmedMinor: 0,
-          pendingNetMinor: 0,
-          netExactMinor: 1_400_000,
-          netRoundedMinor: 1_400_000,
-          roundingDeltaMinor: 0,
-        },
-        {
-          representativeParticipantId: "p-chi",
-          memberParticipantIds: ["p-chi", "p-nam"],
-          paidMinor: 1_000_000,
-          owedMinor: 2_400_000,
-          sentConfirmedMinor: 0,
-          receivedConfirmedMinor: 0,
-          pendingNetMinor: 0,
-          netExactMinor: -1_400_000,
-          netRoundedMinor: -1_400_000,
-          roundingDeltaMinor: 0,
-        },
-      ],
-      plan: {
-        algorithm: "EXACT_DP",
-        transfers: [
-          {
-            fromParticipantId: "p-chi",
-            toParticipantId: "p-an",
-            amountMinor: 1_400_000,
-          },
-        ],
-      },
-      settlements: [],
-      me: {
-        participantId: "p-an",
-        representativeParticipantId: "p-an",
-        householdNetRoundedMinor: 1_400_000,
-        householdNetExactMinor: 1_400_000,
-        isOwner: true,
-      },
-    };
-
-    const summary = buildZaloShareSummary({
-      tripTitle: "Đà Nẵng cùng gia đình",
-      overview,
-      resolveName: (p) => p?.displayName ?? "",
-      locale: "vi",
-    });
-
-    expect(summary).toContain("Đà Nẵng cùng gia đình");
-    expect(summary).toContain("Chi (+ Bà Năm)");
-    expect(summary).toContain("Chi ➔ An: 1.400.000 đ");
   });
 });

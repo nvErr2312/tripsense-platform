@@ -9,6 +9,7 @@ Kiểm chứng follow-up: 755 tests web đạt (thêm 4 regression cases: 1 ngư
 Follow-up đã qua i18n parity/sorting, TypeScript, lint (0 errors, 397 warnings toàn repo) và production build. Web dev tại localhost:3000 đã phục vụ UI mới; không cần thay image backend vì không có thay đổi server ở follow-up.
 
 - **Human approval**: Người dùng duyệt toàn bộ phương án bằng “ok” ngày 2026-12-13; gồm bình luận chung và từng khoản.
+- **Approved review fixes**: Người dùng yêu cầu sửa các phát hiện của review PR #156 và bỏ sao chép Zalo. Phạm vi sửa gồm bảo toàn các dòng share khi PATCH khoản chi, cho rời trip khi hộ đã hòa số dư sau làm tròn và không còn pending, tải trang khoản chi tiếp theo, xóa nút/helper/export/locale/test riêng của bản sao chép Zalo ở cả chế độ thường và dễ dùng. Đây là thay đổi đã được duyệt trực tiếp; không đổi service ownership, schema hay API. Thêm regression test PostgreSQL cho PATCH và test hook/UI cho phân trang; giữ test quyền và pending settlement.
 
 - **Created Date**: 2026-12-13
 - **Owner Service**: `services/trip-service` (package `expense` hiện có).
@@ -329,5 +330,16 @@ Người dùng đã duyệt triển khai ngày 2026-12-13. Theo dõi bằng ch�
 Thử chủ động mở 6 stream trước luồng UI vẫn không tái hiện được ảnh treo ban đầu: cả 6 stream trả 200 và preview thứ bảy trả 200 trong 17 ms. Vì vậy không có bằng chứng khẳng định giới hạn kết nối SSE là nguyên nhân sự cố cũ. Luồng mới đã được xác minh lưu thật với nhiều tab và có timeout/retry, nhưng đây không phải chứng minh nguyên nhân cũ đã được loại bỏ.
 
 Phase 1–3 và phần timeout/subscription/luồng lưu của Phase 0 đã hoàn tất. Giữ trạng thái tổng thể IMPLEMENTING và AC-8 chưa đánh dấu hoàn tất cho đến khi có trace tái hiện sự cố Pending gốc; không dùng kết quả health hoặc unit test để thay bằng chứng đó. Đây là giới hạn xác minh sự cố, không phải yêu cầu phê duyệt triển khai lại.
+
+## 10. Khắc phục review PR #156
+
+- PATCH giữ entity share có cùng composite ID, chỉ delete người không còn trong phần chia; bỏ bulk-delete shares. Regression PostgreSQL bao phủ cả SHARES/EXACT/ITEMIZED: sửa ghi chú, đổi tiền và bỏ người khỏi khoản; đọc lại shares và overview sau mỗi lần lưu. Không đổi schema/API hoặc tự sửa dữ liệu tiền của người dùng.
+- Rời trip kiểm tra netRoundedMinor của hộ và pending settlement, thống nhất với trạng thái hòa sổ; vẫn giữ sai số chính xác trong sao kê. Test tích hợp xác minh người đã trả theo gợi ý được rời khi còn residual, người thanh toán qua đại diện được rời khi hộ cân bằng, và pending vẫn bị chặn.
+- Danh sách khoản chi dùng infinite query, giữ các trang đã tải và có nút tải thêm. Lỗi trang sau hiển thị tại chỗ và cho retry; không thay cả màn bằng error. Test hook và UI bao phủ khoản thứ 101 và lỗi tải thêm.
+- Theo yêu cầu trực tiếp, bỏ sao chép Zalo/Messenger hoàn toàn khỏi cả hai chế độ, kể cả helper, barrel export, locale và test riêng của helper đã xóa. Test UI xác nhận nút không còn.
+- Toàn bộ backend: 344 tests / 56 report của lần chạy mới, 0 failures/errors/skipped. Toàn bộ web: 756 tests / 150 files đạt. i18n, TypeScript, lint (0 errors; 397 warnings toàn repo), production build và build Docker trip-service đạt.
+- Browser qua Gateway với trip thử riêng: tải thêm thấy khoản cũ thứ 101; cả hai chế độ không còn nút sao chép. Trip thử được archive qua API sau kiểm chứng. Các phép thử không dùng chuyến đi của người dùng.
+- Chạy lại đúng probe từng tái hiện lỗi trên Docker mới: PATCH SHARES đổi tiền trả 200 với phần chia 60.000/60.000; PATCH ITEMIZED chỉ sửa ghi chú trả 200 và đọc lại vẫn giữ 73.333/36.667; overview sau sửa trả 200.
+- Architecture/database/security/PR review sau sửa: không thay ownership, contract, migration hay quyền truy cập; không phát hiện BLOCKER/HIGH còn lại trong các thay đổi khắc phục. Sự cố Pending cũ vẫn có giới hạn xác minh nêu ở mục 9.
 
 `STATUS: IMPLEMENTING`

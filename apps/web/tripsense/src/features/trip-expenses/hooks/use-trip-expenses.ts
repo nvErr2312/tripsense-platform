@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { tripExpensesApi } from "../services/trip-expenses-api";
 import type {
   CreateParticipantPayload,
@@ -15,7 +15,7 @@ export function tripExpenseKeys(tripId: string) {
   return {
     all: ["trip-expenses", tripId] as const,
     overview: ["trip-expenses", tripId, "overview"] as const,
-    list: ["trip-expenses", tripId, "list"] as const,
+    list: ["trip-expenses", tripId, "list", "pages"] as const,
     statement: (participantId: string) =>
       ["trip-expenses", tripId, "statement", participantId] as const,
   };
@@ -34,9 +34,11 @@ export function useTripExpenses(tripId: string | null | undefined, enabled = tru
     staleTime: 15_000,
   });
 
-  const expensesQuery = useQuery({
+  const expensesQuery = useInfiniteQuery({
     queryKey: keys.list,
-    queryFn: () => tripExpensesApi.listExpenses(safeTripId, { limit: 100 }),
+    queryFn: ({ pageParam }) => tripExpensesApi.listExpenses(safeTripId, { limit: 100, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: page => page.nextCursor ?? undefined,
     enabled: isEnabled,
     staleTime: 15_000,
   });
@@ -168,9 +170,13 @@ export function useTripExpenses(tripId: string | null | undefined, enabled = tru
 
   return {
     overview: overviewQuery.data ?? null,
-    expenses: expensesQuery.data?.items ?? [],
+    expenses: expensesQuery.data?.pages.flatMap(page => page.items) ?? [],
+    hasMoreExpenses: expensesQuery.hasNextPage,
+    loadMoreExpenses: expensesQuery.fetchNextPage,
+    isLoadingMoreExpenses: expensesQuery.isFetchingNextPage,
+    loadMoreExpensesError: expensesQuery.isFetchNextPageError ? expensesQuery.error : null,
     isLoading: overviewQuery.isLoading || expensesQuery.isLoading,
-    error: overviewQuery.error ?? expensesQuery.error ?? null,
+    error: overviewQuery.error ?? (expensesQuery.isFetchNextPageError ? null : expensesQuery.error) ?? null,
     refetch: invalidateAll,
     createParticipant: createParticipantMutation.mutateAsync,
     updateParticipant: updateParticipantMutation.mutateAsync,

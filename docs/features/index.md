@@ -10,7 +10,7 @@ Track every feature that enters the multi-agent workflow.
 | `ai-prompt-handoff-and-trip-chat-dispatch` | DONE | `apps/web/tripsense` (không đổi backend) | [Docs](./ai-prompt-handoff-and-trip-chat-dispatch.md) |
 | `trip-booking-ownership-and-matching` | DONE | `services/trip-service`, `apps/web/tripsense` | [Docs](./trip-booking-ownership-and-matching.md) |
 | `trip-create-ideas-bookings-ui-polish` | DONE | `apps/web/tripsense` (không đổi backend) | [Docs](./trip-create-ideas-bookings-ui-polish.md) |
-| `trip-expense-splitting` | IMPLEMENTING; MVP Phase 1–3 code + unit/component tests & web build hoàn tất, chờ kiểm Flyway/PostgreSQL thực tế (Docker chưa bật) & Phase 4–6 | `services/trip-service`, `apps/web/tripsense`; Gateway không đổi | [Docs](./trip-expense-splitting.md) |
+| `trip-expense-splitting` | IMPLEMENTING; MVP Phase 1–3 đã kiểm PostgreSQL/Redis/Flyway, web và Docker local; các pha mở rộng theo tài liệu riêng | `services/trip-service`, `apps/web/tripsense`; Gateway không đổi | [Docs](./trip-expense-splitting.md) |
 | `mapvina-key-validation-and-auto-rotation` | DONE | `services/place-service` | [Docs](./mapvina-key-validation-and-auto-rotation.md) |
 | `itinerary-place-photos-and-map-pins` | APPROVED; đã viết xong, chờ kiểm trên dữ liệu thật | `apps/mobile/tripsense`, `apps/web/tripsense` (không đổi backend) | [Docs](./itinerary-place-photos-and-map-pins.md) |
 | `live-map-realtime-and-reroute` | APPROVED | `apps/mobile/tripsense`, `apps/web/tripsense`, `trip-service`, `place-service` | [Docs](./live-map-realtime-and-reroute.md) |

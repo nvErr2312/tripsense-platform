@@ -576,7 +576,13 @@ public class ExpenseLedgerService {
 
     try {
       TripExpense saved = expenseRepository.saveAndFlush(expense);
-      shareRepository.deleteByExpenseId(expenseId);
+      // Keep shares with the same composite ID managed: bulk-deleting them before merge
+      // can either lose unchanged rows or issue updates against rows that no longer exist.
+      Set<UUID> retainedParticipantIds = prepared.splitResult().shares().stream()
+          .map(SplitCalculator.ComputedParticipantShare::participantId).collect(Collectors.toSet());
+      List<TripExpenseShare> removedShares = shareRepository.findByIdExpenseId(expenseId).stream()
+          .filter(share -> !retainedParticipantIds.contains(share.getId().getParticipantId())).toList();
+      shareRepository.deleteAll(removedShares);
       itemRepository.deleteByExpenseId(expenseId);
       persistComputedChildren(expenseId, prepared.splitResult());
 
@@ -888,7 +894,6 @@ public class ExpenseLedgerService {
 
     BalanceCalculator.LedgerBalances balances =
         computeBalances(tripId, participants, ledger.getTransferRoundingMinor());
-    BalanceCalculator.IndividualBalance individual = balances.individuals().get(leaving.getId());
     BalanceCalculator.HouseholdBalance household =
         balances.households().stream()
             .filter(h -> h.representativeParticipantId().equals(repId))
@@ -903,10 +908,9 @@ public class ExpenseLedgerService {
                         && (repId.equals(s.getFromParticipantId())
                             || repId.equals(s.getToParticipantId())));
 
-    boolean unsettled =
-        leaving.getSettleViaParticipantId() == null
-            ? (household != null && household.netExactMinor() != 0L)
-            : (individual != null && individual.netExactMinor() != 0L);
+    // Payments settle households at the configured rounding unit, including members
+    // whose representative paid on their behalf. Residual rounding is not a new debt.
+    boolean unsettled = household != null && household.netRoundedMinor() != 0L;
 
     if (unsettled || hasPendingSettlement) {
       throw new ConflictException(

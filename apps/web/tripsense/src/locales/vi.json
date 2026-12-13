@@ -4555,8 +4555,6 @@
         "weightLabel": "Số suất"
       },
       "companionsButton": "Người đi cùng",
-      "copiedZaloToast": "Đã sao chép bản tóm tắt — dán ngay vào Zalo/Messenger!",
-      "copyZaloButton": "Sao chép gửi Zalo",
       "deleteDialog": {
         "deletedToast": "Đã xóa khoản chi.",
         "description": "Bạn có chắc muốn xóa khoản \"{{title}}\"? Số dư của cả nhóm sẽ được tính lại tự động.",
@@ -4650,6 +4648,7 @@
         "temporaryBalance": "Tạm cân bằng",
         "version": "Chọn bản chốt sổ"
       },
+      "loadMore": "Xem thêm khoản chi cũ",
       "memberFallback": "Thành viên",
       "methods": {
         "EXACT": "Số tiền cụ thể",
