@@ -1384,41 +1384,38 @@ class _DayPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final (id, label, color) in options)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: AppChip(
-                    key: Key('live-day-$id'),
-                    avatar: color == null
-                        ? null
-                        : Center(
-                            widthFactor: 1,
-                            heightFactor: 1,
-                            child: Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: Color(color),
-                                shape: BoxShape.circle,
-                                // Ink dots need an edge on the dark theme.
-                                border: Border.all(
-                                  color: context.colors.mutedForeground,
-                                ),
-                              ),
+        // Wraps instead of scrolling, so no day or "hide" chip is cut off.
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final (id, label, color) in options)
+              AppChip(
+                key: Key('live-day-$id'),
+                avatar: color == null
+                    ? null
+                    : Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: Color(color),
+                            shape: BoxShape.circle,
+                            // Ink dots need an edge on the dark theme.
+                            border: Border.all(
+                              color: context.colors.mutedForeground,
                             ),
                           ),
-                    showCheckmark: false,
-                    label: Text(label),
-                    selected: choice == id,
-                    onSelected: (_) => onChoose(id),
-                  ),
-                ),
-            ],
-          ),
+                        ),
+                      ),
+                showCheckmark: false,
+                label: Text(label),
+                selected: choice == id,
+                onSelected: (_) => onChoose(id),
+              ),
+          ],
         ),
         if (unplaced > 0)
           Material(

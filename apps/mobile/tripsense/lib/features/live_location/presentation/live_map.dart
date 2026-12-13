@@ -495,6 +495,7 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap>
   Timer? _glideTimer;
   bool _gliding = false;
   bool _compact = false;
+  bool _newImages = false;
 
   /// Swaps between small and full pins when the zoom crosses the line.
   void _onCameraIdle() {
@@ -608,6 +609,7 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap>
     if (_registered.contains(key)) return;
     await _controller!.addImage(key, await render());
     _registered.add(key);
+    _newImages = true;
   }
 
   /// Redraws everything; coalesces rapid updates into one trailing pass.
@@ -689,10 +691,13 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap>
     }
 
     await _drawRoutes(controller, data.routeLines);
+    final hadNewImages = _newImages;
+    _newImages = false;
     await _syncSymbols(controller, wanted, gliding, {
       for (final m in data.members)
         if (m.isSelf) m.userId,
     });
+    if (hadNewImages) unawaited(_relayout(controller));
 
     final picked = data.pickedPoint;
     if (_pick != null) {
@@ -740,6 +745,9 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap>
       _glides.remove(id);
     }
     final now = DateTime.now();
+    // New symbols go in as one batch: a single update of the map's data, so it
+    // lays them all out together instead of one tile pass per marker.
+    final fresh = <String>[];
     for (final MapEntry(key: id, value: options) in wanted.entries) {
       final point = (
         lat: options.geometry!.latitude,
@@ -748,8 +756,7 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap>
       final drawn = _symbols[id];
       if (drawn == null) {
         if (gliding.contains(id)) _glides[id] = Glide(point);
-        final symbol = await controller.addSymbol(options, {'id': id});
-        _symbols[id] = (symbol, options);
+        fresh.add(id);
         continue;
       }
       final (symbol, before) = drawn;
@@ -773,7 +780,31 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap>
         options.copyWith(SymbolOptions(geometry: LatLng(here.lat, here.lng))),
       );
     }
+    if (fresh.isNotEmpty) {
+      final added = await controller.addSymbols(
+        [for (final id in fresh) wanted[id]!],
+        [
+          for (final id in fresh) {'id': id},
+        ],
+      );
+      for (var i = 0; i < fresh.length; i++) {
+        _symbols[fresh[i]] = (added[i], wanted[fresh[i]]!);
+      }
+    }
     _animate();
+  }
+
+  /// On iOS a marker whose picture reached the map after the map had laid the
+  /// tile out stays hidden until the next layout, which a zoom used to cause.
+  /// A tiny move of the camera makes that layout happen now.
+  Future<void> _relayout(MapLibreMapController controller) async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    if (!mounted) return;
+    await controller.animateCamera(
+      CameraUpdate.zoomBy(0.001),
+      duration: Duration.zero,
+    );
   }
 
   /// Moves the sliding markers about twelve times a second until they arrive.

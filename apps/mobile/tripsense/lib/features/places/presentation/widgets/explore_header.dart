@@ -74,175 +74,186 @@ class ExploreBand extends StatelessWidget {
         if (d.id != destination.id) d,
     ];
 
+    // A city with a bundled photo shows it across the whole band, under a
+    // shade that keeps the white text readable; others keep the plain orange.
+    // Light theme's brand at the top in both themes: the dark theme's brand is
+    // a pale orange that white text cannot sit on.
+    final shade = photo == null
+        ? [AppColors.light.brand, colors.brandDeep]
+        : [
+            const Color(0x66000000),
+            colors.brandDeep.withValues(alpha: 0.5),
+            colors.brandDeep.withValues(alpha: 0.88),
+          ];
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: DecoratedBox(
         key: const Key('explore-band'),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            // Light theme's brand at the top in both themes: the dark theme's
-            // brand is a pale orange that white text cannot sit on.
-            colors: [AppColors.light.brand, colors.brandDeep],
-          ),
+          color: colors.brandDeep,
+          image: photo == null
+              ? null
+              : DecorationImage(
+                  image: AssetImage(photo),
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0, -0.3),
+                ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.sm,
-                MediaQuery.paddingOf(context).top + AppSpacing.sm,
-                AppSpacing.sm,
-                0,
-              ),
-              child: SizedBox(
-                height: 48,
-                child: Row(
-                  children: [
-                    const SizedBox(width: 60, child: MenuButton(onBand: true)),
-                    Expanded(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          // A white edge: the orange mark sits on the orange band.
-                          Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(11),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: shade,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.sm,
+                  MediaQuery.paddingOf(context).top + AppSpacing.sm,
+                  AppSpacing.sm,
+                  0,
+                ),
+                child: SizedBox(
+                  height: 48,
+                  child: Row(
+                    children: [
+                      const SizedBox(
+                        width: 60,
+                        child: MenuButton(onBand: true),
+                      ),
+                      Expanded(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            // A white edge: the orange mark sits on the orange band.
+                            Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: const BrandMark(size: 28),
                             ),
-                            child: const BrandMark(size: 28),
+                            const SizedBox(width: AppSpacing.sm),
+                            Text(
+                              l10n.appName,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(
+                        width: 60,
+                        child: IconButton(
+                          key: const Key('band-search'),
+                          tooltip: l10n.exploreSearchHint,
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.light.foreground,
+                            fixedSize: const Size(44, 44),
                           ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            l10n.appName,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: Colors.white,
+                          icon: const Icon(AppIcons.magnifyingGlass, size: 22),
+                          onPressed: onSearch,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.page,
+                  AppSpacing.lg,
+                  AppSpacing.page,
+                  AppSpacing.xl,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            button: true,
+                            label:
+                                '${l10n.exploreChooseDestination}: '
+                                '${destination.name}',
+                            child: InkWell(
+                              key: const Key('destination-pill'),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                              onTap: onPick,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 4,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        destination.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.displayLarge
+                                            ?.copyWith(color: Colors.white),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Icon(
+                                      AppIcons.caretDown,
+                                      color: Colors.white,
+                                      size: 22,
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Wrap(
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.sm,
+                            children: [
+                              _BandPill(
+                                key: const Key('map-toggle'),
+                                icon: AppIcons.mapTrifold,
+                                label: l10n.exploreShowMap,
+                                light: true,
+                                onTap: onMap,
+                              ),
+                              for (final d in others)
+                                _BandPill(
+                                  key: Key('destination-quick-${d.id}'),
+                                  label: d.name,
+                                  onTap: () => onSwitch(d),
+                                ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                    SizedBox(
-                      width: 60,
-                      child: IconButton(
-                        key: const Key('band-search'),
-                        tooltip: l10n.exploreSearchHint,
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColors.light.foreground,
-                          fixedSize: const Size(44, 44),
-                        ),
-                        icon: const Icon(AppIcons.magnifyingGlass, size: 22),
-                        onPressed: onSearch,
-                      ),
-                    ),
                   ],
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page,
-                AppSpacing.lg,
-                AppSpacing.page,
-                AppSpacing.xl,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Semantics(
-                          button: true,
-                          label:
-                              '${l10n.exploreChooseDestination}: '
-                              '${destination.name}',
-                          child: InkWell(
-                            key: const Key('destination-pill'),
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            onTap: onPick,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      destination.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.displayLarge
-                                          ?.copyWith(color: Colors.white),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const Icon(
-                                    AppIcons.caretDown,
-                                    color: Colors.white,
-                                    size: 22,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Wrap(
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.sm,
-                          children: [
-                            _BandPill(
-                              key: const Key('map-toggle'),
-                              icon: AppIcons.mapTrifold,
-                              label: l10n.exploreShowMap,
-                              light: true,
-                              onTap: onMap,
-                            ),
-                            for (final d in others)
-                              _BandPill(
-                                key: Key('destination-quick-${d.id}'),
-                                label: d.name,
-                                onTap: () => onSwitch(d),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
+              // The white sheet that the rest of Explore sits on.
+              Container(
+                height: AppRadius.xxl,
+                decoration: BoxDecoration(
+                  color: colors.background,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppRadius.xxl),
                   ),
-                  if (photo != null) ...[
-                    const SizedBox(width: AppSpacing.md),
-                    Container(
-                      width: 92,
-                      height: 108,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(AppRadius.hero),
-                        border: Border.all(color: Colors.white, width: 3),
-                        image: DecorationImage(
-                          image: AssetImage(photo),
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            // The white sheet that the rest of Explore sits on.
-            Container(
-              height: AppRadius.xxl,
-              decoration: BoxDecoration(
-                color: colors.background,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(AppRadius.xxl),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
