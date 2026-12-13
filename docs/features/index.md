@@ -4,6 +4,7 @@ Track every feature that enters the multi-agent workflow.
 
 | Feature | Status | Affected Services | Documentation |
 | --- | --- | --- | --- |
+| `community-reviews-overhaul` | DONE | `services/social-service`, `services/api-gateway`, `apps/web/tripsense` | [Docs](./community-reviews-overhaul.md) |
 | `ai-chatbot-domain-guardrail-and-rate-limit` | DONE | `services/ai-service`, `services/api-gateway`, `apps/web/tripsense` | [Docs](./ai-chatbot-domain-guardrail-and-rate-limit.md) |
 | `ai-prompt-handoff-and-trip-chat-dispatch` | DONE | `apps/web/tripsense` (không đổi backend) | [Docs](./ai-prompt-handoff-and-trip-chat-dispatch.md) |
 | `trip-booking-ownership-and-matching` | DONE | `services/trip-service`, `apps/web/tripsense` | [Docs](./trip-booking-ownership-and-matching.md) |
