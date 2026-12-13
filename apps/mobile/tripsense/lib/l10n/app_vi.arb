@@ -28,11 +28,14 @@
   "errBadCredentials": "Email hoặc mật khẩu không chính xác.",
   "errWebOnlyRole": "Tài khoản này được quản lý trên website TripSense. Vui lòng đăng nhập tại đó.",
   "authWelcomeTitle": "Chào mừng đến TripSense",
-  "authWelcomeSubtitle": "Lên kế hoạch du lịch thông minh cùng AI.",
+  "authWelcomeSubtitle": "Lên lịch trình từng ngày và giữ mọi thứ ở một chỗ.",
   "authLoginTitle": "Đăng nhập",
   "authEmail": "Email",
   "authPassword": "Mật khẩu",
   "authLoginButton": "Đăng nhập",
+  "authOr": "hoặc",
+  "authContinueWithGoogle": "Tiếp tục với Google",
+  "authContinueWithApple": "Tiếp tục với Apple",
   "authNoAccount": "Chưa có tài khoản?",
   "authRegisterTitle": "Tạo tài khoản",
   "authRegisterButton": "Tạo tài khoản",
@@ -51,7 +54,6 @@
   "authResendCode": "Gửi lại mã",
   "authCodeSent": "Đã gửi mã mới.",
   "authVerified": "Đã xác minh email. Vui lòng đăng nhập.",
-  "validationRequired": "Vui lòng nhập thông tin này",
   "validationEmail": "Email không hợp lệ",
   "validationPasswordMin": "Mật khẩu tối thiểu {min} ký tự",
   "validationOtp": "Nhập đủ mã 6 chữ số",
@@ -130,6 +132,10 @@
   "exploreTabForYou": "Dành cho bạn",
   "exploreTabFood": "Ẩm thực",
   "exploreTabCafes": "Cà phê",
+  "explorePlacesIn": "Địa điểm ở {city}",
+  "explorePlanTitle": "Lên lịch trình đi {city}",
+  "@explorePlanTitle": {"placeholders": {"city": {"type": "String"}}},
+  "explorePlanBody": "Cho biết số ngày và ngân sách, TripSense xếp lịch từng ngày.",
   "exploreTabStays": "Lưu trú",
   "exploreTabAttractions": "Tham quan",
   "exploreEmptyTitle": "Không tìm thấy địa điểm",
@@ -163,7 +169,7 @@
   "placeAbout": "Giới thiệu",
   "placeHours": "Giờ mở cửa",
   "placeContact": "Liên hệ",
-  "placeReviews": "Đánh giá",
+  "placeReviews": "Đánh giá từ nguồn khác",
   "placeAddress": "Địa chỉ",
   "placeNoPhoto": "Chưa có ảnh",
   "placeBack": "Quay lại",
@@ -188,6 +194,10 @@
   "collectionDelete": "Xóa bộ sưu tập",
   "collectionDeleteHint": "Bộ sưu tập sẽ bị xóa. Địa điểm vẫn còn trong các bộ sưu tập khác.",
   "collectionNameHint": "Tên bộ sưu tập mới",
+  "savedExploreAction": "Khám phá địa điểm",
+  "savedCollectionEmptyTitle": "Bộ sưu tập này chưa có địa điểm",
+  "savedCollectionEmptyHint": "Nhấn tim trên một địa điểm rồi chọn bộ sưu tập này.",
+  "collectionNameExample": "Ví dụ: Quán cà phê Đà Lạt",
   "collectionsEmptyTitle": "Chưa có bộ sưu tập",
   "collectionsEmptyHint": "Tạo bộ sưu tập để sắp xếp những địa điểm bạn muốn ghi nhớ.",
   "collectionPlacesCount": "{count} địa điểm",
@@ -243,6 +253,7 @@
     }
   },
   "tripDayEmpty": "Chưa có kế hoạch cho ngày này.",
+  "tripAddStop": "Thêm điểm",
   "tripAddItem": "Thêm vào ngày này",
   "tripItemTitle": "Bạn sẽ làm gì?",
   "tripItemStart": "Giờ bắt đầu",
@@ -284,7 +295,7 @@
       }
     }
   },
-  "tripInvitationFrom": "{trip} · vai trò {role}",
+  "tripInvitationFrom": "{trip}, vai trò {role}",
   "@tripInvitationFrom": {
     "placeholders": {
       "trip": {
@@ -368,13 +379,14 @@
   "supportTitle": "Hỗ trợ",
   "supportFaqTitle": "Câu hỏi thường gặp",
   "supportFaq1Q": "Làm sao để lên kế hoạch chuyến đi?",
-  "supportFaq1A": "Mở tab Chuyến đi, nhấn +, chọn điểm đến và ngày đi, rồi thêm địa điểm vào từng ngày.",
+  "supportFaq1A": "Mở tab Chuyến đi, nhấn \"Tạo chuyến đi\", chọn điểm đến và ngày đi, rồi thêm địa điểm vào từng ngày.",
   "supportFaq2Q": "Làm sao để mời bạn bè?",
-  "supportFaq2A": "Mở một chuyến đi, nhấn biểu tượng người dùng và gửi lời mời qua email. Bạn chọn quyền chỉnh sửa hoặc chỉ xem.",
+  "supportFaq2A": "Mở một chuyến đi, nhấn Thành viên và gửi lời mời qua email. Bạn chọn quyền chỉnh sửa hoặc chỉ xem.",
   "supportFaq3Q": "Vì sao tôi không thấy khoảng cách?",
   "supportFaq3A": "Khoảng cách cần quyền vị trí. Hãy bật trong cài đặt điện thoại rồi mở lại địa điểm.",
   "supportContactTitle": "Liên hệ",
   "supportContactBody": "Gửi email tới support@tripsense.vn, chúng tôi sẽ phản hồi trong vòng một ngày làm việc.",
+  "calendarUpcoming": "Chuyến đi sắp tới",
   "calendarTitle": "Lịch",
   "calendarToday": "Hôm nay",
   "calendarPrevMonth": "Tháng trước",
@@ -411,6 +423,7 @@
   "chatReportTitle": "Báo cáo cuộc trò chuyện",
   "chatReportHint": "Điều gì đã xảy ra?",
   "chatReportSent": "Đã gửi báo cáo. Cảm ơn bạn.",
+  "chatYouPrefix": "Bạn:",
   "chatBlockedUsers": "Người đã chặn",
   "chatNoBlocked": "Bạn chưa chặn ai.",
   "chatUnblock": "Bỏ chặn",
@@ -480,7 +493,7 @@
   "plannerReplyFailed": "Phản hồi bị gián đoạn.",
   "plannerRetry": "Thử lại",
   "plannerLoadFailed": "Không tải được cuộc trò chuyện này.",
-  "plannerProposalMeta": "{days} ngày · {stops} điểm",
+  "plannerProposalMeta": "{days} ngày, {stops} điểm",
   "plannerDayTitle": "Ngày {day}: {theme}",
   "plannerProposalCreate": "Tạo chuyến đi",
   "plannerProposalAdd": "Thêm vào chuyến đi",
@@ -490,9 +503,6 @@
   "plannerCreated": "Đã tạo chuyến đi.",
   "plannerAdded": "Đã thêm vào chuyến đi.",
   "plannerLinkedTrip": "Đã liên kết với chuyến đi",
-  "authHeroBadge": "Trợ lý du lịch AI thế hệ mới",
-  "authHeroTitle": "Du lịch khác biệt.",
-  "authHeroSubtitle": "Lên kế hoạch, nhận gợi ý cá nhân hóa và đặt chỗ ngay tại một nơi với trợ lý AI thông minh.",
   "collectionDefaultName": "Yêu thích",
   "saveQuickDone": "Đã lưu vào {name}",
   "@saveQuickDone": {
@@ -653,7 +663,7 @@
   "budgetNotSet": "Chưa đặt ngân sách. Hãy sửa chuyến đi để thêm.",
   "budgetEdit": "Đặt ngân sách",
   "calendarNoTrips": "Không có chuyến đi trong ngày này.",
-  "exportHeader": "{name} — {destination}",
+  "exportHeader": "{name}, {destination}",
   "@exportHeader": {
     "placeholders": {
       "destination": {
@@ -807,7 +817,7 @@
   "reportOther": "Khác",
   "postDetailTitle": "Bài viết",
   "postSharedTrip": "Chuyến đi được chia sẻ",
-  "postSharedTripMeta": "{days} ngày · {items} địa điểm",
+  "postSharedTripMeta": "{days} ngày, {items} địa điểm",
   "@postSharedTripMeta": {
     "placeholders": {
       "days": {
@@ -972,7 +982,7 @@
   "supportCases": "Yêu cầu hỗ trợ của tôi",
   "reservationsTitle": "Đặt chỗ",
   "reservationsDiscover": "Đặt dịch vụ",
-  "reservationsTabHotels": "Lưu trú",
+  "reservationsTabHotels": "Khách sạn",
   "reservationsTabRestaurants": "Nhà hàng",
   "reservationsTabGuides": "Hướng dẫn viên",
   "reservationsTabRentals": "Thuê đồ",
@@ -1058,6 +1068,7 @@
       }
     }
   },
+  "guidesMyRequests": "Yêu cầu đã gửi",
   "guidesTitle": "Hướng dẫn viên",
   "guidesNone": "Chưa có hướng dẫn viên.",
   "guidesExperience": "{years} năm kinh nghiệm",
@@ -1218,14 +1229,6 @@
   "postVisibilityUpdated": "Đã đổi quyền hiển thị.",
   "guidesArea": "Khu vực",
   "guidesTopic": "Chủ đề",
-  "exploreGreeting": "Chào {name}!",
-  "@exploreGreeting": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "exploreGreetingGuest": "Chào mừng đến TripSense",
   "exploreHeadline": "Hôm nay bạn muốn khám phá gì?",
   "commonBackHome": "Về trang Khám phá",
@@ -1254,7 +1257,6 @@
   "statusResolved": "Đã giải quyết",
   "tripEditTitle": "Sửa chuyến đi",
   "tripItemEdit": "Sửa mục",
-  "exploreHeroTitle": "Hôm nay mình đi đâu?",
   "hotelsBanner": "Gửi yêu cầu giữ phòng, trả tiền tại khách sạn.",
   "profileSectionAbout": "Thông tin cá nhân",
   "bookingFrom": "Nhận",
@@ -1276,7 +1278,7 @@
   "liveYou": "Bạn",
   "liveShare": "Chia sẻ vị trí của tôi",
   "liveStop": "Dừng chia sẻ",
-  "liveSharingBar": "Bạn đang chia sẻ vị trí · còn {minutes} phút",
+  "liveSharingBar": "Bạn đang chia sẻ vị trí, còn {minutes} phút",
   "@liveSharingBar": {
     "placeholders": {
       "minutes": {
@@ -1435,5 +1437,36 @@
   "liveMinUnit": "phút",
   "liveHourUnit": "giờ",
   "liveRetry": "Thử lại",
-  "liveMemberFallback": "Thành viên"
+  "liveMemberFallback": "Thành viên",
+  "placeShowMore": "Xem thêm",
+  "placeShowLess": "Thu gọn",
+  "rentalsSearch": "Tìm xe và đồ du lịch",
+  "accountViewProfile": "Xem hồ sơ của bạn",
+  "exploreExploring": "Bạn đang khám phá",
+  "tripStartsIn": "{days, plural, =0{Bắt đầu hôm nay} =1{Bắt đầu ngày mai} other{Còn {days} ngày}}",
+  "tripUnderway": "Đang diễn ra",
+  "tripNameRequired": "Nhập tên chuyến đi",
+  "tripDestinationRequired": "Nhập điểm đến",
+  "tripDatesRequired": "Chọn ngày bắt đầu và ngày kết thúc",
+  "exploreSearchEmpty": "Gõ tên địa điểm, món ăn hoặc quán cà phê.",
+  "guideInquiriesEmpty": "Bạn chưa gửi yêu cầu nào.",
+  "guideInquiriesBrowse": "Xem hướng dẫn viên",
+  "authVerifySubtitleNoEmail": "Nhập mã 6 chữ số trong email của bạn.",
+  "restaurantNeedTime": "Chọn giờ để gửi yêu cầu.",
+  "budgetNote": "Chia từ tổng ngân sách theo số ngày và số người của chuyến đi.",
+  "budgetChange": "Sửa ngân sách",
+  "communityBack": "Về Cộng đồng",
+  "validationEmailRequired": "Nhập email",
+  "validationPasswordRequired": "Nhập mật khẩu",
+  "validationNameRequired": "Nhập tên hiển thị",
+  "validationItemTitleRequired": "Nhập tên hoạt động",
+  "commonAdd": "Thêm",
+  "supportCaseHint": "Chuyện gì đã xảy ra?",
+  "prefsEdit": "Sửa",
+  "prefsParty": "Đi cùng",
+  "profileMyPosts": "Bài viết của bạn",
+  "profileStatTrips": "Chuyến đi",
+  "profileStatPosts": "Bài viết",
+  "profileStatSaved": "Đã lưu",
+  "budgetAdd": "Thêm ngân sách"
 }

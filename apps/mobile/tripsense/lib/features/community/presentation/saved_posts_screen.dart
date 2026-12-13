@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../app/routes.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import 'community_controllers.dart';
@@ -42,13 +45,23 @@ class _SavedPostsScreenState extends ConsumerState<SavedPostsScreen> {
     final notifier = ref.read(savedPostsControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.communitySaved)),
+      appBar: AppBar(
+        leading: linkBack(context),
+        title: Text(l10n.communitySaved),
+      ),
       body: RefreshIndicator(
         onRefresh: notifier.refresh,
         child: saved.when(
           loading: () => const LoadingView(),
           error: (e, _) => ListView(
-            children: [ErrorView(error: e, onRetry: notifier.refresh)],
+            children: [
+              ErrorView(
+                error: e,
+                onRetry: notifier.refresh,
+                secondaryLabel: l10n.communityBack,
+                onSecondary: () => context.go(Routes.community),
+              ),
+            ],
           ),
           data: (state) => state.items.isEmpty
               ? ListView(

@@ -1,0 +1,185 @@
+# Codemagic CI for the TripSense mobile app (apps/mobile/tripsense, Flutter).
+#
+# The repository is a monorepo, so every script first moves into the app folder. Nothing secret
+# lives in this file: keys and signing files are set up once in the Codemagic UI (see the
+# "Codemagic" section of apps/mobile/tripsense/README.md).
+#
+# Builds start by hand (Start new build). To build on every push to main instead, add under a
+# workflow:
+#   triggering:
+#     events: [push]
+#     branch_patterns:
+#       - pattern: main
+#         include: true
+#         source: true
+
+workflows:
+  # ------------------------------------------------------------------------------------------
+  # Android: signed release APK (install directly) and AAB (Google Play), flavor "prod".
+  # ------------------------------------------------------------------------------------------
+  android-release:
+    name: Android release (APK + AAB)
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      java: 17
+      # Upload the keystore in Codemagic: Team settings > Code signing identities > Android keystores,
+      # and give it this reference name. Codemagic then fills CM_KEYSTORE_PATH, CM_KEYSTORE_PASSWORD,
+      # CM_KEY_ALIAS and CM_KEY_PASSWORD for the build.
+      android_signing:
+        - tripsense_release_keystore
+      # Variable group "tripsense_mobile" (Codemagic > App > Environment variables), all optional
+      # except MAPVINA_API_KEY if you want the MapVina map style:
+      #   MAPVINA_API_KEY              the MapVina map key (mark it Secure)
+      #   TRIPSENSE_API_BASE_URL       overrides the server address below
+      #   GOOGLE_SERVER_CLIENT_ID      the Google OAuth *web* client ID (public; shows the Google button)
+      #   GOOGLE_SERVICES_JSON         base64 of android/app/google-services.json (analytics only)
+      groups:
+        - tripsense_mobile
+      vars:
+        APP_DIR: apps/mobile/tripsense
+        TRIPSENSE_API_BASE_URL: https://tripsense.duckdns.org
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.pub-cache
+    scripts:
+      - name: Get packages
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          flutter pub get
+      - name: Check the code
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          flutter analyze --no-fatal-infos
+      - name: Run the tests
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          flutter test
+      - name: Add Firebase config (optional)
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" | base64 --decode > android/app/google-services.json
+          fi
+      - name: Point Gradle at the signing key
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          cat > android/key.properties <<EOF
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyPassword=$CM_KEY_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          storeFile=$CM_KEYSTORE_PATH
+          EOF
+      - name: Build the signed APK
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          flutter build apk --release --flavor prod \
+            --build-number="$BUILD_NUMBER" \
+            --dart-define=TRIPSENSE_API_BASE_URL="$TRIPSENSE_API_BASE_URL" \
+            --dart-define=MAPVINA_API_KEY="$MAPVINA_API_KEY" \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
+      - name: Build the signed AAB
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          flutter build appbundle --release --flavor prod \
+            --build-number="$BUILD_NUMBER" \
+            --dart-define=TRIPSENSE_API_BASE_URL="$TRIPSENSE_API_BASE_URL" \
+            --dart-define=MAPVINA_API_KEY="$MAPVINA_API_KEY" \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
+    artifacts:
+      - apps/mobile/tripsense/build/app/outputs/flutter-apk/*.apk
+      - apps/mobile/tripsense/build/app/outputs/bundle/**/*.aab
+      - apps/mobile/tripsense/build/app/outputs/mapping/**/mapping.txt
+    # Who is told when a build finishes: add addresses here (do not commit private ones).
+    # publishing:
+    #   email:
+    #     recipients:
+    #       - team@example.com
+
+  # ------------------------------------------------------------------------------------------
+  # iOS: signed release IPA for TestFlight / App Store. Needs an Apple Developer account.
+  # Signing is automatic: the App Store Connect integration (API key .p8 + Key ID + Issuer ID,
+  # Codemagic > Team settings > Integrations) lets "app-store-connect fetch-signing-files" find or
+  # create the distribution certificate and the App Store profile for the bundle id, so nothing
+  # has to be uploaded by hand. The certificate needs one private key, kept as the secure variable
+  # CERTIFICATE_PRIVATE_KEY in the group below (see the README).
+  # The iOS project has a single scheme (Runner) and no flavors, so no --flavor here.
+  # ------------------------------------------------------------------------------------------
+  ios-release:
+    name: iOS release (IPA)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    integrations:
+      app_store_connect: tripsense_app_store_connect
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      groups:
+        - tripsense_mobile
+      vars:
+        APP_DIR: apps/mobile/tripsense
+        BUNDLE_ID: com.tripsense.travel
+        TRIPSENSE_API_BASE_URL: https://tripsense.duckdns.org
+        # Optional in the variable group: GOOGLE_SERVICE_INFO_PLIST = base64 of ios/Runner/GoogleService-Info.plist
+    cache:
+      cache_paths:
+        - $HOME/Library/Caches/CocoaPods
+        - $HOME/.pub-cache
+    scripts:
+      - name: Get packages
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          flutter pub get
+      - name: Check the code
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          flutter analyze --no-fatal-infos
+      - name: Run the tests
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          flutter test
+      - name: Add Firebase config (optional)
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST" ]; then
+            echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > ios/Runner/GoogleService-Info.plist
+          fi
+      - name: Install CocoaPods
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          # Flutter resolves plugins via Swift Package Manager, so there may be no Podfile.
+          flutter build ios --config-only --no-codesign             --dart-define=TRIPSENSE_API_BASE_URL="$TRIPSENSE_API_BASE_URL"             --dart-define=MAPVINA_API_KEY="$MAPVINA_API_KEY"
+          cd ios
+          if [ -f Podfile ]; then pod install; else echo "No Podfile: plugins are resolved with Swift Package Manager"; fi
+      - name: Set up code signing (fetch or create certificate and profile)
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build the signed IPA
+        script: |
+          cd "$CM_BUILD_DIR/$APP_DIR"
+          # iOS has no flavors/schemes; pubspec's default-flavor (Android) would make Flutter fail.
+          sed -i '' '/^[[:space:]]*default-flavor:/d' pubspec.yaml
+          flutter build ipa --release \
+            --build-number="$BUILD_NUMBER" \
+            --export-options-plist=/Users/builder/export_options.plist \
+            --dart-define=TRIPSENSE_API_BASE_URL="$TRIPSENSE_API_BASE_URL" \
+            --dart-define=MAPVINA_API_KEY="$MAPVINA_API_KEY" \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
+    artifacts:
+      - apps/mobile/tripsense/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    # Every build is uploaded to TestFlight:
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

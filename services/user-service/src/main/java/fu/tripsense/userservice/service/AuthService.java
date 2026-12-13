@@ -1,5 +1,6 @@
 package fu.tripsense.userservice.service;
 
+import fu.tripsense.userservice.dto.request.AppleLoginRequest;
 import fu.tripsense.userservice.dto.request.ChangePasswordRequest;
 import fu.tripsense.userservice.dto.request.ForgotPasswordRequest;
 import fu.tripsense.userservice.dto.request.GoogleLoginRequest;
@@ -17,6 +18,8 @@ public interface AuthService {
   LoginResult login(LoginRequest request);
 
   LoginResult loginWithGoogle(GoogleLoginRequest request);
+
+  LoginResult loginWithApple(AppleLoginRequest request);
 
   UserDto register(RegisterRequest request);
 

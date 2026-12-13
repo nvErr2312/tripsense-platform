@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../core/format/formatters.dart';
+import '../../../core/ui/action_menu.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/sections.dart';
 import '../../../core/ui/snack.dart';
+import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/reviews_repository_impl.dart';
 import '../domain/community_review.dart';
@@ -77,7 +80,7 @@ class CommunityReviewsSection extends ConsumerWidget {
     return async.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(AppSpacing.lg),
-        child: Center(child: CircularProgressIndicator()),
+        child: LoadingView(),
       ),
       error: (_, _) => Row(
         children: [
@@ -93,12 +96,12 @@ class CommunityReviewsSection extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(AppIcons.starFill, color: colors.amber),
+              Icon(AppIcons.starFill, color: colors.star),
               const SizedBox(width: 4),
               Text(
                 page.reviewCount == 0
                     ? l10n.reviewNone
-                    : '${page.averageRating.toStringAsFixed(1)} · '
+                    : '${page.averageRating.toStringAsFixed(1)}, '
                           '${l10n.reviewCount(page.reviewCount)}',
                 style: theme.textTheme.titleSmall,
               ),
@@ -146,7 +149,7 @@ class _ReviewCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.card,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        boxShadow: AppShadows.soft,
+        border: Border.all(color: context.colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,20 +164,26 @@ class _ReviewCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Icon(AppIcons.starFill, size: 16, color: colors.amber),
+              Icon(AppIcons.starFill, size: 16, color: colors.star),
               Text('${review.rating}'),
               if (review.isMine)
-                PopupMenuButton<bool>(
+                ActionMenuButton<bool>(
                   key: const Key('review-menu'),
                   onSelected: (edit) => edit ? onEdit() : onDelete(),
                   itemBuilder: (_) => [
                     PopupMenuItem(
                       value: true,
-                      child: Text(AppLocalizations.of(context).reviewEdit),
+                      child: MenuLabel(
+                        AppIcons.pencilSimple,
+                        AppLocalizations.of(context).reviewEdit,
+                      ),
                     ),
                     PopupMenuItem(
                       value: false,
-                      child: Text(AppLocalizations.of(context).reviewDelete),
+                      child: MenuLabel(
+                        AppIcons.trash,
+                        AppLocalizations.of(context).reviewDelete,
+                      ),
                     ),
                   ],
                 ),
@@ -245,7 +254,7 @@ class _ReviewEditorState extends State<_ReviewEditor> {
                   onPressed: () => setState(() => _rating = star),
                   icon: Icon(
                     star <= _rating ? AppIcons.starFill : AppIcons.star,
-                    color: colors.amber,
+                    color: colors.star,
                   ),
                 ),
             ],

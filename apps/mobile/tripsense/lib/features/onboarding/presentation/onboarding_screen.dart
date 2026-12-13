@@ -65,15 +65,7 @@ class _Wizard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const BrandMark(size: 48, icon: AppIcons.compass, round: true),
-                const SizedBox(height: AppSpacing.xl),
-                Text(
-                  copy.title,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontSize: 26,
-                    letterSpacing: -0.2,
-                  ),
-                ),
+                Text(copy.title, style: theme.textTheme.headlineMedium),
                 if (copy.subtitle.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.sm),
                   Text(

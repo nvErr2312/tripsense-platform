@@ -1,0 +1,7 @@
+# Never commit secrets
+.env
+.secrets/
+*.p8
+*.pem
+*.p12
+*.mobileprovision

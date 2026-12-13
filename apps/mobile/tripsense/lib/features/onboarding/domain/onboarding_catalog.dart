@@ -99,6 +99,10 @@ class Destination {
 
   final String name;
   final String flag;
+
+  /// What a choice chip shows. The flag only where it tells places apart: every
+  /// Vietnamese destination would carry the same one.
+  String get chipLabel => region == 'Vietnam' ? name : '$flag $name'.trim();
   final String region;
 
   String get ref => toPlaceRef(name);

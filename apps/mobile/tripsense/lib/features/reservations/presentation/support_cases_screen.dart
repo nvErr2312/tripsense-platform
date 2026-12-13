@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import 'reservations_controllers.dart';
@@ -18,7 +19,10 @@ class SupportCasesScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final async = ref.watch(supportCasesProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.supportCasesTitle)),
+      appBar: AppBar(
+        leading: linkBack(context),
+        title: Text(l10n.supportCasesTitle),
+      ),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(supportCasesProvider);

@@ -67,74 +67,154 @@ void main() {
     expect(find.text('Sign in'), findsWidgets);
   });
 
-  testWidgets('a restored traveler lands on Explore with 5 bottom tabs', (
+  testWidgets('a restored traveler lands on Explore with five tabs', (
     tester,
   ) async {
     final (_, router) = await _pumpApp(tester);
 
     expect(router.state.uri.path, Routes.explore);
-    expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationDestination), findsNWidgets(5));
-    for (final label in ['Explore', 'Chat', 'Trips', 'Planner', 'Saved']) {
-      expect(find.text(label), findsWidgets, reason: label);
+    expect(find.byKey(const Key('tab-bar')), findsOneWidget);
+    for (final id in ['explore', 'chat', 'trips', 'planner', 'saved']) {
+      expect(find.byKey(Key('nav-$id')), findsOneWidget, reason: id);
     }
   });
 
   testWidgets('every tab opens its own page', (tester) async {
     final (_, router) = await _pumpApp(tester);
 
-    for (final (label, path) in [
-      ('Chat', Routes.chat),
-      ('Trips', Routes.trips),
-      ('Planner', Routes.aiPlanner),
-      ('Saved', Routes.saved),
-      ('Explore', Routes.explore),
+    for (final (id, path) in [
+      ('chat', Routes.chat),
+      ('trips', Routes.trips),
+      ('planner', Routes.aiPlanner),
+      ('saved', Routes.saved),
+      ('explore', Routes.explore),
     ]) {
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text(label),
-        ),
-      );
+      await tester.tap(find.byKey(Key('nav-$id')));
       await tester.pumpAndSettle();
 
-      expect(router.state.uri.path, path, reason: label);
-      expect(find.text('Coming soon'), findsNothing, reason: label);
+      expect(router.state.uri.path, path, reason: id);
+      expect(find.text('Coming soon'), findsNothing, reason: id);
     }
   });
 
-  testWidgets('the header shows the brand and a user menu', (tester) async {
+  testWidgets('the header shows the brand, the menu and search', (
+    tester,
+  ) async {
     await _pumpApp(tester);
 
     expect(find.text('TripSense'), findsOneWidget);
-    expect(find.byKey(const Key('user-menu')), findsOneWidget);
-    expect(find.text('A'), findsOneWidget, reason: 'avatar initial');
+    expect(find.byKey(const Key('menu-button')), findsOneWidget);
+    expect(find.byKey(const Key('band-search')), findsOneWidget);
   });
 
-  testWidgets('the user menu opens profile and community pages', (
+  testWidgets('the bar has no profile tab and no create button', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+
+    expect(find.byKey(const Key('nav-profile')), findsNothing);
+    expect(find.byKey(const Key('nav-create')), findsNothing);
+  });
+
+  testWidgets('the menu pushes the page aside and the page closes it again', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    final bar = find.byKey(const Key('tab-bar'));
+    final closedLeft = tester.getTopLeft(bar).dx;
+    expect(
+      find.byKey(const Key('account-profile')).hitTestable(),
+      findsNothing,
+    );
+
+    await tester.tap(find.byKey(const Key('menu-button')));
+    await tester.pumpAndSettle();
+    // The whole page, tab bar included, slides right; the menu shows behind.
+    expect(tester.getTopLeft(bar).dx, greaterThan(closedLeft + 200));
+    expect(
+      find.byKey(const Key('account-profile')).hitTestable(),
+      findsOneWidget,
+    );
+
+    await tester.tapAt(const Offset(780, 600));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(bar).dx, closedLeft);
+  });
+
+  testWidgets('screen readers reach the open menu, not the page', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _pumpApp(tester);
+
+    await tester.tap(find.byKey(const Key('menu-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.semantics.byLabel('Log out'), findsOne);
+    expect(find.semantics.byLabel('TripSense'), findsOne);
+    handle.dispose();
+  });
+
+  testWidgets('swiping left on the open menu closes it', (tester) async {
+    await _pumpApp(tester);
+    final bar = find.byKey(const Key('tab-bar'));
+    final closedLeft = tester.getTopLeft(bar).dx;
+    await tester.tap(find.byKey(const Key('menu-button')));
+    await tester.pumpAndSettle();
+
+    await tester.dragFrom(const Offset(500, 900), const Offset(-400, 0));
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(bar).dx, closedLeft);
+  });
+
+  testWidgets('swiping in from the left opens the menu', (tester) async {
+    await _pumpApp(tester);
+    final bar = find.byKey(const Key('tab-bar'));
+    final closedLeft = tester.getTopLeft(bar).dx;
+
+    await tester.dragFrom(const Offset(40, 800), const Offset(500, 0));
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(bar).dx, greaterThan(closedLeft + 200));
+  });
+
+  testWidgets('the side panel opens reservations and community', (
     tester,
   ) async {
     final (_, router) = await _pumpApp(tester);
 
-    await tester.tap(find.byKey(const Key('user-menu')));
+    await tester.tap(find.byKey(const Key('menu-button')));
     await tester.pumpAndSettle();
-    expect(find.text('Community'), findsOneWidget);
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.byKey(const Key('account-reservations')));
     await tester.pumpAndSettle();
-
-    expect(router.state.uri.path, Routes.profile);
-    expect(find.text('Alex Traveler'), findsOneWidget);
-    expect(find.text('a@b.com'), findsOneWidget);
+    expect(router.state.uri.path, Routes.reservations);
 
     router.pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('user-menu')));
+    await tester.tap(find.byKey(const Key('menu-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Community'));
+    await tester.tap(find.byKey(const Key('account-community')));
     await tester.pumpAndSettle();
 
     expect(router.state.uri.path, Routes.community);
     expect(find.byKey(const Key('community-compose')), findsOneWidget);
+  });
+
+  testWidgets('the profile opens from the side panel with a back button', (
+    tester,
+  ) async {
+    final (_, router) = await _pumpApp(tester);
+
+    await tester.tap(find.byKey(const Key('menu-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account-profile')));
+    await tester.pumpAndSettle();
+
+    expect(router.state.uri.path, Routes.profile);
+    expect(find.text('Alex Traveler'), findsWidgets);
+    expect(find.text('a@b.com'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
   });
 
   testWidgets('logging out from the user menu returns to login', (
@@ -142,9 +222,9 @@ void main() {
   ) async {
     final (repo, router) = await _pumpApp(tester);
 
-    await tester.tap(find.byKey(const Key('user-menu')));
+    await tester.tap(find.byKey(const Key('menu-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Log out'));
+    await tester.tap(find.byKey(const Key('account-logout')));
     await tester.pumpAndSettle();
 
     expect(repo.logoutCalls, 1);

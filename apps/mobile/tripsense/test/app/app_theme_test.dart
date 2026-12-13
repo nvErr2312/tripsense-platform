@@ -6,8 +6,8 @@ import 'package:trip/app/app_theme.dart';
 import 'package:trip/app/design/app_tokens.dart';
 import 'package:trip/app/design/app_typography.dart';
 
-/// Guards the mobile brand palette (orange, a deliberate departure from the
-/// web's monochrome tokens) and that button text stays readable on it.
+/// Guards the palette in DESIGN.md (the web's monochrome tokens plus an orange
+/// accent) and that text stays readable on it.
 void main() {
   double contrast(Color a, Color b) {
     final hi = a.computeLuminance() > b.computeLuminance() ? a : b;
@@ -15,14 +15,21 @@ void main() {
     return (hi.computeLuminance() + 0.05) / (lo.computeLuminance() + 0.05);
   }
 
-  test('orange is the brand colour in both modes', () {
-    expect(AppColors.light.primary, const Color(0xFFD9480F));
-    expect(AppColors.dark.primary, const Color(0xFFFF8A3D));
+  test('white pages, black primary and an orange accent', () {
+    expect(AppColors.light.background, const Color(0xFFFFFFFF));
+    expect(AppColors.light.primary, const Color(0xFF171717));
+    expect(AppColors.light.brand, const Color(0xFFEA580C));
   });
 
   test('text on the brand colour and on the background is readable', () {
     for (final c in [AppColors.light, AppColors.dark]) {
-      expect(contrast(c.primary, c.primaryForeground), greaterThan(4));
+      expect(contrast(c.primary, c.primaryForeground), greaterThan(4.5));
+      expect(contrast(c.background, c.brandText), greaterThan(4.5));
+      expect(contrast(c.brandSoft, c.brandText), greaterThan(4.5));
+      expect(contrast(c.muted, c.mutedForeground), greaterThan(4.5));
+      expect(contrast(c.amberSoft, c.amber), greaterThan(4.5));
+      expect(contrast(c.emeraldSoft, c.emerald), greaterThan(4.5));
+      expect(contrast(c.background, c.destructive), greaterThan(4.5));
       expect(contrast(c.background, c.foreground), greaterThan(7));
       expect(contrast(c.background, c.mutedForeground), greaterThan(4.5));
     }

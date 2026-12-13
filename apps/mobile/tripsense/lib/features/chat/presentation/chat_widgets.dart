@@ -36,7 +36,7 @@ class ChatAvatar extends StatelessWidget {
         initial,
         style: theme.textTheme.titleMedium?.copyWith(
           color: colors.primary,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );

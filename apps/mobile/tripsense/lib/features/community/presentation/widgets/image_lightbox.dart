@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/ui/app_icons.dart';
+import '../../../../core/ui/state_views.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 
 /// Full-screen, pinch-to-zoom viewer with swipe between photos.
@@ -71,8 +72,7 @@ class _ImageLightboxState extends State<ImageLightbox> {
             child: CachedNetworkImage(
               imageUrl: widget.urls[i],
               fit: BoxFit.contain,
-              placeholder: (_, _) =>
-                  const Center(child: CircularProgressIndicator()),
+              placeholder: (_, _) => const LoadingView(),
               errorWidget: (_, _, _) =>
                   const Icon(AppIcons.imageBroken, color: Colors.white),
             ),

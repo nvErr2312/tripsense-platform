@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/design/app_tokens.dart';
 import '../../core/ui/app_icons.dart';
+import '../../core/ui/safe_pop.dart';
 import '../../core/ui/state_views.dart';
 import '../../l10n/gen/app_localizations.dart';
 
@@ -23,13 +24,7 @@ class ComingSoonPage extends StatelessWidget {
           AppSpacing.page,
           0,
         ),
-        child: Text(
-          title,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            fontSize: 26,
-            letterSpacing: -0.2,
-          ),
-        ),
+        child: Text(title, style: Theme.of(context).textTheme.headlineSmall),
       ),
       Expanded(
         child: EmptyView(
@@ -49,7 +44,7 @@ class ComingSoonScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
+    appBar: AppBar(leading: linkBack(context), title: Text(title)),
     body: EmptyView(
       message: AppLocalizations.of(context).comingSoon,
       icon: AppIcons.hourglass,

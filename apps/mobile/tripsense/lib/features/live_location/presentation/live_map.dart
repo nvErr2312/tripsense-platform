@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -8,8 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
+import '../../../app/design/app_typography.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../map/presentation/map_style.dart';
 import '../../places/domain/place.dart';
 import '../../trips/domain/trips.dart' show ItineraryItemType;
 import '../domain/glide.dart';
@@ -86,36 +87,9 @@ final liveMapBuilderProvider = Provider<LiveMapBuilder>(
       (context, data) => MapLibreLiveMap(
         key: const Key('live-maplibre-map'),
         data: data,
-        styleString: _styleFor(ref.read(appConfigProvider)),
+        styleString: mapStyleFor(ref.read(appConfigProvider)),
       ),
 );
-
-const _fallbackStyle = {
-  'version': 8,
-  'sources': {
-    'map-tiles': {
-      'type': 'raster',
-      'tiles': [
-        'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-        'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-      ],
-      'tileSize': 256,
-      'attribution': '© OpenStreetMap © CARTO',
-    },
-  },
-  'layers': [
-    {
-      'id': 'map-tiles-layer',
-      'type': 'raster',
-      'source': 'map-tiles',
-      'minzoom': 0,
-      'maxzoom': 20,
-    },
-  ],
-};
-
-String _styleFor(AppConfig config) =>
-    config.mapStyleUrl ?? jsonEncode(_fallbackStyle);
 
 // ---------------------------------------------------------------- marker images
 
@@ -230,8 +204,8 @@ Future<Uint8List> renderMemberMarker(MemberMarkerSpec spec) async {
     TextStyle(
       color: color,
       fontSize: radius * 0.92,
-      fontWeight: FontWeight.w900,
-      fontFamily: 'Nunito',
+      fontWeight: FontWeight.w700,
+      fontFamily: appFontFamily,
     ),
     maxWidth: radius * 2,
   );
@@ -271,8 +245,8 @@ Future<Uint8List> renderMemberMarker(MemberMarkerSpec spec) async {
       TextStyle(
         color: spec.isSelf ? Colors.white : const Color(0xFF1F2937),
         fontSize: 14,
-        fontWeight: FontWeight.w800,
-        fontFamily: 'Nunito',
+        fontWeight: FontWeight.w700,
+        fontFamily: appFontFamily,
       ),
       maxWidth: 130,
     );
@@ -317,8 +291,8 @@ Future<Uint8List> renderPlacePin(TripPin pin) async {
     const TextStyle(
       color: Color(0xFF1F2937),
       fontSize: 14,
-      fontWeight: FontWeight.w800,
-      fontFamily: 'Nunito',
+      fontWeight: FontWeight.w700,
+      fontFamily: appFontFamily,
     ),
     maxWidth: 120,
   );
@@ -329,8 +303,8 @@ Future<Uint8List> renderPlacePin(TripPin pin) async {
           const TextStyle(
             color: Color(0xFFF59F00),
             fontSize: 13,
-            fontWeight: FontWeight.w800,
-            fontFamily: 'Nunito',
+            fontWeight: FontWeight.w700,
+            fontFamily: appFontFamily,
           ),
           maxWidth: 50,
         );
@@ -395,8 +369,8 @@ Future<Uint8List> renderPlacePin(TripPin pin) async {
     const TextStyle(
       color: Colors.white,
       fontSize: 11.5,
-      fontWeight: FontWeight.w800,
-      fontFamily: 'Nunito',
+      fontWeight: FontWeight.w700,
+      fontFamily: appFontFamily,
     ),
     maxWidth: 18,
   );
@@ -443,8 +417,8 @@ Future<Uint8List> renderFlagMarker(String? label) async {
       const TextStyle(
         color: Colors.white,
         fontSize: 12.5,
-        fontWeight: FontWeight.w800,
-        fontFamily: 'Nunito',
+        fontWeight: FontWeight.w700,
+        fontFamily: appFontFamily,
       ),
       maxWidth: 120,
     );
@@ -499,7 +473,14 @@ class MapLibreLiveMap extends StatefulWidget {
   State<MapLibreLiveMap> createState() => _MapLibreLiveMapState();
 }
 
-class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
+class _MapLibreLiveMapState extends State<MapLibreLiveMap>
+    with MapStyleFallback {
+  @override
+  void initState() {
+    super.initState();
+    awaitStyle(widget.styleString);
+  }
+
   MapLibreMapController? _controller;
   bool _styleLoaded = false;
   bool _syncing = false;
@@ -514,6 +495,7 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
   Timer? _glideTimer;
   bool _gliding = false;
   bool _compact = false;
+  bool _newImages = false;
 
   /// Swaps between small and full pins when the zoom crosses the line.
   void _onCameraIdle() {
@@ -601,6 +583,7 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
   }
 
   void _onStyleLoaded() {
+    styleArrived();
     _styleLoaded = true;
     // A new style starts empty.
     _registered.clear();
@@ -626,6 +609,7 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
     if (_registered.contains(key)) return;
     await _controller!.addImage(key, await render());
     _registered.add(key);
+    _newImages = true;
   }
 
   /// Redraws everything; coalesces rapid updates into one trailing pass.
@@ -707,10 +691,13 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
     }
 
     await _drawRoutes(controller, data.routeLines);
+    final hadNewImages = _newImages;
+    _newImages = false;
     await _syncSymbols(controller, wanted, gliding, {
       for (final m in data.members)
         if (m.isSelf) m.userId,
     });
+    if (hadNewImages) unawaited(_relayout(controller));
 
     final picked = data.pickedPoint;
     if (_pick != null) {
@@ -758,6 +745,9 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
       _glides.remove(id);
     }
     final now = DateTime.now();
+    // New symbols go in as one batch: a single update of the map's data, so it
+    // lays them all out together instead of one tile pass per marker.
+    final fresh = <String>[];
     for (final MapEntry(key: id, value: options) in wanted.entries) {
       final point = (
         lat: options.geometry!.latitude,
@@ -766,8 +756,7 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
       final drawn = _symbols[id];
       if (drawn == null) {
         if (gliding.contains(id)) _glides[id] = Glide(point);
-        final symbol = await controller.addSymbol(options, {'id': id});
-        _symbols[id] = (symbol, options);
+        fresh.add(id);
         continue;
       }
       final (symbol, before) = drawn;
@@ -791,7 +780,31 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
         options.copyWith(SymbolOptions(geometry: LatLng(here.lat, here.lng))),
       );
     }
+    if (fresh.isNotEmpty) {
+      final added = await controller.addSymbols(
+        [for (final id in fresh) wanted[id]!],
+        [
+          for (final id in fresh) {'id': id},
+        ],
+      );
+      for (var i = 0; i < fresh.length; i++) {
+        _symbols[fresh[i]] = (added[i], wanted[fresh[i]]!);
+      }
+    }
     _animate();
+  }
+
+  /// On iOS a marker whose picture reached the map after the map had laid the
+  /// tile out stays hidden until the next layout, which a zoom used to cause.
+  /// A tiny move of the camera makes that layout happen now.
+  Future<void> _relayout(MapLibreMapController controller) async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    if (!mounted) return;
+    await controller.animateCamera(
+      CameraUpdate.zoomBy(0.001),
+      duration: Duration.zero,
+    );
   }
 
   /// Moves the sliding markers about twelve times a second until they arrive.
@@ -924,24 +937,26 @@ class _MapLibreLiveMapState extends State<MapLibreLiveMap> {
   @override
   Widget build(BuildContext context) {
     final data = widget.data;
-    return MapLibreMap(
-      styleString: widget.styleString,
-      initialCameraPosition: CameraPosition(
-        target: LatLng(data.center.lat, data.center.lng),
-        zoom: 12,
+    return withLoadingCover(
+      MapLibreMap(
+        styleString: styleOr(widget.styleString),
+        initialCameraPosition: CameraPosition(
+          target: LatLng(data.center.lat, data.center.lng),
+          zoom: 12,
+        ),
+        onMapCreated: _onCreated,
+        onStyleLoadedCallback: _onStyleLoaded,
+        trackCameraPosition: true,
+        onCameraIdle: _onCameraIdle,
+        onMapClick: (_, latLng) {
+          if (widget.data.pickMode) {
+            widget.data.onPick(GeoPoint(latLng.latitude, latLng.longitude));
+          }
+        },
+        compassEnabled: false,
+        rotateGesturesEnabled: false,
+        tiltGesturesEnabled: false,
       ),
-      onMapCreated: _onCreated,
-      onStyleLoadedCallback: _onStyleLoaded,
-      trackCameraPosition: true,
-      onCameraIdle: _onCameraIdle,
-      onMapClick: (_, latLng) {
-        if (widget.data.pickMode) {
-          widget.data.onPick(GeoPoint(latLng.latitude, latLng.longitude));
-        }
-      },
-      compassEnabled: false,
-      rotateGesturesEnabled: false,
-      tiltGesturesEnabled: false,
     );
   }
 }

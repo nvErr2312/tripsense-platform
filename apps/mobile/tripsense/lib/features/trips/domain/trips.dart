@@ -120,7 +120,11 @@ class TripPage {
     required this.items,
     required this.page,
     required this.totalPages,
+    this.total,
   });
+
+  /// Every trip the traveler has, across pages, when the server says.
+  final int? total;
 
   final List<Trip> items;
   final int page;

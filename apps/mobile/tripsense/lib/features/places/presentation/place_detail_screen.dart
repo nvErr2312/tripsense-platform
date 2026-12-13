@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../app/routes.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/picture_header.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../collections/presentation/widgets/save_button.dart';
 import '../../map/presentation/places_map.dart';
@@ -39,59 +42,97 @@ class PlaceDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = ref.watch(placeDetailsProvider(place)).value ?? place;
     return Scaffold(
+      bottomNavigationBar: _ActionBar(place: shown),
       body: CustomScrollView(
         slivers: [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 260,
-            leading: Padding(
-              padding: const EdgeInsets.all(6),
-              child: CircleAvatar(
-                backgroundColor: context.colors.background.withValues(
-                  alpha: 0.9,
-                ),
-                child: IconButton(
-                  key: const Key('place-back'),
-                  tooltip: AppLocalizations.of(context).placeBack,
-                  color: context.colors.foreground,
-                  icon: const Icon(AppIcons.arrowLeft),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-              ),
+          PictureHeader(
+            lightOverPicture:
+                shown.photoUrls.isNotEmpty || PlaceArt.darkTop(shown),
+            title: shown.name,
+            leading: IconButton(
+              key: const Key('place-back'),
+              tooltip: AppLocalizations.of(context).placeBack,
+              icon: const Icon(AppIcons.arrowLeft),
+              onPressed: () => context.popOr(Routes.explore),
             ),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.all(6),
-                child: SaveButton(place: shown),
-              ),
-            ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: Stack(
-                fit: StackFit.expand,
-                children: [
-                  PlaceGallery(
+            actions: [SaveButton(place: shown)],
+            picture: shown.photoUrls.isEmpty
+                ? PlaceArt(place: shown)
+                : PlaceGallery(
                     photos: shown.photoUrls,
-                    fallback: PlaceImage(place: shown, aspectRatio: 1),
+                    fallback: PlaceArt(place: shown),
                   ),
-                  // Top scrim keeps the status bar and round buttons legible
-                  // on any photo.
-                  const IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.center,
-                          colors: [Color(0x66000000), Color(0x00000000)],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
           SliverToBoxAdapter(child: _Body(place: shown)),
         ],
+      ),
+    );
+  }
+}
+
+class _ActionBar extends ConsumerWidget {
+  const _ActionBar({required this.place});
+
+  final Place place;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.colors.background,
+        border: Border(top: BorderSide(color: context.colors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.md,
+            AppSpacing.page,
+            AppSpacing.md,
+          ),
+          child: Row(
+            children: [
+              // With large text the second button keeps only its icon, so the
+              // main action is never cut off.
+              if (MediaQuery.textScalerOf(context).scale(14) > 16)
+                IconButton.outlined(
+                  key: const Key('place-directions'),
+                  tooltip: l10n.placeDirections,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 48,
+                    height: 48,
+                  ),
+                  icon: const Icon(AppIcons.navigationArrow, size: 20),
+                  onPressed: () => openDirections(context, ref, place),
+                )
+              else
+                OutlinedButton.icon(
+                  key: const Key('place-directions'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                  icon: const Icon(AppIcons.navigationArrow, size: 18),
+                  label: Text(l10n.placeDirections),
+                  onPressed: () => openDirections(context, ref, place),
+                ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: FilledButton.icon(
+                  key: const Key('place-add-to-trip'),
+                  icon: const Icon(AppIcons.suitcaseRolling, size: 18),
+                  label: Text(
+                    l10n.placeAddToTrip,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onPressed: () => showAddToTripSheet(context, place),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -115,41 +156,33 @@ class _Body extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(place.name, style: theme.textTheme.headlineSmall),
+          Text(place.name, style: theme.textTheme.headlineMedium),
           const SizedBox(height: AppSpacing.sm),
-          RatingRow(place: place),
+          Wrap(
+            spacing: AppSpacing.md,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              RatingRow(place: place),
+              if (placeCategoryName(l10n, place) case final category?)
+                Text(
+                  category,
+                  key: const Key('place-category'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.mutedForeground,
+                  ),
+                ),
+            ],
+          ),
           if (place.address != null) ...[
             const SizedBox(height: AppSpacing.sm),
             _InfoLine(icon: AppIcons.mapPin, text: place.address!),
           ],
           PlaceDistance(place: place),
-          const SizedBox(height: AppSpacing.lg),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('place-directions'),
-                  icon: const Icon(AppIcons.navigationArrow),
-                  label: Text(l10n.placeDirections),
-                  onPressed: () => openDirections(context, ref, place),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: FilledButton.icon(
-                  key: const Key('place-add-to-trip'),
-                  icon: const Icon(AppIcons.suitcaseRolling),
-                  label: Text(l10n.placeAddToTrip),
-                  onPressed: () => showAddToTripSheet(context, place),
-                ),
-              ),
-            ],
-          ),
           if (place.location != null)
             _Section(
               title: l10n.placeLocation,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.xl),
+                borderRadius: BorderRadius.circular(AppRadius.hero),
                 child: SizedBox(
                   key: const Key('place-map'),
                   height: 200,
@@ -171,7 +204,7 @@ class _Body extends ConsumerWidget {
           if (place.description != null)
             _Section(
               title: l10n.placeAbout,
-              child: Text(place.description!, style: theme.textTheme.bodyLarge),
+              child: _ExpandableText(place.description!),
             ),
           if (days.isNotEmpty)
             _Section(
@@ -225,11 +258,6 @@ class _Body extends ConsumerWidget {
             title: l10n.placeCommunityReviews,
             child: CommunityReviewsSection(placeRef: place.id),
           ),
-          if (place.location != null)
-            _Section(
-              title: l10n.placeNearby,
-              child: NearbyPlaces(place: place),
-            ),
           if (place.reviews.isNotEmpty)
             _Section(
               title: l10n.placeReviews,
@@ -238,6 +266,11 @@ class _Body extends ConsumerWidget {
                   for (final review in place.reviews) _ReviewTile(review),
                 ],
               ),
+            ),
+          if (place.location != null)
+            _Section(
+              title: l10n.placeNearby,
+              child: NearbyPlaces(place: place),
             ),
         ],
       ),
@@ -317,7 +350,7 @@ class _ReviewTile extends StatelessWidget {
                   ),
                 ),
                 if (review.rating != null) ...[
-                  Icon(AppIcons.starFill, size: 16, color: colors.amber),
+                  Icon(AppIcons.starFill, size: 16, color: colors.star),
                   Text(review.rating!.toStringAsFixed(1)),
                 ],
               ],
@@ -329,6 +362,46 @@ class _ReviewTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Long descriptions start folded so the facts below stay within reach.
+class _ExpandableText extends StatefulWidget {
+  const _ExpandableText(this.text);
+
+  final String text;
+
+  @override
+  State<_ExpandableText> createState() => _ExpandableTextState();
+}
+
+class _ExpandableTextState extends State<_ExpandableText> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final long = widget.text.length > 280;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.text,
+          maxLines: _open || !long ? null : 5,
+          overflow: _open || !long ? null : TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        if (long)
+          TextButton(
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, 44),
+            ),
+            onPressed: () => setState(() => _open = !_open),
+            child: Text(_open ? l10n.placeShowLess : l10n.placeShowMore),
+          ),
+      ],
     );
   }
 }

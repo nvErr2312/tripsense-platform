@@ -1,5 +1,6 @@
 package fu.tripsense.userservice.controller;
 
+import fu.tripsense.userservice.dto.request.AppleLoginRequest;
 import fu.tripsense.userservice.dto.request.ChangePasswordRequest;
 import fu.tripsense.userservice.dto.request.ForgotPasswordRequest;
 import fu.tripsense.userservice.dto.request.GoogleLoginRequest;
@@ -64,6 +65,16 @@ public class AuthController {
     return ResponseEntity.ok()
         .header(HttpHeaders.SET_COOKIE, result.cookie().toString())
         .body(ApiResponse.success("Login with Google successful", result.response()));
+  }
+
+  @PostMapping("/apple")
+  public ResponseEntity<ApiResponse<LoginResponse>> loginWithApple(
+      @Valid @RequestBody AppleLoginRequest request) {
+    LoginResult result = authService.loginWithApple(request);
+
+    return ResponseEntity.ok()
+        .header(HttpHeaders.SET_COOKIE, result.cookie().toString())
+        .body(ApiResponse.success("Login with Apple successful", result.response()));
   }
 
   @PostMapping("/refresh")

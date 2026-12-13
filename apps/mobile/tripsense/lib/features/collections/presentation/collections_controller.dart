@@ -151,8 +151,10 @@ class SavedListState {
     required this.items,
     required this.page,
     required this.hasMore,
+    this.total,
   });
 
+  final int? total;
   final List<SavedPlaceItem> items;
   final int page;
   final bool hasMore;
@@ -179,6 +181,7 @@ class SavedPlacesController extends AsyncNotifier<SavedListState> {
       items: page.items,
       page: page.page,
       hasMore: page.hasMore,
+      total: page.total,
     );
   }
 
@@ -203,6 +206,7 @@ class SavedPlacesController extends AsyncNotifier<SavedListState> {
           items: [...current.items, ...next.items],
           page: next.page,
           hasMore: next.hasMore,
+          total: next.total,
         ),
       );
     } on Object {

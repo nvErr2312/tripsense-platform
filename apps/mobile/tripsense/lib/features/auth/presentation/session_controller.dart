@@ -87,6 +87,22 @@ class SessionController extends Notifier<SessionState> {
     state = await _accept(user);
   }
 
+  /// Google sheet, then the backend. False when the traveler closed the sheet.
+  Future<bool> loginWithGoogle() async {
+    final user = await ref.read(authRepositoryProvider).loginWithGoogle();
+    if (user == null) return false;
+    state = await _accept(user);
+    return true;
+  }
+
+  /// Apple sheet, then the backend. False when the traveler closed the sheet.
+  Future<bool> loginWithApple() async {
+    final user = await ref.read(authRepositoryProvider).loginWithApple();
+    if (user == null) return false;
+    state = await _accept(user);
+    return true;
+  }
+
   /// Clears the onboarding gate for the signed-in user (optionally renaming).
   void onboardingCompleted({String? displayName}) {
     final current = state;

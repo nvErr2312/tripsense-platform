@@ -6,7 +6,11 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/design/app_tokens.dart';
 import '../../../../app/routes.dart';
 import '../../../../core/format/formatters.dart';
+import '../../../../core/ui/action_menu.dart';
+import '../../../../core/ui/app_dialog.dart';
 import '../../../../core/ui/app_icons.dart';
+import '../../../../core/ui/app_tiles.dart';
+import '../../../../core/ui/sections.dart';
 import '../../../../core/ui/snack.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../auth/presentation/session_controller.dart';
@@ -97,7 +101,7 @@ class PostCard extends ConsumerWidget {
     final controller = TextEditingController(text: post.content);
     final text = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppDialog(
         title: Text(l10n.postEdit),
         content: TextField(
           key: const Key('post-edit-field'),
@@ -185,7 +189,7 @@ class PostCard extends ConsumerWidget {
               (PostVisibility.unlisted, l10n.composeVisUnlisted),
               (PostVisibility.private, l10n.composeVisPrivate),
             ])
-              ListTile(
+              AppListTile(
                 key: Key('post-vis-${vis.name}'),
                 title: Text(label),
                 onTap: () => Navigator.pop(sheetContext, vis),
@@ -224,7 +228,7 @@ class PostCard extends ConsumerWidget {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        boxShadow: AppShadows.soft,
+        border: Border.all(color: context.colors.border),
       ),
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
@@ -232,38 +236,43 @@ class PostCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              GestureDetector(
-                key: Key('post-author-${post.id}'),
-                onTap: () => context.push(
-                  Routes.communityUser(post.author.id),
-                  extra: post.author,
-                ),
-                child: Row(
-                  children: [
-                    UserAvatar(author: post.author),
-                    const SizedBox(width: AppSpacing.md),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          post.author.name,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+              Expanded(
+                child: GestureDetector(
+                  key: Key('post-author-${post.id}'),
+                  onTap: () => context.push(
+                    Routes.communityUser(post.author.id),
+                    extra: post.author,
+                  ),
+                  child: Row(
+                    children: [
+                      UserAvatar(author: post.author),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              post.author.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              formatRelative(context, post.createdAt),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.mutedForeground,
+                              ),
+                            ),
+                          ],
                         ),
-                        Text(
-                          formatRelative(context, post.createdAt),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.mutedForeground,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const Spacer(),
-              PopupMenuButton<String>(
+              ActionMenuButton<String>(
                 key: Key('post-menu-${post.id}'),
                 onSelected: (action) => switch (action) {
                   'edit' => _edit(context, ref),
@@ -273,18 +282,27 @@ class PostCard extends ConsumerWidget {
                 },
                 itemBuilder: (_) => [
                   if (mine && post.type == PostType.standard)
-                    PopupMenuItem(value: 'edit', child: Text(l10n.postEdit)),
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: MenuLabel(AppIcons.pencilSimple, l10n.postEdit),
+                    ),
                   if (mine && post.type == PostType.tripShare)
                     PopupMenuItem(
                       value: 'visibility',
-                      child: Text(l10n.composeVisibility),
+                      child: MenuLabel(
+                        AppIcons.usersThree,
+                        l10n.composeVisibility,
+                      ),
                     ),
                   if (mine)
-                    PopupMenuItem(value: 'delete', child: Text(l10n.postDelete))
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: MenuLabel(AppIcons.trash, l10n.postDelete),
+                    )
                   else
                     PopupMenuItem(
                       value: 'report',
-                      child: Text(l10n.postReport),
+                      child: MenuLabel(AppIcons.flag, l10n.postReport),
                     ),
                 ],
               ),
@@ -316,7 +334,7 @@ class PostCard extends ConsumerWidget {
               _Action(
                 key: Key('like-${post.id}'),
                 icon: post.isLiked ? AppIcons.heartFill : AppIcons.heart,
-                color: post.isLiked ? colors.rose : null,
+                color: post.isLiked ? colors.brand : null,
                 label: '${post.likeCount}',
                 tooltip: l10n.postLike,
                 onTap: () => _like(context, ref),
@@ -368,7 +386,8 @@ class _Action extends StatelessWidget {
   Widget build(BuildContext context) => TextButton.icon(
     onPressed: onTap,
     style: TextButton.styleFrom(
-      minimumSize: const Size(0, 40),
+      minimumSize: const Size(48, 44),
+      tapTargetSize: MaterialTapTargetSize.padded,
       foregroundColor: color ?? context.colors.foreground,
     ),
     icon: Icon(icon, size: 22, semanticLabel: tooltip),
@@ -530,6 +549,7 @@ Future<String?> pickReportReason(BuildContext context) {
     builder: (sheetContext) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -539,7 +559,7 @@ Future<String?> pickReportReason(BuildContext context) {
             ),
           ),
           for (final entry in reasons.entries)
-            ListTile(
+            AppListTile(
               key: Key('report-${entry.key}'),
               title: Text(entry.value),
               onTap: () => Navigator.pop(sheetContext, entry.key),

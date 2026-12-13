@@ -109,6 +109,7 @@ class TripsRepositoryImpl implements TripsRepository {
           items: [for (final t in jsonList(data['content'])) tripFromJson(t)],
           page: _int(data['page']) ?? _int(data['number']) ?? page,
           totalPages: _int(data['totalPages']) ?? 1,
+          total: _int(data['totalElements']),
         );
       });
 

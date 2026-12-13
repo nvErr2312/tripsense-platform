@@ -37,7 +37,9 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
     return AuthFormPage(
       showBack: true,
       title: l10n.authVerifyTitle,
-      subtitle: l10n.authVerifySubtitle(widget.email),
+      subtitle: widget.email.trim().isEmpty
+          ? l10n.authVerifySubtitleNoEmail
+          : l10n.authVerifySubtitle(widget.email),
       children: [
         Form(
           key: formKey,
@@ -47,7 +49,10 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
             maxLength: otpLength,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             autofillHints: const [AutofillHints.oneTimeCode],
-            decoration: InputDecoration(labelText: l10n.authOtpCode),
+            decoration: InputDecoration(
+              labelText: l10n.authOtpCode,
+              counterText: '',
+            ),
             validator: validators.otp,
             onFieldSubmitted: (_) => _verify(l10n),
           ),

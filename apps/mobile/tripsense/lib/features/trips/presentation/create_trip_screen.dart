@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
+import '../../../core/ui/bottom_action.dart';
+import '../../../core/ui/picker_field.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/trips_repository_impl.dart';
 import '../domain/trips.dart';
@@ -61,6 +64,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     final initial = (start ? _start : _end) ?? _start ?? now;
     final picked = await showDatePicker(
       context: context,
+      cancelText: AppLocalizations.of(context).commonCancel,
       initialDate: initial,
       firstDate: initial.year < now.year - 1
           ? DateTime(initial.year)
@@ -79,9 +83,8 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     });
   }
 
-  String? _required(String? value) => (value == null || value.trim().isEmpty)
-      ? AppLocalizations.of(context).validationRequired
-      : null;
+  String? Function(String?) _required(String message) =>
+      (value) => (value == null || value.trim().isEmpty) ? message : null;
 
   String? _optionalNumber(String? value) {
     if (value == null || value.trim().isEmpty) return null;
@@ -140,12 +143,18 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
     Widget dateField(String label, DateTime? value, bool start) => Expanded(
       child: OutlinedButton(
         key: Key(start ? 'trip-start' : 'trip-end'),
-        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
+        style: pickerFieldStyle(context),
         onPressed: () => _pick(start: start),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: Theme.of(context).textTheme.labelSmall),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: context.colors.mutedForeground,
+              ),
+            ),
             Text(
               value == null ? l10n.tripPickDate : formatDate(isoDate(value)),
             ),
@@ -156,8 +165,24 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: linkBack(context),
         title: Text(
           widget.trip == null ? l10n.tripCreateTitle : l10n.tripEditTitle,
+        ),
+      ),
+      bottomNavigationBar: BottomAction(
+        child: FilledButton(
+          key: const Key('trip-submit'),
+          onPressed: _saving ? null : _submit,
+          child: _saving
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(
+                  widget.trip == null ? l10n.tripCreateSubmit : l10n.commonSave,
+                ),
         ),
       ),
       body: SafeArea(
@@ -170,7 +195,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                 key: const Key('trip-name'),
                 controller: _name,
                 textInputAction: TextInputAction.next,
-                validator: _required,
+                validator: _required(l10n.tripNameRequired),
                 decoration: InputDecoration(labelText: l10n.tripFieldName),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -178,7 +203,7 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                 key: const Key('trip-destination'),
                 controller: _destination,
                 textInputAction: TextInputAction.next,
-                validator: _required,
+                validator: _required(l10n.tripDestinationRequired),
                 decoration: InputDecoration(
                   labelText: l10n.tripFieldDestination,
                 ),
@@ -193,13 +218,19 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
               ),
               if (_datesInvalid)
                 Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  // Same inset as the error line under a text field.
+                  padding: const EdgeInsets.only(
+                    top: AppSpacing.sm,
+                    left: AppSpacing.lg,
+                  ),
                   child: Text(
                     _start == null || _end == null
-                        ? l10n.validationRequired
+                        ? l10n.tripDatesRequired
                         : l10n.tripDatesInvalid,
                     key: const Key('trip-dates-error'),
-                    style: TextStyle(color: context.colors.destructive),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: context.colors.destructive,
+                    ),
                   ),
                 ),
               const SizedBox(height: AppSpacing.md),
@@ -236,22 +267,6 @@ class _CreateTripScreenState extends ConsumerState<CreateTripScreen> {
                 controller: _notes,
                 maxLines: 3,
                 decoration: InputDecoration(labelText: l10n.tripFieldNotes),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              FilledButton(
-                key: const Key('trip-submit'),
-                onPressed: _saving ? null : _submit,
-                child: _saving
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(
-                        widget.trip == null
-                            ? l10n.tripCreateSubmit
-                            : l10n.commonSave,
-                      ),
               ),
             ],
           ),

@@ -100,7 +100,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authWelcomeTitle => 'Welcome to TripSense';
 
   @override
-  String get authWelcomeSubtitle => 'Plan smarter trips with AI.';
+  String get authWelcomeSubtitle =>
+      'Plan your trip day by day and keep it in one place.';
 
   @override
   String get authLoginTitle => 'Sign in';
@@ -113,6 +114,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authLoginButton => 'Sign in';
+
+  @override
+  String get authOr => 'or';
+
+  @override
+  String get authContinueWithGoogle => 'Continue with Google';
+
+  @override
+  String get authContinueWithApple => 'Continue with Apple';
 
   @override
   String get authNoAccount => 'Don\'t have an account?';
@@ -170,9 +180,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authVerified => 'Email verified. Please sign in.';
-
-  @override
-  String get validationRequired => 'This field is required';
 
   @override
   String get validationEmail => 'Enter a valid email address';
@@ -434,6 +441,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exploreTabCafes => 'Cafés';
 
   @override
+  String explorePlacesIn(String city) {
+    return 'Places in $city';
+  }
+
+  @override
+  String explorePlanTitle(String city) {
+    return 'Plan a trip to $city';
+  }
+
+  @override
+  String get explorePlanBody =>
+      'Give the days and budget; TripSense lays out each day.';
+
+  @override
   String get exploreTabStays => 'Stays';
 
   @override
@@ -477,7 +498,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get placeContact => 'Contact';
 
   @override
-  String get placeReviews => 'Reviews';
+  String get placeReviews => 'Reviews from other sources';
 
   @override
   String get placeAddress => 'Address';
@@ -552,6 +573,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get collectionNameHint => 'New collection name';
+
+  @override
+  String get savedExploreAction => 'Explore places';
+
+  @override
+  String get savedCollectionEmptyTitle => 'No places in this collection yet';
+
+  @override
+  String get savedCollectionEmptyHint =>
+      'Tap the heart on a place, then pick this collection.';
+
+  @override
+  String get collectionNameExample => 'For example: Da Lat coffee shops';
 
   @override
   String get collectionsEmptyTitle => 'No collections yet';
@@ -676,6 +710,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripDayEmpty => 'Nothing planned for this day.';
 
   @override
+  String get tripAddStop => 'Add stop';
+
+  @override
   String get tripAddItem => 'Add to this day';
 
   @override
@@ -788,7 +825,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tripInvitationFrom(String trip, String role) {
-    return '$trip · as $role';
+    return '$trip, as $role';
   }
 
   @override
@@ -961,14 +998,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get supportFaq1A =>
-      'Open the Trips tab, tap +, choose a destination and dates, then add places to each day.';
+      'Open the Trips tab, tap \"Create trip\", pick a destination and dates, then add places to each day.';
 
   @override
   String get supportFaq2Q => 'How do I invite friends?';
 
   @override
   String get supportFaq2A =>
-      'Open a trip, tap the people icon and send an invitation by email. You choose whether they can edit or only view.';
+      'Open a trip, tap Members and send an invitation by email. You choose whether they can edit or only view.';
 
   @override
   String get supportFaq3Q => 'Why can’t I see distances?';
@@ -983,6 +1020,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get supportContactBody =>
       'Email support@tripsense.vn and we will reply within one business day.';
+
+  @override
+  String get calendarUpcoming => 'Coming up';
 
   @override
   String get calendarTitle => 'Calendar';
@@ -1098,6 +1138,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatReportSent => 'Report sent. Thank you.';
+
+  @override
+  String get chatYouPrefix => 'You:';
 
   @override
   String get chatBlockedUsers => 'Blocked people';
@@ -1333,7 +1376,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String plannerProposalMeta(int days, int stops) {
-    return '$days days · $stops stops';
+    return '$days days, $stops stops';
   }
 
   @override
@@ -1364,16 +1407,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plannerLinkedTrip => 'Linked to a trip';
-
-  @override
-  String get authHeroBadge => 'Next-Gen AI Travel Companion';
-
-  @override
-  String get authHeroTitle => 'Travel differently.';
-
-  @override
-  String get authHeroSubtitle =>
-      'Plan trips, get personalized recommendations, and book all in one place with intelligent AI assistance.';
 
   @override
   String get collectionDefaultName => 'Favorites';
@@ -1718,7 +1751,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String exportHeader(String destination, String name) {
-    return '$name — $destination';
+    return '$name, $destination';
   }
 
   @override
@@ -2003,7 +2036,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String postSharedTripMeta(String days, String items) {
-    return '$days days · $items places';
+    return '$days days, $items places';
   }
 
   @override
@@ -2320,7 +2353,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reservationsDiscover => 'Book services';
 
   @override
-  String get reservationsTabHotels => 'Stays';
+  String get reservationsTabHotels => 'Hotels';
 
   @override
   String get reservationsTabRestaurants => 'Dining';
@@ -2374,7 +2407,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String hotelsNights(int count) {
-    return '$count nights';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nights',
+      one: '1 night',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2455,6 +2494,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String restaurantParties(int adults, int children) {
     return '$adults adults, $children children';
   }
+
+  @override
+  String get guidesMyRequests => 'My requests';
 
   @override
   String get guidesTitle => 'Local guides';
@@ -2817,11 +2859,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guidesTopic => 'Topic';
 
   @override
-  String exploreGreeting(String name) {
-    return 'Hi $name!';
-  }
-
-  @override
   String get exploreGreetingGuest => 'Welcome to TripSense';
 
   @override
@@ -2908,9 +2945,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tripItemEdit => 'Edit item';
 
   @override
-  String get exploreHeroTitle => 'Where to today?';
-
-  @override
   String get hotelsBanner => 'Send a request and pay at the property.';
 
   @override
@@ -2956,7 +2990,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String liveSharingBar(int minutes) {
-    return 'You are sharing your location · $minutes min left';
+    return 'You are sharing your location, $minutes min left';
   }
 
   @override
@@ -3225,4 +3259,108 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get liveMemberFallback => 'Member';
+
+  @override
+  String get placeShowMore => 'Read more';
+
+  @override
+  String get placeShowLess => 'Show less';
+
+  @override
+  String get rentalsSearch => 'Search bikes and gear';
+
+  @override
+  String get accountViewProfile => 'View your profile';
+
+  @override
+  String get exploreExploring => 'Exploring';
+
+  @override
+  String tripStartsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'In $days days',
+      one: 'Starts tomorrow',
+      zero: 'Starts today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripUnderway => 'Happening now';
+
+  @override
+  String get tripNameRequired => 'Enter a trip name';
+
+  @override
+  String get tripDestinationRequired => 'Enter a destination';
+
+  @override
+  String get tripDatesRequired => 'Pick a start and an end date';
+
+  @override
+  String get exploreSearchEmpty => 'Type a place, dish or cafe name.';
+
+  @override
+  String get guideInquiriesEmpty => 'You haven\'t sent any requests yet.';
+
+  @override
+  String get guideInquiriesBrowse => 'Browse guides';
+
+  @override
+  String get authVerifySubtitleNoEmail =>
+      'Enter the 6-digit code from your email.';
+
+  @override
+  String get restaurantNeedTime => 'Pick a time to send your request.';
+
+  @override
+  String get budgetNote =>
+      'Split from the total by the trip\'s days and travelers.';
+
+  @override
+  String get budgetChange => 'Edit budget';
+
+  @override
+  String get communityBack => 'Back to Community';
+
+  @override
+  String get validationEmailRequired => 'Enter your email';
+
+  @override
+  String get validationPasswordRequired => 'Enter your password';
+
+  @override
+  String get validationNameRequired => 'Enter a display name';
+
+  @override
+  String get validationItemTitleRequired => 'Enter what you will do';
+
+  @override
+  String get commonAdd => 'Add';
+
+  @override
+  String get supportCaseHint => 'What happened?';
+
+  @override
+  String get prefsEdit => 'Edit';
+
+  @override
+  String get prefsParty => 'Travels with';
+
+  @override
+  String get profileMyPosts => 'Your posts';
+
+  @override
+  String get profileStatTrips => 'Trips';
+
+  @override
+  String get profileStatPosts => 'Posts';
+
+  @override
+  String get profileStatSaved => 'Saved';
+
+  @override
+  String get budgetAdd => 'Add a budget';
 }

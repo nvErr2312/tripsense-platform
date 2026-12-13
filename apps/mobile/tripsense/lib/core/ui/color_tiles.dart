@@ -2,52 +2,50 @@ import 'package:flutter/material.dart';
 
 import '../../app/design/app_tokens.dart';
 
-/// Accent colours for things that sit side by side (services, shortcuts).
-abstract final class AppTileColors {
-  static const orange = Color(0xFFD9480F);
-  static const rose = Color(0xFFD9304F);
-  static const teal = Color(0xFF0E7C9B);
-  static const green = Color(0xFF0E8F6E);
-  static const brown = Color(0xFF9C5B21);
-}
-
-/// Rounded square holding one icon in its own colour.
+/// Icon on a tile: a rounded square, or a circle from 56px up (empty states).
+/// Neutral unless it marks the accent.
 class IconBadge extends StatelessWidget {
-  const IconBadge(this.icon, this.color, {super.key, this.size = 44});
+  const IconBadge(this.icon, {super.key, this.size = 44, this.accent = false});
 
   final IconData icon;
-  final Color color;
   final double size;
+  final bool accent;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.13),
-      borderRadius: BorderRadius.circular(size * 0.34),
-    ),
-    child: Icon(icon, color: color, size: size * 0.52),
-  );
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: accent ? colors.brandSoft : colors.muted,
+        shape: size >= 56 ? BoxShape.circle : BoxShape.rectangle,
+        borderRadius: size >= 56 ? null : BorderRadius.circular(AppRadius.md),
+      ),
+      child: Icon(
+        icon,
+        color: accent ? colors.brand : colors.foreground,
+        size: size * 0.5,
+      ),
+    );
+  }
 }
 
 class Shortcut {
   const Shortcut({
     required this.id,
     required this.icon,
-    required this.color,
     required this.label,
     required this.onTap,
   });
 
   final String id;
   final IconData icon;
-  final Color color;
   final String label;
   final VoidCallback onTap;
 }
 
-/// A row of equal shortcut tiles.
+/// A row of equal shortcuts: orange icon in a soft orange circle, label under.
 class ShortcutRow extends StatelessWidget {
   const ShortcutRow(this.items, {super.key});
 
@@ -64,22 +62,29 @@ class ShortcutRow extends StatelessWidget {
           Expanded(
             child: InkWell(
               key: Key('shortcut-${item.id}'),
-              borderRadius: BorderRadius.circular(AppRadius.xl),
+              borderRadius: BorderRadius.circular(AppRadius.card),
               onTap: item.onTap,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                 child: Column(
                   children: [
-                    IconBadge(item.icon, item.color, size: 54),
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: colors.brandSoft,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(item.icon, size: 24, color: colors.brandText),
+                    ),
                     const SizedBox(height: 6),
                     Text(
                       item.label,
                       maxLines: 2,
                       textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelMedium?.copyWith(
+                      style: theme.textTheme.labelSmall?.copyWith(
                         color: colors.foreground,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],

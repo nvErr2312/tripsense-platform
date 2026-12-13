@@ -135,7 +135,7 @@ void main() {
       await tester.tap(_button('Send code'));
       await tester.pump();
 
-      expect(find.text('This field is required'), findsOneWidget);
+      expect(find.text('Enter your email'), findsOneWidget);
       expect(repo.forgot, isEmpty);
     });
 

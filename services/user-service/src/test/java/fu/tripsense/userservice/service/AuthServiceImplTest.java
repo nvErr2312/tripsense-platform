@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import fu.tripsense.userservice.dto.request.AppleLoginRequest;
 import fu.tripsense.userservice.dto.request.GoogleLoginRequest;
 import fu.tripsense.userservice.dto.request.LoginRequest;
 import fu.tripsense.userservice.dto.request.RegisterRequest;
@@ -60,6 +61,8 @@ class AuthServiceImplTest {
   @Mock private UserProfileRepository userProfileRepository;
 
   @Mock private GoogleTokenVerifier googleTokenVerifier;
+
+  @Mock private AppleTokenVerifier appleTokenVerifier;
 
   @Mock private EmailVerificationCodeRepository emailVerificationCodeRepository;
 
@@ -239,6 +242,99 @@ class AuthServiceImplTest {
         });
     verifyNoInteractions(sessionRepository);
     verifyNoInteractions(refreshTokenRepository);
+  }
+
+  private void stubLoginTokens() {
+    when(sessionRepository.save(any(Session.class))).thenReturn(mockSession);
+    when(refreshTokenRepository.save(any(RefreshToken.class))).thenReturn(mockRefreshToken);
+    when(jwtUtils.generateRefreshToken(any(), any(), any())).thenReturn("mock-raw-refresh-token");
+    when(jwtUtils.generateAccessToken(any())).thenReturn("mock-access-token");
+    when(jwtUtils.getAccessTokenExpirationSeconds()).thenReturn(900L);
+    when(cookieUtils.createRefreshTokenCookie(anyString(), anyLong()))
+        .thenReturn(ResponseCookie.from("refreshToken", "mock-raw-refresh-token").build());
+  }
+
+  @Test
+  @DisplayName("loginWithApple: new user is created as APPLE with the name Apple sent")
+  void testLoginWithApple_NewUser() {
+    AppleLoginRequest request = new AppleLoginRequest("tok", "nonce", "Bảo", "Lê");
+    when(appleTokenVerifier.verify("tok", "nonce"))
+        .thenReturn(new AppleTokenVerifier.AppleIdentity("apple-sub", "new@icloud.com", true));
+    when(userRepository.findByAuthProviderAndProviderId("APPLE", "apple-sub"))
+        .thenReturn(Optional.empty());
+    when(userRepository.findByEmail("new@icloud.com")).thenReturn(Optional.empty());
+    when(userRepository.save(any(User.class)))
+        .thenAnswer(
+            invocation -> {
+              User u = invocation.getArgument(0);
+              u.setId(UUID.randomUUID());
+              return u;
+            });
+    when(userProfileRepository.save(any(UserProfile.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+    stubLoginTokens();
+
+    LoginResult result = authService.loginWithApple(request);
+
+    assertEquals("mock-access-token", result.response().accessToken());
+    assertEquals("Bảo Lê", result.response().user().name());
+    verify(userRepository)
+        .save(
+            argThat(
+                u -> "APPLE".equals(u.getAuthProvider()) && "apple-sub".equals(u.getProviderId())));
+  }
+
+  @Test
+  @DisplayName("loginWithApple: an existing standard account with the same email is a conflict")
+  void testLoginWithApple_EmailConflict() {
+    when(appleTokenVerifier.verify("tok", "nonce"))
+        .thenReturn(new AppleTokenVerifier.AppleIdentity("apple-sub", "taken@gmail.com", true));
+    when(userRepository.findByAuthProviderAndProviderId("APPLE", "apple-sub"))
+        .thenReturn(Optional.empty());
+    when(userRepository.findByEmail("taken@gmail.com")).thenReturn(Optional.of(new User()));
+
+    assertThrows(
+        OAuthAccountConflictException.class,
+        () -> authService.loginWithApple(new AppleLoginRequest("tok", "nonce", null, null)));
+    verify(userRepository, never()).save(any(User.class));
+  }
+
+  @Test
+  @DisplayName("loginWithApple: an unverified email cannot create an account")
+  void testLoginWithApple_UnverifiedEmail() {
+    when(appleTokenVerifier.verify("tok", "nonce"))
+        .thenReturn(new AppleTokenVerifier.AppleIdentity("apple-sub", "x@icloud.com", false));
+    when(userRepository.findByAuthProviderAndProviderId("APPLE", "apple-sub"))
+        .thenReturn(Optional.empty());
+
+    assertThrows(
+        BadCredentialsException.class,
+        () -> authService.loginWithApple(new AppleLoginRequest("tok", "nonce", null, null)));
+  }
+
+  @Test
+  @DisplayName("loginWithApple: a returning user is found by subject even with a hidden email")
+  void testLoginWithApple_ReturningUser() {
+    User existing =
+        User.builder()
+            .id(UUID.randomUUID())
+            .email("relay@privaterelay.appleid.com")
+            .role("ROLE_USER")
+            .status(UserStatus.ACTIVE)
+            .authProvider("APPLE")
+            .providerId("apple-sub")
+            .build();
+    when(appleTokenVerifier.verify("tok", "nonce"))
+        .thenReturn(new AppleTokenVerifier.AppleIdentity("apple-sub", null, false));
+    when(userRepository.findByAuthProviderAndProviderId("APPLE", "apple-sub"))
+        .thenReturn(Optional.of(existing));
+    when(userProfileRepository.findById(existing.getId())).thenReturn(Optional.empty());
+    stubLoginTokens();
+
+    LoginResult result = authService.loginWithApple(new AppleLoginRequest("tok", "nonce", null, null));
+
+    assertEquals("mock-access-token", result.response().accessToken());
+    verify(userRepository, never()).save(any(User.class));
   }
 
   @Test

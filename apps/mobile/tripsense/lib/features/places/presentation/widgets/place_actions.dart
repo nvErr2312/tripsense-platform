@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/design/app_tokens.dart';
 import '../../../../app/routes.dart';
 import '../../../../core/ui/app_icons.dart';
+import '../../../../core/ui/app_tiles.dart';
+import '../../../../core/ui/state_views.dart';
 import '../../../../l10n/gen/app_localizations.dart';
 import '../../../trips/data/trips_repository_impl.dart';
 import '../../../trips/domain/trips.dart';
@@ -335,7 +337,7 @@ class _AddToTripSheetState extends ConsumerState<_AddToTripSheet> {
                 style: theme.textTheme.titleLarge,
               ),
             ),
-            ListTile(
+            AppListTile(
               key: const Key('add-to-new-trip'),
               leading: const CircleAvatar(child: Icon(AppIcons.plus)),
               title: Text(l10n.placeNewTrip),
@@ -348,7 +350,7 @@ class _AddToTripSheetState extends ConsumerState<_AddToTripSheet> {
               child: trips.when(
                 loading: () => const Padding(
                   padding: EdgeInsets.all(AppSpacing.xl),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: LoadingView(),
                 ),
                 error: (e, _) => Padding(
                   padding: const EdgeInsets.all(AppSpacing.xl),
@@ -372,7 +374,7 @@ class _AddToTripSheetState extends ConsumerState<_AddToTripSheet> {
                     shrinkWrap: true,
                     children: [
                       for (final trip in page.items)
-                        ListTile(
+                        AppListTile(
                           key: Key('add-to-trip-${trip.id}'),
                           leading: const Icon(AppIcons.suitcaseRolling),
                           title: Text(

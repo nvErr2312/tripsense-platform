@@ -107,6 +107,7 @@ class CommunityRepositoryImpl implements CommunityRepository {
       items: [for (final p in readMaps(data['items'])) postFromJson(p)],
       page: readInt(data['page']) ?? page,
       hasMore: readBool(data['hasMore']),
+      total: readInt(data['total']),
     );
   });
 
