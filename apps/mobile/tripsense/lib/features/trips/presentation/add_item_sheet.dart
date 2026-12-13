@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/app_chip.dart';
+import '../../../core/ui/picker_field.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/trips.dart';
 import 'trip_labels.dart';
@@ -79,6 +81,7 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
   Future<void> _pickTime({required bool start}) async {
     final picked = await showTimePicker(
       context: context,
+      cancelText: AppLocalizations.of(context).commonCancel,
       initialTime:
           (start ? _start : _end) ?? const TimeOfDay(hour: 9, minute: 0),
     );
@@ -118,7 +121,7 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
     Widget timeButton(String label, TimeOfDay? value, bool start) => Expanded(
       child: OutlinedButton(
         key: Key(start ? 'item-start' : 'item-end'),
-        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+        style: pickerFieldStyle(context),
         onPressed: () => _pickTime(start: start),
         child: Text(value == null ? label : value.format(context)),
       ),
@@ -142,14 +145,14 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
                 widget.item == null ? l10n.tripAddItem : l10n.tripItemEdit,
                 style: Theme.of(
                   context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: AppSpacing.md),
               Wrap(
                 spacing: AppSpacing.sm,
                 children: [
                   for (final type in ItineraryItemType.values)
-                    ChoiceChip(
+                    AppChip(
                       key: Key('item-type-${type.name}'),
                       label: Text(itemTypeLabel(l10n, type)),
                       showCheckmark: false,
@@ -163,7 +166,7 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
                 key: const Key('item-title'),
                 controller: _title,
                 validator: (v) => (v == null || v.trim().isEmpty)
-                    ? l10n.validationRequired
+                    ? l10n.validationItemTitleRequired
                     : null,
                 decoration: InputDecoration(labelText: l10n.tripItemTitle),
               ),
@@ -187,7 +190,7 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
                 key: const Key('item-submit'),
                 onPressed: _saving ? null : _submit,
                 child: Text(
-                  widget.item == null ? l10n.commonCreate : l10n.commonSave,
+                  widget.item == null ? l10n.commonAdd : l10n.commonSave,
                 ),
               ),
             ],

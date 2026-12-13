@@ -98,7 +98,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get authWelcomeTitle => 'Chào mừng đến TripSense';
 
   @override
-  String get authWelcomeSubtitle => 'Lên kế hoạch du lịch thông minh cùng AI.';
+  String get authWelcomeSubtitle =>
+      'Lên lịch trình từng ngày và giữ mọi thứ ở một chỗ.';
 
   @override
   String get authLoginTitle => 'Đăng nhập';
@@ -111,6 +112,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get authLoginButton => 'Đăng nhập';
+
+  @override
+  String get authOr => 'hoặc';
+
+  @override
+  String get authContinueWithGoogle => 'Tiếp tục với Google';
+
+  @override
+  String get authContinueWithApple => 'Tiếp tục với Apple';
 
   @override
   String get authNoAccount => 'Chưa có tài khoản?';
@@ -168,9 +178,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get authVerified => 'Đã xác minh email. Vui lòng đăng nhập.';
-
-  @override
-  String get validationRequired => 'Vui lòng nhập thông tin này';
 
   @override
   String get validationEmail => 'Email không hợp lệ';
@@ -433,6 +440,20 @@ class AppLocalizationsVi extends AppLocalizations {
   String get exploreTabCafes => 'Cà phê';
 
   @override
+  String explorePlacesIn(String city) {
+    return 'Địa điểm ở $city';
+  }
+
+  @override
+  String explorePlanTitle(String city) {
+    return 'Lên lịch trình đi $city';
+  }
+
+  @override
+  String get explorePlanBody =>
+      'Cho biết số ngày và ngân sách, TripSense xếp lịch từng ngày.';
+
+  @override
   String get exploreTabStays => 'Lưu trú';
 
   @override
@@ -476,7 +497,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get placeContact => 'Liên hệ';
 
   @override
-  String get placeReviews => 'Đánh giá';
+  String get placeReviews => 'Đánh giá từ nguồn khác';
 
   @override
   String get placeAddress => 'Địa chỉ';
@@ -552,6 +573,19 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get collectionNameHint => 'Tên bộ sưu tập mới';
+
+  @override
+  String get savedExploreAction => 'Khám phá địa điểm';
+
+  @override
+  String get savedCollectionEmptyTitle => 'Bộ sưu tập này chưa có địa điểm';
+
+  @override
+  String get savedCollectionEmptyHint =>
+      'Nhấn tim trên một địa điểm rồi chọn bộ sưu tập này.';
+
+  @override
+  String get collectionNameExample => 'Ví dụ: Quán cà phê Đà Lạt';
 
   @override
   String get collectionsEmptyTitle => 'Chưa có bộ sưu tập';
@@ -665,6 +699,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tripDayEmpty => 'Chưa có kế hoạch cho ngày này.';
 
   @override
+  String get tripAddStop => 'Thêm điểm';
+
+  @override
   String get tripAddItem => 'Thêm vào ngày này';
 
   @override
@@ -772,7 +809,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String tripInvitationFrom(String trip, String role) {
-    return '$trip · vai trò $role';
+    return '$trip, vai trò $role';
   }
 
   @override
@@ -944,14 +981,14 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get supportFaq1A =>
-      'Mở tab Chuyến đi, nhấn +, chọn điểm đến và ngày đi, rồi thêm địa điểm vào từng ngày.';
+      'Mở tab Chuyến đi, nhấn \"Tạo chuyến đi\", chọn điểm đến và ngày đi, rồi thêm địa điểm vào từng ngày.';
 
   @override
   String get supportFaq2Q => 'Làm sao để mời bạn bè?';
 
   @override
   String get supportFaq2A =>
-      'Mở một chuyến đi, nhấn biểu tượng người dùng và gửi lời mời qua email. Bạn chọn quyền chỉnh sửa hoặc chỉ xem.';
+      'Mở một chuyến đi, nhấn Thành viên và gửi lời mời qua email. Bạn chọn quyền chỉnh sửa hoặc chỉ xem.';
 
   @override
   String get supportFaq3Q => 'Vì sao tôi không thấy khoảng cách?';
@@ -966,6 +1003,9 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get supportContactBody =>
       'Gửi email tới support@tripsense.vn, chúng tôi sẽ phản hồi trong vòng một ngày làm việc.';
+
+  @override
+  String get calendarUpcoming => 'Chuyến đi sắp tới';
 
   @override
   String get calendarTitle => 'Lịch';
@@ -1081,6 +1121,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get chatReportSent => 'Đã gửi báo cáo. Cảm ơn bạn.';
+
+  @override
+  String get chatYouPrefix => 'Bạn:';
 
   @override
   String get chatBlockedUsers => 'Người đã chặn';
@@ -1303,7 +1346,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String plannerProposalMeta(int days, int stops) {
-    return '$days ngày · $stops điểm';
+    return '$days ngày, $stops điểm';
   }
 
   @override
@@ -1334,16 +1377,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get plannerLinkedTrip => 'Đã liên kết với chuyến đi';
-
-  @override
-  String get authHeroBadge => 'Trợ lý du lịch AI thế hệ mới';
-
-  @override
-  String get authHeroTitle => 'Du lịch khác biệt.';
-
-  @override
-  String get authHeroSubtitle =>
-      'Lên kế hoạch, nhận gợi ý cá nhân hóa và đặt chỗ ngay tại một nơi với trợ lý AI thông minh.';
 
   @override
   String get collectionDefaultName => 'Yêu thích';
@@ -1689,7 +1722,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String exportHeader(String destination, String name) {
-    return '$name — $destination';
+    return '$name, $destination';
   }
 
   @override
@@ -1977,7 +2010,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String postSharedTripMeta(String days, String items) {
-    return '$days ngày · $items địa điểm';
+    return '$days ngày, $items địa điểm';
   }
 
   @override
@@ -2294,7 +2327,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get reservationsDiscover => 'Đặt dịch vụ';
 
   @override
-  String get reservationsTabHotels => 'Lưu trú';
+  String get reservationsTabHotels => 'Khách sạn';
 
   @override
   String get reservationsTabRestaurants => 'Nhà hàng';
@@ -2428,6 +2461,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String restaurantParties(int adults, int children) {
     return '$adults người lớn, $children trẻ em';
   }
+
+  @override
+  String get guidesMyRequests => 'Yêu cầu đã gửi';
 
   @override
   String get guidesTitle => 'Hướng dẫn viên';
@@ -2790,11 +2826,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get guidesTopic => 'Chủ đề';
 
   @override
-  String exploreGreeting(String name) {
-    return 'Chào $name!';
-  }
-
-  @override
   String get exploreGreetingGuest => 'Chào mừng đến TripSense';
 
   @override
@@ -2881,9 +2912,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tripItemEdit => 'Sửa mục';
 
   @override
-  String get exploreHeroTitle => 'Hôm nay mình đi đâu?';
-
-  @override
   String get hotelsBanner => 'Gửi yêu cầu giữ phòng, trả tiền tại khách sạn.';
 
   @override
@@ -2929,7 +2957,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String liveSharingBar(int minutes) {
-    return 'Bạn đang chia sẻ vị trí · còn $minutes phút';
+    return 'Bạn đang chia sẻ vị trí, còn $minutes phút';
   }
 
   @override
@@ -3191,4 +3219,108 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get liveMemberFallback => 'Thành viên';
+
+  @override
+  String get placeShowMore => 'Xem thêm';
+
+  @override
+  String get placeShowLess => 'Thu gọn';
+
+  @override
+  String get rentalsSearch => 'Tìm xe và đồ du lịch';
+
+  @override
+  String get accountViewProfile => 'Xem hồ sơ của bạn';
+
+  @override
+  String get exploreExploring => 'Bạn đang khám phá';
+
+  @override
+  String tripStartsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Còn $days ngày',
+      one: 'Bắt đầu ngày mai',
+      zero: 'Bắt đầu hôm nay',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tripUnderway => 'Đang diễn ra';
+
+  @override
+  String get tripNameRequired => 'Nhập tên chuyến đi';
+
+  @override
+  String get tripDestinationRequired => 'Nhập điểm đến';
+
+  @override
+  String get tripDatesRequired => 'Chọn ngày bắt đầu và ngày kết thúc';
+
+  @override
+  String get exploreSearchEmpty => 'Gõ tên địa điểm, món ăn hoặc quán cà phê.';
+
+  @override
+  String get guideInquiriesEmpty => 'Bạn chưa gửi yêu cầu nào.';
+
+  @override
+  String get guideInquiriesBrowse => 'Xem hướng dẫn viên';
+
+  @override
+  String get authVerifySubtitleNoEmail =>
+      'Nhập mã 6 chữ số trong email của bạn.';
+
+  @override
+  String get restaurantNeedTime => 'Chọn giờ để gửi yêu cầu.';
+
+  @override
+  String get budgetNote =>
+      'Chia từ tổng ngân sách theo số ngày và số người của chuyến đi.';
+
+  @override
+  String get budgetChange => 'Sửa ngân sách';
+
+  @override
+  String get communityBack => 'Về Cộng đồng';
+
+  @override
+  String get validationEmailRequired => 'Nhập email';
+
+  @override
+  String get validationPasswordRequired => 'Nhập mật khẩu';
+
+  @override
+  String get validationNameRequired => 'Nhập tên hiển thị';
+
+  @override
+  String get validationItemTitleRequired => 'Nhập tên hoạt động';
+
+  @override
+  String get commonAdd => 'Thêm';
+
+  @override
+  String get supportCaseHint => 'Chuyện gì đã xảy ra?';
+
+  @override
+  String get prefsEdit => 'Sửa';
+
+  @override
+  String get prefsParty => 'Đi cùng';
+
+  @override
+  String get profileMyPosts => 'Bài viết của bạn';
+
+  @override
+  String get profileStatTrips => 'Chuyến đi';
+
+  @override
+  String get profileStatPosts => 'Bài viết';
+
+  @override
+  String get profileStatSaved => 'Đã lưu';
+
+  @override
+  String get budgetAdd => 'Thêm ngân sách';
 }

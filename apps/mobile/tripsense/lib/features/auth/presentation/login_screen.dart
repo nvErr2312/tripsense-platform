@@ -6,6 +6,7 @@ import '../../../app/routes.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import 'auth_form_support.dart';
 import 'session_controller.dart';
+import 'social_login_buttons.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -81,6 +82,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           busy: busy,
           onPressed: () => _submit(l10n),
         ),
+        const SocialLoginButtons(),
         const SizedBox(height: 16),
         Wrap(
           alignment: WrapAlignment.center,
@@ -92,7 +94,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               child: Text(
                 l10n.authRegisterTitle,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   decoration: TextDecoration.underline,
                 ),
               ),

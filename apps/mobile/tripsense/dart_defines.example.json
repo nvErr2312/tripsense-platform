@@ -1,3 +1,4 @@
 {
+  "GOOGLE_SERVER_CLIENT_ID": "<google-oauth-web-client-id>.apps.googleusercontent.com",
   "MAPVINA_API_KEY": "<your MapVina tile key, same as NEXT_PUBLIC_MAPVINA_API_KEY on the web>"
 }

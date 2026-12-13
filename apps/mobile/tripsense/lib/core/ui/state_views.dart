@@ -1,54 +1,74 @@
 import 'package:flutter/material.dart';
 
+import '../../app/design/app_tokens.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../errors/app_failure.dart';
 import 'app_icons.dart';
+import 'empty_art.dart';
 import 'failure_message.dart';
+import 'route_loader.dart';
 
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const Center(child: CircularProgressIndicator());
+  Widget build(BuildContext context) => const Center(child: RouteLoader());
 }
 
 class EmptyView extends StatelessWidget {
-  const EmptyView({super.key, this.message, this.icon = AppIcons.tray});
+  const EmptyView({
+    super.key,
+    this.message,
+    this.icon = AppIcons.tray,
+    this.actionLabel,
+    this.onAction,
+  });
 
+  /// First line is the title, the rest explains what to do.
   final String? message;
   final IconData icon;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final text = message ?? AppLocalizations.of(context).commonEmpty;
+    final split = text.indexOf('\n');
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: context.colors.mutedForeground,
+    );
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainer,
-                shape: BoxShape.circle,
+            EmptyArt(emptyArtFor(icon)),
+            const SizedBox(height: AppSpacing.lg),
+            if (split < 0)
+              Text(text, style: muted, textAlign: TextAlign.center)
+            else ...[
+              Text(
+                text.substring(0, split),
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
               ),
-              child: Icon(
-                icon,
-                size: 40,
-                color: theme.colorScheme.onSurfaceVariant,
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                text.substring(split + 1),
+                style: muted,
+                textAlign: TextAlign.center,
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              message ?? AppLocalizations.of(context).commonEmpty,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            ],
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: AppSpacing.lg),
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: onAction,
+                child: Text(actionLabel!),
               ),
-              textAlign: TextAlign.center,
-            ),
+            ],
           ],
         ),
       ),
@@ -57,11 +77,22 @@ class EmptyView extends StatelessWidget {
 }
 
 class ErrorView extends StatelessWidget {
-  const ErrorView({super.key, required this.error, this.onRetry});
+  const ErrorView({
+    super.key,
+    required this.error,
+    this.onRetry,
+    this.secondaryLabel,
+    this.onSecondary,
+  });
 
   /// Any thrown object; non-[AppFailure] values render the generic message.
   final Object error;
   final VoidCallback? onRetry;
+
+  /// A way out when retrying will not help (a screen that depends on a
+  /// service that is down).
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
 
   @override
   Widget build(BuildContext context) {
@@ -77,15 +108,25 @@ class ErrorView extends StatelessWidget {
           children: [
             Icon(
               AppIcons.cloudSlash,
-              size: 48,
+              size: 40,
               color: Theme.of(context).colorScheme.error,
             ),
             const SizedBox(height: 12),
             Text(failureMessage(l10n, failure), textAlign: TextAlign.center),
             if (onRetry != null) ...[
               const SizedBox(height: 16),
-              OutlinedButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: onRetry,
+                child: Text(l10n.commonRetry),
+              ),
             ],
+            if (secondaryLabel != null && onSecondary != null)
+              TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: onSecondary,
+                child: Text(secondaryLabel!),
+              ),
           ],
         ),
       ),

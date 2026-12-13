@@ -7,7 +7,10 @@ import 'package:image_picker/image_picker.dart';
 import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/network/uuid.dart';
+import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tiles.dart';
+import '../../../core/ui/bottom_action.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
@@ -131,8 +134,24 @@ class _ComposePostScreenState extends ConsumerState<ComposePostScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: linkBack(context),
         title: Text(
           trip == null ? l10n.composeTitle : l10n.composeShareTripTitle,
+        ),
+      ),
+      bottomNavigationBar: BottomAction(
+        child: FilledButton(
+          key: const Key('compose-publish'),
+          onPressed: canPublish ? _publish : null,
+          child: _busy
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(
+                  trip == null ? l10n.composePublish : l10n.composeSharePublish,
+                ),
         ),
       ),
       body: ListView(
@@ -142,7 +161,7 @@ class _ComposePostScreenState extends ConsumerState<ComposePostScreen> {
             switch (preview) {
               null || AsyncLoading() => const Padding(
                 padding: EdgeInsets.all(AppSpacing.lg),
-                child: Center(child: CircularProgressIndicator()),
+                child: LoadingView(),
               ),
               AsyncError(:final error) => ErrorView(
                 error: error,
@@ -204,7 +223,7 @@ class _ComposePostScreenState extends ConsumerState<ComposePostScreen> {
                   (PostVisibility.unlisted, l10n.composeVisUnlisted),
                   (PostVisibility.private, l10n.composeVisPrivate),
                 ])
-                  ChoiceChip(
+                  AppChip(
                     key: Key('visibility-${vis.name}'),
                     label: Text(label),
                     selected: _visibility == vis,
@@ -212,7 +231,7 @@ class _ComposePostScreenState extends ConsumerState<ComposePostScreen> {
                   ),
               ],
             ),
-            CheckboxListTile(
+            AppCheckTile(
               key: const Key('compose-consent'),
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
@@ -279,22 +298,6 @@ class _ComposePostScreenState extends ConsumerState<ComposePostScreen> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ),
-          const SizedBox(height: AppSpacing.lg),
-          FilledButton(
-            key: const Key('compose-publish'),
-            onPressed: canPublish ? _publish : null,
-            child: _busy
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(
-                    trip == null
-                        ? l10n.composePublish
-                        : l10n.composeSharePublish,
-                  ),
-          ),
         ],
       ),
     );

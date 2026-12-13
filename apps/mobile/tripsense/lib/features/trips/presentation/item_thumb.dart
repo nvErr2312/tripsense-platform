@@ -17,7 +17,7 @@ class ItemThumb extends ConsumerWidget {
     this.number,
   });
 
-  static const size = 64.0;
+  static const size = 56.0;
 
   final ItineraryItem item;
   final String? destination;
@@ -54,7 +54,7 @@ class ItemThumb extends ConsumerWidget {
               style: TextStyle(
                 color: colors.onPrimary,
                 fontSize: 12,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -78,7 +78,7 @@ class ItemThumb extends ConsumerWidget {
     if (url == null) return plain;
     return ExcludeSemantics(
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: CachedNetworkImage(
           key: Key('item-photo-${item.id}'),
           imageUrl: url,

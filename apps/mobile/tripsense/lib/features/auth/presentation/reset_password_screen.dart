@@ -38,7 +38,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
     return AuthFormPage(
       showBack: true,
       title: l10n.authResetTitle,
-      subtitle: l10n.authVerifySubtitle(widget.email),
+      subtitle: widget.email.trim().isEmpty
+          ? l10n.authVerifySubtitleNoEmail
+          : l10n.authVerifySubtitle(widget.email),
       children: [
         Form(
           key: formKey,
@@ -51,7 +53,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
                 maxLength: otpLength,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 autofillHints: const [AutofillHints.oneTimeCode],
-                decoration: InputDecoration(labelText: l10n.authOtpCode),
+                decoration: InputDecoration(
+                  labelText: l10n.authOtpCode,
+                  counterText: '',
+                ),
                 validator: validators.otp,
               ),
               const SizedBox(height: 8),

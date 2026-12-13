@@ -7,6 +7,7 @@ import 'package:trip/features/auth/data/auth_repository_impl.dart';
 import 'package:trip/features/auth/domain/app_user.dart';
 
 import '../../support/fake_http_adapter.dart';
+import '../../support/fake_social_sign_in.dart';
 
 const _userJson = {
   'id': 'u1',
@@ -20,6 +21,7 @@ void main() {
   late FakeHttpAdapter api;
   late FakeHttpAdapter refresh;
   late CookieJar jar;
+  late FakeSocialSignIn social;
   late AuthRepositoryImpl repo;
   var profileStatus = 200;
   var refreshStatus = 200;
@@ -31,6 +33,7 @@ void main() {
     logoutStatus = 200;
     store = AccessTokenStore();
     jar = CookieJar();
+    social = FakeSocialSignIn();
 
     api = FakeHttpAdapter((o) {
       final key = '${o.method} ${o.path}';
@@ -44,6 +47,12 @@ void main() {
           200,
           {
             'data': {'accessToken': 'tok', 'user': _userJson},
+          },
+        ),
+        'POST /api/auth/google' || 'POST /api/auth/apple' => (
+          200,
+          {
+            'data': {'accessToken': 'social-tok', 'user': _userJson},
           },
         ),
         'POST /api/auth/register' when email == 'dup@x.com' => (
@@ -85,7 +94,58 @@ void main() {
       store: store,
       refresher: TokenRefresher(dioWith(refresh), store),
       cookieJar: jar,
+      social: social,
     );
+  });
+
+  group('social login', () {
+    test('Google sends the ID token and stores the session', () async {
+      final user = await repo.loginWithGoogle();
+
+      expect(user?.email, 'a@b.com');
+      expect(store.token, 'social-tok');
+      final request = api.requests.first;
+      expect(request.path, '/api/auth/google');
+      expect(request.data, {'idToken': 'google-id-token'});
+    });
+
+    test('Apple sends the token, raw nonce and first-login name', () async {
+      final user = await repo.loginWithApple();
+
+      expect(user?.email, 'a@b.com');
+      final request = api.requests.first;
+      expect(request.path, '/api/auth/apple');
+      expect(request.data, {
+        'identityToken': 'apple-token',
+        'nonce': 'raw-nonce',
+        'givenName': 'Alex',
+        'familyName': 'Traveler',
+      });
+    });
+
+    test('closing the sheet returns null and calls nothing', () async {
+      social
+        ..google = null
+        ..appleResult = null;
+
+      expect(await repo.loginWithGoogle(), isNull);
+      expect(await repo.loginWithApple(), isNull);
+      expect(api.requests, isEmpty);
+      expect(store.token, isNull);
+    });
+
+    test('a failing sheet becomes a sanitized unknown failure', () async {
+      social.error = StateError('platform secret details');
+
+      await expectLater(
+        repo.loginWithGoogle(),
+        throwsA(
+          isA<AppFailure>()
+              .having((f) => f.type, 'type', AppFailureType.unknown)
+              .having((f) => f.serverMessage, 'message', isNull),
+        ),
+      );
+    });
   });
 
   group('login', () {

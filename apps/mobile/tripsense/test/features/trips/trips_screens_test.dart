@@ -82,7 +82,7 @@ void main() {
       expect(find.text('Da Nang escape'), findsOneWidget);
       expect(find.text('Upcoming'), findsOneWidget);
       expect(find.textContaining('24/12/2026'), findsOneWidget);
-      expect(find.textContaining('3 days'), findsOneWidget);
+      expect(find.text('Da Nang, 3 days'), findsOneWidget);
     });
 
     testWidgets('shows an empty state with a create button', (tester) async {
@@ -139,7 +139,9 @@ void main() {
       await _pump(tester, repo, initial: Routes.tripNew);
       await tester.tap(find.byKey(const Key('trip-submit')));
       await tester.pumpAndSettle();
-      expect(find.text('This field is required'), findsWidgets);
+      expect(find.text('Enter a trip name'), findsOneWidget);
+      expect(find.text('Enter a destination'), findsOneWidget);
+      expect(find.text('Pick a start and an end date'), findsOneWidget);
       expect(repo.created, isEmpty);
     });
 
@@ -195,7 +197,8 @@ void main() {
   group('Trip detail', () {
     testWidgets('shows the itinerary grouped by day', (tester) async {
       await _pump(tester, FakeTripsRepository(), initial: '/trips/t1');
-      expect(find.text('Day 1 · 24/12/2026'), findsOneWidget);
+      expect(find.text('Day 1'), findsOneWidget);
+      expect(find.text('24/12/2026'), findsOneWidget);
       expect(find.text('My Khe beach'), findsOneWidget);
       expect(find.text('08:30'), findsOneWidget);
       expect(find.text('Nothing planned for this day.'), findsOneWidget);
@@ -303,7 +306,7 @@ void main() {
     testWidgets('owner can invite and change roles', (tester) async {
       final repo = FakeTripsRepository();
       await _pump(tester, repo, initial: '/trips/t1');
-      await tester.tap(find.byKey(const Key('trip-members')));
+      await tester.tap(find.byKey(const Key('shortcut-members')));
       await tester.pumpAndSettle();
 
       expect(find.text('Owner'), findsWidgets);

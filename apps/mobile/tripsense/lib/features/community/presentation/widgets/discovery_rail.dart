@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/design/app_tokens.dart';
 import '../../../../app/routes.dart';
+import '../../../../core/ui/app_chip.dart';
 import '../../../../core/ui/app_icons.dart';
 import '../../../../core/ui/snack.dart';
 import '../../../../l10n/gen/app_localizations.dart';
@@ -30,12 +31,7 @@ class DiscoveryRail extends ConsumerWidget {
 
     Widget title(String text) => Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Text(
-        text,
-        style: theme.textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
-      ),
+      child: Text(text, style: theme.textTheme.titleSmall),
     );
 
     return Padding(
@@ -48,17 +44,20 @@ class DiscoveryRail extends ConsumerWidget {
               key: const Key('weather-card'),
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: context.colors.amberSoft,
+                color: context.colors.muted,
                 borderRadius: BorderRadius.circular(AppRadius.xl),
               ),
               child: Row(
                 children: [
-                  Icon(AppIcons.sun, color: context.colors.amber),
+                  Icon(
+                    _weatherIcon(weather.condition),
+                    color: context.colors.foreground,
+                  ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text(
-                      '${weather.cityName} · ${weather.temperature.round()}°C'
-                      ' · ${weather.condition}',
+                      '${weather.cityName}, ${weather.temperature.round()}°C'
+                      ', ${weather.condition}',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: context.colors.foreground,
@@ -73,18 +72,16 @@ class DiscoveryRail extends ConsumerWidget {
           if (trending.isNotEmpty) ...[
             title(l10n.communityTrending),
             SizedBox(
-              height: 36,
+              height: 44,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 children: [
                   for (final d in trending)
                     Padding(
                       padding: const EdgeInsets.only(right: AppSpacing.sm),
-                      child: Chip(
-                        avatar: const Icon(AppIcons.trendUp, size: 16),
-                        label: Text(
-                          '${d.name} · ${l10n.communityShares(d.shareCount)}',
-                        ),
+                      child: AppChip(
+                        avatar: const Icon(AppIcons.mapPin, size: 16),
+                        label: Text(d.name),
                       ),
                     ),
                 ],
@@ -95,7 +92,15 @@ class DiscoveryRail extends ConsumerWidget {
           if (creators.isNotEmpty) ...[
             title(l10n.communityCreators),
             SizedBox(
-              height: 112,
+              // Grows with the system text size so the follow pill is never
+              // clipped.
+              height:
+                  140 +
+                  40 *
+                      (MediaQuery.textScalerOf(
+                            context,
+                          ).scale(1).clamp(1.0, 1.6) -
+                          1),
               child: ListView.separated(
                 clipBehavior: Clip.none,
                 scrollDirection: Axis.horizontal,
@@ -155,28 +160,49 @@ class _CreatorTileState extends ConsumerState<_CreatorTile> {
         decoration: BoxDecoration(
           color: colors.card,
           borderRadius: BorderRadius.circular(AppRadius.card),
-          boxShadow: AppShadows.soft,
+          border: Border.all(color: context.colors.border),
         ),
         child: Column(
           children: [
-            UserAvatar(author: author, radius: 18),
+            UserAvatar(author: author, radius: 22),
+            const SizedBox(height: 4),
             Text(
               c.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            SizedBox(
-              height: 28,
-              child: TextButton(
-                key: Key('creator-follow-${c.id}'),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 28),
-                  padding: EdgeInsets.zero,
-                ),
-                onPressed: _toggle,
-                child: Text(
-                  _following ? l10n.communityFollowing : l10n.communityFollow,
+            const SizedBox(height: AppSpacing.sm),
+            // Black pill to follow, grey once following.
+            InkWell(
+              key: Key('creator-follow-${c.id}'),
+              customBorder: const StadiumBorder(),
+              onTap: _toggle,
+              // 44dp hit area around a 36dp pill.
+              child: SizedBox(
+                height: 44,
+                width: double.infinity,
+                child: Center(
+                  child: Container(
+                    height: 36,
+                    width: double.infinity,
+                    alignment: Alignment.center,
+                    decoration: ShapeDecoration(
+                      color: _following ? colors.muted : colors.primary,
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      _following
+                          ? l10n.communityFollowing
+                          : l10n.communityFollow,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: _following
+                            ? colors.foreground
+                            : colors.primaryForeground,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -185,4 +211,20 @@ class _CreatorTileState extends ConsumerState<_CreatorTile> {
       ),
     );
   }
+}
+
+/// The icon for what the sky is doing; the service words it in Vietnamese or
+/// English.
+IconData _weatherIcon(String condition) {
+  final sky = condition.toLowerCase();
+  bool has(List<String> words) => words.any(sky.contains);
+  if (has(['giông', 'dông', 'sấm', 'thunder', 'storm'])) {
+    return AppIcons.cloudLightning;
+  }
+  if (has(['mưa', 'rain', 'drizzle', 'shower'])) return AppIcons.cloudRain;
+  if (has(['sương', 'fog', 'mist', 'haze'])) return AppIcons.cloudFog;
+  if (has(['quang', 'nắng', 'clear', 'sunny'])) return AppIcons.sun;
+  if (has(['ít mây', 'partly', 'few clouds'])) return AppIcons.cloudSun;
+  if (has(['mây', 'cloud', 'overcast', 'u ám'])) return AppIcons.cloud;
+  return AppIcons.cloudSun;
 }

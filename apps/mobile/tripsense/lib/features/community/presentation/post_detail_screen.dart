@@ -9,6 +9,8 @@ import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/network/uuid.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/composer.dart';
+import '../../../core/ui/picker_field.dart';
 import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
@@ -100,7 +102,10 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
     final comments = ref.watch(commentsProvider(widget.postId));
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.postDetailTitle)),
+      appBar: AppBar(
+        leading: linkBack(context),
+        title: Text(l10n.postDetailTitle),
+      ),
       body: post == null
           ? (async.hasError
                 ? ErrorView(
@@ -125,7 +130,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                         FilledButton.icon(
                           key: const Key('post-import'),
                           onPressed: () => _import(post),
-                          icon: const Icon(AppIcons.downloadSimple),
+                          icon: const Icon(AppIcons.suitcaseRolling),
                           label: Text(l10n.postImportTrip),
                         ),
                       ],
@@ -139,7 +144,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                       comments.when(
                         loading: () => const Padding(
                           padding: EdgeInsets.all(AppSpacing.lg),
-                          child: Center(child: CircularProgressIndicator()),
+                          child: LoadingView(),
                         ),
                         error: (e, _) => ErrorView(
                           error: e,
@@ -260,15 +265,15 @@ class _CommentComposer extends StatelessWidget {
                           required isFocused,
                           maxLength,
                         }) => null,
-                    decoration: InputDecoration(hintText: l10n.commentsHint),
+                    decoration: composerDecoration(context, l10n.commentsHint),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                IconButton.filled(
+                SendButton(
                   key: const Key('comment-send'),
+                  controller: controller,
                   tooltip: l10n.commentsSend,
-                  onPressed: sending ? null : onSend,
-                  icon: const Icon(AppIcons.arrowUp),
+                  onSend: sending ? null : onSend,
                 ),
               ],
             ),
@@ -396,7 +401,7 @@ class _CommentTileState extends ConsumerState<_CommentTile> {
                             Icon(
                               c.isLiked ? AppIcons.heartFill : AppIcons.heart,
                               size: 16,
-                              color: c.isLiked ? colors.rose : null,
+                              color: c.isLiked ? colors.brand : null,
                             ),
                             const SizedBox(width: 4),
                             Text('${c.likeCount}'),
@@ -466,6 +471,7 @@ class _ImportSheetState extends State<_ImportSheet> {
     final days = widget.post.trip?.dayCount ?? 1;
     final picked = await showDateRangePicker(
       context: context,
+      cancelText: AppLocalizations.of(context).commonCancel,
       firstDate: now,
       lastDate: DateTime(now.year + 3),
       initialDateRange: DateTimeRange(
@@ -504,6 +510,7 @@ class _ImportSheetState extends State<_ImportSheet> {
           const SizedBox(height: AppSpacing.md),
           OutlinedButton.icon(
             key: const Key('import-dates'),
+            style: pickerFieldStyle(context),
             onPressed: _pick,
             icon: const Icon(AppIcons.calendarCheck),
             label: Text(

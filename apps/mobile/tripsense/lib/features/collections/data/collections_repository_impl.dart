@@ -126,6 +126,9 @@ class CollectionsRepositoryImpl implements CollectionsRepository {
       totalPages: data?['totalPages'] is num
           ? (data!['totalPages'] as num).toInt()
           : 1,
+      total: data?['totalElements'] is num
+          ? (data!['totalElements'] as num).toInt()
+          : null,
     );
   });
 }

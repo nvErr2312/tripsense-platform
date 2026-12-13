@@ -358,7 +358,7 @@ void main() {
       await pump(tester, repo: fake);
       expect(find.byKey(const Key('planner-model')), findsNothing);
       final button = find.byKey(const Key('planner-preview'));
-      expect(tester.widget<ButtonStyleButton>(button).enabled, isFalse);
+      expect(button, findsNothing, reason: 'nothing to preview yet');
 
       await type(tester, 'Plan');
       expect(fake.sent.single.modelId, isNull);

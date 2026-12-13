@@ -5,15 +5,10 @@ import '../../trips/domain/trips.dart';
 const allDays = 'all';
 const noDays = 'hidden';
 
-/// One colour per day, none of them the orange of the flag.
-const dayColors = [
-  0xFF1C7ED6,
-  0xFF7048E8,
-  0xFF0C8599,
-  0xFF2B8A3E,
-  0xFFC2255C,
-  0xFF495057,
-];
+/// Two inks, alternating by day. The pin already carries the day number, so
+/// colour only helps tell neighbouring days apart; a rainbow would add accent
+/// colours the app does not have, and orange belongs to the flag.
+const dayColors = [0xFF171717, 0xFF6B6B6B];
 
 int dayColor(int dayNumber) => dayColors[(dayNumber - 1) % dayColors.length];
 

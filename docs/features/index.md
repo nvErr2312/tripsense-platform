@@ -4,6 +4,10 @@ Track every feature that enters the multi-agent workflow.
 
 | Feature | Status | Affected Services | Documentation |
 | --- | --- | --- | --- |
+| `ai-chatbot-domain-guardrail-and-rate-limit` | DONE | `services/ai-service`, `services/api-gateway`, `apps/web/tripsense` | [Docs](./ai-chatbot-domain-guardrail-and-rate-limit.md) |
+| `ai-prompt-handoff-and-trip-chat-dispatch` | DONE | `apps/web/tripsense` (không đổi backend) | [Docs](./ai-prompt-handoff-and-trip-chat-dispatch.md) |
+| `trip-booking-ownership-and-matching` | DONE | `services/trip-service`, `apps/web/tripsense` | [Docs](./trip-booking-ownership-and-matching.md) |
+| `trip-create-ideas-bookings-ui-polish` | DONE | `apps/web/tripsense` (không đổi backend) | [Docs](./trip-create-ideas-bookings-ui-polish.md) |
 | `mapvina-key-validation-and-auto-rotation` | DONE | `services/place-service` | [Docs](./mapvina-key-validation-and-auto-rotation.md) |
 | `itinerary-place-photos-and-map-pins` | APPROVED; đã viết xong, chờ kiểm trên dữ liệu thật | `apps/mobile/tripsense`, `apps/web/tripsense` (không đổi backend) | [Docs](./itinerary-place-photos-and-map-pins.md) |
 | `live-map-realtime-and-reroute` | APPROVED | `apps/mobile/tripsense`, `apps/web/tripsense`, `trip-service`, `place-service` | [Docs](./live-map-realtime-and-reroute.md) |
@@ -124,6 +128,7 @@ Track every feature that enters the multi-agent workflow.
 | `community-experience-redesign` | IMPLEMENTING | `apps/web/tripsense`, `services/social-service`, `services/trip-service`, `services/api-gateway` | [Docs](./community-experience-redesign/index.md) |
 | `community-trip-sharing-depth-v2` | IMPLEMENTING; frontend checks pass, backend Maven and manual acceptance pending | `apps/web/tripsense`, `services/social-service`, `services/trip-service`, `services/api-gateway` | [Docs](./community-trip-sharing-depth-v2.md) |
 | `community-discovery-rail` | APPROVED | `apps/web/tripsense`, `services/social-service`, `services/user-service`, `services/trip-service`, `services/api-gateway`; future `context-service` | [Docs](./community-discovery-rail/index.md) |
+| `mobile-social-login` | IMPLEMENTING | `apps/mobile/tripsense`, `services/user-service` | [Docs](./mobile-social-login.md) |
 | `google-oauth-login` | DONE | `apps/web/tripsense`, `services/api-gateway`, `services/user-service` | [Docs](./google-oauth-login/index.md) |
 | `ai-personalization-onboarding` | APPROVED | `apps/web/tripsense`, `services/user-service`, `services/place-service`, `services/context-service`, `services/ai-service`, `services/api-gateway` | [Docs](./ai-personalization-onboarding/index.md) |
 | `user-chat` | DONE | `apps/web/tripsense`, `services/api-gateway`, `services/social-service`, `services/user-service` | [Docs](./user-chat.md) |
@@ -140,6 +145,7 @@ Track every feature that enters the multi-agent workflow.
 | `unified-hotel-restaurant-reservation-experience` | DONE | `services/trip-service`, `apps/web/tripsense`, `services/api-gateway` | [Docs](./unified-hotel-restaurant-reservation-experience.md) |
 | `google-analytics-integration` | DONE | `apps/web/tripsense`, `apps/mobile/tripsense` | [Docs](./google-analytics-integration.md) |
 | `admin-unified-finance-dashboard` | DONE | `services/trip-service`, `services/api-gateway`, `apps/web/tripsense` | [Docs](./admin-unified-finance-dashboard.md) |
+| `mobile-audit-backend-fixes` | WAITING_FOR_APPROVAL | `services/api-gateway`, `services/social-service`, `services/place-service` | [Docs](./mobile-audit-backend-fixes.md) |
 
 ## Statuses
 

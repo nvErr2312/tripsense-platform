@@ -133,6 +133,7 @@ void main() {
       final repo = FakeChatRepository();
       await _pump(tester, repo, initial: Routes.chatThread('conv1'));
       await tester.enterText(find.byKey(const Key('composer')), 'On my way');
+      await tester.pump();
       await tester.tap(find.byKey(const Key('composer-send')));
       await tester.pumpAndSettle();
       expect(repo.sent, ['On my way']);
@@ -150,6 +151,7 @@ void main() {
       final repo = FakeChatRepository();
       await _pump(tester, repo, initial: Routes.chatThread('conv1'));
       await tester.enterText(find.byKey(const Key('composer')), '   ');
+      await tester.pump();
       await tester.tap(find.byKey(const Key('composer-send')));
       await tester.pumpAndSettle();
       expect(repo.sent, isEmpty);
@@ -160,6 +162,7 @@ void main() {
         ..sendError = const AppFailure(type: AppFailureType.network);
       await _pump(tester, repo, initial: Routes.chatThread('conv1'));
       await tester.enterText(find.byKey(const Key('composer')), 'Hi again');
+      await tester.pump();
       await tester.tap(find.byKey(const Key('composer-send')));
       await tester.pumpAndSettle();
       expect(find.text('Not sent. Tap to retry.'), findsOneWidget);

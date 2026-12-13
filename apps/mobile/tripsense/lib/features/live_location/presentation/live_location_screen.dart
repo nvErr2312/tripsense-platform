@@ -7,7 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/design/app_tokens.dart';
+import '../../../core/ui/app_buttons.dart';
+import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/app_tiles.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/sections.dart';
 import '../../../core/ui/snack.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -238,10 +242,11 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
 
     return Scaffold(
       appBar: AppBar(
+        leading: linkBack(context),
         title: Text(
           widget.tripName == null || widget.tripName!.isEmpty
               ? l10n.liveTitle
-              : '${l10n.liveTitle} · ${widget.tripName}',
+              : '${l10n.liveTitle}, ${widget.tripName}',
         ),
       ),
       body: SafeArea(
@@ -300,7 +305,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                         l10n.liveSharingBar(minutesLeft),
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(
                           color: context.colors.emerald,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -389,16 +394,11 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                     Positioned(
                       top: AppSpacing.sm,
                       right: AppSpacing.sm,
-                      child: FloatingActionButton.small(
+                      child: RoundIconButton(
                         key: const Key('live-follow'),
-                        heroTag: 'live-follow',
+                        floating: true,
+                        active: _follow == selfId,
                         tooltip: l10n.liveFollowMe,
-                        backgroundColor: _follow == selfId
-                            ? context.colors.primary
-                            : Colors.white,
-                        foregroundColor: _follow == selfId
-                            ? Colors.white
-                            : Colors.black87,
                         onPressed: () => setState(() {
                           _follow = _follow == selfId ? null : selfId;
                           if (_follow != null) {
@@ -408,24 +408,22 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                             );
                           }
                         }),
-                        child: const Icon(AppIcons.navigationArrow),
+                        icon: const Icon(AppIcons.navigationArrow),
                       ),
                     ),
                   if (views.isNotEmpty || meetup != null)
                     Positioned(
                       top: AppSpacing.sm + (self == null ? 0 : 52),
                       right: AppSpacing.sm,
-                      child: FloatingActionButton.small(
+                      child: RoundIconButton(
                         key: const Key('live-fit-all'),
-                        heroTag: 'live-fit-all',
+                        floating: true,
                         tooltip: l10n.liveFitAll,
-                        backgroundColor: Colors.white,
-                        foregroundColor: Colors.black87,
                         onPressed: () => setState(() {
                           _follow = null;
                           _fitNonce++;
                         }),
-                        child: const Icon(AppIcons.users),
+                        icon: const Icon(AppIcons.users),
                       ),
                     ),
                   if (_picking)
@@ -569,7 +567,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                             Text(
                               l10n.liveListTitle,
                               style: Theme.of(context).textTheme.titleSmall
-                                  ?.copyWith(fontWeight: FontWeight.w800),
+                                  ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: AppSpacing.sm),
                             if (views.isEmpty)
@@ -684,7 +682,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
         Text(
           l10n.liveConsentTitle,
           style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -707,7 +705,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
+                  child: AppChip(
                     key: Key('live-duration-$minutes'),
                     label: Text(l10n.liveDurationOption(minutes)),
                     selected: _minutes == minutes,
@@ -773,12 +771,12 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${l10n.liveFlagBy(nameOf(meetup.setByUserId))} · ${_modeLabel(l10n, meetup.travelMode)}',
+                    '${l10n.liveFlagBy(nameOf(meetup.setByUserId))}, ${_modeLabel(l10n, meetup.travelMode)}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.mutedForeground,
                     ),
@@ -893,7 +891,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
             },
             style: Theme.of(
               context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: AppSpacing.md),
           Row(
@@ -1005,7 +1003,7 @@ class _LiveLocationScreenState extends ConsumerState<LiveLocationScreen>
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
+                  child: AppChip(
                     key: Key('live-mode-${mode.name}'),
                     label: Text(_modeLabel(l10n, mode)),
                     selected: _mode == mode,
@@ -1100,7 +1098,7 @@ class _Banner extends StatelessWidget {
               text,
               style: const TextStyle(
                 color: Colors.white,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -1201,7 +1199,7 @@ class _MemberRow extends StatelessWidget {
         ? l10n.liveMoving(((view.speedMps ?? 0) * 3.6).round())
         : l10n.liveStill;
     final age = !view.stale && view.ageSeconds < 120
-        ? ' · ${l10n.liveAgoSeconds(view.ageSeconds)}'
+        ? ', ${l10n.liveAgoSeconds(view.ageSeconds)}'
         : '';
     final reply = switch (view.answer) {
       null => null,
@@ -1229,7 +1227,7 @@ class _MemberRow extends StatelessWidget {
                     view.initial,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -1246,7 +1244,7 @@ class _MemberRow extends StatelessWidget {
                             view.isSelf ? l10n.liveYou : view.name,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -1268,7 +1266,7 @@ class _MemberRow extends StatelessWidget {
                               style: TextStyle(
                                 color: colors.emerald,
                                 fontSize: 11,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -1326,7 +1324,7 @@ class _MemberRow extends StatelessWidget {
                           hourUnit: l10n.liveHourUnit,
                         ),
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     Text(
@@ -1386,26 +1384,38 @@ class _DayPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final (id, label, color) in options)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    key: Key('live-day-$id'),
-                    avatar: color == null
-                        ? null
-                        : CircleAvatar(backgroundColor: Color(color)),
-                    showCheckmark: false,
-                    label: Text(label),
-                    selected: choice == id,
-                    onSelected: (_) => onChoose(id),
-                  ),
-                ),
-            ],
-          ),
+        // Wraps instead of scrolling, so no day or "hide" chip is cut off.
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final (id, label, color) in options)
+              AppChip(
+                key: Key('live-day-$id'),
+                avatar: color == null
+                    ? null
+                    : Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: Color(color),
+                            shape: BoxShape.circle,
+                            // Ink dots need an edge on the dark theme.
+                            border: Border.all(
+                              color: context.colors.mutedForeground,
+                            ),
+                          ),
+                        ),
+                      ),
+                showCheckmark: false,
+                label: Text(label),
+                selected: choice == id,
+                onSelected: (_) => onChoose(id),
+              ),
+          ],
         ),
         if (unplaced > 0)
           Material(
@@ -1423,7 +1433,7 @@ class _DayPicker extends StatelessWidget {
         if (pin != null)
           Card(
             key: const Key('live-pin-card'),
-            child: ListTile(
+            child: AppListTile(
               contentPadding: const EdgeInsets.only(left: AppSpacing.sm),
               leading: pin.photoUrl == null
                   ? CircleAvatar(
@@ -1447,7 +1457,7 @@ class _DayPicker extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               subtitle: Text(
-                [l10n.tripDayLabel(pin.dayNumber), ?pin.time].join(' · '),
+                [l10n.tripDayLabel(pin.dayNumber), ?pin.time].join(', '),
               ),
               trailing: IconButton(
                 icon: const Icon(AppIcons.x, size: 18),

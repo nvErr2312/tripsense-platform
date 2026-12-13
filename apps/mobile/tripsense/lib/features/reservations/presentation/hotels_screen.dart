@@ -6,7 +6,10 @@ import '../../../app/design/app_tokens.dart';
 import '../../../app/routes.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/network/uuid.dart';
+import '../../../core/ui/app_chip.dart';
 import '../../../core/ui/app_icons.dart';
+import '../../../core/ui/picker_field.dart';
+import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/snack.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -49,6 +52,7 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
     final now = dateOnly(DateTime.now());
     final picked = await showDateRangePicker(
       context: context,
+      cancelText: AppLocalizations.of(context).commonCancel,
       firstDate: now,
       lastDate: now.add(const Duration(days: 365)),
       initialDateRange: _range,
@@ -127,39 +131,14 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
     final offers = _offers;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          l10n.hotelsTitle,
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-      ),
+      appBar: AppBar(leading: linkBack(context), title: Text(l10n.hotelsTitle)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.page),
         children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
-              gradient: AppGradients.hero,
-              borderRadius: BorderRadius.circular(AppRadius.card),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  AppIcons.buildingsFill,
-                  color: Colors.white,
-                  size: 36,
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Text(
-                    l10n.hotelsBanner,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
+          Text(
+            l10n.hotelsBanner,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: context.colors.mutedForeground,
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -174,15 +153,12 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
           const SizedBox(height: AppSpacing.md),
           OutlinedButton.icon(
             key: const Key('hotel-dates'),
-            style: OutlinedButton.styleFrom(
-              alignment: Alignment.centerLeft,
-              minimumSize: const Size.fromHeight(52),
-            ),
+            style: pickerFieldStyle(context),
             onPressed: _pickDates,
             icon: const Icon(AppIcons.calendarCheck),
             label: Text(
               '${formatDateRange(context, _range.start, _range.end)}'
-              ' · ${l10n.hotelsNights(_range.duration.inDays)}',
+              ', ${l10n.hotelsNights(_range.duration.inDays)}',
             ),
           ),
           _stepper(
@@ -202,7 +178,7 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
             null => const SizedBox.shrink(),
             AsyncLoading() => const Padding(
               padding: EdgeInsets.all(AppSpacing.xl),
-              child: Center(child: CircularProgressIndicator()),
+              child: LoadingView(),
             ),
             AsyncError(:final error) => ErrorView(error: error, onRetry: _find),
             AsyncData(:final value) when value.isEmpty => EmptyView(
@@ -218,40 +194,18 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        ClipRRect(
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(AppRadius.card),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.lg,
+                            AppSpacing.lg,
+                            AppSpacing.lg,
+                            0,
                           ),
-                          child: Container(
-                            height: 84,
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(AppSpacing.lg),
-                            decoration: const BoxDecoration(
-                              gradient: AppGradients.hero,
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                const Icon(
-                                  AppIcons.buildingsFill,
-                                  color: Colors.white,
-                                  size: 28,
-                                ),
-                                const SizedBox(width: AppSpacing.md),
-                                Expanded(
-                                  child: Text(
-                                    offer.hotelName,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                          child: Text(
+                            offer.hotelName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium,
                           ),
                         ),
                         Padding(
@@ -264,12 +218,12 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
                           child: Wrap(
                             spacing: AppSpacing.sm,
                             children: [
-                              Chip(
+                              AppChip(
                                 visualDensity: VisualDensity.compact,
                                 avatar: const Icon(AppIcons.bed, size: 16),
                                 label: Text(offer.roomName),
                               ),
-                              Chip(
+                              AppChip(
                                 visualDensity: VisualDensity.compact,
                                 avatar: const Icon(AppIcons.users, size: 16),
                                 label: Text('${offer.capacity}'),
@@ -297,9 +251,7 @@ class _HotelsScreenState extends ConsumerState<HotelsScreen> {
                               Expanded(
                                 child: Text(
                                   formatVnd(context, offer.total),
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                  style: theme.textTheme.titleMedium,
                                 ),
                               ),
                               Text(l10n.hotelsRoomsLeft(offer.availableRooms)),

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/analytics/analytics_service.dart';
 import '../core/ui/app_icons.dart';
+import '../core/ui/page_header.dart';
+import '../core/ui/safe_pop.dart';
 import '../core/ui/state_views.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
@@ -15,8 +18,6 @@ import '../features/calendar/presentation/calendar_screen.dart';
 import '../features/chat/presentation/chat_people_screens.dart';
 import '../features/chat/presentation/chat_thread_screen.dart';
 import '../features/chat/presentation/conversations_screen.dart';
-import '../features/collections/domain/collections.dart';
-import '../features/collections/presentation/collections_screen.dart';
 import '../features/collections/presentation/saved_screen.dart';
 import '../features/community/domain/community.dart';
 import '../features/community/presentation/community_screen.dart';
@@ -47,7 +48,6 @@ import '../features/startup/presentation/splash_screen.dart';
 import '../features/trips/domain/trips.dart';
 import '../features/trips/presentation/create_trip_screen.dart';
 import '../features/trips/presentation/join_trip_screen.dart';
-import '../features/trips/presentation/trip_budget_screen.dart';
 import '../features/trips/presentation/trip_detail_screen.dart';
 import '../features/trips/presentation/trip_tools_screen.dart';
 import '../features/trips/presentation/trips_screen.dart';
@@ -105,6 +105,32 @@ class NotFoundScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A tab-style screen (own header, no app bar) shown on its own, with a back
+/// button where the tabs have the menu button.
+class _Pushed extends StatelessWidget {
+  const _Pushed(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    // No app bar here to set the status icons for the page's colour.
+    value: Theme.of(context).brightness == Brightness.dark
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark,
+    child: Scaffold(
+      body: SafeArea(
+        child: ShellScope(
+          leading: Builder(
+            builder: (context) => linkBack(context) ?? const BackButton(),
+          ),
+          child: child,
+        ),
+      ),
+    ),
+  );
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -167,53 +193,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: Routes.onboarding,
         builder: (_, _) => const OnboardingScreen(),
       ),
-      // Bottom tabs, same five as the web mobile navigation.
+      // Bottom tabs.
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => MainShell(navigationShell: shell),
         branches: [
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.explore,
-                builder: (_, _) => const ExploreScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.chat,
-                builder: (_, _) => const ConversationsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.trips,
-                builder: (_, _) => const TripsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.aiPlanner,
-                builder: (_, _) => const PlannerScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.saved,
-                builder: (_, _) => const SavedScreen(),
-              ),
-            ],
-          ),
+          for (final (path, screen) in const <(String, Widget)>[
+            (Routes.explore, ExploreScreen()),
+            (Routes.chat, ConversationsScreen()),
+            (Routes.trips, TripsScreen()),
+            (Routes.aiPlanner, PlannerScreen()),
+            (Routes.saved, SavedScreen()),
+          ])
+            StatefulShellBranch(
+              routes: [GoRoute(path: path, builder: (_, _) => screen)],
+            ),
         ],
       ),
-      // Opened from the avatar menu (web header user menu).
+      // Reached from the side panel.
+      GoRoute(path: Routes.profile, builder: (_, _) => const ProfileScreen()),
+      // Opened from the side panel.
       GoRoute(
         path: Routes.community,
         builder: (_, _) => const CommunityScreen(),
@@ -286,12 +284,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           tripName: state.extra is Trip ? (state.extra as Trip).name : null,
         ),
       ),
+      // The budget is part of the trip page now; old links land there.
       GoRoute(
         path: Routes.tripBudgetPattern,
-        builder: (_, state) => TripBudgetScreen(
-          tripId: state.pathParameters['id'] ?? '',
-          initial: state.extra is Trip ? state.extra as Trip : null,
-        ),
+        redirect: (_, state) => Routes.trip(state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
         path: Routes.tripToolsPattern,
@@ -303,31 +299,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const SupportCasesScreen(),
       ),
       GoRoute(
-        path: Routes.profile,
-        builder: (_, _) => const ProfileScreen(),
-        routes: [
-          GoRoute(path: 'edit', builder: (_, _) => const EditProfileScreen()),
-        ],
+        path: Routes.profileEdit,
+        builder: (_, _) => const EditProfileScreen(),
       ),
       GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen()),
       GoRoute(path: Routes.support, builder: (_, _) => const SupportScreen()),
-      GoRoute(
-        path: Routes.collections,
-        builder: (_, _) => const CollectionsScreen(),
-      ),
+      // Collections are managed in the Saved tab; links land there.
+      GoRoute(path: Routes.collections, redirect: (_, _) => Routes.saved),
       GoRoute(
         path: Routes.collectionDetailPattern,
-        builder: (_, state) {
-          final extra = state.extra;
-          return CollectionDetailScreen(
-            collection: extra is PlaceCollection
-                ? extra
-                : PlaceCollection(
-                    id: state.pathParameters['id'] ?? '',
-                    name: '',
-                  ),
-          );
-        },
+        builder: (_, state) => _Pushed(
+          SavedScreen(initialCollectionId: state.pathParameters['id']),
+        ),
       ),
       GoRoute(path: Routes.calendar, builder: (_, _) => const CalendarScreen()),
       GoRoute(path: Routes.chatNew, builder: (_, _) => const NewChatScreen()),

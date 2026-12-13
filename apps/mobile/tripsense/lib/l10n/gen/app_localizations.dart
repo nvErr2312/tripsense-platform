@@ -269,7 +269,7 @@ abstract class AppLocalizations {
   /// No description provided for @authWelcomeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Plan smarter trips with AI.'**
+  /// **'Plan your trip day by day and keep it in one place.'**
   String get authWelcomeSubtitle;
 
   /// No description provided for @authLoginTitle.
@@ -295,6 +295,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in'**
   String get authLoginButton;
+
+  /// No description provided for @authOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get authOr;
+
+  /// No description provided for @authContinueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get authContinueWithGoogle;
+
+  /// No description provided for @authContinueWithApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get authContinueWithApple;
 
   /// No description provided for @authNoAccount.
   ///
@@ -403,12 +421,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email verified. Please sign in.'**
   String get authVerified;
-
-  /// No description provided for @validationRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'This field is required'**
-  String get validationRequired;
 
   /// No description provided for @validationEmail.
   ///
@@ -878,6 +890,24 @@ abstract class AppLocalizations {
   /// **'Cafés'**
   String get exploreTabCafes;
 
+  /// No description provided for @explorePlacesIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Places in {city}'**
+  String explorePlacesIn(String city);
+
+  /// No description provided for @explorePlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan a trip to {city}'**
+  String explorePlanTitle(String city);
+
+  /// No description provided for @explorePlanBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the days and budget; TripSense lays out each day.'**
+  String get explorePlanBody;
+
   /// No description provided for @exploreTabStays.
   ///
   /// In en, this message translates to:
@@ -953,7 +983,7 @@ abstract class AppLocalizations {
   /// No description provided for @placeReviews.
   ///
   /// In en, this message translates to:
-  /// **'Reviews'**
+  /// **'Reviews from other sources'**
   String get placeReviews;
 
   /// No description provided for @placeAddress.
@@ -1099,6 +1129,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New collection name'**
   String get collectionNameHint;
+
+  /// No description provided for @savedExploreAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore places'**
+  String get savedExploreAction;
+
+  /// No description provided for @savedCollectionEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No places in this collection yet'**
+  String get savedCollectionEmptyTitle;
+
+  /// No description provided for @savedCollectionEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the heart on a place, then pick this collection.'**
+  String get savedCollectionEmptyHint;
+
+  /// No description provided for @collectionNameExample.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: Da Lat coffee shops'**
+  String get collectionNameExample;
 
   /// No description provided for @collectionsEmptyTitle.
   ///
@@ -1303,6 +1357,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing planned for this day.'**
   String get tripDayEmpty;
+
+  /// No description provided for @tripAddStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Add stop'**
+  String get tripAddStop;
 
   /// No description provided for @tripAddItem.
   ///
@@ -1511,7 +1571,7 @@ abstract class AppLocalizations {
   /// No description provided for @tripInvitationFrom.
   ///
   /// In en, this message translates to:
-  /// **'{trip} · as {role}'**
+  /// **'{trip}, as {role}'**
   String tripInvitationFrom(String trip, String role);
 
   /// No description provided for @tripInvitationAccept.
@@ -1829,7 +1889,7 @@ abstract class AppLocalizations {
   /// No description provided for @supportFaq1A.
   ///
   /// In en, this message translates to:
-  /// **'Open the Trips tab, tap +, choose a destination and dates, then add places to each day.'**
+  /// **'Open the Trips tab, tap \"Create trip\", pick a destination and dates, then add places to each day.'**
   String get supportFaq1A;
 
   /// No description provided for @supportFaq2Q.
@@ -1841,7 +1901,7 @@ abstract class AppLocalizations {
   /// No description provided for @supportFaq2A.
   ///
   /// In en, this message translates to:
-  /// **'Open a trip, tap the people icon and send an invitation by email. You choose whether they can edit or only view.'**
+  /// **'Open a trip, tap Members and send an invitation by email. You choose whether they can edit or only view.'**
   String get supportFaq2A;
 
   /// No description provided for @supportFaq3Q.
@@ -1867,6 +1927,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email support@tripsense.vn and we will reply within one business day.'**
   String get supportContactBody;
+
+  /// No description provided for @calendarUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming up'**
+  String get calendarUpcoming;
 
   /// No description provided for @calendarTitle.
   ///
@@ -2083,6 +2149,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Report sent. Thank you.'**
   String get chatReportSent;
+
+  /// No description provided for @chatYouPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'You:'**
+  String get chatYouPrefix;
 
   /// No description provided for @chatBlockedUsers.
   ///
@@ -2501,7 +2573,7 @@ abstract class AppLocalizations {
   /// No description provided for @plannerProposalMeta.
   ///
   /// In en, this message translates to:
-  /// **'{days} days · {stops} stops'**
+  /// **'{days} days, {stops} stops'**
   String plannerProposalMeta(int days, int stops);
 
   /// No description provided for @plannerDayTitle.
@@ -2557,24 +2629,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Linked to a trip'**
   String get plannerLinkedTrip;
-
-  /// No description provided for @authHeroBadge.
-  ///
-  /// In en, this message translates to:
-  /// **'Next-Gen AI Travel Companion'**
-  String get authHeroBadge;
-
-  /// No description provided for @authHeroTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Travel differently.'**
-  String get authHeroTitle;
-
-  /// No description provided for @authHeroSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Plan trips, get personalized recommendations, and book all in one place with intelligent AI assistance.'**
-  String get authHeroSubtitle;
 
   /// No description provided for @collectionDefaultName.
   ///
@@ -3227,7 +3281,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportHeader.
   ///
   /// In en, this message translates to:
-  /// **'{name} — {destination}'**
+  /// **'{name}, {destination}'**
   String exportHeader(String destination, String name);
 
   /// No description provided for @exportDay.
@@ -3761,7 +3815,7 @@ abstract class AppLocalizations {
   /// No description provided for @postSharedTripMeta.
   ///
   /// In en, this message translates to:
-  /// **'{days} days · {items} places'**
+  /// **'{days} days, {items} places'**
   String postSharedTripMeta(String days, String items);
 
   /// No description provided for @postImportTrip.
@@ -4355,7 +4409,7 @@ abstract class AppLocalizations {
   /// No description provided for @reservationsTabHotels.
   ///
   /// In en, this message translates to:
-  /// **'Stays'**
+  /// **'Hotels'**
   String get reservationsTabHotels;
 
   /// No description provided for @reservationsTabRestaurants.
@@ -4457,7 +4511,7 @@ abstract class AppLocalizations {
   /// No description provided for @hotelsNights.
   ///
   /// In en, this message translates to:
-  /// **'{count} nights'**
+  /// **'{count, plural, one{1 night} other{{count} nights}}'**
   String hotelsNights(int count);
 
   /// No description provided for @hotelsRoomsLeft.
@@ -4597,6 +4651,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{adults} adults, {children} children'**
   String restaurantParties(int adults, int children);
+
+  /// No description provided for @guidesMyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'My requests'**
+  String get guidesMyRequests;
 
   /// No description provided for @guidesTitle.
   ///
@@ -5288,12 +5348,6 @@ abstract class AppLocalizations {
   /// **'Topic'**
   String get guidesTopic;
 
-  /// No description provided for @exploreGreeting.
-  ///
-  /// In en, this message translates to:
-  /// **'Hi {name}!'**
-  String exploreGreeting(String name);
-
   /// No description provided for @exploreGreetingGuest.
   ///
   /// In en, this message translates to:
@@ -5462,12 +5516,6 @@ abstract class AppLocalizations {
   /// **'Edit item'**
   String get tripItemEdit;
 
-  /// No description provided for @exploreHeroTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Where to today?'**
-  String get exploreHeroTitle;
-
   /// No description provided for @hotelsBanner.
   ///
   /// In en, this message translates to:
@@ -5555,7 +5603,7 @@ abstract class AppLocalizations {
   /// No description provided for @liveSharingBar.
   ///
   /// In en, this message translates to:
-  /// **'You are sharing your location · {minutes} min left'**
+  /// **'You are sharing your location, {minutes} min left'**
   String liveSharingBar(int minutes);
 
   /// No description provided for @liveConsentTitle.
@@ -6013,6 +6061,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Member'**
   String get liveMemberFallback;
+
+  /// No description provided for @placeShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Read more'**
+  String get placeShowMore;
+
+  /// No description provided for @placeShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get placeShowLess;
+
+  /// No description provided for @rentalsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search bikes and gear'**
+  String get rentalsSearch;
+
+  /// No description provided for @accountViewProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'View your profile'**
+  String get accountViewProfile;
+
+  /// No description provided for @exploreExploring.
+  ///
+  /// In en, this message translates to:
+  /// **'Exploring'**
+  String get exploreExploring;
+
+  /// No description provided for @tripStartsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Starts today} =1{Starts tomorrow} other{In {days} days}}'**
+  String tripStartsIn(int days);
+
+  /// No description provided for @tripUnderway.
+  ///
+  /// In en, this message translates to:
+  /// **'Happening now'**
+  String get tripUnderway;
+
+  /// No description provided for @tripNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a trip name'**
+  String get tripNameRequired;
+
+  /// No description provided for @tripDestinationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a destination'**
+  String get tripDestinationRequired;
+
+  /// No description provided for @tripDatesRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a start and an end date'**
+  String get tripDatesRequired;
+
+  /// No description provided for @exploreSearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a place, dish or cafe name.'**
+  String get exploreSearchEmpty;
+
+  /// No description provided for @guideInquiriesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t sent any requests yet.'**
+  String get guideInquiriesEmpty;
+
+  /// No description provided for @guideInquiriesBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse guides'**
+  String get guideInquiriesBrowse;
+
+  /// No description provided for @authVerifySubtitleNoEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code from your email.'**
+  String get authVerifySubtitleNoEmail;
+
+  /// No description provided for @restaurantNeedTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time to send your request.'**
+  String get restaurantNeedTime;
+
+  /// No description provided for @budgetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Split from the total by the trip\'s days and travelers.'**
+  String get budgetNote;
+
+  /// No description provided for @budgetChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit budget'**
+  String get budgetChange;
+
+  /// No description provided for @communityBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Community'**
+  String get communityBack;
+
+  /// No description provided for @validationEmailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email'**
+  String get validationEmailRequired;
+
+  /// No description provided for @validationPasswordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get validationPasswordRequired;
+
+  /// No description provided for @validationNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a display name'**
+  String get validationNameRequired;
+
+  /// No description provided for @validationItemTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter what you will do'**
+  String get validationItemTitleRequired;
+
+  /// No description provided for @commonAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get commonAdd;
+
+  /// No description provided for @supportCaseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get supportCaseHint;
+
+  /// No description provided for @prefsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get prefsEdit;
+
+  /// No description provided for @prefsParty.
+  ///
+  /// In en, this message translates to:
+  /// **'Travels with'**
+  String get prefsParty;
+
+  /// No description provided for @profileMyPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Your posts'**
+  String get profileMyPosts;
+
+  /// No description provided for @profileStatTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips'**
+  String get profileStatTrips;
+
+  /// No description provided for @profileStatPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts'**
+  String get profileStatPosts;
+
+  /// No description provided for @profileStatSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get profileStatSaved;
+
+  /// No description provided for @budgetAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a budget'**
+  String get budgetAdd;
 }
 
 class _AppLocalizationsDelegate

@@ -90,6 +90,32 @@ void main() {
     });
   });
 
+  group('opening hours in OpenStreetMap form', () {
+    const raw = 'Mo-Su 07:30-11:30,13:30-17:30';
+
+    test('keeps the times whole and names the days', () {
+      final days = parseOpeningHours(raw);
+      expect(days, hasLength(1));
+      expect(days.single.day, 'Hằng ngày');
+      expect(days.single.hours, '07:30–11:30, 13:30–17:30');
+    });
+
+    test('finds today inside a day range', () {
+      const weekdays = 'Mo-Fr 08:00-17:00; Sa 08:00-12:00';
+      // 2026-11-11 is a Wednesday, 11-14 a Saturday, 11-15 a Sunday.
+      expect(
+        todayOpeningHours(weekdays, DateTime(2026, 11, 11)),
+        '08:00–17:00',
+      );
+      expect(
+        todayOpeningHours(weekdays, DateTime(2026, 11, 14)),
+        '08:00–12:00',
+      );
+      expect(todayOpeningHours(weekdays, DateTime(2026, 11, 15)), isNull);
+      expect(parseOpeningHours(weekdays).first.day, 'Thứ Hai – Thứ Sáu');
+    });
+  });
+
   group('buildSearchQuery', () {
     final danang = destinationPresets.first;
 
