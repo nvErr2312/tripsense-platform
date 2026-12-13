@@ -33,6 +33,11 @@ class EmptyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final text = message ?? AppLocalizations.of(context).commonEmpty;
+    final split = text.indexOf('\n');
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: context.colors.mutedForeground,
+    );
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
@@ -41,13 +46,21 @@ class EmptyView extends StatelessWidget {
           children: [
             EmptyArt(emptyArtFor(icon)),
             const SizedBox(height: AppSpacing.lg),
-            Text(
-              message ?? AppLocalizations.of(context).commonEmpty,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: context.colors.mutedForeground,
+            if (split < 0)
+              Text(text, style: muted, textAlign: TextAlign.center)
+            else ...[
+              Text(
+                text.substring(0, split),
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
-            ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                text.substring(split + 1),
+                style: muted,
+                textAlign: TextAlign.center,
+              ),
+            ],
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: AppSpacing.lg),
               FilledButton(

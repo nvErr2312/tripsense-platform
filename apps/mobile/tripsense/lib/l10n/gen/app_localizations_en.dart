@@ -566,6 +566,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get collectionNameHint => 'New collection name';
 
   @override
+  String get savedExploreAction => 'Explore places';
+
+  @override
+  String get savedCollectionEmptyTitle => 'No places in this collection yet';
+
+  @override
+  String get savedCollectionEmptyHint =>
+      'Tap the heart on a place, then pick this collection.';
+
+  @override
+  String get collectionNameExample => 'For example: Da Lat coffee shops';
+
+  @override
   String get collectionsEmptyTitle => 'No collections yet';
 
   @override

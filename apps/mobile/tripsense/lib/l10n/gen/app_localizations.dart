@@ -1112,6 +1112,30 @@ abstract class AppLocalizations {
   /// **'New collection name'**
   String get collectionNameHint;
 
+  /// No description provided for @savedExploreAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore places'**
+  String get savedExploreAction;
+
+  /// No description provided for @savedCollectionEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No places in this collection yet'**
+  String get savedCollectionEmptyTitle;
+
+  /// No description provided for @savedCollectionEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the heart on a place, then pick this collection.'**
+  String get savedCollectionEmptyHint;
+
+  /// No description provided for @collectionNameExample.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: Da Lat coffee shops'**
+  String get collectionNameExample;
+
   /// No description provided for @collectionsEmptyTitle.
   ///
   /// In en, this message translates to:

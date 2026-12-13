@@ -77,7 +77,7 @@ void main() {
       expect(find.text('Saved a'), findsWidgets);
       expect(find.text('Saved b'), findsWidgets);
       expect(find.byKey(const Key('saved-chip-all')), findsOneWidget);
-      expect(find.text('Favorites (2)'), findsOneWidget);
+      expect(find.text('Favorites'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('saved-chip-c1')));
       await tester.pumpAndSettle();
@@ -87,6 +87,8 @@ void main() {
     testWidgets('shows an empty state', (tester) async {
       await _pump(tester, FakeCollectionsRepository(), initial: Routes.saved);
       expect(find.textContaining('No saved places yet'), findsOneWidget);
+      expect(find.text('Explore places'), findsOneWidget);
+      expect(find.byKey(const Key('saved-search')), findsNothing);
     });
 
     testWidgets('shows an error with retry', (tester) async {
@@ -123,10 +125,16 @@ void main() {
 
       await tester.tap(find.byKey(const Key('collection-new')));
       await tester.pumpAndSettle();
+      // An empty name cannot be submitted.
+      final create = find.byKey(const Key('collection-save'));
+      expect(tester.widget<FilledButton>(create).onPressed, isNull);
       await tester.enterText(find.byKey(const Key('collection-name')), 'Food');
+      await tester.pump();
       await tester.tap(find.byKey(const Key('collection-save')));
       await tester.pumpAndSettle();
       expect(find.textContaining('Food'), findsOneWidget);
+      // The new collection is the one being looked at.
+      expect(find.byKey(const Key('collection-menu')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('saved-chip-c2')));
       await tester.pumpAndSettle();
@@ -135,6 +143,7 @@ void main() {
       await tester.tap(find.text('Rename collection'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('collection-name')), 'Trips');
+      await tester.pump();
       await tester.tap(find.byKey(const Key('collection-save')));
       await tester.pumpAndSettle();
       expect(find.textContaining('Trips'), findsOneWidget);
@@ -159,6 +168,7 @@ void main() {
       await tester.tap(find.byKey(const Key('collection-new')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('collection-name')), 'X');
+      await tester.pump();
       await tester.tap(find.byKey(const Key('collection-save')));
       await tester.pumpAndSettle();
 

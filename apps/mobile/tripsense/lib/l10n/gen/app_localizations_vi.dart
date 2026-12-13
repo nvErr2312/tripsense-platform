@@ -566,6 +566,19 @@ class AppLocalizationsVi extends AppLocalizations {
   String get collectionNameHint => 'Tên bộ sưu tập mới';
 
   @override
+  String get savedExploreAction => 'Khám phá địa điểm';
+
+  @override
+  String get savedCollectionEmptyTitle => 'Bộ sưu tập này chưa có địa điểm';
+
+  @override
+  String get savedCollectionEmptyHint =>
+      'Nhấn tim trên một địa điểm rồi chọn bộ sưu tập này.';
+
+  @override
+  String get collectionNameExample => 'Ví dụ: Quán cà phê Đà Lạt';
+
+  @override
   String get collectionsEmptyTitle => 'Chưa có bộ sưu tập';
 
   @override

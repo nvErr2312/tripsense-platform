@@ -13,6 +13,7 @@ import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../places/domain/place_tools.dart';
 import '../../places/presentation/widgets/place_card.dart';
+import '../domain/collections.dart';
 import 'collection_actions.dart';
 import 'collections_controller.dart';
 import 'widgets/save_button.dart';
@@ -40,34 +41,51 @@ class SavedPlacesList extends ConsumerWidget {
     final saved = ref.watch(provider);
     final notifier = ref.read(provider.notifier);
 
+    // Loading, error and empty keep the header and centre in what is left.
+    Widget state(Widget child) => RefreshIndicator(
+      onRefresh: notifier.refresh,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverSafeArea(
+            bottom: false,
+            sliver: SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.sm,
+                AppSpacing.page,
+                0,
+              ),
+              sliver: SliverToBoxAdapter(child: header),
+            ),
+          ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: SafeArea(top: false, child: child),
+          ),
+        ],
+      ),
+    );
+
     return saved.when(
-      loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(error: e, onRetry: notifier.refresh),
+      loading: () => state(const LoadingView()),
+      error: (e, _) => state(ErrorView(error: e, onRetry: notifier.refresh)),
       data: (list) {
         final items = filterSaved(list.items, query);
         if (items.isEmpty) {
-          return RefreshIndicator(
-            onRefresh: notifier.refresh,
-            child: ListView(
-              children: [
-                if (header != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.page,
-                      AppSpacing.sm,
-                      AppSpacing.page,
-                      0,
-                    ),
-                    child: header,
-                  ),
-                const SizedBox(height: AppSpacing.xxl),
-                EmptyView(
-                  icon: AppIcons.bookmarkSimple,
-                  message: list.items.isEmpty
-                      ? '${l10n.savedEmptyTitle}\n${l10n.savedEmptyHint}'
-                      : l10n.savedSearchEmpty,
-                ),
-              ],
+          final searching = list.items.isNotEmpty;
+          final title = collectionId == null
+              ? l10n.savedEmptyTitle
+              : l10n.savedCollectionEmptyTitle;
+          final hint = collectionId == null
+              ? l10n.savedEmptyHint
+              : l10n.savedCollectionEmptyHint;
+          return state(
+            EmptyView(
+              icon: AppIcons.bookmarkSimple,
+              message: searching ? l10n.savedSearchEmpty : '$title\n$hint',
+              actionLabel: searching ? null : l10n.savedExploreAction,
+              onAction: searching ? null : () => context.go(Routes.explore),
             ),
           );
         }
@@ -121,7 +139,13 @@ class SavedScreen extends ConsumerStatefulWidget {
 
 class _SavedScreenState extends ConsumerState<SavedScreen> {
   late String? _collectionId = widget.initialCollectionId;
-  String _query = '';
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +153,17 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
     final collections = ref.watch(collectionsControllerProvider).value ?? [];
 
     final current = collections.where((c) => c.id == _collectionId).firstOrNull;
+
+    final query = _search.text;
+    // Nothing to search until the list has something in it.
+    final searchable =
+        query.isNotEmpty ||
+        (ref
+                .watch(savedPlacesProvider(_collectionId))
+                .value
+                ?.items
+                .isNotEmpty ??
+            false);
 
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,56 +197,78 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                   ),
                 ],
               ),
-            IconButton(
-              key: const Key('collection-new'),
-              tooltip: l10n.collectionCreate,
-              icon: const Icon(AppIcons.folderSimplePlus),
-              onPressed: () => editCollection(context, ref),
-            ),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
-        TextField(
-          key: const Key('saved-search'),
-          textInputAction: TextInputAction.search,
-          onChanged: (v) => setState(() => _query = v),
-          decoration: InputDecoration(
-            hintText: l10n.savedSearchHint,
-            prefixIcon: const Icon(AppIcons.magnifyingGlass),
-          ),
-        ),
-        if (collections.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                _chip(l10n.savedAll, null),
-                for (final c in collections)
-                  _chip('${c.name} (${c.placeCount})', c.id),
-              ],
+        if (searchable) ...[
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            key: const Key('saved-search'),
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: l10n.savedSearchHint,
+              prefixIcon: const Icon(AppIcons.magnifyingGlass),
             ),
           ),
         ],
+        const SizedBox(height: AppSpacing.md),
+        SizedBox(
+          height: 44,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              _chip(Text(l10n.savedAll), null),
+              for (final c in collections) _chip(_collectionLabel(c), c.id),
+              AppChip(
+                key: const Key('collection-new'),
+                avatar: const Icon(AppIcons.plus),
+                label: Text(l10n.collectionCreate),
+                onSelected: (_) async {
+                  final created = await editCollection(context, ref);
+                  if (created != null && mounted) {
+                    setState(() => _collectionId = created.id);
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
       ],
     );
 
     return SavedPlacesList(
       key: ValueKey(_collectionId),
       collectionId: _collectionId,
-      query: _query,
+      query: query,
       header: header,
     );
   }
 
-  Widget _chip(String label, String? id) {
+  /// Name, cut when long, then how many places it holds.
+  Widget _collectionLabel(PlaceCollection collection) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 180),
+        child: Text(
+          collection.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      const SizedBox(width: 6),
+      Opacity(opacity: 0.6, child: Text('${collection.placeCount}')),
+    ],
+  );
+
+  Widget _chip(Widget label, String? id) {
     final selected = _collectionId == id;
     return Padding(
       padding: const EdgeInsets.only(right: AppSpacing.sm),
       child: AppChip(
         key: Key('saved-chip-${id ?? 'all'}'),
-        label: Text(label),
+        label: label,
         selected: selected,
         onSelected: (_) => setState(() => _collectionId = id),
       ),

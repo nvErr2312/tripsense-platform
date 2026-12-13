@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/design/app_tokens.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/ui/app_dialog.dart';
 import '../../../core/ui/app_icons.dart';
@@ -20,29 +21,30 @@ void _showError(BuildContext context, Object error) {
   ).showSnackBar(SnackBar(content: Text(failureMessage(l10n, failure))));
 }
 
-/// Creates a collection, or renames [existing]. Returns nothing: the
-/// controller's list is the source of truth.
-Future<void> editCollection(
+/// Creates a collection, or renames [existing]. Returns the new collection
+/// after a create so the caller can open it.
+Future<PlaceCollection?> editCollection(
   BuildContext context,
   WidgetRef ref, [
   PlaceCollection? existing,
 ]) async {
-  final name = await showDialog<String>(
+  final name = await showModalBottomSheet<String>(
     context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    showDragHandle: true,
     builder: (_) =>
-        _NameDialog(initial: existing?.name ?? '', renaming: existing != null),
+        _NameSheet(initial: existing?.name ?? '', renaming: existing != null),
   );
-  if (name == null || name.isEmpty || !context.mounted) return;
+  if (name == null || !context.mounted) return null;
   final notifier = ref.read(collectionsControllerProvider.notifier);
   try {
-    if (existing == null) {
-      await notifier.create(name);
-    } else {
-      await notifier.rename(existing.id, name);
-    }
+    if (existing == null) return await notifier.create(name);
+    await notifier.rename(existing.id, name);
   } on Object catch (e) {
     if (context.mounted) _showError(context, e);
   }
+  return null;
 }
 
 /// Asks first; true once the collection is gone.
@@ -82,18 +84,19 @@ Future<bool> deleteCollection(
   }
 }
 
-/// Owns its text controller so it is disposed only after the dialog is gone.
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.initial, required this.renaming});
+/// Sits on top of the keyboard. Owns its text controller so it is disposed
+/// only after the sheet is gone.
+class _NameSheet extends StatefulWidget {
+  const _NameSheet({required this.initial, required this.renaming});
 
   final String initial;
   final bool renaming;
 
   @override
-  State<_NameDialog> createState() => _NameDialogState();
+  State<_NameSheet> createState() => _NameSheetState();
 }
 
-class _NameDialogState extends State<_NameDialog> {
+class _NameSheetState extends State<_NameSheet> {
   late final _controller = TextEditingController(text: widget.initial);
 
   @override
@@ -102,31 +105,61 @@ class _NameDialogState extends State<_NameDialog> {
     super.dispose();
   }
 
+  void _submit() {
+    final name = _controller.text.trim();
+    if (name.isNotEmpty) Navigator.of(context).pop(name);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AppDialog(
-      title: Text(
-        widget.renaming ? l10n.collectionRename : l10n.collectionCreate,
+    return Padding(
+      padding: EdgeInsets.only(
+        left: AppSpacing.page,
+        right: AppSpacing.page,
+        bottom:
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            AppSpacing.lg,
       ),
-      content: TextField(
-        key: const Key('collection-name'),
-        controller: _controller,
-        autofocus: true,
-        maxLength: maxCollectionNameLength,
-        decoration: InputDecoration(hintText: l10n.collectionNameHint),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            widget.renaming ? l10n.collectionRename : l10n.collectionCreate,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          TextField(
+            key: const Key('collection-name'),
+            controller: _controller,
+            autofocus: true,
+            maxLength: maxCollectionNameLength,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            // The counter only matters once the limit is close.
+            buildCounter:
+                (_, {required currentLength, required isFocused, maxLength}) =>
+                    currentLength < maxCollectionNameLength - 20
+                    ? null
+                    : Text('$currentLength/$maxLength'),
+            decoration: InputDecoration(hintText: l10n.collectionNameExample),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          ValueListenableBuilder(
+            valueListenable: _controller,
+            builder: (_, value, _) => FilledButton(
+              key: const Key('collection-save'),
+              onPressed: value.text.trim().isEmpty ? null : _submit,
+              child: Text(
+                widget.renaming ? l10n.commonSave : l10n.commonCreate,
+              ),
+            ),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.commonCancel),
-        ),
-        FilledButton(
-          key: const Key('collection-save'),
-          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
-          child: Text(l10n.commonSave),
-        ),
-      ],
     );
   }
 }
