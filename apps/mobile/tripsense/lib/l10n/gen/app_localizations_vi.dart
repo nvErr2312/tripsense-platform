@@ -114,6 +114,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get authLoginButton => 'Đăng nhập';
 
   @override
+  String get authOr => 'hoặc';
+
+  @override
+  String get authContinueWithGoogle => 'Tiếp tục với Google';
+
+  @override
+  String get authContinueWithApple => 'Tiếp tục với Apple';
+
+  @override
   String get authNoAccount => 'Chưa có tài khoản?';
 
   @override

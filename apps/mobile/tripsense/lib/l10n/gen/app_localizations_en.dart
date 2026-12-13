@@ -116,6 +116,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authLoginButton => 'Sign in';
 
   @override
+  String get authOr => 'or';
+
+  @override
+  String get authContinueWithGoogle => 'Continue with Google';
+
+  @override
+  String get authContinueWithApple => 'Continue with Apple';
+
+  @override
   String get authNoAccount => 'Don\'t have an account?';
 
   @override

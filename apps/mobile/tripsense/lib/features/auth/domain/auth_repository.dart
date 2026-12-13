@@ -11,6 +11,13 @@ abstract interface class AuthRepository {
 
   Future<AppUser> login({required String email, required String password});
 
+  /// Native Google sheet then `POST /api/auth/google`; null when the traveler
+  /// closes the sheet.
+  Future<AppUser?> loginWithGoogle();
+
+  /// Native Apple sheet then `POST /api/auth/apple`; null when closed.
+  Future<AppUser?> loginWithApple();
+
   /// Restores a session from the persisted refresh cookie; null when none.
   Future<AppUser?> restoreSession();
 

@@ -124,6 +124,7 @@ Track every feature that enters the multi-agent workflow.
 | `community-experience-redesign` | IMPLEMENTING | `apps/web/tripsense`, `services/social-service`, `services/trip-service`, `services/api-gateway` | [Docs](./community-experience-redesign/index.md) |
 | `community-trip-sharing-depth-v2` | IMPLEMENTING; frontend checks pass, backend Maven and manual acceptance pending | `apps/web/tripsense`, `services/social-service`, `services/trip-service`, `services/api-gateway` | [Docs](./community-trip-sharing-depth-v2.md) |
 | `community-discovery-rail` | APPROVED | `apps/web/tripsense`, `services/social-service`, `services/user-service`, `services/trip-service`, `services/api-gateway`; future `context-service` | [Docs](./community-discovery-rail/index.md) |
+| `mobile-social-login` | IMPLEMENTING | `apps/mobile/tripsense`, `services/user-service` | [Docs](./mobile-social-login.md) |
 | `google-oauth-login` | DONE | `apps/web/tripsense`, `services/api-gateway`, `services/user-service` | [Docs](./google-oauth-login/index.md) |
 | `ai-personalization-onboarding` | APPROVED | `apps/web/tripsense`, `services/user-service`, `services/place-service`, `services/context-service`, `services/ai-service`, `services/api-gateway` | [Docs](./ai-personalization-onboarding/index.md) |
 | `user-chat` | DONE | `apps/web/tripsense`, `services/api-gateway`, `services/social-service`, `services/user-service` | [Docs](./user-chat.md) |

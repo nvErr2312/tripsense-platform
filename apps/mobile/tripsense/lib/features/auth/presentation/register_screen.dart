@@ -6,6 +6,7 @@ import '../../../app/routes.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/auth_repository_impl.dart';
 import 'auth_form_support.dart';
+import 'social_login_buttons.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -69,6 +70,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
           busy: busy,
           onPressed: _submit,
         ),
+        const SocialLoginButtons(),
       ],
     );
   }

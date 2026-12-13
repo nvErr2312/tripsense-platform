@@ -5,7 +5,8 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
 import jakarta.annotation.PostConstruct;
-import java.util.Collections;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -18,6 +19,10 @@ public class GoogleTokenVerifier {
   @Value("${oauth.google.client-id:}")
   private String googleClientId;
 
+  /** Extra client IDs (the Android and iOS apps mint tokens for their own IDs), comma-separated. */
+  @Value("${oauth.google.extra-client-ids:}")
+  private String googleExtraClientIds = "";
+
   @Value("${oauth.google.acceptable-time-skew-seconds:86400}")
   private long acceptableTimeSkewSeconds = 86400L;
 
@@ -29,7 +34,7 @@ public class GoogleTokenVerifier {
       GoogleIdTokenVerifier.Builder builder =
           new GoogleIdTokenVerifier.Builder(
               new NetHttpTransport(), GsonFactory.getDefaultInstance());
-      builder.setAudience(Collections.singletonList(googleClientId.trim()));
+      builder.setAudience(audiences());
       long skew = Math.max(300L, acceptableTimeSkewSeconds);
       builder.setAcceptableTimeSkewSeconds(skew);
       this.verifier = builder.build();
@@ -41,6 +46,19 @@ public class GoogleTokenVerifier {
       log.warn(
           "GoogleTokenVerifier: GOOGLE_CLIENT_ID is not configured. Google OAuth authentication will be rejected.");
     }
+  }
+
+  private List<String> audiences() {
+    List<String> all = new ArrayList<>();
+    all.add(googleClientId.trim());
+    if (googleExtraClientIds != null) {
+      for (String id : googleExtraClientIds.split(",")) {
+        if (!id.isBlank() && !all.contains(id.trim())) {
+          all.add(id.trim());
+        }
+      }
+    }
+    return all;
   }
 
   public GoogleIdToken.Payload verify(String idTokenString) {
@@ -78,7 +96,7 @@ public class GoogleTokenVerifier {
         log.warn(
             "Google ID token verification failed. token_aud={}, expected_aud={}, token_iss={}, token_iat={}, token_exp={}, server_now_epoch={}",
             p.getAudience(),
-            googleClientId,
+            audiences(),
             p.getIssuer(),
             p.getIssuedAtTimeSeconds(),
             p.getExpirationTimeSeconds(),

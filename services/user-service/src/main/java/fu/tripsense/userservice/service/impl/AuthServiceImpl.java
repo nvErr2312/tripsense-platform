@@ -1,6 +1,7 @@
 package fu.tripsense.userservice.service.impl;
 
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import fu.tripsense.userservice.dto.request.AppleLoginRequest;
 import fu.tripsense.userservice.dto.request.ChangePasswordRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -27,6 +28,7 @@ import fu.tripsense.userservice.repository.SessionRepository;
 import fu.tripsense.userservice.repository.UserProfileRepository;
 import fu.tripsense.userservice.repository.UserRepository;
 import fu.tripsense.userservice.client.EmailClient;
+import fu.tripsense.userservice.service.AppleTokenVerifier;
 import fu.tripsense.userservice.service.AuthService;
 import fu.tripsense.userservice.service.GoogleTokenVerifier;
 import fu.tripsense.userservice.service.VerificationService;
@@ -75,6 +77,7 @@ public class AuthServiceImpl implements AuthService {
   private final CookieUtils cookieUtils;
   private final VerificationService verificationService;
   private final GoogleTokenVerifier googleTokenVerifier;
+  private final AppleTokenVerifier appleTokenVerifier;
   private final RefreshTokenValidator refreshTokenValidator;
   private final SessionValidator sessionValidator;
   private final UserValidator userValidator;
@@ -173,6 +176,64 @@ public class AuthServiceImpl implements AuthService {
     }
 
     return buildLoginResult(user, resolvedDisplayName);
+  }
+
+  @Override
+  @Transactional
+  public LoginResult loginWithApple(AppleLoginRequest request) {
+    log.info("Processing Apple sign-in request");
+
+    AppleTokenVerifier.AppleIdentity identity =
+        appleTokenVerifier.verify(request.identityToken(), request.nonce());
+    String appleName =
+        normalizeOptionalDisplayName(
+            ((request.givenName() == null ? "" : request.givenName())
+                    + " "
+                    + (request.familyName() == null ? "" : request.familyName()))
+                .trim());
+
+    // 1. A returning Apple user is found by the stable subject, never by the
+    // (possibly hidden or changed) email.
+    Optional<User> byApple =
+        userRepository.findByAuthProviderAndProviderId("APPLE", identity.subject());
+    if (byApple.isPresent()) {
+      User user = byApple.get();
+      if (user.getStatus() == UserStatus.INACTIVE) {
+        throw new BadCredentialsException("Account has been deactivated");
+      }
+      String displayName = syncGoogleProfileIfEmpty(user.getId(), null, appleName);
+      return buildLoginResult(user, displayName);
+    }
+
+    // 2. First time: only a verified email may create or claim an account.
+    String email = identity.email();
+    if (email == null || email.isBlank() || !identity.emailVerified()) {
+      throw new BadCredentialsException("Apple identity token does not contain a verified email");
+    }
+    if (userRepository.findByEmail(email).isPresent()) {
+      log.info("Apple sign-in rejected: an account with this email already exists");
+      throw new OAuthAccountConflictException(
+          "Tài khoản đã tồn tại trong hệ thống. Vui lòng đăng nhập bằng tài khoản thường.");
+    }
+
+    log.info("Creating new user from Apple sign-in");
+    User user =
+        userRepository.save(
+            User.builder()
+                .email(email)
+                .password(null)
+                .role("ROLE_USER")
+                .status(UserStatus.ACTIVE)
+                .authProvider("APPLE")
+                .providerId(identity.subject())
+                .build());
+    userProfileRepository.save(
+        UserProfile.builder()
+            .userId(user.getId())
+            .displayName(appleName)
+            .onboardingRequired(true)
+            .build());
+    return buildLoginResult(user, appleName);
   }
 
   @Override

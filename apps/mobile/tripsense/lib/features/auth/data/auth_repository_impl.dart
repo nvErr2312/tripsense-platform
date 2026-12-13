@@ -2,6 +2,8 @@ import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/errors/app_failure.dart';
+import '../../../core/errors/error_sanitizer.dart';
 import '../../../core/network/access_token_store.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/network/auth_interceptor.dart';
@@ -9,6 +11,7 @@ import '../../../core/network/gateway_client.dart';
 import '../../../core/network/token_refresher.dart';
 import '../domain/app_user.dart';
 import '../domain/auth_repository.dart';
+import 'social_sign_in.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => AuthRepositoryImpl(
@@ -16,6 +19,7 @@ final authRepositoryProvider = Provider<AuthRepository>(
     store: ref.watch(accessTokenStoreProvider),
     refresher: ref.watch(tokenRefresherProvider),
     cookieJar: ref.watch(cookieJarProvider),
+    social: ref.watch(socialSignInProvider),
   ),
 );
 
@@ -27,12 +31,14 @@ class AuthRepositoryImpl implements AuthRepository {
     required this._store,
     required this._refresher,
     required this._cookieJar,
+    required this._social,
   });
 
   final Dio _dio;
   final AccessTokenStore _store;
   final TokenRefresher _refresher;
   final CookieJar _cookieJar;
+  final SocialSignIn _social;
 
   Future<void> _post(String path, Map<String, Object?> body) => guardApi(
     () => _dio.post<void>(
@@ -92,6 +98,52 @@ class AuthRepositoryImpl implements AuthRepository {
         _store.set(data['accessToken'] as String);
         return _withProfile(AppUser.fromJson(asJsonMap(data['user'])));
       });
+
+  /// A sheet that failed for any reason but "the traveler closed it" becomes a
+  /// UI-safe failure; the platform's own message never reaches the screen.
+  Future<T?> _sheet<T>(Future<T?> Function() open) async {
+    try {
+      return await open();
+    } on AppFailure {
+      rethrow;
+    } catch (_) {
+      throw AppFailure(
+        type: AppFailureType.unknown,
+        incidentId: createIncidentReference(),
+      );
+    }
+  }
+
+  Future<AppUser> _socialLogin(String path, Map<String, Object?> body) =>
+      guardApi(() async {
+        final response = await _dio.post<Map<String, dynamic>>(
+          path,
+          data: body,
+          options: Options(extra: _publicCall),
+        );
+        final data = asJsonMap(response.data?['data']);
+        _store.set(data['accessToken'] as String);
+        return _withProfile(AppUser.fromJson(asJsonMap(data['user'])));
+      });
+
+  @override
+  Future<AppUser?> loginWithGoogle() async {
+    final idToken = await _sheet(_social.googleIdToken);
+    if (idToken == null) return null;
+    return _socialLogin('/api/auth/google', {'idToken': idToken});
+  }
+
+  @override
+  Future<AppUser?> loginWithApple() async {
+    final result = await _sheet(_social.apple);
+    if (result == null) return null;
+    return _socialLogin('/api/auth/apple', {
+      'identityToken': result.identityToken,
+      'nonce': result.nonce,
+      if (result.givenName != null) 'givenName': result.givenName,
+      if (result.familyName != null) 'familyName': result.familyName,
+    });
+  }
 
   @override
   Future<AppUser?> restoreSession() async {

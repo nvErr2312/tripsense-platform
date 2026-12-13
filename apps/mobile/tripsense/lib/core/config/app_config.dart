@@ -11,6 +11,9 @@ class AppConfig {
       defaultValue: defaultApiBaseUrl,
     ),
     this.mapvinaApiKey = const String.fromEnvironment('MAPVINA_API_KEY'),
+    this.googleServerClientId = const String.fromEnvironment(
+      'GOOGLE_SERVER_CLIENT_ID',
+    ),
   });
 
   /// Single entry point for all backend traffic. Never point at a service port.
@@ -19,6 +22,11 @@ class AppConfig {
   /// MapVina tile key, injected at build time (`--dart-define-from-file`),
   /// never committed. Same key family the web uses (NEXT_PUBLIC_MAPVINA_API_KEY).
   final String mapvinaApiKey;
+
+  /// Google OAuth *web* client ID (public, as on the web app). Google Sign-In
+  /// puts it in the ID token so the backend accepts the token. Injected at
+  /// build time; empty disables the Google button.
+  final String googleServerClientId;
 
   /// MapVina vector style (as on the web), or null when no key is configured
   /// (the map then falls back to open raster tiles).

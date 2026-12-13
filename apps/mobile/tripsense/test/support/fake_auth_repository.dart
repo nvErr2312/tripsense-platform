@@ -39,6 +39,29 @@ class FakeAuthRepository implements AuthRepository {
     return loginResult;
   }
 
+  AppUser? googleResult = travelerUser;
+  AppUser? appleResult = travelerUser;
+  Object? googleError;
+  Object? appleError;
+  int googleCalls = 0;
+  int appleCalls = 0;
+
+  @override
+  Future<AppUser?> loginWithGoogle() async {
+    googleCalls++;
+    final error = googleError;
+    if (error != null) throw error;
+    return googleResult;
+  }
+
+  @override
+  Future<AppUser?> loginWithApple() async {
+    appleCalls++;
+    final error = appleError;
+    if (error != null) throw error;
+    return appleResult;
+  }
+
   Object? restoreError;
 
   @override
