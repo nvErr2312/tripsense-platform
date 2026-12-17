@@ -30,9 +30,16 @@ public class PartnerNotificationOutboxService {
   private final StringRedisTemplate redisTemplate;
   private final ObjectMapper objectMapper;
 
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private fu.tripsense.tripservice.notification.TripNotifications notifications;
+
   @Transactional
   public PartnerNotification saveNotificationWithOutbox(PartnerNotification notification) {
     PartnerNotification savedNotification = notificationRepository.save(notification);
+    if (notifications != null) {
+      notifications.booking(
+          savedNotification.getRecipientId(), "PARTNER_BOOKING", "partner:" + savedNotification.getId());
+    }
 
     NotificationRealtimeOutbox outbox = NotificationRealtimeOutbox.builder()
         .id(UUID.randomUUID())

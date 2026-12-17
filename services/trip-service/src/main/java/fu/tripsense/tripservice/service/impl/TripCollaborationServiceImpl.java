@@ -49,6 +49,10 @@ public class TripCollaborationServiceImpl implements TripCollaborationService {
   private final UserPublicProfileClient userPublicProfileClient;
   private final ExpenseLedgerService expenseLedgerService;
 
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private fu.tripsense.tripservice.notification.TripNotifications notifications;
+
+
   public TripCollaborationServiceImpl(
       TripRepository tripRepository,
       TripMemberRepository tripMemberRepository,
@@ -169,6 +173,9 @@ public class TripCollaborationServiceImpl implements TripCollaborationService {
 
     TripInvitation saved = tripInvitationRepository.save(invitation);
     invitationEmailClient.sendInvitation(trip, saved);
+    if (notifications != null) {
+      notifications.invited(email, userId, tripId, saved.getId());
+    }
     log.info("Created trip invitation {} for email {} to trip {}", saved.getId(), email, tripId);
 
     return toInvitationResponse(saved, trip);

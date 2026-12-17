@@ -25,6 +25,9 @@ public class CollaborationChangeService {
   private final TripRepository tripRepository;
   private final CollaborationRealtime realtime;
 
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private fu.tripsense.tripservice.notification.TripNotifications notifications;
+
   @Value("${trip-collaboration.event-retention:24h}")
   private Duration retention;
 
@@ -53,7 +56,26 @@ public class CollaborationChangeService {
                 .expiresAt(now.plus(retention))
                 .build());
     realtime.afterCommit(event.getEventId());
+    notifyMembers(lockedTrip.getId(), actorUserId, type, revision, now);
     return event;
+  }
+
+  private void notifyMembers(
+      UUID tripId, UUID actorUserId, CollaborationChangeType type, long revision, Instant now) {
+    if (notifications == null || actorUserId == null) return;
+    switch (type) {
+      case MEMBER_JOINED ->
+          notifications.tripActivity(
+              "TRIP_MEMBER_JOINED", tripId, actorUserId, "joined:" + tripId + ":" + revision);
+      // One notification per editor per ten minutes, however many stops they touch.
+      case ITEM_ADDED, ITEM_UPDATED, ITEM_DELETED, ITEM_REORDERED ->
+          notifications.tripActivity(
+              "TRIP_ITINERARY_CHANGED",
+              tripId,
+              actorUserId,
+              "itinerary:" + tripId + ":" + actorUserId + ":" + now.getEpochSecond() / 600);
+      default -> {}
+    }
   }
 
   @Scheduled(fixedDelayString = "${trip-collaboration.cleanup-delay-ms:3600000}")

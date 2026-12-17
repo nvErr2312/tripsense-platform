@@ -24,6 +24,10 @@ public class PartnerJobs {
   private final MeterRegistry metrics;
   private final SocialServiceClient socialServiceClient;
 
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private fu.tripsense.tripservice.notification.TripNotifications notifications;
+
+
   public PartnerJobs(
       JdbcTemplate db,
       TransactionTemplate tx,
@@ -151,18 +155,22 @@ public class PartnerJobs {
                 if (ownerIdStr != null) {
                   UUID recipientId = UUID.fromString(ownerIdStr);
                   UUID nid = UUID.randomUUID();
-                  db.update(
-                      """
-                      INSERT INTO partner_notification(id, event_id, recipient_id, event_type, business_id, message)
-                      VALUES (?, ?, ?, ?, ?, ?)
-                      ON CONFLICT (event_id, recipient_id) DO NOTHING
-                      """,
-                      nid,
-                      eventId,
-                      recipientId,
-                      eventType,
-                      businessId,
-                      message);
+                  int created =
+                      db.update(
+                          """
+                          INSERT INTO partner_notification(id, event_id, recipient_id, event_type, business_id, message)
+                          VALUES (?, ?, ?, ?, ?, ?)
+                          ON CONFLICT (event_id, recipient_id) DO NOTHING
+                          """,
+                          nid,
+                          eventId,
+                          recipientId,
+                          eventType,
+                          businessId,
+                          message);
+                  if (created == 1 && notifications != null) {
+                    notifications.booking(recipientId, "PARTNER_BOOKING", "partner:" + nid);
+                  }
                 }
 
                 if ("PartnerBusinessSuspended".equals(eventType) && businessId != null) {

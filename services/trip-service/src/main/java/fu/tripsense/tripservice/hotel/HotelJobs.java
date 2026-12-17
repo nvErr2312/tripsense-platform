@@ -24,6 +24,10 @@ public class HotelJobs {
   private final MeterRegistry metrics;
   private final boolean jobsEnabled;
 
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private fu.tripsense.tripservice.notification.TripNotifications notifications;
+
+
   public HotelJobs(JdbcTemplate db,TransactionTemplate tx,HotelService hotels,HotelMailClient mail,MeterRegistry metrics) {
     this(db, tx, hotels, mail, metrics, true);
   }
@@ -83,6 +87,7 @@ public class HotelJobs {
               INSERT INTO hotel_notification(id,event_id,recipient_id,event_type,aggregate_id,message)
               VALUES (?,?,?,?,?,?) ON CONFLICT(event_id,recipient_id) DO NOTHING
               """,nid,e.get("id"),UUID.fromString((String)e.get(recipient+"_id")),type,e.get("aggregate_id"),message);
+          if(inserted==1 && notifications!=null) notifications.booking(UUID.fromString((String)e.get(recipient+"_id")),"HOTEL_BOOKING","hotel:"+nid);
           if(inserted==1) db.update("INSERT INTO hotel_email_delivery(id,recipient_email,subject,message) VALUES (?,?,?,?)",nid,e.get(recipient+"_email"),"TripSense reservation update",message);
         }
         db.update("UPDATE hotel_outbox SET processed_at=clock_timestamp() WHERE id=?",e.get("id"));

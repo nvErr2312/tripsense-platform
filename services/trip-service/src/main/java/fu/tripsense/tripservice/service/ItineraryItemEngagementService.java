@@ -164,6 +164,9 @@ public class ItineraryItemEngagementService {
         commentsPage.getNumber());
   }
 
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private fu.tripsense.tripservice.notification.TripNotifications notifications;
+
   @Transactional
   public ItineraryItemCommentResponse createComment(
       UUID userId, UUID tripId, UUID itemId, CreateItineraryCommentRequest request) {
@@ -183,6 +186,11 @@ public class ItineraryItemEngagementService {
                 .createdAt(now)
                 .updatedAt(now)
                 .build());
+
+    if (notifications != null) {
+      notifications.tripActivity(
+          "TRIP_ITEM_COMMENTED", tripId, userId, "item-comment:" + saved.getId());
+    }
 
     Map<UUID, PublicProfileSummary> profiles = loadProfiles(Set.of(userId));
     ItineraryItemCommentResponse response =
