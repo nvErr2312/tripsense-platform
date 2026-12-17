@@ -44,6 +44,9 @@ public class SecurityConfig {
                     .hasRole("ADMIN")
                     .requestMatchers("/api/social/chat/**")
                     .authenticated()
+                    .requestMatchers(
+                        "/api/social/notifications", "/api/social/notifications/**", "/api/social/devices")
+                    .authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/social/**")
                     .permitAll()
                     .anyRequest()

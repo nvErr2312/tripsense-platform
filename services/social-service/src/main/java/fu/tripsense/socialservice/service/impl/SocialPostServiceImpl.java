@@ -19,6 +19,9 @@ import fu.tripsense.socialservice.dto.request.UploadSignatureRequest;
 import fu.tripsense.socialservice.dto.response.*;
 import fu.tripsense.socialservice.entity.*;
 import fu.tripsense.socialservice.exception.SocialException;
+import fu.tripsense.socialservice.notification.NotificationCategory;
+import fu.tripsense.socialservice.notification.NotificationCommand;
+import fu.tripsense.socialservice.notification.NotificationService;
 import fu.tripsense.socialservice.repository.*;
 import fu.tripsense.socialservice.security.AuthenticatedUser;
 import fu.tripsense.socialservice.security.CurrentUserProvider;
@@ -64,6 +67,9 @@ public class SocialPostServiceImpl implements SocialPostService {
 
   @org.springframework.beans.factory.annotation.Autowired(required = false)
   private SocialReactionRepository socialReactions;
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private NotificationService notifications;
 
   @Value("${cloudinary.cloud-name:}")
   private String cloudName;
@@ -213,6 +219,9 @@ public class SocialPostServiceImpl implements SocialPostService {
               .createdAt(now)
               .build());
     }
+    if (notifications != null) {
+      notifications.notifyFollowersOfPost(user.id(), post.getId(), "STANDARD");
+    }
 
     return toPosts(List.of(post), user).getFirst();
   }
@@ -281,6 +290,9 @@ public class SocialPostServiceImpl implements SocialPostService {
     SocialPost createdPost =
         tripShareWriter.create(
             user, idempotencyKey, authorName, caption, visibility, request.tripId(), publication);
+    if (notifications != null && "PUBLIC".equals(visibility)) {
+      notifications.notifyFollowersOfPost(user.id(), createdPost.getId(), "TRIP_SHARE");
+    }
 
     return toPosts(List.of(createdPost), user).getFirst();
   }
@@ -730,6 +742,8 @@ public class SocialPostServiceImpl implements SocialPostService {
                 .build());
       }
       post.setLikeCount(post.getLikeCount() + 1);
+      notifyCommunity(
+          "POST_LIKED", user, post.getAuthorId(), postId, null, "post-like:" + postId);
     }
     if (!liked && exists) {
       postLikes.deleteById(id);
@@ -740,6 +754,21 @@ public class SocialPostServiceImpl implements SocialPostService {
     }
 
     return new ToggleLikeResponse(liked, post.getLikeCount());
+  }
+
+  private void notifyCommunity(
+      String type, AuthenticatedUser actor, UUID recipient, UUID postId, String text, String key) {
+    if (notifications == null || recipient == null || recipient.equals(actor.id())) return;
+    notifications.notify(
+        NotificationCommand.stored(
+            type,
+            NotificationCategory.COMMUNITY,
+            actor.id(),
+            recipient,
+            "POST",
+            postId,
+            text == null ? Map.of() : Map.of("preview", NotificationService.excerpt(text)),
+            key));
   }
 
   @Override
@@ -823,6 +852,7 @@ public class SocialPostServiceImpl implements SocialPostService {
     UUID requestedParentId = request.parentId();
     UUID effectiveParentId = null;
     String replyToAuthorName = null;
+    UUID repliedToUserId = null;
 
     if (requestedParentId != null) {
       SocialComment targetParent =
@@ -834,6 +864,7 @@ public class SocialPostServiceImpl implements SocialPostService {
                           HttpStatus.NOT_FOUND, "COMMENT_NOT_FOUND", "Parent comment not found"));
 
       replyToAuthorName = targetParent.getAuthorDisplayName();
+      repliedToUserId = targetParent.getAuthorId();
 
       if (targetParent.getParentCommentId() == null) {
         // targetParent is Level 1 (Root comment) -> New comment becomes Level 2
@@ -876,6 +907,14 @@ public class SocialPostServiceImpl implements SocialPostService {
                 .build());
 
     post.setCommentCount(post.getCommentCount() + 1);
+    if (repliedToUserId != null) {
+      notifyCommunity(
+          "COMMENT_REPLIED", user, repliedToUserId, postId, content, "comment:" + comment.getId());
+    }
+    if (!post.getAuthorId().equals(repliedToUserId)) {
+      notifyCommunity(
+          "POST_COMMENTED", user, post.getAuthorId(), postId, content, "comment:" + comment.getId());
+    }
 
     PublicProfileClientResponse profile = null;
     if (userPublicProfileClient != null) {
@@ -932,6 +971,13 @@ public class SocialPostServiceImpl implements SocialPostService {
                 .build());
       }
       comment.setLikeCount(comment.getLikeCount() + 1);
+      notifyCommunity(
+          "COMMENT_LIKED",
+          user,
+          comment.getAuthorId(),
+          postId,
+          comment.getContent(),
+          "comment-like:" + commentId);
     }
     if (!liked && exists) {
       commentLikes.deleteById(id);

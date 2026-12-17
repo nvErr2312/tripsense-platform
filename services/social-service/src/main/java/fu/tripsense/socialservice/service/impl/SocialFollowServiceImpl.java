@@ -25,6 +25,9 @@ public class SocialFollowServiceImpl implements SocialFollowService {
 
   private final SocialUserFollowRepository followRepository;
 
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private fu.tripsense.socialservice.notification.NotificationService notifications;
+
   @Override
   @Transactional
   public FollowResponse followUser(AuthenticatedUser currentUser, UUID targetUserId) {
@@ -41,6 +44,18 @@ public class SocialFollowServiceImpl implements SocialFollowService {
     if (!followRepository.existsById(id)) {
       followRepository.save(SocialUserFollow.builder().id(id).createdAt(Instant.now()).build());
       log.info("User {} followed user {}", currentUser.id(), targetUserId);
+      if (notifications != null) {
+        notifications.notify(
+            fu.tripsense.socialservice.notification.NotificationCommand.stored(
+                "USER_FOLLOWED",
+                fu.tripsense.socialservice.notification.NotificationCategory.COMMUNITY,
+                currentUser.id(),
+                targetUserId,
+                "USER",
+                currentUser.id(),
+                java.util.Map.of(),
+                "follow:" + currentUser.id()));
+      }
     }
 
     long followerCount = followRepository.countByIdFollowedUserId(targetUserId);

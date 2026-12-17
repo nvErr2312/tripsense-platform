@@ -428,6 +428,17 @@ class GatewayRoutesConfig {
                                 .setResponseHeader("X-Accel-Buffering", "no"))
                     .uri(SOCIAL_SERVICE_URI))
         .route(
+            "notifications-stream",
+            route ->
+                route
+                    .path("/api/social/notifications/events")
+                    .filters(
+                        filters ->
+                            filters
+                                .setResponseHeader("Cache-Control", "no-store")
+                                .setResponseHeader("X-Accel-Buffering", "no"))
+                    .uri(SOCIAL_SERVICE_URI))
+        .route(
             "chat-send",
             route -> {
               var r =
