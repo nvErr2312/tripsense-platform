@@ -13,9 +13,10 @@ import '../../../core/ui/safe_pop.dart';
 import '../../../core/ui/state_views.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/notifications.dart';
+import 'notification_presenter.dart';
 import 'notifications_controller.dart';
 
-enum _Filter { all, trips, hotels, chat }
+enum _Filter { all, community, trips, hotels, chat }
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -30,8 +31,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   bool _matches(AppNotification n) => switch (_filter) {
     _Filter.all => true,
-    _Filter.trips => n.kind == NotificationKind.tripInvitation,
-    _Filter.hotels => n.kind == NotificationKind.hotel,
+    _Filter.community => n.category == 'COMMUNITY',
+    _Filter.trips =>
+      n.kind == NotificationKind.tripInvitation || n.category == 'TRIPS',
+    _Filter.hotels =>
+      n.kind == NotificationKind.hotel || n.kind == NotificationKind.partner,
     _Filter.chat => n.kind == NotificationKind.chat,
   };
 
@@ -43,8 +47,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
     String label(_Filter f) => switch (f) {
       _Filter.all => l10n.notifAll,
+      _Filter.community => l10n.notifFilterCommunity,
       _Filter.trips => l10n.notifFilterTrips,
-      _Filter.hotels => l10n.notifFilterHotels,
+      _Filter.hotels => l10n.notifFilterBookings,
       _Filter.chat => l10n.notifFilterChat,
     };
 
@@ -173,8 +178,12 @@ class _NotificationCardState extends ConsumerState<_NotificationCard> {
         break; // Actions are on the card.
       case NotificationKind.chat:
         context.go(Routes.chat);
-      case NotificationKind.hotel:
+      case NotificationKind.hotel ||
+          NotificationKind.partner ||
+          NotificationKind.activity:
         ref.read(notificationsControllerProvider.notifier).markRead(n);
+        final location = locationOf(n);
+        if (location != Routes.notifications) context.push(location);
     }
   }
 
@@ -203,6 +212,16 @@ class _NotificationCardState extends ConsumerState<_NotificationCard> {
         AppIcons.buildings,
         _hotelTitle(l10n, n.eventType),
         n.message ?? l10n.notifHotelDetails,
+      ),
+      NotificationKind.partner => (
+        AppIcons.buildings,
+        l10n.notifPartnerTitle,
+        n.message ?? l10n.notifHotelDetails,
+      ),
+      NotificationKind.activity => (
+        activityIcon(n),
+        activityText(l10n, n),
+        n.params['preview'] ?? '',
       ),
     };
 
@@ -238,8 +257,10 @@ class _NotificationCardState extends ConsumerState<_NotificationCard> {
                                 : FontWeight.w700,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(body, style: theme.textTheme.bodyMedium),
+                        if (body.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(body, style: theme.textTheme.bodyMedium),
+                        ],
                         if (n.createdAt != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 4),

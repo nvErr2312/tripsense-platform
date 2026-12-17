@@ -32,7 +32,7 @@ class MainShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final unreadChat = ref.watch(chatUnreadProvider).value?.messages ?? 0;
+    final unreadChat = ref.watch(chatUnreadProvider).value?.conversations ?? 0;
 
     void go(int index) {
       HapticFeedback.selectionClick();

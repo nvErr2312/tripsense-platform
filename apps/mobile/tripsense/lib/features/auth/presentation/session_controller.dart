@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/network/gateway_client.dart';
+import '../../notifications/data/push_registrar.dart';
 import '../data/auth_repository_impl.dart';
 import '../domain/app_user.dart';
 
@@ -132,12 +133,16 @@ class SessionController extends Notifier<SessionState> {
   }
 
   Future<void> logout() async {
+    // The device token is released first: that call still needs the session.
+    final push = ref.read(pushRegistrarProvider);
     state = const SessionUnauthenticated();
+    await push.unregister();
     await ref.read(authRepositoryProvider).logout();
   }
 
   /// Signs the user out of every device; stays signed in if it fails.
   Future<void> logoutAll() async {
+    await ref.read(pushRegistrarProvider).unregister();
     await ref.read(authRepositoryProvider).logoutAll();
     state = const SessionUnauthenticated();
   }
@@ -152,6 +157,8 @@ class SessionController extends Notifier<SessionState> {
   void _expire() {
     if (state is SessionAuthenticated) {
       state = const SessionUnauthenticated();
+      // An expired session must not keep receiving this account's pushes.
+      unawaited(ref.read(pushRegistrarProvider).unregister());
     }
   }
 }

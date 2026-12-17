@@ -171,6 +171,10 @@ void main() {
         routes: [
           GoRoute(path: '/', builder: (_, _) => const NotificationsScreen()),
           GoRoute(
+            path: Routes.reservations,
+            builder: (_, _) => const Scaffold(body: Text('RESERVATIONS')),
+          ),
+          GoRoute(
             path: Routes.chat,
             builder: (_, _) => const Scaffold(body: Text('CHAT TAB')),
           ),
@@ -259,11 +263,13 @@ void main() {
       expect(find.text('CHAT TAB'), findsOneWidget);
     });
 
-    testWidgets('tapping a hotel update marks it read', (tester) async {
+    testWidgets('tapping a hotel update opens the reservations', (
+      tester,
+    ) async {
       await pump(tester);
       await tester.tap(find.byKey(const Key('notification-hotel-h1')));
       await tester.pumpAndSettle();
-      expect(find.text('Booking cancelled'), findsOneWidget);
+      expect(find.text('RESERVATIONS'), findsOneWidget);
     });
 
     testWidgets('shows the empty state when there is nothing', (tester) async {

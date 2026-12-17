@@ -6,6 +6,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase (analytics, push) is switched on by dropping google-services.json next to this file.
+// It needs a client entry for each flavor's applicationId: com.tripsense.app and com.tripsense.app.dev.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Release signing: android/key.properties (never committed) points at the keystore.
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")

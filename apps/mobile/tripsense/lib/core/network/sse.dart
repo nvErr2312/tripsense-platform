@@ -49,11 +49,13 @@ Stream<SseEvent> openSse(
   String method = 'GET',
   Object? body,
   Map<String, Object?>? query,
+  CancelToken? cancelToken,
 }) async* {
   final response = await dio.request<ResponseBody>(
     path,
     data: body,
     queryParameters: query,
+    cancelToken: cancelToken,
     options: Options(
       method: method,
       responseType: ResponseType.stream,
