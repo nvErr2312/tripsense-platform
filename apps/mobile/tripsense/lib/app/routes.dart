@@ -20,6 +20,7 @@ abstract final class Routes {
   static const profile = '/profile';
   static const profileEdit = '/profile/edit';
   static const settings = '/settings';
+  static const notificationSettings = '/settings/notifications';
   static const support = '/support';
   static const collections = '/collections';
   static const collectionDetailPattern = '/collections/:id';

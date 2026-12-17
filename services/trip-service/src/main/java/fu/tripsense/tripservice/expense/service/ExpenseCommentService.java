@@ -31,6 +31,10 @@ public class ExpenseCommentService {
   private final StringRedisTemplate redis;
   private final TransactionTemplate transactionTemplate;
 
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private fu.tripsense.tripservice.notification.TripNotifications notifications;
+
+
   private static final DefaultRedisScript<Long> RATE_LIMIT = new DefaultRedisScript<>(
       "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return n", Long.class);
 
@@ -71,6 +75,10 @@ public class ExpenseCommentService {
           .id(UUID.randomUUID()).tripId(tripId).expenseId(expenseId).authorUserId(userId)
           .clientRequestId(request.clientRequestId()).requestHash(hash).content(content).createdAt(Instant.now()).build());
       audit(userId, tripId, comment.getId(), "COMMENT_CREATED");
+      if (notifications != null) {
+        notifications.tripActivity(
+            "TRIP_EXPENSE_COMMENTED", tripId, userId, "expense-comment:" + comment.getId());
+      }
       realtime.publishExpenseCommentAfterCommit(TripExpenseCommentEvent.changed(tripId, expenseId, comment.getId(), "CREATED"));
       return comment.getId();
     });

@@ -389,6 +389,9 @@ public class ExpenseLedgerService {
         budgetSummary(trip, ledger, spent), budgetSummary(trip, ledger, projected), ledger.getRevision());
   }
 
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private fu.tripsense.tripservice.notification.TripNotifications notifications;
+
   @Transactional
   public ExpenseDto createExpense(UUID userId, UUID tripId, UpsertExpenseRequest request) {
     if (request.clientRequestId() == null) {
@@ -456,6 +459,10 @@ public class ExpenseLedgerService {
     if (!isPersonal) {
       long rev = bumpRevision(ledger);
       publishLedgerEvent(tripId, rev, userId);
+      if (notifications != null) {
+        notifications.tripActivity(
+            "TRIP_EXPENSE_ADDED", tripId, userId, "expense:" + saved.getId());
+      }
     }
 
     return hydrateExpenseDtos(List.of(saved), participants).get(0);

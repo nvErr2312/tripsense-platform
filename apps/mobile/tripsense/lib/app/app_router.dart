@@ -29,6 +29,7 @@ import '../features/community/presentation/compose_post_screen.dart';
 import '../features/community/presentation/post_detail_screen.dart';
 import '../features/community/presentation/saved_posts_screen.dart';
 import '../features/live_location/presentation/live_location_screen.dart';
+import '../features/notifications/presentation/notification_settings_screen.dart';
 import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/places/domain/place.dart';
@@ -367,6 +368,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const EditProfileScreen(),
       ),
       GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen()),
+      GoRoute(
+        path: Routes.notificationSettings,
+        builder: (_, _) => const NotificationSettingsScreen(),
+      ),
       GoRoute(path: Routes.support, builder: (_, _) => const SupportScreen()),
       // Collections are managed in the Saved tab; links land there.
       GoRoute(path: Routes.collections, redirect: (_, _) => Routes.saved),

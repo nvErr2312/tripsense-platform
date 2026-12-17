@@ -4,6 +4,7 @@ Track every feature that enters the multi-agent workflow.
 
 | Feature | Status | Affected Services | Documentation |
 | --- | --- | --- | --- |
+| `mobile-in-app-notifications` | DONE; push trên máy thật chờ cấu hình Firebase/APNs | `apps/mobile/tripsense`, `services/social-service`, `services/trip-service`, `services/api-gateway` | [Docs](./mobile-in-app-notifications.md) |
 | `trip-expense-budget-comments-and-finalization` | IMPLEMENTING | `services/trip-service`, `apps/web/tripsense`; route Gateway hiện có | [Docs](./trip-expense-budget-comments-and-finalization.md) |
 | `community-reviews-overhaul` | DONE | `services/social-service`, `services/api-gateway`, `apps/web/tripsense` | [Docs](./community-reviews-overhaul.md) |
 | `ai-chatbot-domain-guardrail-and-rate-limit` | DONE | `services/ai-service`, `services/api-gateway`, `apps/web/tripsense` | [Docs](./ai-chatbot-domain-guardrail-and-rate-limit.md) |

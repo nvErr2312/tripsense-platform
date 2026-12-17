@@ -32,6 +32,9 @@ public class ChatPushNotificationService {
 
   private boolean initialized = false;
 
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  private fu.tripsense.socialservice.notification.NotificationService notifications;
+
   @PostConstruct
   public void init() {
     try {
@@ -88,6 +91,10 @@ public class ChatPushNotificationService {
   public void sendNewMessageNotification(
       UUID recipientId, String senderName, String messageText, UUID conversationId) {
     if (recipientId == null) return;
+    if (notifications != null
+        && !notifications.announceChatMessage(recipientId, senderName, messageText, conversationId)) {
+      return;
+    }
 
     List<String> tokens =
         db.queryForList(
@@ -105,12 +112,7 @@ public class ChatPushNotificationService {
     String clickActionUrl = "/chat?t=" + conversationId;
 
     if (!initialized) {
-      log.info(
-          "[FCM Mock] Push notification dispatched to recipient {} ({} tokens): {} - {}",
-          recipientId,
-          tokens.size(),
-          title,
-          body);
+      log.debug("[FCM] Push skipped, Firebase is not configured ({} tokens)", tokens.size());
       return;
     }
 
@@ -122,6 +124,12 @@ public class ChatPushNotificationService {
               .putData("type", "CHAT_MESSAGE")
               .putData("conversationId", conversationId.toString())
               .putData("clickActionUrl", clickActionUrl)
+              .putData("category", "MESSAGES")
+              .putData("targetKind", "CONVERSATION")
+              .putData("targetId", conversationId.toString())
+              .setAndroidConfig(
+                  fu.tripsense.socialservice.notification.PushSender.android("MESSAGES"))
+              .setApnsConfig(fu.tripsense.socialservice.notification.PushSender.apns())
               .setWebpushConfig(
                   WebpushConfig.builder()
                       .setFcmOptions(WebpushFcmOptions.builder().setLink(clickActionUrl).build())
@@ -143,16 +151,10 @@ public class ChatPushNotificationService {
           if (!responses.get(i).isSuccessful()) {
             FirebaseMessagingException exception = responses.get(i).getException();
             if (exception != null
-                && (exception.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED
-                    || exception.getMessagingErrorCode() == MessagingErrorCode.INVALID_ARGUMENT
-                    || (exception.getMessage() != null
-                        && (exception.getMessage().contains("NotRegistered")
-                            || exception.getMessage().contains("404"))))) {
+                && exception.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED) {
               String deadToken = tokens.get(i);
               db.update("DELETE FROM chat_fcm_tokens WHERE fcm_token = ?", deadToken);
-              log.info(
-                  "[FCM] Cleaned up dead token: {}",
-                  deadToken.substring(0, Math.min(10, deadToken.length())) + "...");
+              log.info("[FCM] Removed an unregistered device token");
             }
           }
         }

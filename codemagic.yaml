@@ -125,7 +125,9 @@ workflows:
         # App Store Connect app id of TripSense Travel (public); used to read the latest TestFlight build number
         APP_STORE_APP_ID: "6843809885"
         TRIPSENSE_API_BASE_URL: https://tripsense.duckdns.org
-        # Optional in the variable group: GOOGLE_SERVICE_INFO_PLIST = base64 of ios/Runner/GoogleService-Info.plist
+        # Optional in the variable group:
+        #   GOOGLE_SERVICE_INFO_PLIST  base64 of ios/Runner/GoogleService-Info.plist
+        #   ENABLE_IOS_PUSH            "true" once the App ID has the Push Notifications capability
     cache:
       cache_paths:
         - $HOME/Library/Caches/CocoaPods
@@ -148,6 +150,22 @@ workflows:
           cd "$CM_BUILD_DIR/$APP_DIR"
           if [ -n "$GOOGLE_SERVICE_INFO_PLIST" ]; then
             echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > ios/Runner/GoogleService-Info.plist
+            # The file only ships in the app bundle if the Runner target lists it as a resource.
+            gem list -i xcodeproj >/dev/null 2>&1 || gem install xcodeproj --user-install
+            ruby -e '
+              require "xcodeproj"
+              project = Xcodeproj::Project.open("ios/Runner.xcodeproj")
+              target = project.targets.find { |t| t.name == "Runner" }
+              group = project.main_group["Runner"]
+              unless group.files.any? { |f| f.path == "GoogleService-Info.plist" }
+                target.add_resources([group.new_file("GoogleService-Info.plist")])
+                project.save
+              end
+            '
+          fi
+          # Off by default: the entitlement fails signing until the capability is enabled.
+          if [ "$ENABLE_IOS_PUSH" = "true" ]; then
+            /usr/libexec/PlistBuddy -c "Add :aps-environment string production" ios/Runner/Runner.entitlements
           fi
       - name: Install CocoaPods
         script: |

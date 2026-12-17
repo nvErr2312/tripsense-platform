@@ -1194,6 +1194,135 @@ class AppLocalizationsVi extends AppLocalizations {
   String get chatActionFailed => 'Có lỗi xảy ra. Hãy thử lại.';
 
   @override
+  String get notifFilterBookings => 'Đặt chỗ';
+
+  @override
+  String get notifFilterCommunity => 'Cộng đồng';
+
+  @override
+  String get notifPartnerTitle => 'Cập nhật đặt chỗ';
+
+  @override
+  String notifWhoOthers(String name, int count) {
+    return '$name và $count người khác';
+  }
+
+  @override
+  String get notifWhoUnknown => 'Ai đó';
+
+  @override
+  String notifPostLiked(String who) {
+    return '$who đã thích bài viết của bạn';
+  }
+
+  @override
+  String notifPostCommented(String who) {
+    return '$who đã bình luận bài viết của bạn';
+  }
+
+  @override
+  String notifCommentReplied(String who) {
+    return '$who đã trả lời bình luận của bạn';
+  }
+
+  @override
+  String notifCommentLiked(String who) {
+    return '$who đã thích bình luận của bạn';
+  }
+
+  @override
+  String notifUserFollowed(String who) {
+    return '$who đã bắt đầu theo dõi bạn';
+  }
+
+  @override
+  String notifFollowedPosted(String who) {
+    return '$who vừa đăng bài mới';
+  }
+
+  @override
+  String notifTripInvited(String trip) {
+    return 'Bạn được mời tham gia $trip';
+  }
+
+  @override
+  String notifTripJoined(String who, String trip) {
+    return '$who đã tham gia $trip';
+  }
+
+  @override
+  String notifTripItinerary(String who, String trip) {
+    return '$who đã cập nhật lịch trình $trip';
+  }
+
+  @override
+  String notifTripItemComment(String who, String trip) {
+    return '$who đã bình luận trong lịch trình $trip';
+  }
+
+  @override
+  String notifTripExpense(String who, String trip) {
+    return '$who đã thêm khoản chi vào $trip';
+  }
+
+  @override
+  String notifTripExpenseComment(String who, String trip) {
+    return '$who đã bình luận khoản chi trong $trip';
+  }
+
+  @override
+  String get notifYourTrip => 'chuyến đi của bạn';
+
+  @override
+  String get notifBookingUpdated => 'Đơn đặt chỗ của bạn có cập nhật mới';
+
+  @override
+  String get notifGeneric => 'Bạn có thông báo mới';
+
+  @override
+  String get notifNewMessage => 'Đã gửi cho bạn một tin nhắn';
+
+  @override
+  String get notifBannerDismiss => 'Ẩn thông báo';
+
+  @override
+  String get notifSettingsTitle => 'Thông báo';
+
+  @override
+  String get notifSettingsIntro =>
+      'Tắt một nhóm thì app không hiện banner và không gửi thông báo đẩy cho nhóm đó.';
+
+  @override
+  String get notifSettingsMessages => 'Tin nhắn';
+
+  @override
+  String get notifSettingsMessagesHint => 'Tin nhắn mới từ bạn bè và đối tác';
+
+  @override
+  String get notifSettingsCommunity => 'Cộng đồng';
+
+  @override
+  String get notifSettingsCommunityHint =>
+      'Lượt thích, bình luận, người theo dõi mới';
+
+  @override
+  String get notifSettingsTrips => 'Chuyến đi';
+
+  @override
+  String get notifSettingsTripsHint =>
+      'Lời mời, thay đổi lịch trình, khoản chi nhóm';
+
+  @override
+  String get notifSettingsBookings => 'Đặt chỗ';
+
+  @override
+  String get notifSettingsBookingsHint =>
+      'Khách sạn, nhà hàng, thuê xe và dịch vụ';
+
+  @override
+  String get notifSettingsSaveFailed => 'Chưa lưu được cài đặt. Hãy thử lại.';
+
+  @override
   String get notifTitle => 'Thông báo';
 
   @override

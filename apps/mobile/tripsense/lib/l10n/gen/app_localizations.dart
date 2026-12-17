@@ -2288,6 +2288,204 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Try again.'**
   String get chatActionFailed;
 
+  /// No description provided for @notifFilterBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings'**
+  String get notifFilterBookings;
+
+  /// No description provided for @notifFilterCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get notifFilterCommunity;
+
+  /// No description provided for @notifPartnerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking update'**
+  String get notifPartnerTitle;
+
+  /// No description provided for @notifWhoOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} and {count} others'**
+  String notifWhoOthers(String name, int count);
+
+  /// No description provided for @notifWhoUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone'**
+  String get notifWhoUnknown;
+
+  /// No description provided for @notifPostLiked.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} liked your post'**
+  String notifPostLiked(String who);
+
+  /// No description provided for @notifPostCommented.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} commented on your post'**
+  String notifPostCommented(String who);
+
+  /// No description provided for @notifCommentReplied.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} replied to your comment'**
+  String notifCommentReplied(String who);
+
+  /// No description provided for @notifCommentLiked.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} liked your comment'**
+  String notifCommentLiked(String who);
+
+  /// No description provided for @notifUserFollowed.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} started following you'**
+  String notifUserFollowed(String who);
+
+  /// No description provided for @notifFollowedPosted.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} shared a new post'**
+  String notifFollowedPosted(String who);
+
+  /// No description provided for @notifTripInvited.
+  ///
+  /// In en, this message translates to:
+  /// **'You are invited to {trip}'**
+  String notifTripInvited(String trip);
+
+  /// No description provided for @notifTripJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} joined {trip}'**
+  String notifTripJoined(String who, String trip);
+
+  /// No description provided for @notifTripItinerary.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} updated the itinerary of {trip}'**
+  String notifTripItinerary(String who, String trip);
+
+  /// No description provided for @notifTripItemComment.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} commented on the itinerary of {trip}'**
+  String notifTripItemComment(String who, String trip);
+
+  /// No description provided for @notifTripExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} added an expense to {trip}'**
+  String notifTripExpense(String who, String trip);
+
+  /// No description provided for @notifTripExpenseComment.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} commented on an expense in {trip}'**
+  String notifTripExpenseComment(String who, String trip);
+
+  /// No description provided for @notifYourTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'your trip'**
+  String get notifYourTrip;
+
+  /// No description provided for @notifBookingUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'One of your bookings has an update'**
+  String get notifBookingUpdated;
+
+  /// No description provided for @notifGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a new notification'**
+  String get notifGeneric;
+
+  /// No description provided for @notifNewMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent you a message'**
+  String get notifNewMessage;
+
+  /// No description provided for @notifBannerDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss notification'**
+  String get notifBannerDismiss;
+
+  /// No description provided for @notifSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifSettingsTitle;
+
+  /// No description provided for @notifSettingsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning a group off stops its in-app banners and push notifications.'**
+  String get notifSettingsIntro;
+
+  /// No description provided for @notifSettingsMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get notifSettingsMessages;
+
+  /// No description provided for @notifSettingsMessagesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New messages from friends and partners'**
+  String get notifSettingsMessagesHint;
+
+  /// No description provided for @notifSettingsCommunity.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get notifSettingsCommunity;
+
+  /// No description provided for @notifSettingsCommunityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Likes, comments and new followers'**
+  String get notifSettingsCommunityHint;
+
+  /// No description provided for @notifSettingsTrips.
+  ///
+  /// In en, this message translates to:
+  /// **'Trips'**
+  String get notifSettingsTrips;
+
+  /// No description provided for @notifSettingsTripsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitations, itinerary changes and group expenses'**
+  String get notifSettingsTripsHint;
+
+  /// No description provided for @notifSettingsBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings'**
+  String get notifSettingsBookings;
+
+  /// No description provided for @notifSettingsBookingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hotels, restaurants, rentals and services'**
+  String get notifSettingsBookingsHint;
+
+  /// No description provided for @notifSettingsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the setting. Try again.'**
+  String get notifSettingsSaveFailed;
+
   /// No description provided for @notifTitle.
   ///
   /// In en, this message translates to:

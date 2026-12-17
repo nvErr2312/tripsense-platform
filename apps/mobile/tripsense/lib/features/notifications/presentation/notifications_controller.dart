@@ -19,6 +19,9 @@ class NotificationsController extends AsyncNotifier<List<AppNotification>> {
     return ref.read(notificationsRepositoryProvider).load();
   }
 
+  /// Reloads without showing the loading state; keeps the list on failure.
+  Future<void> reloadQuietly() => _silentRefresh();
+
   Future<void> _silentRefresh() async {
     try {
       state = AsyncData(await ref.read(notificationsRepositoryProvider).load());
@@ -63,17 +66,14 @@ class NotificationsController extends AsyncNotifier<List<AppNotification>> {
   }
 
   Future<void> markRead(AppNotification notification) async {
-    if (notification.read || notification.kind != NotificationKind.hotel) {
-      return;
-    }
-    final rawId = notification.id.replaceFirst('hotel-', '');
+    if (notification.read) return;
     _replace(
       (items) => [
         for (final n in items) n.id == notification.id ? n.asRead() : n,
       ],
     );
     try {
-      await ref.read(notificationsRepositoryProvider).markHotelRead(rawId);
+      await ref.read(notificationsRepositoryProvider).markRead(notification);
     } on Object {
       await _silentRefresh();
     }
@@ -83,11 +83,14 @@ class NotificationsController extends AsyncNotifier<List<AppNotification>> {
     _replace(
       (items) => [
         for (final n in items)
-          n.kind == NotificationKind.hotel ? n.asRead() : n,
+          switch (n.kind) {
+            NotificationKind.tripInvitation || NotificationKind.chat => n,
+            _ => n.asRead(),
+          },
       ],
     );
     try {
-      await ref.read(notificationsRepositoryProvider).markAllHotelRead();
+      await ref.read(notificationsRepositoryProvider).markAllRead();
     } on Object {
       await _silentRefresh();
     }

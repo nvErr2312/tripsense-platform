@@ -1211,6 +1211,136 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatActionFailed => 'Something went wrong. Try again.';
 
   @override
+  String get notifFilterBookings => 'Bookings';
+
+  @override
+  String get notifFilterCommunity => 'Community';
+
+  @override
+  String get notifPartnerTitle => 'Booking update';
+
+  @override
+  String notifWhoOthers(String name, int count) {
+    return '$name and $count others';
+  }
+
+  @override
+  String get notifWhoUnknown => 'Someone';
+
+  @override
+  String notifPostLiked(String who) {
+    return '$who liked your post';
+  }
+
+  @override
+  String notifPostCommented(String who) {
+    return '$who commented on your post';
+  }
+
+  @override
+  String notifCommentReplied(String who) {
+    return '$who replied to your comment';
+  }
+
+  @override
+  String notifCommentLiked(String who) {
+    return '$who liked your comment';
+  }
+
+  @override
+  String notifUserFollowed(String who) {
+    return '$who started following you';
+  }
+
+  @override
+  String notifFollowedPosted(String who) {
+    return '$who shared a new post';
+  }
+
+  @override
+  String notifTripInvited(String trip) {
+    return 'You are invited to $trip';
+  }
+
+  @override
+  String notifTripJoined(String who, String trip) {
+    return '$who joined $trip';
+  }
+
+  @override
+  String notifTripItinerary(String who, String trip) {
+    return '$who updated the itinerary of $trip';
+  }
+
+  @override
+  String notifTripItemComment(String who, String trip) {
+    return '$who commented on the itinerary of $trip';
+  }
+
+  @override
+  String notifTripExpense(String who, String trip) {
+    return '$who added an expense to $trip';
+  }
+
+  @override
+  String notifTripExpenseComment(String who, String trip) {
+    return '$who commented on an expense in $trip';
+  }
+
+  @override
+  String get notifYourTrip => 'your trip';
+
+  @override
+  String get notifBookingUpdated => 'One of your bookings has an update';
+
+  @override
+  String get notifGeneric => 'You have a new notification';
+
+  @override
+  String get notifNewMessage => 'Sent you a message';
+
+  @override
+  String get notifBannerDismiss => 'Dismiss notification';
+
+  @override
+  String get notifSettingsTitle => 'Notifications';
+
+  @override
+  String get notifSettingsIntro =>
+      'Turning a group off stops its in-app banners and push notifications.';
+
+  @override
+  String get notifSettingsMessages => 'Messages';
+
+  @override
+  String get notifSettingsMessagesHint =>
+      'New messages from friends and partners';
+
+  @override
+  String get notifSettingsCommunity => 'Community';
+
+  @override
+  String get notifSettingsCommunityHint => 'Likes, comments and new followers';
+
+  @override
+  String get notifSettingsTrips => 'Trips';
+
+  @override
+  String get notifSettingsTripsHint =>
+      'Invitations, itinerary changes and group expenses';
+
+  @override
+  String get notifSettingsBookings => 'Bookings';
+
+  @override
+  String get notifSettingsBookingsHint =>
+      'Hotels, restaurants, rentals and services';
+
+  @override
+  String get notifSettingsSaveFailed =>
+      'Could not save the setting. Try again.';
+
+  @override
   String get notifTitle => 'Notifications';
 
   @override

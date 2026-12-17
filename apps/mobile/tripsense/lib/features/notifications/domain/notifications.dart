@@ -1,7 +1,7 @@
 /// In-app notifications gathered from several services (no Flutter imports).
 library;
 
-enum NotificationKind { tripInvitation, hotel, chat }
+enum NotificationKind { tripInvitation, hotel, partner, activity, chat }
 
 class AppNotification {
   const AppNotification({
@@ -15,6 +15,13 @@ class AppNotification {
     this.inviterName,
     this.invitationId,
     this.eventType,
+    this.category,
+    this.actorName,
+    this.actorAvatarUrl,
+    this.actorCount = 1,
+    this.targetKind,
+    this.targetId,
+    this.params = const {},
     this.unreadConversations = 0,
     this.unreadMessages = 0,
   });
@@ -32,8 +39,21 @@ class AppNotification {
   final String? inviterName;
   final String? invitationId;
 
-  /// Server event name of a hotel notification, e.g. `BOOKING_CONFIRMED`.
+  /// Server event name, e.g. `BOOKING_CONFIRMED` or `POST_LIKED`.
   final String? eventType;
+
+  /// `MESSAGES`, `COMMUNITY`, `TRIPS` or `BOOKINGS` for activity items.
+  final String? category;
+  final String? actorName;
+  final String? actorAvatarUrl;
+
+  /// How many people a grouped activity stands for ("Linh and 3 others").
+  final int actorCount;
+
+  /// What the item is about, e.g. `POST` or `TRIP`, with its id.
+  final String? targetKind;
+  final String? targetId;
+  final Map<String, String> params;
   final int unreadConversations;
   final int unreadMessages;
 
@@ -48,6 +68,13 @@ class AppNotification {
     inviterName: inviterName,
     invitationId: invitationId,
     eventType: eventType,
+    category: category,
+    actorName: actorName,
+    actorAvatarUrl: actorAvatarUrl,
+    actorCount: actorCount,
+    targetKind: targetKind,
+    targetId: targetId,
+    params: params,
     unreadConversations: unreadConversations,
     unreadMessages: unreadMessages,
   );

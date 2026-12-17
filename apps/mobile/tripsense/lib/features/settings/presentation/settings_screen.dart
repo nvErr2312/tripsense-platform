@@ -119,6 +119,13 @@ class SettingsScreen extends ConsumerWidget {
           SectionCard(
             title: l10n.settingsAccount,
             children: [
+              if (user != null)
+                SettingRow(
+                  key: const Key('open-notification-settings'),
+                  icon: AppIcons.bell,
+                  title: l10n.notifSettingsTitle,
+                  onTap: () => context.push(Routes.notificationSettings),
+                ),
               if (user != null && user.hasPassword)
                 AppExpandable(
                   key: const Key('open-password'),
